@@ -14,7 +14,7 @@ export const tenantforms = {
   idReadOk: { en: "Number read from the photo. Check it matches the card.", kn: "ಫೋಟೋದಿಂದ ಸಂಖ್ಯೆ ಓದಲಾಗಿದೆ. ಕಾರ್ಡ್‌ಗೆ ಹೊಂದುತ್ತದೆಯೇ ನೋಡಿ.", te: "ఫోటో నుండి నంబర్ చదివాం. కార్డుతో సరిపోతుందో చూడండి.", hi: "फ़ोटो से नंबर पढ़ा गया। कार्ड से मिलाकर देखें।" },
   idUnreadable: { en: "Could not read the ID number. Take a clearer photo of the front, in good light.", kn: "ಐಡಿ ಸಂಖ್ಯೆ ಓದಲು ಆಗಲಿಲ್ಲ. ಒಳ್ಳೆಯ ಬೆಳಕಿನಲ್ಲಿ ಮುಂಭಾಗದ ಸ್ಪಷ್ಟ ಫೋಟೋ ತೆಗೆಯಿರಿ.", te: "ఐడి నంబర్ చదవలేకపోయాం. మంచి వెలుతురులో ముందు భాగం స్పష్టమైన ఫోటో తీయండి.", hi: "ID नंबर नहीं पढ़ पाए। अच्छी रोशनी में सामने वाले हिस्से की साफ फ़ोटो लें।" },
   idRetake: { en: "Take another photo", kn: "ಇನ್ನೊಂದು ಫೋಟೋ ತೆಗೆಯಿರಿ", te: "మరో ఫోటో తీయండి", hi: "दूसरी फ़ोटो लें" },
-  idHint: { en: "Aadhaar, PAN, driving licence, voter ID or passport, as a photo or PDF. The number is read from it.", kn: "ಆಧಾರ್, PAN, ಡ್ರೈವಿಂಗ್ ಲೈಸೆನ್ಸ್, ವೋಟರ್ ಐಡಿ ಅಥವಾ ಪಾಸ್‌ಪೋರ್ಟ್, ಫೋಟೋ ಅಥವಾ PDF ಆಗಿ. ಸಂಖ್ಯೆಯನ್ನು ಅದರಿಂದ ಓದಲಾಗುತ್ತದೆ.", te: "ఆధార్, PAN, డ్రైవింగ్ లైసెన్స్, ఓటర్ ఐడి లేదా పాస్‌పోర్ట్, ఫోటో లేదా PDF గా. నంబర్ దాని నుండి చదువుతాం.", hi: "आधार, PAN, ड्राइविंग लाइसेंस, वोटर ID या पासपोर्ट, फ़ोटो या PDF में। नंबर उसी से पढ़ा जाता है।" },
+  idHint: { en: "Aadhaar, PAN, driving licence, voter ID or passport. The number is read from the photo.", kn: "ಆಧಾರ್, PAN, ಡ್ರೈವಿಂಗ್ ಲೈಸೆನ್ಸ್, ವೋಟರ್ ಐಡಿ ಅಥವಾ ಪಾಸ್‌ಪೋರ್ಟ್. ಸಂಖ್ಯೆಯನ್ನು ಫೋಟೋದಿಂದ ಓದಲಾಗುತ್ತದೆ.", te: "ఆధార్, PAN, డ్రైవింగ్ లైసెన్స్, ఓటర్ ఐడి లేదా పాస్‌పోర్ట్. నంబర్ ఫోటో నుండి చదువుతాం.", hi: "आधार, PAN, ड्राइविंग लाइसेंस, वोटर ID या पासपोर्ट। नंबर फ़ोटो से पढ़ा जाता है।" },
   errIdPhoto: { en: "Add a photo of the ID proof.", kn: "ಗುರುತಿನ ಚೀಟಿಯ ಫೋಟೋ ಸೇರಿಸಿ.", te: "గుర్తింపు పత్రం ఫోటో చేర్చండి.", hi: "पहचान पत्र की फ़ोटो जोड़ें।" },
   idOpening: { en: "Opening the photo…", kn: "ಫೋಟೋ ತೆರೆಯುತ್ತಿದೆ…", te: "ఫోటో తెరుస్తోంది…", hi: "फ़ोटो खुल रही है…" },
   idErrOpen: {
@@ -36,29 +36,16 @@ export const tenantforms = {
     hi: "यह फ़ोटो भेजने के लिए बहुत बड़ी है। नई लेने के लिए 'फ़ोटो लें' दबाएँ।",
   },
   idErrSlow: {
-    en: "Reading the ID took too long. Try again, or choose a photo or screenshot of the ID.",
-    kn: "ಐಡಿ ಓದಲು ತುಂಬಾ ಸಮಯ ಆಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಐಡಿಯ ಫೋಟೋ/ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಆಯ್ಕೆಮಾಡಿ.",
-    te: "ఐడి చదవడానికి చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించండి, లేదా ఐడి ఫోటో/స్క్రీన్‌షాట్ ఎంచుకోండి.",
-    hi: "ID पढ़ने में बहुत समय लगा। फिर कोशिश करें, या ID की फ़ोटो/स्क्रीनशॉट चुनें।",
+    en: "Reading the ID took too long. Try again.",
+    kn: "ಐಡಿ ಓದಲು ತುಂಬಾ ಸಮಯ ಆಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    te: "ఐడి చదవడానికి చాలా సమయం పట్టింది. మళ్లీ ప్రయత్నించండి.",
+    hi: "ID पढ़ने में बहुत समय लगा। फिर कोशिश करें।",
   },
-  idChoosePdf: { en: "Choose photo or PDF", kn: "ಫೋಟೋ ಅಥವಾ PDF ಆಯ್ಕೆ", te: "ఫోటో లేదా PDF ఎంచుకోండి", hi: "फ़ोटो या PDF चुनें" },
-  idErrBigPdf: {
-    en: "This PDF is too big (over 3 MB). Send a photo of the ID, or a smaller PDF.",
-    kn: "ಈ PDF ತುಂಬಾ ದೊಡ್ಡದು (3 MB ಮೀರಿದೆ). ಐಡಿಯ ಫೋಟೋ ಅಥವಾ ಚಿಕ್ಕ PDF ಕಳುಹಿಸಿ.",
-    te: "ఈ PDF చాలా పెద్దది (3 MB మించింది). ఐడి ఫోటో లేదా చిన్న PDF పంపండి.",
-    hi: "यह PDF बहुत बड़ी है (3 MB से ज़्यादा)। ID की फ़ोटो या छोटी PDF भेजें।",
-  },
-  idPdfLocked: {
-    en: "This PDF has a password, so the number cannot be read. Open it on the phone, take a screenshot of the card, and choose that instead.",
-    kn: "ಈ PDF ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಇದೆ, ಸಂಖ್ಯೆ ಓದಲಾಗುವುದಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ತೆರೆದು ಕಾರ್ಡ್‌ನ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ತೆಗೆದು ಅದನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
-    te: "ఈ PDF కి పాస్‌వర్డ్ ఉంది, నంబర్ చదవలేం. ఫోన్‌లో తెరిచి కార్డ్ స్క్రీన్‌షాట్ తీసి దాన్ని ఎంచుకోండి.",
-    hi: "इस PDF पर पासवर्ड है, इसलिए नंबर नहीं पढ़ सकते। फ़ोन पर खोलकर कार्ड का स्क्रीनशॉट लें और वह चुनें।",
-  },
-  idUnreadablePdf: {
-    en: "Could not read the ID number from this PDF. Send a clear photo of the ID instead.",
-    kn: "ಈ PDF ನಿಂದ ಐಡಿ ಸಂಖ್ಯೆ ಓದಲಾಗಲಿಲ್ಲ. ಬದಲಿಗೆ ಐಡಿಯ ಸ್ಪಷ್ಟ ಫೋಟೋ ಕಳುಹಿಸಿ.",
-    te: "ఈ PDF నుండి ఐడి నంబర్ చదవలేకపోయాం. బదులుగా ఐడి స్పష్టమైన ఫోటో పంపండి.",
-    hi: "इस PDF से ID नंबर नहीं पढ़ पाए। उसकी जगह ID की साफ़ फ़ोटो भेजें।",
+  idPhotoOnly: {
+    en: "Please add a photo of the ID, not a PDF. Take a photo, or choose a photo or screenshot of the card.",
+    kn: "PDF ಅಲ್ಲ, ಐಡಿಯ ಫೋಟೋ ಸೇರಿಸಿ. ಫೋಟೋ ತೆಗೆಯಿರಿ, ಅಥವಾ ಕಾರ್ಡ್‌ನ ಫೋಟೋ/ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಆಯ್ಕೆಮಾಡಿ.",
+    te: "PDF కాదు, ఐడి ఫోటో జోడించండి. ఫోటో తీయండి, లేదా కార్డ్ ఫోటో/స్క్రీన్‌షాట్ ఎంచుకోండి.",
+    hi: "PDF नहीं, ID की फ़ोटो जोड़ें। फ़ोटो लें, या कार्ड की फ़ोटो/स्क्रीनशॉट चुनें।",
   },
   idErrSend: {
     en: "The photo did not reach Neravu. Check the internet and try again.",

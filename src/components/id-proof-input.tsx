@@ -2,15 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
-import { pdfToJpeg } from "@/lib/pdf-render";
 import { useI18n } from "@/lib/i18n/client";
 
 /** Photos bigger than this that cannot be made smaller in the browser are refused (the upload limit). */
 const MAX_RAW = 3_500_000;
-/** A PDF cannot be made smaller here, so it must fit in one upload as it is. */
-const MAX_PDF = 3 * 1024 * 1024;
-/** Shown instead of a picture when the ID is a PDF. */
-const PDF_PREVIEW = "pdf";
 
 /** In-app browsers (WhatsApp, Instagram, Facebook...) often cannot hand a photo to a web page. */
 export const inAppBrowser = (ua: string) => /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(ua);
@@ -47,8 +42,6 @@ async function shrinkAny(blob: Blob): Promise<string | null> {
   }
 }
 
-const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
-
 const toBase64 = (f: Blob) =>
   new Promise<string>((resolve, reject) => {
     const r = new FileReader();
@@ -57,7 +50,7 @@ const toBase64 = (f: Blob) =>
     r.readAsDataURL(f);
   });
 
-type ReadResult = { status: "ok" | "unreadable" | "off" | "locked"; type: string | null; number: string | null; sig: string } | { error: string };
+type ReadResult = { status: "ok" | "unreadable" | "off"; type: string | null; number: string | null; sig: string } | { error: string };
 
 /**
  * ID proof as a photo. The type and number are read from the photo and shown for a check; they cannot
@@ -75,7 +68,6 @@ export function IdProofInput({
   const { t } = useI18n();
   const photoField = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [pdfName, setPdfName] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<ReadResult | null>(null);
   const [inApp, setInApp] = useState(false);
@@ -118,14 +110,14 @@ export function IdProofInput({
   }, []);
 
   /** Ask Neravu to read the photo. Always ends with an answer or a message, never waits forever. */
-  const readId = async (image: string, mediaType: string, pdfSha?: string): Promise<ReadResult> => {
+  const readId = async (image: string, mediaType: string): Promise<ReadResult> => {
     for (let tries = 0; tries < 2; tries++) {
       try {
         const r = await fetch("/api/id/read", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ image, mediaType, propertyId, pdfSha }),
-          signal: AbortSignal.timeout(mediaType === "application/pdf" ? 58_000 : 45_000),
+          body: JSON.stringify({ image, mediaType, propertyId }),
+          signal: AbortSignal.timeout(45_000),
         });
         const j = await r.json().catch(() => ({}));
         if (r.ok && j && typeof j.status === "string") return j as ReadResult;
@@ -158,31 +150,11 @@ export function IdProofInput({
         setRes({ error: t("idErrOpen") });
         return;
       }
-      // A PDF (e-Aadhaar, DigiLocker download, scan) goes as it is.
-      const head = new Uint8Array(bytes.slice(0, 5));
-      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name) || String.fromCharCode(...head) === "%PDF-") {
-        if (String.fromCharCode(...head) !== "%PDF-") {
-          setPreview(null);
-          setRes({ error: t("idErrOpen") });
-          return;
-        }
-        if (bytes.byteLength > MAX_PDF) {
-          setPreview(null);
-          setRes({ error: t("idErrBigPdf") });
-          return;
-        }
-        const pdf64 = await toBase64(new Blob([bytes], { type: "application/pdf" }));
-        setCarry(pdf64);
-        setPdfName(file.name || "ID.pdf");
-        setPreview(PDF_PREVIEW);
-        // Turn its first pages into a picture here and read that: as fast as a photo. The PDF is what is saved.
-        const pic = await Promise.race([pdfToJpeg(bytes), new Promise<null>((r) => setTimeout(() => r(null), 20_000))]);
-        if (pic === "locked") {
-          setRes({ status: "locked", type: null, number: null, sig: "" });
-          return;
-        }
-        const sha = pic && crypto.subtle ? hex(await crypto.subtle.digest("SHA-256", bytes)) : null;
-        setRes(pic && sha ? await readId(pic, "image/jpeg", sha) : await readId(pdf64, "application/pdf"));
+      // Photos only: a PDF is refused with a clear message.
+      const head = String.fromCharCode(...new Uint8Array(bytes.slice(0, 5)));
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name) || head === "%PDF-") {
+        setPreview(null);
+        setRes({ error: t("idPhotoOnly") });
         return;
       }
       const raw = new Blob([bytes], { type: file.type || "image/jpeg" });
@@ -241,8 +213,8 @@ export function IdProofInput({
           <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-take" />
         </label>
         <label className={btn} onClick={openPicker}>
-          🖼️ {t("idChoosePdf")}
-          <input type="file" accept="image/*,application/pdf,.pdf" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
+          🖼️ {t("idChoose")}
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
         </label>
       </div>
 
@@ -253,14 +225,8 @@ export function IdProofInput({
 
       {preview && (
         <div className="flex items-start gap-3 rounded-xl border border-line bg-white p-3">
-          {preview === PDF_PREVIEW ? (
-            <span className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-line bg-canvas px-1 text-center text-xs font-bold break-all text-red-700" data-testid="id-pdf">
-              📄 {pdfName}
-            </span>
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
-          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={preview} alt="" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
           <div className="min-w-0 text-sm" role="status" data-testid="id-result">
             {busy && <p className="text-muted">{t("idReading")}</p>}
             {ok?.status === "ok" && (
@@ -269,8 +235,7 @@ export function IdProofInput({
                 <p className="text-xs text-muted">{t("idReadOk")}</p>
               </>
             )}
-            {ok?.status === "unreadable" && <p className="text-red-700">{t(preview === PDF_PREVIEW ? "idUnreadablePdf" : "idUnreadable")}</p>}
-            {ok?.status === "locked" && <p className="text-red-700">{t("idPdfLocked")}</p>}
+            {ok?.status === "unreadable" && <p className="text-red-700">{t("idUnreadable")}</p>}
             {ok?.status === "off" && <p className="text-muted">{t("idOffSaved")}</p>}
             {res && "error" in res && <p className="text-red-700">{res.error}</p>}
           </div>
