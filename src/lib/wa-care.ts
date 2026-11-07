@@ -5,6 +5,7 @@ import { makeT, type Lang } from "./i18n";
 import { fmtDate, rupees, whatsappNumber } from "./format";
 import { addDays, parseDateInput, today } from "./dates";
 import { periodFor, vendorMessage } from "./upkeep";
+import { thingType } from "./things";
 import { readCare, type CareContext } from "./care-ai";
 import { attachBill, billCandidates, saveCare, tickItems, type Actor, type PhotoIn, type Saved, type SaveInput } from "./care";
 import { amountIn, careOptions, clock, guessCare, jobsToMention, type CareGuess, type CareRead } from "./care-rules";
@@ -22,11 +23,20 @@ type T = ReturnType<typeof makeT>;
 
 /** The PG's services, checklists and equipment, for the reader to match against. */
 export async function careContext(ownerId: string): Promise<CareContext> {
-  const [services, checklists, assets] = await Promise.all([
-    db.recurringJob.findMany({ where: { ownerId, active: true }, select: { id: true, title: true, vendorName: true, category: true }, orderBy: { nextDue: "asc" }, take: 40 }),
+  const [things, checklists] = await Promise.all([
+    db.recurringJob.findMany({
+      where: { ownerId, active: true },
+      select: { id: true, title: true, vendorName: true, category: true, kind: true, location: true, everyDays: true, warrantyUntil: true, amcUntil: true },
+      orderBy: { nextDue: "asc" },
+      take: 40,
+    }),
     db.checklist.findMany({ where: { ownerId, active: true }, select: { id: true, title: true, items: true }, orderBy: { createdAt: "asc" }, take: 10 }),
-    db.asset.findMany({ where: { ownerId }, select: { id: true, name: true, kind: true, location: true }, orderBy: { createdAt: "asc" }, take: 40 }),
   ]);
+  // Things with a regular service can be "done"; machines (with warranty / contract dates) can get new dates.
+  const services = things.filter((x) => x.everyDays > 0);
+  const assets = things
+    .filter((x) => x.warrantyUntil || x.amcUntil || thingType(x.kind)?.machine)
+    .map((x) => ({ id: x.id, name: x.title, kind: x.kind ?? "OTHER", location: x.location }));
   return { services, checklists, assets };
 }
 
@@ -100,10 +110,10 @@ async function askGuess(to: string, t: T, lang: Lang, ownerId: string, id: strin
     return true;
   }
   if (g.kind === "EQUIPMENT") {
-    const a = await db.asset.findFirst({ where: { id: g.assetId, ownerId }, select: { name: true } });
+    const a = await db.recurringJob.findFirst({ where: { id: g.assetId, ownerId }, select: { title: true } });
     const d = parseDateInput(g.date);
     if (!a || !d) return false;
-    await sendButtons(to, t("wcAskEq", { name: a.name, what: t(g.field === "warrantyUntil" ? "wcWarranty" : "wcAmc"), date: fmtDate(d, lang) }), yesNo(t, id));
+    await sendButtons(to, t("wcAskEq", { name: a.title, what: t(g.field === "warrantyUntil" ? "wcWarranty" : "wcAmc"), date: fmtDate(d, lang) }), yesNo(t, id));
     return true;
   }
   if (g.kind === "PROBLEM") {
@@ -121,9 +131,9 @@ async function askGuess(to: string, t: T, lang: Lang, ownerId: string, id: strin
 async function askWhat(to: string, t: T, ownerId: string, pendingId: string) {
   const [cks, jobs] = await Promise.all([
     db.checklist.findMany({ where: { ownerId, active: true }, select: { id: true, title: true }, orderBy: { createdAt: "asc" } }),
-    db.recurringJob.findMany({ where: { ownerId, active: true }, select: { id: true, title: true, nextDue: true, remindDays: true, vendorName: true, vendorPhone: true } }),
+    db.recurringJob.findMany({ where: { ownerId, active: true }, select: { id: true, title: true, nextDue: true, remindDays: true, vendorName: true, vendorPhone: true, everyDays: true } }),
   ]);
-  const options = careOptions(cks, jobs, today());
+  const options = careOptions(cks, jobs.filter((j) => j.everyDays > 0), today());
   const row = (code: string, i: number) => {
     const title =
       code === "x" ? t("wcOptExpense") : code === "p" ? t("wcOptProblem") : code.startsWith("h:") ? (cks.find((c) => `h:${c.id}` === code)?.title ?? "") : (jobs.find((j) => `s:${j.id}` === code)?.title ?? "");
@@ -395,7 +405,7 @@ export async function alertOwner(ownerId: string, text: string, opts: { complain
   return sendTemplate({ phone: o.phone!, template: careTemplates().alert, language: o.language, params: [o.businessName ?? o.name, text] });
 }
 
-async function alertProblem(ownerId: string, entryId: string) {
+export async function alertProblem(ownerId: string, entryId: string) {
   const e = await db.careEntry.findUnique({ where: { id: entryId }, select: { title: true, byName: true, complaintId: true, photos: { select: { mime: true, data: true }, take: 1 } } });
   if (!e) return;
   const o = await db.owner.findUnique({ where: { id: ownerId }, select: { language: true } });
@@ -450,7 +460,7 @@ async function tickAll(m: Inbound, s: Sender, t: T, ckId: string): Promise<boole
 
 async function sendVendors(to: string, s: Sender, t: T): Promise<boolean> {
   const owner = await db.owner.findUnique({ where: { id: s.ownerId }, select: { businessName: true, name: true } });
-  const jobs = await db.recurringJob.findMany({ where: { ownerId: s.ownerId, active: true }, select: { id: true, title: true, nextDue: true, remindDays: true, vendorName: true, vendorPhone: true } });
+  const jobs = await db.recurringJob.findMany({ where: { ownerId: s.ownerId, active: true, everyDays: { gt: 0 } }, select: { id: true, title: true, nextDue: true, remindDays: true, vendorName: true, vendorPhone: true } });
   const lines = jobsToMention(jobs, today())
     .filter((x) => x.j.vendorPhone)
     .map(({ j }) => {
@@ -490,7 +500,7 @@ async function ownerButton(to: string, s: Sender, t: T, id: string): Promise<boo
     await sendText(to, t("wcOkBills", { n: r.count }));
     return true;
   }
-  if (id === "clog") return say(to, t("wcLogLink", { url: `${origin}/maintenance?tab=log` }));
+  if (id === "clog") return say(to, t("wcLogLink", { url: `${origin}/maintenance?tab=done` }));
   const fix = /^cfix_(.+)$/.exec(id);
   if (fix) {
     await db.complaint.updateMany({ where: { id: fix[1], ownerId: s.ownerId }, data: { status: "RESOLVED" } });

@@ -237,16 +237,21 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
     data: { ownerId, propertyId: property.id, name: "Manoj Test", phone: "9811100004", idType: "Aadhaar", idNumber: "XXXX XXXX 7788", occupation: "Student", permanentAddress: "Main Road, Tumakuru", emergencyName: "Father", emergencyPhone: "9811100000" },
   });
 
-  // Regular jobs: one due today, one overdue, one coming up.
+  // Things: one due today, one late, one coming up, machines with a warranty or service contract (AMC).
   await db.recurringJob.createMany({
     data: [
-      { ownerId, propertyId: property.id, title: "Water tank cleaning (test)", category: "WATER", everyDays: 90, nextDue: now, vendorName: "Clean Tanks Co", vendorPhone: "9811100010", cost: 1500 },
-      { ownerId, propertyId: property.id, title: "RO filter service (test)", category: "WATER", everyDays: 120, nextDue: addDays(now, -3), vendorName: "Aqua Care", vendorPhone: "9811100011", cost: 900 },
-      { ownerId, propertyId: property.id, title: "Pest control (test)", category: "PEST", everyDays: 60, nextDue: addDays(now, 3), remindDays: 3, vendorName: "Bug Busters", vendorPhone: "9811100012", cost: 2500 },
-      { ownerId, propertyId: property.id, title: "AC service (test)", category: "APPLIANCE", everyDays: 90, nextDue: addDays(now, 25), remindDays: 7, cost: 1800 },
+      { ownerId, propertyId: property.id, title: "Water tank cleaning (test)", kind: "TANK", category: "WATER", everyDays: 90, nextDue: now, vendorName: "Clean Tanks Co", vendorPhone: "9811100010", cost: 1500 },
+      {
+        ownerId, propertyId: property.id, title: "RO filter service (test)", kind: "RO", category: "WATER", everyDays: 120, nextDue: addDays(now, -3), vendorName: "Aqua Care", vendorPhone: "9811100011", cost: 900,
+        location: "Ground floor dining", warrantyUntil: addDays(now, 25),
+      },
+      { ownerId, propertyId: property.id, title: "Pest control (test)", kind: "PEST", category: "PEST", everyDays: 60, nextDue: addDays(now, 3), remindDays: 3, vendorName: "Bug Busters", vendorPhone: "9811100012", cost: 2500 },
+      { ownerId, propertyId: property.id, title: "AC service (test)", kind: "AC", category: "APPLIANCE", everyDays: 90, nextDue: addDays(now, 25), remindDays: 7, cost: 1800 },
+      { ownerId, propertyId: property.id, title: "Fire extinguishers (test)", kind: "EXTINGUISHER", category: "SAFETY", everyDays: 365, nextDue: addDays(now, 120), location: "Every floor", amcUntil: addDays(now, -3) },
+      { ownerId, propertyId: property.id, title: "Geyser T1 (test)", kind: "GEYSER", category: "APPLIANCE", everyDays: 0, nextDue: now, location: "Room T1 bathroom", warrantyUntil: addDays(now, 400) },
     ],
   });
-  // A daily housekeeping list, half done today, and equipment with a warranty and an AMC running out.
+  // A daily housekeeping list, half done today.
   await db.checklist.create({
     data: {
       ownerId,
@@ -256,13 +261,6 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
       items: ["Bathrooms cleaned", "Common area swept and mopped", "Garbage taken out", "Drinking water filled", "Main gate locked at night"],
       runs: { create: [{ period: now, doneItems: ["Bathrooms cleaned", "Garbage taken out"], byName: TEST_STAFF_NAME }, { period: addDays(now, -1), doneItems: ["Bathrooms cleaned", "Common area swept and mopped", "Garbage taken out", "Drinking water filled", "Main gate locked at night"], byName: TEST_STAFF_NAME }] },
     },
-  });
-  await db.asset.createMany({
-    data: [
-      { ownerId, propertyId: property.id, name: "Kent RO (test)", kind: "RO", location: "Ground floor dining", boughtOn: addDays(now, -340), warrantyUntil: addDays(now, 25), vendorName: "Aqua Care", vendorPhone: "9811100011" },
-      { ownerId, propertyId: property.id, name: "Fire extinguishers (test)", kind: "EXTINGUISHER", location: "Every floor", amcUntil: addDays(now, -3) },
-      { ownerId, propertyId: property.id, name: "Geyser T1 (test)", kind: "GEYSER", location: "Room T1 bathroom", warrantyUntil: addDays(now, 400) },
-    ],
   });
 
   // Expenses: this month and last, across categories; one with item lines and a photo, one from the
