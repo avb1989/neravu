@@ -30,6 +30,7 @@ import { pitch } from "./parts/pitch";
 import { upkeep } from "./parts/upkeep";
 import { care } from "./parts/care";
 import { carelog } from "./parts/carelog";
+import { maint } from "./parts/maint";
 
 export const messages = {
   ...common,
@@ -37,6 +38,7 @@ export const messages = {
   ...upkeep,
   ...care,
   ...carelog,
+  ...maint,
   ...nav,
   ...auth,
   ...properties,

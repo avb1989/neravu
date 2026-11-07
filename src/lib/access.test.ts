@@ -38,6 +38,8 @@ const ACTOR_FILES = new Set([
   "actions/upkeep.ts",
   "(app)/maintenance/page.tsx",
   "(app)/maintenance/photo/[id]/route.ts",
+  "(app)/maintenance/thing/[id]/page.tsx",
+  "actions/maintenance.ts",
   "actions/care.ts",
   "(app)/expenses/[id]/page.tsx",
   "(app)/expenses/[id]/bill/route.ts",
@@ -50,7 +52,7 @@ const ACTOR_FILES = new Set([
 ]);
 
 /** Actions a caretaker may call. Anything else that changes data must use requireOwner(). */
-const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry"]);
+const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed"]);
 
 /** Actions anyone may call without signing in (they protect themselves another way). */
 const PUBLIC_ACTIONS = new Set([

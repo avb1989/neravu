@@ -557,7 +557,7 @@ model RecurringJob {
   owner      Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   propertyId String?
   title      String
-  // How often, in days
+  // How often, in days. 0 = no regular service (a machine kept only for its warranty / service contract)
   everyDays  Int
   nextDue    DateTime
   lastDone   DateTime?
@@ -572,6 +572,12 @@ model RecurringJob {
   // Show a heads-up on Today this many days before it is due (0 = only when due)
   remindDays  Int       @default(0)
   notes       String?
+  // What it is (RO, GEYSER, PEST, TANK...): picks the icon and the usual gap. Null for one typed in by hand.
+  kind          String?
+  location      String?
+  // Machines: warranty and service contract (AMC) end dates, with reminders to the owner
+  warrantyUntil DateTime?
+  amcUntil      DateTime?
   createdAt  DateTime  @default(now())
   logs       ServiceLog[]
 
@@ -626,7 +632,8 @@ model ChecklistRun {
   @@unique([checklistId, period])
 }
 
-// Equipment that needs servicing: RO, geyser, AC, pump, fire extinguisher... with warranty / AMC dates.
+// Old: equipment with warranty / AMC dates. Moved into RecurringJob ("things") by migration
+// 20261210090000_things; kept only so nothing is lost. Not used by the app any more.
 model Asset {
   id            String    @id @default(cuid())
   ownerId       String

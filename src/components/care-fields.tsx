@@ -221,7 +221,7 @@ function fromGuess(r: ScanReply): { initial: CareInitial; auto: string[] } {
  * "Add photo" on the Maintenance page: take or pick a photo, Neravu reads it like a WhatsApp photo, and
  * the person confirms or changes what it is before saving. Works without a photo too.
  */
-export function AddCarePhoto({ options }: { options: CareOptions }) {
+export function AddCarePhoto({ options, onSaved }: { options: CareOptions; onSaved?: () => void }) {
   const t = useT();
   const router = useRouter();
   const [stage, setStage] = useState<"idle" | "reading" | "form">("idle");
@@ -236,8 +236,9 @@ export function AddCarePhoto({ options }: { options: CareOptions }) {
       setStage("idle");
       setPhoto(null);
       router.refresh();
+      onSaved?.();
     }
-  }, [state, router]);
+  }, [state, router, onSaved]);
 
   async function pick(file: File) {
     setNote(null);

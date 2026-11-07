@@ -36,6 +36,10 @@ export type SaveInput = {
   addExpense?: boolean;
   category?: string | null;
   photo?: PhotoIn | null;
+  /** More photos of the work (not the bill), e.g. from the Done panel. */
+  extraPhotos?: PhotoIn[];
+  /** The person says no bill was given: nothing is chased, the owner sees "No bill". */
+  noBill?: boolean;
   movePhotoIds?: string[];
   tickAll?: boolean;
 };
@@ -147,9 +151,17 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
   const day = today(at);
   const amount = cap(i.amount);
   const isBill = !!i.isBill && !!(i.photo || i.movePhotoIds?.length);
-  const hasPhoto = !!(i.photo || i.movePhotoIds?.length);
-  const reused = i.photo ? await photoReused(ownerId, i.photo) : false;
-  const photoCreate = i.photo ? { create: [{ ownerId, mime: i.photo.mime, data: bytes(i.photo.data), sha256: i.photo.sha256, phash: i.photo.phash, isBill }] } : undefined;
+  const extra = i.extraPhotos ?? [];
+  const hasPhoto = !!(i.photo || i.movePhotoIds?.length || extra.length);
+  let reused = false;
+  for (const p of [i.photo, ...extra]) if (p && !reused) reused = await photoReused(ownerId, p);
+  const rows = [
+    ...(i.photo ? [{ ownerId, mime: i.photo.mime, data: bytes(i.photo.data), sha256: i.photo.sha256, phash: i.photo.phash, isBill }] : []),
+    ...extra.map((p) => ({ ownerId, mime: p.mime, data: bytes(p.data), sha256: p.sha256, phash: p.phash, isBill: false })),
+  ];
+  const photoCreate = rows.length ? { create: rows } : undefined;
+  // "No bill": nothing to chase; a caretaker's payment still shows to the owner as "No bill".
+  const billFor = (amount: number | null) => (i.noBill ? (actor.staffId && amount ? "NOT_GIVEN" : null) : actor.staffId ? billStateFor(amount, isBill) : null);
   const movePhotos = async (entryId: string) => {
     if (i.movePhotoIds?.length) await db.carePhoto.updateMany({ where: { id: { in: i.movePhotoIds }, ownerId }, data: { entryId, isBill } });
   };
@@ -183,10 +195,11 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
   if (i.kind === "SERVICE") {
     const j = await db.recurringJob.findFirst({ where: { id: i.jobId ?? "", ownerId, active: true } });
     if (!j) return { error: "gone" };
-    const nextDue = i.nextDate && i.nextDate > day ? i.nextDate : nextAfterDone(day, j.everyDays);
+    // A machine with no regular service keeps its date; anything else moves on by its usual gap.
+    const nextDue = i.nextDate && i.nextDate > day ? i.nextDate : j.everyDays > 0 ? nextAfterDone(day, j.everyDays) : j.nextDue;
     const addExpense = !!amount && i.addExpense !== false;
     // Only a caretaker's payment needs a bill chased; the owner knows what they paid.
-    const billState = actor.staffId ? billStateFor(amount, isBill) : null;
+    const billState = billFor(amount);
     const photoRow = i.photo ?? null;
     const entry = await db.$transaction(async (tx) => {
       let expenseId: string | null = null;
@@ -231,7 +244,7 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
       });
     });
     await movePhotos(entry.id);
-    return { entryId: entry.id, kind: "SERVICE", title: j.title, at, amount, expenseAdded: addExpense, billNeeded: !!billState, nextDue, complaintId: null, reused };
+    return { entryId: entry.id, kind: "SERVICE", title: j.title, at, amount, expenseAdded: addExpense, billNeeded: billState === "NEEDED", nextDue, complaintId: null, reused };
   }
 
   if (i.kind === "EXPENSE") {
@@ -239,7 +252,7 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
     const title = (i.title?.trim() || i.vendor?.trim() || "").slice(0, 120);
     const propertyId = await onlyProperty(ownerId);
     // Only a caretaker's payment needs a bill chased; the owner knows what they paid.
-    const billState = actor.staffId ? billStateFor(amount, isBill) : null;
+    const billState = billFor(amount);
     const entry = await db.$transaction(async (tx) => {
       const e = await tx.expense.create({
         data: {
@@ -261,7 +274,7 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
       });
     });
     await movePhotos(entry.id);
-    return { entryId: entry.id, kind: "EXPENSE", title: entry.title, at, amount, expenseAdded: true, billNeeded: !!billState, nextDue: null, complaintId: null, reused };
+    return { entryId: entry.id, kind: "EXPENSE", title: entry.title, at, amount, expenseAdded: true, billNeeded: billState === "NEEDED", nextDue: null, complaintId: null, reused };
   }
 
   if (i.kind === "PROBLEM") {
@@ -285,18 +298,19 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
     return { entryId: entry.id, kind: "PROBLEM", title, at, amount: null, expenseAdded: false, billNeeded: false, nextDue: null, complaintId: entry.complaintId, reused };
   }
 
-  // EQUIPMENT: a new warranty / AMC / refill date read from a bill or tag.
-  const a = await db.asset.findFirst({ where: { id: i.assetId ?? "", ownerId } });
+  // EQUIPMENT: a new warranty / service contract (AMC) date for a thing, read from a bill or tag.
+  // (assetId is the thing's id: machines are things now.)
+  const a = await db.recurringJob.findFirst({ where: { id: i.assetId ?? i.jobId ?? "", ownerId } });
   const field = i.assetField === "warrantyUntil" ? "warrantyUntil" : "amcUntil";
   if (!a || !i.assetDate) return { error: "gone" };
   const entry = await db.$transaction(async (tx) => {
-    await tx.asset.update({ where: { id: a.id }, data: { [field]: i.assetDate } });
+    await tx.recurringJob.update({ where: { id: a.id }, data: { [field]: i.assetDate } });
     return tx.careEntry.create({
-      data: { ...base, propertyId: a.propertyId, kind: "EQUIPMENT", title: a.name, amount, vendor: i.vendor ?? null, assetId: a.id, assetField: field, prevAssetDate: a[field], photos: photoCreate },
+      data: { ...base, propertyId: a.propertyId, kind: "EQUIPMENT", title: a.title, amount, vendor: i.vendor ?? null, jobId: a.id, assetField: field, prevAssetDate: a[field], photos: photoCreate },
     });
   });
   await movePhotos(entry.id);
-  return { entryId: entry.id, kind: "EQUIPMENT", title: a.name, at, amount, expenseAdded: false, billNeeded: false, nextDue: i.assetDate, complaintId: null, reused };
+  return { entryId: entry.id, kind: "EQUIPMENT", title: a.title, at, amount, expenseAdded: false, billNeeded: false, nextDue: i.assetDate, complaintId: null, reused };
 }
 
 /**
@@ -315,7 +329,9 @@ export async function undoCare(ownerId: string, entryId: string): Promise<boolea
     if (e.jobId && e.prevNextDue && !later) {
       await tx.recurringJob.updateMany({ where: { id: e.jobId, ownerId }, data: { nextDue: e.prevNextDue, lastDone: e.prevLastDone } });
     }
-    if (e.assetId && e.assetField) await tx.asset.updateMany({ where: { id: e.assetId, ownerId }, data: { [e.assetField]: e.prevAssetDate } });
+    if (e.assetField && (e.jobId || e.assetId)) {
+      await tx.recurringJob.updateMany({ where: { id: (e.jobId ?? e.assetId)!, ownerId }, data: { [e.assetField]: e.prevAssetDate } });
+    }
     if (e.complaintId) await tx.complaint.deleteMany({ where: { id: e.complaintId, ownerId } });
     await tx.careEntry.deleteMany({ where: { id: e.id } });
   });

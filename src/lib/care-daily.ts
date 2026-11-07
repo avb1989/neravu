@@ -60,12 +60,17 @@ async function sendLines(o: {
 type Ctx = Awaited<ReturnType<typeof load>>;
 
 async function load(owner: OwnerRow, asOf: Date) {
-  const [staff, jobs, checklists, assets] = await Promise.all([
+  const [staff, things, checklists] = await Promise.all([
     db.staff.findMany({ where: { ownerId: owner.id, active: true }, select: { id: true, name: true, phone: true } }),
-    db.recurringJob.findMany({ where: { ownerId: owner.id, active: true }, select: { id: true, title: true, nextDue: true, remindDays: true, vendorName: true, vendorPhone: true, lastDone: true } }),
+    db.recurringJob.findMany({
+      where: { ownerId: owner.id, active: true },
+      select: { id: true, title: true, nextDue: true, remindDays: true, vendorName: true, vendorPhone: true, lastDone: true, everyDays: true, warrantyUntil: true, amcUntil: true },
+    }),
     db.checklist.findMany({ where: { ownerId: owner.id, active: true }, select: { id: true, title: true, items: true, frequency: true, createdAt: true } }),
-    db.asset.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true, warrantyUntil: true, amcUntil: true } }),
   ]);
+  // Things with a regular service get due-date reminders; machines' warranty / contract dates get renewal ones.
+  const jobs = things.filter((j) => j.everyDays > 0);
+  const assets = things.filter((j) => j.warrantyUntil || j.amcUntil).map((j) => ({ id: j.id, name: j.title, warrantyUntil: j.warrantyUntil, amcUntil: j.amcUntil }));
   const runs = await db.checklistRun.findMany({
     where: { checklistId: { in: checklists.map((c) => c.id) }, period: { gte: addDays(asOf, -14) } },
     select: { checklistId: true, period: true, doneItems: true },
