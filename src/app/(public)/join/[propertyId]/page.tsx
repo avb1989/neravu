@@ -7,6 +7,9 @@ import { Card, Field } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
 import { LANGS } from "@/lib/i18n";
 
+// Reading an ID photo can take a few seconds.
+export const maxDuration = 60;
+
 export const metadata = { title: "Join this PG", robots: { index: false, follow: false } };
 
 export default async function JoinPage({ params }: { params: Promise<{ propertyId: string }> }) {

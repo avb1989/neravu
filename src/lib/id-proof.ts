@@ -57,7 +57,10 @@ export async function readIdPhoto(bytes: Uint8Array, mime: string): Promise<IdRe
 
 /** Read a photo for the form preview, and sign the answer so the save step can trust it. */
 export async function readIdForForm(file: File): Promise<IdReadResult | { error: "bad" }> {
-  if (!file.type.startsWith("image/") || file.size === 0 || file.size > ID_PHOTO_MAX) return { error: "bad" };
+  if (!file.type.startsWith("image/") || file.size === 0 || file.size > ID_PHOTO_MAX) {
+    console.error(`ID photo refused: type "${file.type}", ${Math.round(file.size / 1024)} KB`);
+    return { error: "bad" };
+  }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const r = await readIdPhoto(bytes, file.type);
   return { ...r, sig: signIdRead(sha256(bytes), r.type, r.number) };
@@ -72,9 +75,20 @@ export type IdUpload = { photo: Uint8Array<ArrayBuffer>; mime: string; status: I
  */
 export async function idFromForm(fd: FormData): Promise<IdUpload | null | { error: "bad" }> {
   const file = fd.get("idPhoto");
-  if (!(file instanceof File) || file.size === 0) return null;
-  if (!file.type.startsWith("image/") || file.size > ID_PHOTO_MAX) return { error: "bad" };
-  const bytes = new Uint8Array(await file.arrayBuffer());
+  let bytes: Uint8Array;
+  let mime: string;
+  if (file instanceof File && file.size > 0) {
+    if (!file.type.startsWith("image/") || file.size > ID_PHOTO_MAX) return { error: "bad" };
+    bytes = new Uint8Array(await file.arrayBuffer());
+    mime = file.type;
+  } else {
+    // Browsers that cannot put a photo into a form field send it as text (base64) instead.
+    const b64 = String(fd.get("idPhotoData") ?? "");
+    if (!b64) return null;
+    if (b64.length > ID_PHOTO_MAX * 1.4 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return { error: "bad" };
+    bytes = new Uint8Array(Buffer.from(b64, "base64"));
+    mime = "image/jpeg";
+  }
   const type = asIdType(String(fd.get("idType") ?? "")) ;
   const number = String(fd.get("idNumber") ?? "") || null;
   const sig = String(fd.get("idSig") ?? "");
@@ -82,7 +96,7 @@ export async function idFromForm(fd: FormData): Promise<IdUpload | null | { erro
   if (sig && verifyIdRead(sha256(bytes), type, number, sig)) {
     read = { status: number ? "ok" : scanEnabled() ? "unreadable" : "off", type, number };
   } else {
-    read = await readIdPhoto(bytes, file.type);
+    read = await readIdPhoto(bytes, mime);
   }
   try {
     const sharp = (await import("sharp")).default;

@@ -4,6 +4,52 @@ import { useEffect, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
 import { useI18n } from "@/lib/i18n/client";
 
+/** Photos bigger than this that cannot be made smaller in the browser are refused (the upload limit). */
+const MAX_RAW = 3_500_000;
+
+/** In-app browsers (WhatsApp, Instagram, Facebook...) often cannot hand a photo to a web page. */
+export const inAppBrowser = (ua: string) => /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(ua);
+
+/** Shrink to a JPEG (base64). Tries the fast way, then the way older phones support. null if the browser cannot open it. */
+async function shrinkAny(blob: Blob): Promise<string | null> {
+  try {
+    return (await shrinkImage(blob as File, 1600, 0.85)).base64;
+  } catch {
+    /* try the other way */
+  }
+  try {
+    const url = URL.createObjectURL(blob);
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("decode"));
+      i.src = url;
+    });
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const data = c.toDataURL("image/jpeg", 0.85);
+    return data.startsWith("data:image/jpeg") ? data.slice(data.indexOf(",") + 1) : null;
+  } catch {
+    return null;
+  }
+}
+
+const toBase64 = (f: Blob) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).slice(String(r.result).indexOf(",") + 1));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(f);
+  });
+
 type ReadResult = { status: "ok" | "unreadable" | "off"; type: string | null; number: string | null; sig: string } | { error: string };
 
 /**
@@ -24,6 +70,15 @@ export function IdProofInput({
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<ReadResult | null>(null);
+  const [inApp, setInApp] = useState(false);
+  useEffect(() => setInApp(inAppBrowser(navigator.userAgent)), []);
+  const onFile = (input: HTMLInputElement) => {
+    const f = input.files?.[0];
+    // Clear the picker only after the photo has been read, so the same photo can be picked again.
+    void pick(f).finally(() => {
+      input.value = "";
+    });
+  };
 
   // The form is cleared after it is sent: clear this box too.
   useEffect(() => {
@@ -37,30 +92,83 @@ export function IdProofInput({
     return () => form.removeEventListener("reset", clear);
   }, []);
 
+  // The photo picker came back without a photo (cancelled, or an in-app browser that cannot pass photos on).
+  const [noPhoto, setNoPhoto] = useState(false);
+  const [carry, setCarry] = useState<string | null>(null);
+  const picking = useRef(false);
+  useEffect(() => {
+    const onFocus = () => {
+      if (!picking.current) return;
+      window.setTimeout(() => {
+        if (picking.current) setNoPhoto(true);
+        picking.current = false;
+      }, 1500);
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, []);
+
   const pick = async (file: File | undefined) => {
+    picking.current = false;
+    // The picker closed with nothing in it: often an in-app browser that cannot pass photos on.
+    setNoPhoto(!file);
     if (!file) return;
-    let out = file;
-    try {
-      const img = await shrinkImage(file, 1600, 0.85);
-      out = new File([Uint8Array.from(atob(img.base64), (c) => c.charCodeAt(0))], "id.jpg", { type: "image/jpeg" });
-    } catch {
-      /* keep the original */
-    }
-    const dt = new DataTransfer();
-    dt.items.add(out);
-    if (photoField.current) photoField.current.files = dt.files;
-    setPreview(URL.createObjectURL(out));
     setRes(null);
     setBusy(true);
-    const fd = new FormData();
-    fd.append("idPhoto", out);
     try {
-      setRes(await read(fd));
-    } catch {
-      setRes({ error: t("idBadPhoto") });
+      // Read the photo straight away: on some phones it cannot be read later, once the picker has closed.
+      let bytes: ArrayBuffer;
+      try {
+        bytes = await file.arrayBuffer();
+      } catch {
+        setPreview(null);
+        setRes({ error: t("idErrOpen") });
+        return;
+      }
+      const raw = new Blob([bytes], { type: file.type || "image/jpeg" });
+      const small = await shrinkAny(raw);
+      const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+      if (!small && (heic || bytes.byteLength > MAX_RAW)) {
+        setPreview(null);
+        setRes({ error: t(heic ? "idErrHeic" : "idErrBig") });
+        return;
+      }
+      const out = small
+        ? new File([Uint8Array.from(atob(small), (c) => c.charCodeAt(0))], "id.jpg", { type: "image/jpeg" })
+        : new File([raw], file.name || "id.jpg", { type: file.type || "image/jpeg" });
+      // The form sends the photo with the tenant's details. Some browsers cannot put a photo into a form
+      // field; then it goes along as text instead.
+      let attached = false;
+      try {
+        const dt = new DataTransfer();
+        dt.items.add(out);
+        if (photoField.current) {
+          photoField.current.files = dt.files;
+          attached = photoField.current.files?.length === 1;
+        }
+      } catch {
+        attached = false;
+      }
+      setCarry(attached ? null : small ?? (await toBase64(out)));
+      setPreview(small ? `data:image/jpeg;base64,${small}` : URL.createObjectURL(out));
+      const fd = new FormData();
+      fd.append("idPhoto", out);
+      let r: ReadResult | null = null;
+      for (let tries = 0; tries < 2 && !r; tries++) {
+        try {
+          r = await read(fd);
+        } catch {
+          r = null; // network hiccup or the server was slow: try once more
+        }
+      }
+      setRes(r ?? { error: t("idErrSend") });
     } finally {
       setBusy(false);
     }
+  };
+
+  const openPicker = () => {
+    picking.current = true;
   };
 
   const ok = res && !("error" in res) ? res : null;
@@ -71,6 +179,7 @@ export function IdProofInput({
       <input type="hidden" name="idType" value={ok?.type ?? ""} />
       <input type="hidden" name="idNumber" value={ok?.number ?? ""} />
       <input type="hidden" name="idSig" value={ok?.sig ?? ""} />
+      {carry && <input type="hidden" name="idPhotoData" value={carry} />}
 
       {!preview && current?.photoUrl && (
         <div className="flex items-center gap-3 rounded-xl bg-canvas p-3">
@@ -84,23 +193,20 @@ export function IdProofInput({
       )}
 
       <div className="grid grid-cols-2 gap-2">
-        <label className={btn}>
+        <label className={btn} onClick={openPicker}>
           📷 {preview ? t("idRetake") : current?.photoUrl ? t("idReplace") : t("idTake")}
-          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = ""; // so choosing the same photo again still works
-              void pick(f);
-            }} data-testid="id-take" />
+          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-take" />
         </label>
-        <label className={btn}>
+        <label className={btn} onClick={openPicker}>
           🖼️ {t("idChoose")}
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = ""; // so choosing the same photo again still works
-              void pick(f);
-            }} data-testid="id-choose" />
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
         </label>
       </div>
+
+      {inApp && <p className="rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700">{t("idInApp")}</p>}
+      {noPhoto && !preview && !busy && <p className="rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700" role="status">{t("idNoPhotoCame")}</p>}
+      {!preview && res && "error" in res && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert" data-testid="id-error">{res.error}</p>}
+      {busy && !preview && <p className="text-sm text-muted" role="status">{t("idOpening")}</p>}
 
       {preview && (
         <div className="flex items-start gap-3 rounded-xl border border-line bg-white p-3">

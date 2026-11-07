@@ -14,6 +14,9 @@ import { pickRooms } from "@/lib/rooms";
 import { Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { createTenant } from "@/app/actions/tenants";
 
+// Reading an ID photo can take a few seconds.
+export const maxDuration = 60;
+
 export const metadata = { title: "Add tenant" };
 
 export default async function NewTenantPage({
