@@ -34,4 +34,5 @@ export const misc = {
   help5Body: { en: "Tap ಕನ್ನಡ, తెలుగు, हिन्दी or English at the top. Tap “Large text” for bigger letters.", kn: "ಮೇಲೆ ಕನ್ನಡ, తెలుగు, हिन्दी ಅಥವಾ English ಒತ್ತಿ. ದೊಡ್ಡ ಅಕ್ಷರಕ್ಕೆ “ದೊಡ್ಡ ಅಕ್ಷರ” ಒತ್ತಿ.", te: "పైన ಕನ್ನಡ, తెలుగు, हिन्दी లేదా English నొక్కండి. పెద్ద అక్షరాలకు “పెద్ద అక్షరాలు” నొక్కండి.", hi: "ऊपर ಕನ್ನಡ, తెలుగు, हिन्दी या English दबाएं। बड़े अक्षरों के लिए “बड़े अक्षर” दबाएं।" },
   installTitle: { en: "Put Neravu on your phone", kn: "ನೆರವನ್ನು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ಇರಿಸಿ", te: "నేరవును మీ ఫోన్‌లో ఉంచండి", hi: "नेरवु को फ़ोन पर रखें" },
   installBody: { en: "In Chrome: ⋮ → “Add to Home screen”. It opens like an app.", kn: "Chrome ನಲ್ಲಿ: ⋮ → “Add to Home screen”. ಆ್ಯಪ್‌ನಂತೆ ತೆರೆಯುತ್ತದೆ.", te: "Chrome లో: ⋮ → “Add to Home screen”. ఇది యాప్ లాగా తెరుచుకుంటుంది.", hi: "Chrome में: ⋮ → “Add to Home screen”। यह ऐप की तरह खुलेगा।" },
+  appVersion: { en: "App version {v} · updated {when}", kn: "ಆ್ಯಪ್ ಆವೃತ್ತಿ {v} · ನವೀಕರಿಸಿದ್ದು {when}", te: "యాప్ వెర్షన్ {v} · నవీకరించింది {when}", hi: "ऐप वर्ज़न {v} · अपडेट {when}" },
 } satisfies Part;

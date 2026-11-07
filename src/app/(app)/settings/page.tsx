@@ -196,6 +196,12 @@ export default async function SettingsPage() {
             </Card>
         </div>
       </div>
+      <p className="mt-6 text-center text-xs text-muted" data-testid="app-version">
+        {t("appVersion", {
+          v: process.env.APP_VERSION ?? "local",
+          when: new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(new Date(process.env.APP_BUILT_AT ?? Date.now())),
+        })}
+      </p>
     </>
   );
 }
