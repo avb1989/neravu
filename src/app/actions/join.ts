@@ -6,7 +6,7 @@ import { requireOwner } from "@/lib/auth";
 import { str } from "@/lib/forms";
 import { cleanJoin, phoneKey } from "@/lib/join";
 import { tooMany } from "@/lib/throttle";
-import { idFromForm, readIdForForm, type IdReadResult } from "@/lib/id-proof";
+import { idFromForm } from "@/lib/id-proof";
 import { getT } from "@/lib/i18n/server";
 import type { FormState } from "@/components/action-form";
 
@@ -58,17 +58,6 @@ export async function submitJoin(propertyId: string, _: FormState, fd: FormData)
   }
   revalidatePath("/", "layout");
   return { ok: t("joinThanks"), at: Date.now() };
-}
-
-/** Public: read the ID photo on the Join page, so the person sees what was read before sending. */
-export async function readIdForJoin(propertyId: string, fd: FormData): Promise<IdReadResult | { error: string }> {
-  const { t } = await getT();
-  if (await tooMany("id-read", 12, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
-  if (!(await db.property.findUnique({ where: { id: propertyId }, select: { id: true } }))) return { error: t("errBadLink") };
-  const file = fd.get("idPhoto");
-  if (!(file instanceof File)) return { error: t("errIdPhoto") };
-  const r = await readIdForForm(file);
-  return "error" in r ? { error: t("idBadPhoto") } : r;
 }
 
 export async function rejectJoin(id: string): Promise<void> {

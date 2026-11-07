@@ -57,11 +57,11 @@ type ReadResult = { status: "ok" | "unreadable" | "off"; type: string | null; nu
  * be typed. Hidden fields carry the photo and the signed reading to the form's save step.
  */
 export function IdProofInput({
-  read,
+  propertyId,
   current,
 }: {
-  /** Server action that reads the photo (public Join page or owner). */
-  read: (fd: FormData) => Promise<ReadResult>;
+  /** The PG, on the public Join page. Left out when the signed-in owner reads the photo. */
+  propertyId?: string;
   /** The ID already saved, if any. */
   current?: { photoUrl: string | null; type: string | null; number: string | null };
 }) {
@@ -87,6 +87,7 @@ export function IdProofInput({
     const clear = () => {
       setPreview(null);
       setRes(null);
+      setCarry(null);
     };
     form.addEventListener("reset", clear);
     return () => form.removeEventListener("reset", clear);
@@ -107,6 +108,30 @@ export function IdProofInput({
     window.addEventListener("focus", onFocus);
     return () => window.removeEventListener("focus", onFocus);
   }, []);
+
+  /** Ask Neravu to read the photo. Always ends with an answer or a message, never waits forever. */
+  const readId = async (image: string, mediaType: string): Promise<ReadResult> => {
+    for (let tries = 0; tries < 2; tries++) {
+      try {
+        const r = await fetch("/api/id/read", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ image, mediaType, propertyId }),
+          signal: AbortSignal.timeout(45_000),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j && typeof j.status === "string") return j as ReadResult;
+        if (r.status === 429) return { error: t("tryAgainLater") };
+        if (r.status === 413) return { error: t("idErrBig") };
+        if (r.status >= 500 && tries === 0) continue; // the server had a hiccup: once more
+        return { error: t("idBadPhoto") };
+      } catch (e) {
+        if ((e as Error).name === "TimeoutError") return { error: t("idErrSlow") };
+        // No connection or the request was dropped: try once more, then say so.
+      }
+    }
+    return { error: t("idErrSend") };
+  };
 
   const pick = async (file: File | undefined) => {
     picking.current = false;
@@ -133,35 +158,12 @@ export function IdProofInput({
         setRes({ error: t(heic ? "idErrHeic" : "idErrBig") });
         return;
       }
-      const out = small
-        ? new File([Uint8Array.from(atob(small), (c) => c.charCodeAt(0))], "id.jpg", { type: "image/jpeg" })
-        : new File([raw], file.name || "id.jpg", { type: file.type || "image/jpeg" });
-      // The form sends the photo with the tenant's details. Some browsers cannot put a photo into a form
-      // field; then it goes along as text instead.
-      let attached = false;
-      try {
-        const dt = new DataTransfer();
-        dt.items.add(out);
-        if (photoField.current) {
-          photoField.current.files = dt.files;
-          attached = photoField.current.files?.length === 1;
-        }
-      } catch {
-        attached = false;
-      }
-      setCarry(attached ? null : small ?? (await toBase64(out)));
-      setPreview(small ? `data:image/jpeg;base64,${small}` : URL.createObjectURL(out));
-      const fd = new FormData();
-      fd.append("idPhoto", out);
-      let r: ReadResult | null = null;
-      for (let tries = 0; tries < 2 && !r; tries++) {
-        try {
-          r = await read(fd);
-        } catch {
-          r = null; // network hiccup or the server was slow: try once more
-        }
-      }
-      setRes(r ?? { error: t("idErrSend") });
+      const b64 = small ?? (await toBase64(raw));
+      const mediaType = small ? "image/jpeg" : raw.type;
+      // The photo goes with the form as text, not as a file upload: that gets through everywhere.
+      setCarry(b64);
+      setPreview(`data:${mediaType};base64,${b64}`);
+      setRes(await readId(b64, mediaType));
     } finally {
       setBusy(false);
     }
@@ -175,7 +177,7 @@ export function IdProofInput({
   const btn = "flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-line bg-white px-3 py-3 text-base font-semibold text-brand-900 hover:bg-brand-50";
   return (
     <div className="space-y-3" data-testid="id-proof">
-      <input ref={photoField} type="file" name="idPhoto" accept="image/*" className="hidden" tabIndex={-1} aria-hidden />
+      <input ref={photoField} type="hidden" name="idPhotoKind" value="text" />
       <input type="hidden" name="idType" value={ok?.type ?? ""} />
       <input type="hidden" name="idNumber" value={ok?.number ?? ""} />
       <input type="hidden" name="idSig" value={ok?.sig ?? ""} />

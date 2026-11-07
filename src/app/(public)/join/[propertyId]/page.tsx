@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { readIdForJoin, submitJoin } from "@/app/actions/join";
+import { submitJoin } from "@/app/actions/join";
 import { IdProofInput } from "@/components/id-proof-input";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
@@ -39,7 +39,7 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
         {/* Not a <label>: the box holds its own buttons. The number is read from the photo, never typed. */}
         <div>
           <span className="label">{t("idPhotoLabel")}</span>
-          <IdProofInput read={readIdForJoin.bind(null, propertyId)} />
+          <IdProofInput propertyId={propertyId} />
         </div>
         <Field label={t("occupation")}>
           <input name="occupation" className="input" maxLength={80} />

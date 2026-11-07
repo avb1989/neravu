@@ -55,14 +55,9 @@ export async function readIdPhoto(bytes: Uint8Array, mime: string): Promise<IdRe
   }
 }
 
-/** Read a photo for the form preview, and sign the answer so the save step can trust it. */
-export async function readIdForForm(file: File): Promise<IdReadResult | { error: "bad" }> {
-  if (!file.type.startsWith("image/") || file.size === 0 || file.size > ID_PHOTO_MAX) {
-    console.error(`ID photo refused: type "${file.type}", ${Math.round(file.size / 1024)} KB`);
-    return { error: "bad" };
-  }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const r = await readIdPhoto(bytes, file.type);
+/** Read photo bytes for the form preview, and sign the answer so the save step can trust it. */
+export async function readIdBytes(bytes: Uint8Array, mime: string): Promise<IdReadResult> {
+  const r = await readIdPhoto(bytes, mime);
   return { ...r, sig: signIdRead(sha256(bytes), r.type, r.number) };
 }
 
