@@ -80,9 +80,11 @@ export async function readIdPhoto(bytes: Uint8Array, mime: string): Promise<IdRe
 }
 
 /** Read photo bytes for the form preview, and sign the answer so the save step can trust it. */
-export async function readIdBytes(bytes: Uint8Array, mime: string): Promise<IdReadResult> {
+export async function readIdBytes(bytes: Uint8Array, mime: string, signForSha?: string): Promise<IdReadResult> {
   const r = await readIdPhoto(bytes, mime);
-  return { ...r, sig: signIdRead(sha256(bytes), r.type, r.number) };
+  // When a PDF was turned into a picture on the phone, the picture is read but the PDF is what gets saved,
+  // so the answer is signed for the PDF's fingerprint.
+  return { ...r, sig: signIdRead(signForSha ?? sha256(bytes), r.type, r.number) };
 }
 
 export type IdUpload = { photo: Uint8Array<ArrayBuffer>; mime: string; status: IdStatus; type: string | null; number: string | null };
