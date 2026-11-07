@@ -18,9 +18,9 @@ export type Settlement = {
  * Deposit settlement at move-out. The deposit is money the owner holds, so it is set against
  * everything still owed. A refund the owner records (a negative payment) brings this to zero.
  */
-export function settle(o: { deposit: number; outstanding: number; advance: number }): Settlement {
+export function settle(o: { deposit: number; outstanding: number; advance: number; refunded?: number }): Settlement {
   const deposit = Math.max(0, Math.round(o.deposit));
-  const net = deposit + o.advance - o.outstanding;
+  const net = deposit + o.advance - o.outstanding - Math.max(0, o.refunded ?? 0);
   return { deposit, dues: o.outstanding, credit: o.advance, refund: Math.max(0, net), owes: Math.max(0, -net) };
 }
 

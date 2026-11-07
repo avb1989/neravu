@@ -10,9 +10,9 @@ export function MRow({ label, sub, amount, href, tone, testid }: { label: ReactN
     </span>
   );
   return (
-    <li className="flex items-center justify-between gap-3 py-2.5 text-sm" data-testid={testid}>
+    <li className={`flex items-center justify-between gap-3 py-2.5 text-sm ${href ? "row-click -mx-2 rounded-lg px-2" : ""}`} data-testid={testid}>
       {href ? (
-        <Link href={href} className="min-w-0 hover:underline">
+        <Link href={href} className="row-link min-w-0 hover:underline">
           {main}
         </Link>
       ) : (

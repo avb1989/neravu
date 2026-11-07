@@ -14,20 +14,22 @@ import { acceptLeave, dismissRequest } from "@/app/actions/requests";
 import { ActionButton, AssignCredit } from "@/components/today-actions";
 import { SheetButton } from "@/components/sheet";
 
-type Props = { ownerId: string; isOwner: boolean; staffId: string | null; autoReminders: boolean };
+type Props = { ownerId: string; isOwner: boolean; staffId: string | null; autoReminders: boolean; /** Inside another card: no frame or heading of its own */ bare?: boolean };
 
 /**
  * Everything that needs a person today, in one list, each with one button. Neravu does the thinking;
  * a person decides and taps. Money is only ever recorded by those taps (or by a verified bank alert).
  */
-export async function TodayList({ ownerId, isOwner, staffId, autoReminders }: Props) {
+export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare = false }: Props) {
   const { t, lang } = await getT();
   const ownerRow = await db.owner.findUnique({ where: { id: ownerId }, select: ownerSelect });
-  const [m, claims, credits, leaves, complaints, joining, cash, lad, bills, tenants] = await Promise.all([
+  const [m, depReqs, claims, credits, leaves, complaints, joining, cash, lad, bills, tenants] = await Promise.all([
     maintenanceState(ownerId),
+    // A tenant asked for the deposit back: the owner and the caretaker both see it and either can pay it.
+    db.tenantRequest.findMany({ where: { ownerId, kind: "DEPOSIT", status: "PENDING" }, include: { tenant: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
     isOwner ? db.paymentClaim.findMany({ where: { ownerId, status: "PENDING" }, include: { tenant: { select: { name: true } } }, orderBy: { createdAt: "asc" } }) : [],
     isOwner ? db.bankCredit.findMany({ where: { ownerId, status: "UNMATCHED" }, orderBy: { createdAt: "asc" }, take: 20 }) : [],
-    isOwner ? db.tenantRequest.findMany({ where: { ownerId, status: "PENDING" }, include: { tenant: { select: { name: true } } } }) : [],
+    isOwner ? db.tenantRequest.findMany({ where: { ownerId, status: "PENDING", kind: "NOTICE" }, include: { tenant: { select: { name: true } } } }) : [],
     db.complaint.count({ where: { ownerId, status: { not: "RESOLVED" } } }),
     isOwner ? db.joinRequest.count({ where: { ownerId, status: "PENDING" } }) : 0,
     cashWithStaff(ownerId, isOwner ? undefined : (staffId ?? "-")),
@@ -48,7 +50,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders }: Pr
   const cashTotal = cash.reduce((n, c) => n + c.amount, 0);
   const billIds = new Set(bills.map((b) => b.id));
   const remindOnly = remind.filter((r) => !billIds.has(r.tenantId));
-  const count = (mParts.length ? 1 : 0) + claims.length + credits.length + leaves.length + (complaints ? 1 : 0) + (joining ? 1 : 0) + (cashTotal ? 1 : 0) + bills.length + remindOnly.length + lad.calls.length;
+  const count = (mParts.length ? 1 : 0) + claims.length + credits.length + leaves.length + depReqs.length + (complaints ? 1 : 0) + (joining ? 1 : 0) + (cashTotal ? 1 : 0) + bills.length + remindOnly.length + lad.calls.length;
 
   const Row = ({ children }: { children: React.ReactNode }) => <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">{children}</li>;
   const cardCls = (warm: boolean) => `card flex w-full flex-col items-start gap-1 p-3.5 text-left transition hover:shadow-sm active:scale-[0.99] ${warm ? "border-marigold-400/50 bg-marigold-100/70" : "bg-white"}`;
@@ -73,12 +75,20 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders }: Pr
     </Link>
   );
 
+  const Wrap = ({ children }: { children: React.ReactNode }) =>
+    bare ? (
+      <div aria-label={t("todayTitle")}>{children}</div>
+    ) : (
+      <section className="h-full rounded-2xl border border-line bg-white p-3 shadow-xs sm:p-4" aria-label={t("todayTitle")}>
+        <header className="mb-2 flex items-center justify-between">
+          <h2 className="text-xs font-bold uppercase tracking-wide text-muted">{t("todayTitle")}</h2>
+          <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${count ? "bg-marigold-100 text-marigold-700" : "bg-brand-50 text-brand-700"}`}>{count || "✓"}</span>
+        </header>
+        {children}
+      </section>
+    );
   return (
-    <section className="h-full rounded-2xl border border-line bg-white p-3 shadow-xs sm:p-4" aria-label={t("todayTitle")}>
-      <header className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-bold uppercase tracking-wide text-muted">{t("todayTitle")}</h2>
-        <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${count ? "bg-marigold-100 text-marigold-700" : "bg-brand-50 text-brand-700"}`}>{count || "✓"}</span>
-      </header>
+    <Wrap>
       {count === 0 ? (
         <p className="rounded-xl bg-canvas px-4 py-4 text-sm text-muted">{t("todayNothing")}</p>
       ) : (
@@ -118,6 +128,16 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders }: Pr
                   <AssignCredit assign={assignCredit.bind(null, c.id)} tenants={tenants} label={t("todayAssign")} placeholder={t("todayWhose")} />
                   <ActionButton action={ignoreCredit.bind(null, c.id)} label={t("todayNotRent")} />
                 </span>
+              </Row>
+            ))}
+          </Group>
+          <Group id="deposits" n={depReqs.length} icon="🔑" label={t("tdDeposit")}>
+            {depReqs.map((r) => (
+              <Row key={r.id}>
+                <span className="text-base font-semibold">{t("todayDeposit", { name: r.tenant.name.split(" ")[0] })}</span>
+                <Link href={`/tenants/${r.tenantId}/settlement`} className="btn-primary btn-sm">
+                  {t("refundToTenant")}
+                </Link>
               </Row>
             ))}
           </Group>
@@ -170,6 +190,6 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders }: Pr
           {cashTotal > 0 && (isOwner ? <LinkTile href="/staff" n={rupees(cashTotal)} icon="💵" label={t("tdCash")} warm={false} testid="today-cash" /> : <div className={cardCls(false)}><Num n={rupees(cashTotal)} icon="💵" label={t("tdCashMine")} /></div>)}
         </div>
       )}
-    </section>
+    </Wrap>
   );
 }

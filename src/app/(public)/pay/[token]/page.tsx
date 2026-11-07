@@ -12,7 +12,7 @@ import { taggedAmount, taggedRupees } from "@/lib/paycode";
 import { qrDataUrl } from "@/lib/qr";
 import { upiLink } from "@/lib/upi";
 import { claimPayment } from "@/app/actions/paylink";
-import { requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
+import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
 import { ComplaintMedia } from "@/components/complaint-media";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
@@ -41,10 +41,11 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
   });
   if (!tenant) notFound();
   await syncRentCharges(tenant.ownerId, tenant.id);
-  const [ledger, claim, leave, receipts] = await Promise.all([
+  const [ledger, claim, leave, depositAsked, receipts] = await Promise.all([
     db.tenant.findUnique({ where: { id: tenant.id }, select: { charges: true, payments: { select: { amount: true } } } }),
     db.paymentClaim.findFirst({ where: { tenantId: tenant.id, status: "PENDING" }, orderBy: { createdAt: "desc" } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "NOTICE", status: "PENDING" } }),
+    db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "DEPOSIT", status: "PENDING" } }),
     db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 12 }),
   ]);
   const asOf = today();
@@ -192,6 +193,15 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
         {tenant.status === "NOTICE" && tenant.moveOutDate && (
           <Card>
             <p className="text-sm">{t("mpLeaving", { date: fmtDate(tenant.moveOutDate, lang) })}</p>
+          </Card>
+        )}
+        {tenant.status !== "ACTIVE" && (
+          <Card title={t("mpDepositTitle")}>
+            {depositAsked ? (
+              <p className="text-sm text-marigold-700" data-testid="deposit-asked">{t("mpDepositWaiting", { pg: payee })}</p>
+            ) : (
+              <ActionForm action={requestDeposit.bind(null, token)} submitLabel={t("mpDepositBtn")} submitClassName="btn-primary" />
+            )}
           </Card>
         )}
 

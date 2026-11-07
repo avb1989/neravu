@@ -139,19 +139,18 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
       />
-      {/* Every number is a link to the rows behind it; tiles carry numbers only, the unit is in the label. */}
-      {m ? (
-        <div className="mb-4 space-y-3 sm:mb-6" data-testid="kpis">
-          <Section title={t("mnBriefTitle")}>
-            <div className="grid gap-3 lg:grid-cols-3">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:col-span-2 lg:grid-cols-5" data-testid="briefing-tiles">
+      {/* Today: the briefing numbers, what to do first, and everything waiting for a tap, in one card. */}
+      <div className="mb-3 grid gap-3 lg:grid-cols-3">
+        <Section title={t("todayTitle")} className="lg:col-span-2" testid="today-card">
+          {m && (
+            <div className="mb-3 grid gap-3 border-b border-line pb-3 lg:grid-cols-5">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:col-span-3" data-testid="briefing-tiles">
                 <Tile dense tone={m.brief.overdue ? "warn" : "good"} href="/money/dues" label={t("mnBOverdue")} value={`${m.brief.overdue}`} />
                 <Tile dense tone={m.brief.newLeads ? "warn" : "plain"} href="/leads" label={t("mnBLeads")} value={`${m.brief.newLeads}`} />
                 <Tile dense tone={m.brief.moveOuts.length ? "warn" : "plain"} href="/tenants" label={t("mnBMoveOuts")} value={`${m.brief.moveOuts.length}`} />
-                <Tile dense tone="plain" href="/complaints" label={t("mnBComplaints")} value={`${m.brief.complaints}`} />
                 <Tile dense tone={m.brief.stale.length ? "red" : "plain"} href="/complaints" label={t("mnBStale")} value={`${m.brief.stale.length}`} />
               </div>
-              <div data-testid="priorities">
+              <div className="lg:col-span-2" data-testid="priorities">
                 <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{t("mnPrioTitle")}</p>
                 {prios.length === 0 ? (
                   <p className="text-sm font-semibold text-brand-700">{t("mnPrioNone")}</p>
@@ -166,14 +165,43 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 )}
               </div>
             </div>
-          </Section>
+          )}
+          <TodayList bare ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
+        </Section>
+        <Section title={t("mnQuick")} className="h-full">
+      <div className="grid grid-cols-4 gap-2 lg:grid-cols-3" data-testid="quick-actions">
+        {[
+          { href: "/payments", label: t("qaCollect"), icon: navIcon("/payments"), tone: "bg-brand-600 text-white" },
+          ...(isOwner
+            ? [
+                { href: "/tenants/new", label: t("qaAddTenant"), icon: navIcon("/tenants"), tone: "bg-white" },
+                { href: "/expenses", label: t("qaExpense"), icon: navIcon("/expenses"), tone: "bg-white" },
+              ]
+            : []),
+          { href: "/reminders", label: t("qaRemind"), icon: "M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0", tone: "bg-marigold-100" },
+          ...(isOwner ? [{ href: "/cashbook", label: t("cbTitle"), icon: navIcon("/expenses"), tone: "bg-white" }] : []),
+          { href: "/maintenance", label: t("navUpkeep"), icon: navIcon("/maintenance"), tone: "bg-white" },
+          { href: "/complaints", label: t("qaComplaints"), icon: navIcon("/complaints"), tone: "bg-white" },
+        ].map((q) => (
+          <Link key={q.href} href={q.href} className={`flex flex-col items-center gap-1 rounded-xl border border-line px-1 py-2.5 text-center text-xs font-semibold transition hover:shadow-sm ${q.tone}`}>
+            <Icon d={q.icon} className="h-6 w-6" />
+            <span className="leading-tight">{q.label}</span>
+          </Link>
+        ))}
+      </div>
+        </Section>
+      </div>
+
+      {/* Every number is a link to the rows behind it; tiles carry numbers only, the unit is in the label. */}
+      {m ? (
+        <div className="mb-4 space-y-3 sm:mb-6" data-testid="kpis">
           <div className="grid gap-3 lg:grid-cols-3">
             <Section title={t("mnSecCollections")} className="lg:col-span-2">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="collections-tiles">
                 <Tile dense tone="plain" href="/money/collected" label={t("mnTExpected")} value={rupees(m.expected)} />
                 <Tile dense tone="brand" href="/money/collected" label={t("mnTReceived")} value={rupees(m.collected)} progress={m.expected ? Math.round((m.collected / m.expected) * 100) : 0} />
                 <Tile dense tone={totalDues ? "warn" : "good"} href="/money/dues" label={t("pendingDues")} value={rupees(totalDues)} />
-                <Tile dense tone={m.unmatched.total ? "warn" : "plain"} href="/money/unmatched" label={t("mnUnmatched")} value={rupees(m.unmatched.total)} />
+                <Tile dense tone="plain" href="/money/depositin" label={t("mnTDepIn")} value={rupees(m.depositIn)} />
                 <Tile dense tone="plain" href="/money/expenses" label={t("expensesMonth")} value={rupees(m.spent)} />
                 <Tile dense tone={m.profit < 0 ? "red" : "good"} href="/money/profit" label={t("mnProfit")} value={rupees(m.profit)} />
               </div>
@@ -243,15 +271,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </table>
             </Section>
           </div>
-          <Section title={t("mnSecAutopilot")} action={<Link href="/money/autopilot" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="autopilot-tiles">
-              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTRemSent")} value={`${m.auto.remSent.length}`} />
-              <Tile dense tone={m.auto.remFailed.length ? "warn" : "plain"} href="/money/autopilot" label={t("mnTRemFailed")} value={`${m.auto.remFailed.length}`} />
-              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTRcSent")} value={`${m.auto.rcSent.length}`} />
-              <Tile dense tone={m.auto.rcFailed.length ? "warn" : "plain"} href="/money/autopilot" label={t("mnTRcFailed")} value={`${m.auto.rcFailed.length}`} />
-              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTPartial")} value={`${m.auto.partial.length}`} />
-            </div>
-          </Section>
         </div>
       ) : (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6" data-testid="kpis">
@@ -259,34 +278,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Tile dense href="/properties" label={t("mnTOccupancy")} value={`${occupancy}`} progress={occupancy} />
         </div>
       )}
-
-      <div className="mb-4 grid gap-3 sm:mb-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <TodayList ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
-        </div>
-        <Section title={t("mnQuick")} className="h-full">
-      <div className="grid grid-cols-4 gap-2 lg:grid-cols-3" data-testid="quick-actions">
-        {[
-          { href: "/payments", label: t("qaCollect"), icon: navIcon("/payments"), tone: "bg-brand-600 text-white" },
-          ...(isOwner
-            ? [
-                { href: "/tenants/new", label: t("qaAddTenant"), icon: navIcon("/tenants"), tone: "bg-white" },
-                { href: "/expenses", label: t("qaExpense"), icon: navIcon("/expenses"), tone: "bg-white" },
-              ]
-            : []),
-          { href: "/reminders", label: t("qaRemind"), icon: "M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0", tone: "bg-marigold-100" },
-          ...(isOwner ? [{ href: "/cashbook", label: t("cbTitle"), icon: navIcon("/expenses"), tone: "bg-white" }] : []),
-          { href: "/maintenance", label: t("navUpkeep"), icon: navIcon("/maintenance"), tone: "bg-white" },
-          { href: "/complaints", label: t("qaComplaints"), icon: navIcon("/complaints"), tone: "bg-white" },
-        ].map((q) => (
-          <Link key={q.href} href={q.href} className={`flex flex-col items-center gap-1 rounded-xl border border-line px-1 py-2.5 text-center text-xs font-semibold transition hover:shadow-sm ${q.tone}`}>
-            <Icon d={q.icon} className="h-6 w-6" />
-            <span className="leading-tight">{q.label}</span>
-          </Link>
-        ))}
-      </div>
-        </Section>
-      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <Card
@@ -311,9 +302,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           ) : (
             <ul className="divide-y divide-line" data-testid="dues-list">
               {dues.slice(0, 6).map(({ t: tn, b }) => (
-                <li key={tn.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
+                <li key={tn.id} className="row-click flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
                   <div className="min-w-0 flex-1 basis-40">
-                    <Link href={`/tenants/${tn.id}`} className="text-base font-semibold text-brand-900 hover:underline sm:text-sm">
+                    <Link href={`/tenants/${tn.id}`} className="row-link text-base font-semibold text-brand-900 hover:underline sm:text-sm">
                       {tn.name}
                     </Link>
                     <p className="truncate text-xs text-muted">{tn.status === "MOVED_OUT" ? `${tn.property.name} · ${t("movedOutShort")}` : bedText(tn)}</p>
@@ -358,25 +349,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Card>
 
         <div className="space-y-4 sm:space-y-6">
-          <Card title={t("rentDueWeek")} padded={false}>
-            {upcoming.length === 0 ? (
-              <p className="px-5 py-4 text-sm text-muted">{t("noRentWeek")}</p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {upcoming.slice(0, 6).map(({ t: tn, due }) => (
-                  <li key={tn.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
-                    <Link href={`/tenants/${tn.id}`} className="truncate hover:underline">
-                      {tn.name}
-                    </Link>
-                    <span className="shrink-0 text-xs text-muted">
-                      {rupees(tn.monthlyRent)} · {diffDays(due, asOf) === 0 ? t("todayLower") : fmtDate(due, lang)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Card>
-
           {isOwner && (
             <Card title={t("recentPayments")} action={<Link href="/payments" className="btn-secondary btn-sm">{t("viewAll")}</Link>} padded={false}>
               {recent.length === 0 ? (
@@ -384,9 +356,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               ) : (
                 <ul className="divide-y divide-line" data-testid="recent-payments">
                   {recent.map((p) => (
-                    <li key={p.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
+                    <li key={p.id} className="row-click flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
                       <span className="min-w-0">
-                        <Link href={`/tenants/${p.tenant.id}`} className="block truncate font-medium hover:underline">
+                        <Link href={`/tenants/${p.tenant.id}`} className="row-link block truncate font-medium hover:underline">
                           {p.tenant.name}
                         </Link>
                         <span className="text-xs text-muted">
@@ -407,8 +379,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             ) : (
               <ul className="divide-y divide-line">
                 {leaving.map((tn) => (
-                  <li key={tn.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
-                    <Link href={`/tenants/${tn.id}`} className="truncate hover:underline">
+                  <li key={tn.id} className="row-click flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
+                    <Link href={`/tenants/${tn.id}`} className="row-link truncate hover:underline">
                       {tn.name}
                     </Link>
                     <Badge tone="amber">{fmtDate(tn.moveOutDate, lang)}</Badge>

@@ -43,6 +43,9 @@ const ACTOR_FILES = new Set([
   "actions/care.ts",
   "(app)/expenses/[id]/page.tsx",
   "(app)/expenses/[id]/bill/route.ts",
+  "(app)/tenants/[id]/settlement/page.tsx",
+  "(app)/payments/[id]/proof/route.ts",
+  "actions/settlement.ts",
   "(app)/reminders/page.tsx",
   "actions/payments.ts",
   "actions/reminders.ts",
@@ -52,11 +55,11 @@ const ACTOR_FILES = new Set([
 ]);
 
 /** Actions a caretaker may call. Anything else that changes data must use requireOwner(). */
-const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed"]);
+const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed", "payRefund"]);
 
 /** Actions anyone may call without signing in (they protect themselves another way). */
 const PUBLIC_ACTIONS = new Set([
-  "signup", "login", "logout", "claimPayment", "startRazorpayPayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave",
+  "signup", "login", "logout", "claimPayment", "startRazorpayPayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave", "requestDeposit",
   "requestPasswordReset", "resetPassword", "resendVerification", "verifyEmailToken", "sendVerificationEmail",
   "setLanguage", "setTextSize",
 ]);
@@ -86,7 +89,7 @@ describe("caretaker access", () => {
   });
 
   it("pages that caretakers may open hide their sensitive parts behind an owner check", () => {
-    for (const f of ["(app)/tenants/[id]/page.tsx", "(app)/dashboard/page.tsx", "(app)/tenants/page.tsx", "(app)/expenses/page.tsx"]) {
+    for (const f of ["(app)/tenants/[id]/page.tsx", "(app)/dashboard/page.tsx", "(app)/tenants/page.tsx", "(app)/expenses/page.tsx", "(app)/tenants/[id]/settlement/page.tsx"]) {
       expect(read(join(ROOT, f)), f).toMatch(/isOwner/);
     }
   });

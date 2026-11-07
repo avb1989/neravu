@@ -226,6 +226,8 @@ model Payment {
   receiptStatus     String?
   receiptAt         DateTime?
   createdAt         DateTime  @default(now())
+  // The screenshot or photo that proves a deposit refund was paid (required for refunds)
+  refundProof       RefundProof?
 
   @@index([tenantId, paidOn])
 }
@@ -770,5 +772,14 @@ model PendingCare {
 // Daily care messages and alerts already sent, so a retried run never sends twice.
 model CareNotice {
   key       String   @id
+  createdAt DateTime @default(now())
+}
+
+// Proof that a deposit refund was paid: a screenshot of the transfer, or a photo for cash. Always attached to a refund.
+model RefundProof {
+  paymentId Int      @id
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  mime      String
+  data      Bytes
   createdAt DateTime @default(now())
 }

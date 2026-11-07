@@ -96,3 +96,15 @@ export async function requestLeave(token: string, _: FormState, fd: FormData): P
   revalidatePath("/", "layout");
   return { ok: t("mpLeaveSent"), at: Date.now() };
 }
+
+/** Public: a tenant who is leaving asks for the deposit back. It shows up for the owner and caretaker to act on; nothing is paid by itself. */
+export async function requestDeposit(token: string, _: FormState): Promise<FormState> {
+  const { t } = await getT();
+  if (await tooMany("tenant-deposit", 6, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
+  const tn = await tenantFor(token);
+  if (!tn || tn.status === "ACTIVE") return { error: t("errBadLink") };
+  const pending = await db.tenantRequest.findFirst({ where: { tenantId: tn.id, kind: "DEPOSIT", status: "PENDING" } });
+  if (!pending) await db.tenantRequest.create({ data: { ownerId: tn.ownerId, tenantId: tn.id, kind: "DEPOSIT" } });
+  revalidatePath("/", "layout");
+  return { ok: t("mpDepositSent"), at: Date.now() };
+}

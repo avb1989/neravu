@@ -227,6 +227,8 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
   await db.bankCredit.create({
     data: { ownerId, amountPaise: 700000, utr: "TEST55511122", payer: "TEST UNKNOWN PAYER", bank: "HDFC", status: "UNMATCHED", msgHash: `test-${randomBytes(8).toString("hex")}` },
   });
+  // Deepak is leaving and has asked for his deposit back from his My PG link.
+  await db.tenantRequest.create({ data: { ownerId, tenantId: ids.notice, kind: "DEPOSIT" } });
   // A tenant asked to leave from their My PG link.
   await db.tenantRequest.create({ data: { ownerId, tenantId: ids.asksNotice, kind: "NOTICE", date: addDays(now, 30), note: "Moving to another city" } });
 

@@ -55,7 +55,7 @@ export async function syncRentCharges(ownerId: string, tenantId?: string) {
   if (rows.length) await db.charge.createMany({ data: rows });
 }
 
-export type TenantBalance = LedgerSummary & { tenantId: string };
+export type TenantBalance = LedgerSummary & { tenantId: string; /** Deposit already paid back to the tenant */ refunded: number };
 
 /** Balance summary for each of the owner's tenants (optionally filtered). */
 export async function tenantBalances(
@@ -74,7 +74,7 @@ export async function tenantBalances(
   return new Map(
     tenants.map((t) => [
       t.id,
-      { tenantId: t.id, ...summarizeLedger(t.charges, t.payments, asOf) },
+      { tenantId: t.id, ...summarizeLedger(t.charges, t.payments, asOf), refunded: t.payments.reduce((n, p) => n + Math.max(0, -p.amount), 0) },
     ]),
   );
 }

@@ -88,7 +88,9 @@ export function summarizeLedger(
     .filter((c) => c.dueDate <= asOf)
     .sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
   const charged = due.reduce((s, c) => s + c.amount, 0);
-  const paid = payments.reduce((s, p) => s + p.amount, 0);
+  // Money paid back to the tenant (a deposit refund is a negative payment) is not a new debt, so only
+  // payments received count here. The settlement keeps track of what was refunded.
+  const paid = payments.reduce((s, p) => s + Math.max(0, p.amount), 0);
   let pool = paid;
   let oldestUnpaid: Date | null = null;
   for (const c of due) {

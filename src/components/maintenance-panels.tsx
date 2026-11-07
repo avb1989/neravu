@@ -1,54 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, startTransition } from "react";
+import { useActionState, useEffect, useState, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
-import { shrinkImage } from "@/lib/image";
 import { reportProblem, thingDone } from "@/app/actions/maintenance";
 import { AddCarePhoto, type CareOptions } from "@/components/care-fields";
 import { Sheet } from "@/components/sheet";
+import { PhotoPick } from "@/components/photo-pick";
 import type { FormAction, FormState } from "@/components/action-form";
-
-/** Take or choose a photo; shrunk in the browser; carried in a hidden field. */
-function PhotoPick({ name, label, testid }: { name: string; label: string; testid: string }) {
-  const t = useT();
-  const ref = useRef<HTMLInputElement>(null);
-  const [img, setImg] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={() => ref.current?.click()}
-        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line bg-canvas p-2 text-sm font-semibold text-brand-900"
-      >
-        {img ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={`data:image/jpeg;base64,${img}`} alt="" className="h-14 w-20 rounded-lg object-cover" />
-        ) : null}
-        <span>{busy ? t("clReading") : img ? t("mtPhotoChange") : label}</span>
-      </button>
-      <input
-        ref={ref}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        data-testid={testid}
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          setBusy(true);
-          const s = await shrinkImage(f).catch(() => null);
-          e.target.value = "";
-          setBusy(false);
-          if (s) setImg(s.base64);
-        }}
-      />
-      {img && <input type="hidden" name={name} value={img} />}
-    </div>
-  );
-}
 
 /**
  * The Done button on a thing: one panel with an optional photo, what was paid (the usual cost filled in),
