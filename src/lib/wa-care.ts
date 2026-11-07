@@ -164,7 +164,8 @@ export async function carePhoto(m: Inbound, s: Sender, t: T, img: { data: Buffer
   }
   const guess = guessCare(read);
   if (guess?.kind === "EXPENSE") return receipt; // a plain bill: the usual "Is this an expense?"
-  if (guess?.kind === "PROBLEM" && !guess.title) guess.title = m.caption?.trim().slice(0, 200) ?? "";
+  // The person's own words under the photo describe the problem best; Neravu's description is the fallback.
+  if (guess?.kind === "PROBLEM" && m.caption?.trim()) guess.title = m.caption.trim().slice(0, 200);
   const p = await newPending(m, s, { ...base, guess }, img);
   if (!(await askGuess(m.from, t, s.lang, s.ownerId, p.id, { ...base, guess }))) await askWhat(m.from, t, s.ownerId, p.id);
   return null;
