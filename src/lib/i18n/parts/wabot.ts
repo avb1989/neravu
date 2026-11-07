@@ -47,10 +47,12 @@ export const wabot = {
     te: "ఏ బిల్లూ వేచి లేదు. చేర్చడానికి బిల్లు ఫోటో పంపండి.", hi: "कोई बिल इंतज़ार में नहीं। जोड़ने के लिए बिल की फ़ोटो भेजें।",
   },
   waBillHelp: {
-    en: "Hi {name}! Send a bill photo here to add it to {pg}'s expenses.",
-    kn: "ನಮಸ್ಕಾರ {name}! {pg} ಖರ್ಚಿಗೆ ಸೇರಿಸಲು ಇಲ್ಲಿ ಬಿಲ್ ಫೋಟೋ ಕಳುಹಿಸಿ.",
-    te: "నమస్కారం {name}! {pg} ఖర్చుల్లో చేర్చడానికి ఇక్కడ బిల్లు ఫోటో పంపండి.", hi: "नमस्ते {name}! {pg} के खर्च में जोड़ने के लिए यहाँ बिल की फ़ोटो भेजें।",
+    en: "Hi {name}! Send a photo here: a bill, work done (cleaning, a service), or something broken at {pg}. You can also type, like \"tank cleaning done 1500\".",
+    kn: "ನಮಸ್ಕಾರ {name}! ಇಲ್ಲಿ ಫೋಟೋ ಕಳುಹಿಸಿ: ಬಿಲ್, ಮುಗಿದ ಕೆಲಸ (ಸ್ವಚ್ಛತೆ, ಸರ್ವಿಸ್), ಅಥವಾ {pg} ನಲ್ಲಿ ಹಾಳಾದದ್ದು. \"tank cleaning done 1500\" ಹೀಗೆ ಬರೆಯಲೂಬಹುದು.",
+    te: "నమస్కారం {name}! ఇక్కడ ఫోటో పంపండి: బిల్లు, అయిన పని (శుభ్రత, సర్వీస్), లేదా {pg} లో పాడైనది. \"tank cleaning done 1500\" లా రాయవచ్చు కూడా.",
+    hi: "नमस्ते {name}! यहाँ फ़ोटो भेजें: बिल, हुआ काम (सफ़ाई, सर्विस), या {pg} में कुछ खराब। आप \"tank cleaning ho gaya 1500\" जैसा लिख भी सकते हैं।",
   },
+
   waUnknown: {
     en: "This number is not added to any PG. Ask your owner to add you as a caretaker.",
     kn: "ಈ ಸಂಖ್ಯೆ ಯಾವ PG ಗೂ ಸೇರಿಲ್ಲ. ನಿಮ್ಮನ್ನು ಕೇರ್‌ಟೇಕರ್ ಆಗಿ ಸೇರಿಸಲು ಮಾಲೀಕರಿಗೆ ಹೇಳಿ.",

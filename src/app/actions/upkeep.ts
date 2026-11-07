@@ -6,9 +6,9 @@ import { requireActor, requireOwner } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
-import { nextAfterDone } from "@/lib/jobs";
+import { saveCare, tickItems } from "@/lib/care";
 import { rupees } from "@/lib/format";
-import { CHECKLIST_PRESETS, asAssetKind, asServiceCategory, expenseCategoryFor, periodFor } from "@/lib/upkeep";
+import { CHECKLIST_PRESETS, asAssetKind, asServiceCategory } from "@/lib/upkeep";
 import type { FormState } from "@/components/action-form";
 import type { MsgKey } from "@/lib/i18n";
 
@@ -65,42 +65,26 @@ export async function updateService(id: string, _: FormState, fd: FormData): Pro
 }
 
 /**
- * Owner or caretaker: the service was done today. Logs it (who, cost, note), moves the next date on and,
- * if asked, adds the cost to Expenses under the right category.
+ * Owner or caretaker: the service was done today. Logs it in the care log and the service history (who,
+ * cost, note), moves the next date on and, if asked, adds the cost to Expenses under the right category.
  */
 export async function serviceDone(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const { owner, staff } = await requireActor();
   const { t } = await getT();
-  const j = await db.recurringJob.findFirst({ where: { id, ownerId: owner.id, active: true } });
-  if (!j) return { error: t("claimGone") };
-  const day = today();
   const cost = int(fd, "cost");
   const amount = cost && cost > 0 ? Math.min(cost, 10_000_000) : null;
-  const note = optStr(fd, "note")?.slice(0, 300) ?? null;
-  const by = staff?.name ?? null;
-  let expenseId: string | null = null;
-  if (amount && fd.get("addExpense") === "on") {
-    const e = await db.expense.create({
-      data: {
-        ownerId: owner.id,
-        propertyId: j.propertyId,
-        category: expenseCategoryFor(j.category, j.title),
-        amount,
-        spentOn: day,
-        vendor: j.vendorName,
-        note: note ? `${j.title} · ${note}` : j.title,
-        addedByName: by,
-        addedByStaffId: staff?.id ?? null,
-      },
-    });
-    expenseId = e.id;
-  }
-  await db.$transaction([
-    db.serviceLog.create({ data: { ownerId: owner.id, jobId: j.id, doneOn: day, byName: by, cost: amount, note, expenseId } }),
-    db.recurringJob.update({ where: { id: j.id }, data: { lastDone: day, lastDoneBy: by, nextDue: nextAfterDone(day, j.everyDays) } }),
-  ]);
+  const saved = await saveCare({
+    actor: { ownerId: owner.id, staffId: staff?.id ?? null, byName: staff?.name ?? owner.name },
+    source: "PORTAL",
+    kind: "SERVICE",
+    jobId: id,
+    amount,
+    note: optStr(fd, "note")?.slice(0, 300) ?? null,
+    addExpense: fd.get("addExpense") === "on",
+  });
+  if ("error" in saved) return { error: t("claimGone") };
   done();
-  return { ok: expenseId && amount ? t("svcDoneExpense", { amt: rupees(amount) }) : t("jobDoneOk"), at: Date.now() };
+  return { ok: saved.expenseAdded && amount ? t("svcDoneExpense", { amt: rupees(amount) }) : t("jobDoneOk"), at: Date.now() };
 }
 
 // ---------- Checklists ----------
@@ -133,22 +117,11 @@ export async function addChecklist(_: FormState, fd: FormData): Promise<FormStat
   return { ok: t("ckAdded"), at: Date.now() };
 }
 
-/** Owner or caretaker: tick or untick one item for today (or this week). */
+/** Owner or caretaker: tick or untick one item for today (or this week). The time of each tick is kept. */
 export async function tickChecklist(id: string, item: string, checked: boolean): Promise<{ ok?: string; error?: string }> {
   const { owner, staff } = await requireActor();
-  const c = await db.checklist.findFirst({ where: { id, ownerId: owner.id, active: true } });
-  if (!c || !c.items.includes(item)) return { error: "gone" };
-  const period = periodFor(c.frequency, today());
-  const by = staff?.name ?? owner.name;
-  const run = await db.checklistRun.findUnique({ where: { checklistId_period: { checklistId: c.id, period } } });
-  const set = new Set(run?.doneItems ?? []);
-  if (checked) set.add(item);
-  else set.delete(item);
-  await db.checklistRun.upsert({
-    where: { checklistId_period: { checklistId: c.id, period } },
-    create: { checklistId: c.id, period, doneItems: [...set], byName: by },
-    update: { doneItems: [...set], byName: by },
-  });
+  const r = await tickItems({ ownerId: owner.id, staffId: staff?.id ?? null, byName: staff?.name ?? owner.name }, id, [item], checked, "PORTAL");
+  if (!r) return { error: "gone" };
   done();
   return { ok: "ok" };
 }

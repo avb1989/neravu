@@ -13,7 +13,13 @@ function createClient() {
   // never pull megabytes of images they do not show.
   return new PrismaClient({
     adapter,
-    omit: { tenant: { idPhoto: true }, joinRequest: { idPhoto: true }, complaint: { photo: true, video: true } },
+    omit: {
+      tenant: { idPhoto: true },
+      joinRequest: { idPhoto: true },
+      complaint: { photo: true, video: true },
+      carePhoto: { data: true },
+      pendingCare: { image: true },
+    },
   });
 }
 

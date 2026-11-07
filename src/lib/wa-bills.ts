@@ -1,60 +1,29 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
-import { asLang, makeT, type Lang } from "./i18n";
+import { makeT, type Lang } from "./i18n";
+import { findSender, step, type Sender } from "./wa-sender";
 import { canonicalCategory, categoryText, fmtDate, rupees } from "./format";
 import { today, parseDateInput } from "./dates";
-import { phoneKey } from "./join";
-import { extractReceipt, scanEnabled } from "./receipt-ai";
+import { scanEnabled } from "./receipt-ai";
+import { careButton, carePhoto, careText, careWaitingText, careYesNo, latestCarePending, logExpenseEntry } from "./wa-care";
 import { parseReceipt, type ReceiptData } from "./receipt";
 import { billAmount, parseButton, replyIntent, type Inbound } from "./wa-inbound";
 import { fetchMedia, sendButtons, sendText } from "./whatsapp";
 import { findDuplicate } from "./duplicates";
 import { SIMILAR_BITS, hamming, normalizeBill } from "./image-hash";
 
-const DAILY_LIMIT = 60; // bill photos per PG per day, to cap reading costs
+const DAILY_LIMIT = 100; // photos and messages read per PG per day, to cap reading costs
 const KEEP_DAYS = 7;
 
-/** Append a step to this message's trace (shown in the WhatsApp check). Best effort: never breaks the flow. */
-async function step(id: string, text: string) {
-  try {
-    const row = await db.waInbound.findUnique({ where: { id }, select: { trace: true } });
-    const next = `${row?.trace ? row.trace + " > " : ""}${text}`.slice(-900);
-    await db.waInbound.update({ where: { id }, data: { trace: next } });
-  } catch {
-    /* ignore */
-  }
-}
-
-type Sender = { ownerId: string; staffId: string | null; name: string; lang: Lang; pg: string };
-
-/**
- * Who sent this? The owner whose sign-in mobile it is, else an active caretaker. The owner comes first:
- * while testing, one number can be both, and bills from the owner's phone should say "owner".
- */
-async function findSender(from: string): Promise<Sender | "unknown" | "ambiguous"> {
-  const key = phoneKey(from);
-  if (key.length < 10) return "unknown";
-  const owner = await db.owner.findUnique({ where: { phoneKey: key }, select: { id: true, name: true, language: true, businessName: true } });
-  if (owner) return { ownerId: owner.id, staffId: null, name: owner.name, lang: asLang(owner.language), pg: owner.businessName ?? owner.name };
-  const staff = await db.staff.findUnique({
-    where: { phone: key },
-    include: { owner: { select: { id: true, language: true, businessName: true, name: true } } },
-  });
-  if (staff?.active) {
-    return { ownerId: staff.ownerId, staffId: staff.id, name: staff.name, lang: asLang(staff.owner.language), pg: staff.owner.businessName ?? staff.owner.name };
-  }
-  // Owners from before sign-in by mobile, whose number could not be made their sign-in.
-  const owners = (
-    await db.owner.findMany({
-      where: { phoneKey: null, phone: { contains: key.slice(-4) } },
-      select: { id: true, name: true, phone: true, language: true, businessName: true },
-    })
-  ).filter((o) => o.phone && phoneKey(o.phone) === key);
-  if (owners.length > 1) return "ambiguous";
-  if (owners.length === 0) return "unknown";
-  const o = owners[0];
-  return { ownerId: o.id, staffId: null, name: o.name, lang: asLang(o.language), pg: o.businessName ?? o.name };
+/** Photos and messages read per PG per day, to cap reading costs. */
+async function underLimit(ownerId: string) {
+  const since = new Date(Date.now() - 86400_000);
+  const [bills, care] = await Promise.all([
+    db.pendingExpense.count({ where: { ownerId, createdAt: { gte: since } } }),
+    db.pendingCare.count({ where: { ownerId, createdAt: { gte: since } } }),
+  ]);
+  return bills + care < DAILY_LIMIT;
 }
 
 function summary(t: ReturnType<typeof makeT>, r: ReceiptData, lang: Lang) {
@@ -71,7 +40,7 @@ function summary(t: ReturnType<typeof makeT>, r: ReceiptData, lang: Lang) {
 export async function handleInbound(m: Inbound): Promise<void> {
   // A webhook can be delivered more than once: handle each message id only once.
   try {
-    await db.waInbound.create({ data: { id: m.id } });
+    await db.waInbound.create({ data: { id: m.id, waFrom: m.from } });
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
       console.log(`WhatsApp inbound: ${m.kind} already handled, skipped`);
@@ -83,6 +52,8 @@ export async function handleInbound(m: Inbound): Promise<void> {
   await Promise.all([
     db.waInbound.deleteMany({ where: { createdAt: { lt: cutoff } } }),
     db.pendingExpense.deleteMany({ where: { createdAt: { lt: cutoff } } }),
+    db.pendingCare.deleteMany({ where: { createdAt: { lt: cutoff } } }),
+    db.careNotice.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 40 * 86400_000) } } }),
   ]);
 
   await step(m.id, m.kind);
@@ -103,8 +74,22 @@ export async function handleInbound(m: Inbound): Promise<void> {
     return;
   }
   const button = parseButton(m.buttonId);
-  const answer = button?.answer ?? replyIntent(m.text);
-  if (answer) return onAnswer(m.from, sender, t, answer, button?.pendingId);
+  if (button) return onAnswer(m.from, sender, t, button.answer, button.pendingId);
+  if (m.kind === "button" && (await careButton(m, sender, t))) return;
+  if (m.kind === "text") {
+    if (await careWaitingText(m, sender, t)) return;
+    const answer = replyIntent(m.text);
+    if (answer) {
+      // Yes / No typed: for whichever question was asked last.
+      const [care, bill] = await Promise.all([
+        latestCarePending(m.from, sender.ownerId),
+        db.pendingExpense.findFirst({ where: { waFrom: m.from, ownerId: sender.ownerId, status: "PENDING" }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }),
+      ]);
+      if (care && (!bill || care.createdAt > bill.createdAt)) return void (await careYesNo(m, sender, t, care.id, answer));
+      return onAnswer(m.from, sender, t, answer);
+    }
+    if (scanEnabled() && (await underLimit(sender.ownerId)) && (await careText(m, sender, t))) return;
+  }
   await sendText(m.from, t("waBillHelp", { name: sender.name.split(" ")[0], pg: sender.pg }));
 }
 
@@ -114,10 +99,7 @@ async function onPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>) 
     console.error("WhatsApp bill: ANTHROPIC_API_KEY is not set");
     return void (await sendText(m.from, t("waBillOff")));
   }
-  const since = new Date(Date.now() - 86400_000);
-  if ((await db.pendingExpense.count({ where: { ownerId: sender.ownerId, createdAt: { gte: since } } })) >= DAILY_LIMIT) {
-    return void (await sendText(m.from, t("waBillLimit")));
-  }
+  if (!(await underLimit(sender.ownerId))) return void (await sendText(m.from, t("waBillLimit")));
   const media = m.mediaId ? await fetchMedia(m.mediaId) : null;
   await step(m.id, media ? `downloaded ${Math.round(media.bytes.length / 1024)}KB` : "DOWNLOAD FAILED");
   if (!media) console.error("WhatsApp bill: could not download the photo");
@@ -127,14 +109,14 @@ async function onPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>) 
   const bytes = img ? new Uint8Array(img.data) : null;
   if (!img) return void (await sendText(m.from, t("waBillFailed")));
 
-  let data: ReceiptData;
-  try {
-    data = await extractReceipt(img.data.toString("base64"), img.mime);
-  } catch (e) {
-    await step(m.id, `READ FAILED (${(e as Error).message})`);
-    console.error("WhatsApp bill: reading failed:", (e as Error).message);
+  // Upkeep first: a photo of work, a service bill, a tag or something broken goes to the care log.
+  const care = await carePhoto(m, sender, t, img);
+  if (care === "failed") {
+    console.error("WhatsApp photo: reading failed");
     return void (await sendText(m.from, t("waBillFailed")));
   }
+  if (care === null) return;
+  const data: ReceiptData = care;
   await step(m.id, data.isReceipt ? `read ${billAmount(data)}` : "read: not a bill");
   if (!data.isReceipt || billAmount(data) <= 0) return void (await sendText(m.from, t("waBillNotBill")));
 
@@ -223,5 +205,15 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
     return exp.id;
   });
   if (!expenseId) return void (await sendText(from, t("waBillAlready")));
+  await logExpenseEntry({
+    ownerId: sender.ownerId,
+    staffId: pending.staffId,
+    byName: pending.senderName,
+    expenseId,
+    amount,
+    vendor: r.vendor,
+    title: r.vendor ?? categoryText(t, r.category),
+    at: pending.createdAt,
+  });
   await sendText(from, t("waBillAdded", { amt: rupees(amount), cat: categoryText(t, r.category), when: fmtDate((r.date && parseDateInput(r.date)) || today(), sender.lang) }));
 }

@@ -28,11 +28,15 @@ import { tenantforms } from "./parts/tenantforms";
 import { tenants } from "./parts/tenants";
 import { pitch } from "./parts/pitch";
 import { upkeep } from "./parts/upkeep";
+import { care } from "./parts/care";
+import { carelog } from "./parts/carelog";
 
 export const messages = {
   ...common,
   ...pitch,
   ...upkeep,
+  ...care,
+  ...carelog,
   ...nav,
   ...auth,
   ...properties,

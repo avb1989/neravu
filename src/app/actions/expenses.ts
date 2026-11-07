@@ -103,11 +103,18 @@ export async function createExpense(_: ExpenseState, fd: FormData): Promise<Expe
   return { ok: t("expenseAdded"), at: Date.now() };
 }
 
+/** The care log keeps services and problems, but an "expense only" entry goes with its expense. */
+async function forgetExpense(ownerId: string, expenseId: string) {
+  await db.careEntry.deleteMany({ where: { ownerId, expenseId, kind: "EXPENSE" } });
+  await db.careEntry.updateMany({ where: { ownerId, expenseId }, data: { expenseId: null } });
+}
+
 export async function deleteExpense(id: string, _: FormState): Promise<FormState> {
   const { t: tr } = await getT();
   const owner = await requireOwner();
   const e = await db.expense.findFirst({ where: { id, ownerId: owner.id } });
   if (!e) return { error: tr("errExpenseNotFound") };
+  await forgetExpense(owner.id, id);
   await db.expense.delete({ where: { id } });
   revalidatePath("/", "layout");
   return { ok: tr("deletedOk"), at: Date.now() };
@@ -124,7 +131,10 @@ export async function clearDuplicate(id: string): Promise<void> {
 export async function deleteExpenseAndBack(id: string, _: FormState): Promise<FormState> {
   const owner = await requireOwner();
   const e = await db.expense.findFirst({ where: { id, ownerId: owner.id }, select: { spentOn: true } });
-  if (e) await db.expense.delete({ where: { id } });
+  if (e) {
+    await forgetExpense(owner.id, id);
+    await db.expense.delete({ where: { id } });
+  }
   revalidatePath("/", "layout");
   redirect(`/expenses${e ? `?month=${e.spentOn.toISOString().slice(0, 7)}` : ""}`);
 }

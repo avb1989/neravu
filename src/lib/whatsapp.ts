@@ -12,7 +12,7 @@ export const templateNames = () => ({
 
 export type SendResult = { ok: true } | { ok: false; reason: "auth" | "rejected" | "number" | "network" | "off"; detail: string };
 
-type TemplateMsg = { phone: string; template: string; language: string; params: string[]; headerImageId?: string };
+type TemplateMsg = { phone: string; template: string; language: string; params: string[]; headerImageId?: string; buttons?: string[] };
 
 /**
  * Send one approved template message. Never throws; the result says what happened. A template is made
@@ -37,7 +37,7 @@ async function sendTemplateOnce(o: TemplateMsg): Promise<SendResult> {
       method: "POST",
       signal: ctl.signal,
       headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
-      body: JSON.stringify(buildTemplatePayload({ to, template: o.template, language: o.language, params: o.params, headerImageId: o.headerImageId })),
+      body: JSON.stringify(buildTemplatePayload({ to, template: o.template, language: o.language, params: o.params, headerImageId: o.headerImageId, buttons: o.buttons })),
     });
     if (res.ok) return { ok: true };
     const why = await metaError(res);
@@ -104,6 +104,42 @@ export function sendButtons(to: string, text: string, buttons: { id: string; tit
     },
   });
 }
+
+/** A list to pick one row from (max 10 rows; row titles max 24 characters). Same 24-hour rule as text. */
+export function sendList(to: string, text: string, button: string, rows: { id: string; title: string; description?: string }[]): Promise<SendResult> {
+  return postMessage({
+    to,
+    type: "interactive",
+    interactive: {
+      type: "list",
+      body: { text: text.slice(0, 1024) },
+      action: {
+        button: button.slice(0, 20),
+        sections: [
+          {
+            rows: rows.slice(0, 10).map((r) => ({
+              id: r.id.slice(0, 200),
+              title: r.title.length > 24 ? `${r.title.slice(0, 23)}…` : r.title,
+              ...(r.description ? { description: r.description.slice(0, 72) } : {}),
+            })),
+          },
+        ],
+      },
+    },
+  });
+}
+
+/** A photo we uploaded (see uploadMedia), with a caption. Same 24-hour rule as text. */
+export function sendImage(to: string, mediaId: string, caption: string): Promise<SendResult> {
+  return postMessage({ to, type: "image", image: { id: mediaId, caption: caption.slice(0, 1024) } });
+}
+
+/** Care messages: the daily jobs list, the owner's evening report, and alerts. */
+export const careTemplates = () => ({
+  jobs: process.env.WHATSAPP_TEMPLATE_CARE_JOBS ?? "care_jobs",
+  report: process.env.WHATSAPP_TEMPLATE_CARE_REPORT ?? "care_report",
+  alert: process.env.WHATSAPP_TEMPLATE_CARE_ALERT ?? "care_alert",
+});
 
 export const MAX_MEDIA_BYTES = 8 * 1024 * 1024;
 
