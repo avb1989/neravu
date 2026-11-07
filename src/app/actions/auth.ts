@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { cookies } from "next/headers";
 import { getT } from "@/lib/i18n/server";
-import { tooMany } from "@/lib/throttle";
+import { clientIp, noteHit, overLimit, tooMany } from "@/lib/throttle";
 import { sendVerificationEmail } from "./account";
 import { LANG_COOKIE, asLang } from "@/lib/i18n";
 import { db } from "@/lib/db";
@@ -51,13 +51,17 @@ const NO_HASH = "$2a$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalid
  */
 export async function login(_: FormState, fd: FormData): Promise<FormState> {
   const { t } = await getT();
-  if (await tooMany("login", 10, 15 * 60 * 1000)) return { error: t("errTooManyLogin") };
   const phone = normPhone(str(fd, "phone"));
   const name = str(fd, "name");
   const password = String(fd.get("password") ?? "");
   if (!phone) return { error: t("errMobile") };
   if (normName(name).length < 2) return { error: t("errLoginName") };
   if (!password) return { error: t("errLoginPassword") };
+  // Only wrong tries count, and they count against that mobile number (and, loosely, the address), so a
+  // PG where the owner and caretakers share one wifi is never locked out by people signing in correctly.
+  const ip = await clientIp();
+  const keys = [`login:${phone}`, `login-ip:${ip}`];
+  if (overLimit(keys[0], 8, 15 * 60 * 1000) || overLimit(keys[1], 40, 15 * 60 * 1000)) return { error: t("errTooManyLogin") };
 
   const [owner, staff] = await Promise.all([
     db.owner.findUnique({ where: { phoneKey: phone }, select: { id: true, name: true, passwordHash: true, language: true } }),
@@ -79,6 +83,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
     redirect("/dashboard");
   }
   if (!owner && !staff) await bcrypt.compare(password, NO_HASH);
+  keys.forEach(noteHit);
   return { error: t("errLogin") };
 }
 

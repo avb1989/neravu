@@ -104,4 +104,9 @@ export const command = {
   mnDepIn: { en: "Deposits collected this month", kn: "ಈ ತಿಂಗಳು ತೆಗೆದುಕೊಂಡ Deposits", te: "ఈ నెల తీసుకున్న Deposits", hi: "इस महीने लिए गए Deposits" },
   mnDepInSub: { en: "Deposits Tenants paid this month. They are not earnings: they are returned when the Tenant leaves.", kn: "ಈ ತಿಂಗಳು Tenants ಕೊಟ್ಟ Deposits. ಇವು ಆದಾಯವಲ್ಲ: Tenant ಹೋಗುವಾಗ ಹಿಂತಿರುಗಿಸಬೇಕು.", te: "ఈ నెల Tenants ఇచ్చిన Deposits. ఇవి ఆదాయం కాదు: Tenant వెళ్ళేటప్పుడు తిరిగి ఇవ్వాలి.", hi: "इस महीने Tenants ने दिए Deposits। ये कमाई नहीं हैं: Tenant जाते समय लौटाने होते हैं।" },
   mnGoTo: { en: "Go to", kn: "ಇಲ್ಲಿಗೆ ಹೋಗಿ", te: "ఇక్కడికి వెళ్లండి", hi: "यहाँ जाएँ" },
+  loginAlready: { en: "You are signed in as {name}", kn: "ನೀವು {name} ಆಗಿ sign in ಆಗಿದ್ದೀರಿ", te: "మీరు {name} గా sign in అయ్యారు", hi: "आप {name} के रूप में sign in हैं" },
+  loginAsOwner: { en: "This is the owner's account on this phone. A caretaker has to log out first.", kn: "ಇದು ಈ phone ನಲ್ಲಿ Owner ನ account. Caretaker ಮೊದಲು log out ಮಾಡಬೇಕು.", te: "ఇది ఈ phone లో Owner account. Caretaker ముందు log out చేయాలి.", hi: "यह इस phone पर Owner का account है। Caretaker को पहले log out करना होगा।" },
+  loginAsStaff: { en: "This phone is signed in as a caretaker.", kn: "ಈ phone caretaker ಆಗಿ sign in ಆಗಿದೆ.", te: "ఈ phone caretaker గా sign in అయింది.", hi: "यह phone caretaker के रूप में sign in है।" },
+  loginContinue: { en: "Continue", kn: "ಮುಂದುವರಿಸಿ", te: "కొనసాగించండి", hi: "जारी रखें" },
+  loginSwitch: { en: "Log out and sign in as someone else", kn: "Log out ಮಾಡಿ ಬೇರೆಯವರಾಗಿ sign in ಮಾಡಿ", te: "Log out చేసి వేరే వారిగా sign in చేయండి", hi: "Log out करके किसी और से sign in करें" },
 } satisfies Part;
