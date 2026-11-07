@@ -32,6 +32,7 @@ import { care } from "./parts/care";
 import { carelog } from "./parts/carelog";
 import { maint } from "./parts/maint";
 import { money } from "./parts/money";
+import { coverage } from "./parts/coverage";
 
 export const messages = {
   ...common,
@@ -41,6 +42,7 @@ export const messages = {
   ...carelog,
   ...maint,
   ...money,
+  ...coverage,
   ...nav,
   ...auth,
   ...properties,

@@ -242,7 +242,7 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
                         <input className="input !w-24 !py-1" inputMode="numeric" aria-label={t("bulkColRent")} value={r.rent} onChange={(e) => setRow(i, { rent: digitsOnly(e.target.value) })} />
                       </td>
                       <td className="px-1 py-1 align-top">
-                        <button type="button" className="px-2 text-lg text-muted hover:text-red-700" aria-label="remove" onClick={() => setDrafts((d) => d.filter((_, k) => k !== i))}>
+                        <button type="button" className="px-2 text-lg text-muted hover:text-red-700" aria-label={t("removeRow")} onClick={() => setDrafts((d) => d.filter((_, k) => k !== i))}>
                           ✕
                         </button>
                       </td>

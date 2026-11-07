@@ -45,7 +45,7 @@ export const maint = {
   mtReportTitle: { en: "What happened?", kn: "ಏನಾಯಿತು?", te: "ఏమైంది?", hi: "क्या हुआ?" },
   mtBroken: { en: "Something is broken", kn: "ಏನೋ ಹಾಳಾಗಿದೆ", te: "ఏదో పాడైంది", hi: "कुछ खराब है" },
   mtBrokenHint: { en: "Leak, no hot water, fan not working…", kn: "ಸೋರಿಕೆ, ಬಿಸಿನೀರು ಇಲ್ಲ, ಫ್ಯಾನ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ…", te: "లీకు, వేడి నీళ్లు లేవు, ఫ్యాన్ పనిచేయడం లేదు…", hi: "रिसाव, गरम पानी नहीं, पंखा नहीं चल रहा…" },
-  mtBrokenPh: { en: "Room 3 geyser not heating", kn: "ರೂಮ್ 3 ಗೀಸರ್ ಬಿಸಿಯಾಗುತ್ತಿಲ್ಲ", te: "రూమ్ 3 గీజర్ వేడెక్కడం లేదు", hi: "रूम 3 का गीज़र गरम नहीं हो रहा" },
+  mtBrokenPh: { en: "Room 3 geyser not heating", kn: "Room 3 ಗೀಸರ್ ಬಿಸಿಯಾಗುತ್ತಿಲ್ಲ", te: "రూమ్ 3 గీజర్ వేడెక్కడం లేదు", hi: "रूम 3 का गीज़र गरम नहीं हो रहा" },
   mtSendReport: { en: "Send", kn: "ಕಳುಹಿಸಿ", te: "పంపండి", hi: "भेजें" },
   mtReported: { en: "Reported. It is in Fix now.", kn: "ತಿಳಿಸಲಾಗಿದೆ. 'ಈಗ ಸರಿಪಡಿಸಿ' ಯಲ್ಲಿದೆ.", te: "చెప్పాం. 'ఇప్పుడే సరిచేయండి' లో ఉంది.", hi: "बता दिया। 'अभी ठीक करें' में है।" },
   mtBillOrPhoto: { en: "A bill or a photo of work", kn: "ಬಿಲ್ ಅಥವಾ ಕೆಲಸದ ಫೋಟೋ", te: "బిల్లు లేదా పని ఫోటో", hi: "बिल या काम की फ़ोटो" },
@@ -59,7 +59,7 @@ export const maint = {
   mtListWeekly: { en: "{n} jobs, every week", kn: "{n} ಕೆಲಸ, ಪ್ರತಿ ವಾರ", te: "{n} పనులు, ప్రతి వారం", hi: "{n} काम, हर हफ़्ते" },
   mtViewItems: { en: "See the jobs", kn: "ಕೆಲಸಗಳನ್ನು ನೋಡಿ", te: "పనులు చూడండి", hi: "काम देखें" },
   mtNewList: { en: "+ New cleaning list", kn: "+ ಹೊಸ ಸ್ವಚ್ಛತೆ ಪಟ್ಟಿ", te: "+ కొత్త శుభ్రత జాబితా", hi: "+ नई सफ़ाई लिस्ट" },
-  mtListItemsPh: { en: "Rooms swept\nBathrooms cleaned\nGarbage out", kn: "ರೂಮ್ ಗುಡಿಸಿದೆ\nಬಾತ್‌ರೂಮ್ ಸ್ವಚ್ಛ\nಕಸ ಹೊರಗೆ", te: "గదులు ఊడ్చాం\nబాత్రూమ్‌లు శుభ్రం\nచెత్త బయటికి", hi: "कमरे झाड़े\nबाथरूम साफ़\nकचरा बाहर" },
+  mtListItemsPh: { en: "Rooms swept\nBathrooms cleaned\nGarbage out", kn: "Room ಗುಡಿಸಿದೆ\nಬಾತ್‌Room ಸ್ವಚ್ಛ\nಕಸ ಹೊರಗೆ", te: "Rooms ఊడ్చాం\nబాత్రూమ్‌లు శుభ్రం\nచెత్త బయటికి", hi: "Rooms झाड़े\nबाथरूम साफ़\nकचरा बाहर" },
   mtListEmpty: { en: "Nothing here yet. Tap + Add what your PG has.", kn: "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ. + PG ಯಲ್ಲಿರುವುದನ್ನು ಸೇರಿಸಿ ಒತ್ತಿ.", te: "ఇంకా ఏమీ లేదు. + PG లో ఉన్నవి జోడించండి నొక్కండి.", hi: "अभी कुछ नहीं। + PG में जो है जोड़ें दबाएँ।" },
   mtWarrantyTill: { en: "warranty till {date}", kn: "ವಾರಂಟಿ {date} ವರೆಗೆ", te: "వారంటీ {date} వరకు", hi: "वारंटी {date} तक" },
   mtAmcTill: { en: "contract (AMC) till {date}", kn: "ಒಪ್ಪಂದ (AMC) {date} ವರೆಗೆ", te: "ఒప్పందం (AMC) {date} వరకు", hi: "कॉन्ट्रैक्ट (AMC) {date} तक" },
@@ -95,7 +95,7 @@ export const maint = {
   mtName: { en: "Name", kn: "ಹೆಸರು", te: "పేరు", hi: "नाम" },
   mtNextDate: { en: "Next date", kn: "ಮುಂದಿನ ದಿನಾಂಕ", te: "తదుపరి తేదీ", hi: "अगली तारीख" },
   mtWhere: { en: "Where in the PG", kn: "PG ಯಲ್ಲಿ ಎಲ್ಲಿ", te: "PG లో ఎక్కడ", hi: "PG में कहाँ" },
-  mtWherePh: { en: "Ground floor dining", kn: "ನೆಲ ಮಹಡಿ ಊಟದ ಕೋಣೆ", te: "గ్రౌండ్ ఫ్లోర్ డైనింగ్", hi: "ग्राउंड फ़्लोर डाइनिंग" },
+  mtWherePh: { en: "Ground floor dining", kn: "ನೆಲ ಮಹಡಿ ಊಟದ Room", te: "గ్రౌండ్ ఫ్లోర్ డైనింగ్", hi: "ग्राउंड फ़्लोर डाइनिंग" },
   mtWarrantyEnds: { en: "Warranty ends (if any)", kn: "ವಾರಂಟಿ ಮುಗಿಯುವ ದಿನ (ಇದ್ದರೆ)", te: "వారంటీ ముగిసే తేదీ (ఉంటే)", hi: "वारंटी खत्म (अगर है)" },
   mtAmcEnds: { en: "Service contract (AMC) ends (if any)", kn: "ಸರ್ವಿಸ್ ಒಪ್ಪಂದ (AMC) ಮುಗಿಯುವ ದಿನ (ಇದ್ದರೆ)", te: "సర్వీస్ ఒప్పందం (AMC) ముగిసే తేదీ (ఉంటే)", hi: "सर्विस कॉन्ट्रैक्ट (AMC) खत्म (अगर है)" },
 
@@ -136,7 +136,7 @@ export const maint = {
   th_DEEPCLEAN: { en: "Deep cleaning", kn: "ಆಳವಾದ ಸ್ವಚ್ಛತೆ", te: "లోతైన శుభ్రత", hi: "गहरी सफ़ाई" },
 
   // Done tab
-  mtMonthSpend: { en: "{month} maintenance", kn: "{month} ನಿರ್ವಹಣೆ", te: "{month} నిర్వహణ", hi: "{month} रखरखाव" },
+  mtMonthSpend: { en: "{month} maintenance", kn: "{month} Maintenance", te: "{month} Maintenance", hi: "{month} Maintenance" },
 
   // Home page line
   tdProblems: { en: "{n} problem(s)", kn: "{n} ಸಮಸ್ಯೆ", te: "{n} సమస్య(లు)", hi: "{n} समस्या" },
@@ -146,12 +146,12 @@ export const maint = {
 
   // Dashboard
   ofExpected: { en: "of {amt} expected", kn: "{amt} ನಿರೀಕ್ಷೆಯಲ್ಲಿ", te: "{amt} ఆశించిన దానిలో", hi: "{amt} अपेक्षित में से" },
-  recentPayments: { en: "Recent payments", kn: "ಇತ್ತೀಚಿನ ಪಾವತಿಗಳು", te: "ఇటీవలి చెల్లింపులు", hi: "हाल के भुगतान" },
-  noPaymentsYet: { en: "No payments yet.", kn: "ಇನ್ನೂ ಪಾವತಿ ಇಲ್ಲ.", te: "ఇంకా చెల్లింపులు లేవు.", hi: "अभी कोई भुगतान नहीं।" },
+  recentPayments: { en: "Recent payments", kn: "ಇತ್ತೀಚಿನ Payments", te: "ఇటీవలి Payments", hi: "हाल के Payment" },
+  noPaymentsYet: { en: "No payments yet.", kn: "ಇನ್ನೂ Payment ಇಲ್ಲ.", te: "ఇంకా Payments లేవు.", hi: "अभी कोई Payment नहीं।" },
   vacantN: { en: "{n} beds vacant", kn: "{n} ಹಾಸಿಗೆ ಖಾಲಿ", te: "{n} పడకలు ఖాళీ", hi: "{n} बिस्तर खाली" },
   settingsDetails: { en: "Your details", kn: "ನಿಮ್ಮ ವಿವರಗಳು", te: "మీ వివరాలు", hi: "आपके विवरण" },
   textSizeHint: { en: "Language and text size", kn: "ಭಾಷೆ ಮತ್ತು ಅಕ್ಷರದ ಗಾತ್ರ", te: "భాష, అక్షరాల పరిమాణం", hi: "भाषा और अक्षर का आकार" },
-  tdClaims: { en: "Payments to confirm", kn: "ದೃಢೀಕರಿಸಬೇಕಾದ ಪಾವತಿ", te: "నిర్ధారించాల్సిన చెల్లింపులు", hi: "पक्की करने वाले भुगतान" },
+  tdClaims: { en: "Payments to confirm", kn: "ದೃಢೀಕರಿಸಬೇಕಾದ Payment", te: "నిర్ధారించాల్సిన Payments", hi: "पक्की करने वाले Payment" },
   tdCredits: { en: "Bank credits to match", kn: "ಹೊಂದಿಸಬೇಕಾದ ಬ್ಯಾಂಕ್ ಜಮೆ", te: "సరిపోల్చాల్సిన బ్యాంక్ జమలు", hi: "मिलाने वाले बैंक जमा" },
   tdLeaves: { en: "Move-out requests", kn: "ಖಾಲಿ ಮಾಡುವ ಕೋರಿಕೆ", te: "ఖాళీ చేసే అభ్యర్థనలు", hi: "खाली करने के अनुरोध" },
   tdBills: { en: "Bills to send", kn: "ಕಳುಹಿಸಬೇಕಾದ ಬಿಲ್", te: "పంపాల్సిన బిల్లులు", hi: "भेजने वाले बिल" },
@@ -159,6 +159,6 @@ export const maint = {
   tdCalls: { en: "Calls to make", kn: "ಮಾಡಬೇಕಾದ ಕರೆ", te: "చేయాల్సిన కాల్స్", hi: "करने वाले कॉल" },
   tdJoiners: { en: "New joiners", kn: "ಹೊಸ ಸೇರುವವರು", te: "కొత్తగా చేరేవారు", hi: "नए जुड़ने वाले" },
   tdComplaints: { en: "Open complaints", kn: "ತೆರೆದ ದೂರುಗಳು", te: "తెరిచిన ఫిర్యాదులు", hi: "खुली शिकायतें" },
-  tdCash: { en: "Cash with caretakers", kn: "ಕೇರ್‌ಟೇಕರ್ ಬಳಿ ನಗದು", te: "కేర్‌టేకర్ల వద్ద నగదు", hi: "केयरटेकर के पास नकद" },
-  tdCashMine: { en: "Cash with you", kn: "ನಿಮ್ಮ ಬಳಿ ನಗದು", te: "మీ వద్ద నగదు", hi: "आपके पास नकद" },
+  tdCash: { en: "Cash with caretakers", kn: "ಕೇರ್‌ಟೇಕರ್ ಬಳಿ Cash", te: "కేర్‌టేకర్ల వద్ద Cash", hi: "केयरटेकर के पास Cash" },
+  tdCashMine: { en: "Cash with you", kn: "ನಿಮ್ಮ ಬಳಿ Cash", te: "మీ వద్ద Cash", hi: "आपके पास Cash" },
 } satisfies Part;

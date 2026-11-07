@@ -14,7 +14,7 @@ export async function createLead(_: FormState, fd: FormData): Promise<FormState>
   const { t: tr } = await getT();
   const { owner } = await requireActor();
   const c = cleanEnquiry({ name: str(fd, "name"), phone: str(fd, "phone"), note: str(fd, "note") });
-  if ("error" in c) return { error: c.error };
+  if ("error" in c) return { error: tr(c.error === "name" ? "errLeadName" : "errLeadPhone") };
   const propertyId = optStr(fd, "propertyId");
   if (propertyId && !(await db.property.findFirst({ where: { id: propertyId, ownerId: owner.id } }))) {
     return { error: tr("errPropertyNotFound") };
@@ -61,7 +61,7 @@ export async function submitEnquiry(propertyId: string, _: FormState, fd: FormDa
   if (str(fd, "website")) return { ok: t("enquireThanks"), at: Date.now() };
   if (await tooMany("enquiry", 8, 15 * 60 * 1000)) return { error: tr("tryAgainLater") };
   const c = cleanEnquiry({ name: str(fd, "name"), phone: str(fd, "phone"), note: str(fd, "note") });
-  if ("error" in c) return { error: c.error };
+  if ("error" in c) return { error: tr(c.error === "name" ? "errLeadName" : "errLeadPhone") };
   const property = await db.property.findUnique({ where: { id: propertyId }, select: { id: true, ownerId: true } });
   if (!property) return { error: tr("errBadLink") };
   if ((await db.lead.count({ where: { ownerId: property.ownerId } })) >= 5000) {

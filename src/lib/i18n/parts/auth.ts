@@ -1,13 +1,13 @@
 import type { Part } from "./types";
 
 export const auth = {
-  heroLine1: { en: "Every bed, every tenant,", kn: "ಪ್ರತಿ ಹಾಸಿಗೆ, ಪ್ರತಿ ಬಾಡಿಗೆದಾರ,", te: "ప్రతి మంచం, ప్రతి అద్దెదారు,", hi: "हर बेड, हर किरायेदार," },
+  heroLine1: { en: "Every bed, every tenant,", kn: "ಪ್ರತಿ ಹಾಸಿಗೆ, ಪ್ರತಿ Tenant,", te: "ప్రతి మంచం, ప్రతి Tenant,", hi: "हर बेड, हर Tenant," },
   heroLine2: { en: "every rupee.", kn: "ಪ್ರತಿ ರೂಪಾಯಿ.", te: "ప్రతి రూపాయి.", hi: "हर रुपया।" },
   heroSorted: { en: "Sorted.", kn: "ಲೆಕ್ಕ ಸರಿ.", te: "లెక్క పక్కా.", hi: "सब ठीक।" },
   heroBody: {
     en: "Track beds, collect rent and follow up dues. No spreadsheets.",
-    kn: "ಹಾಸಿಗೆ ನೋಡಿ, ಬಾಡಿಗೆ ಪಡೆಯಿರಿ, ಬಾಕಿ ನೆನಪಿಸಿ. ಸ್ಪ್ರೆಡ್‌ಶೀಟ್ ಬೇಡ.",
-    te: "బెడ్‌లు చూడండి, అద్దె తీసుకోండి, బకాయిలు గుర్తుచేయండి. స్ప్రెడ్‌షీట్ అక్కర్లేదు.", hi: "बेड देखें, किराया लें, बकाया याद दिलाएं। कोई स्प्रेडशीट नहीं।",
+    kn: "ಹಾಸಿಗೆ ನೋಡಿ, Rent ಪಡೆಯಿರಿ, ಬಾಕಿ ನೆನಪಿಸಿ. ಸ್ಪ್ರೆಡ್‌ಶೀಟ್ ಬೇಡ.",
+    te: "బెడ్‌లు చూడండి, Rent తీసుకోండి, pending గుర్తుచేయండి. స్ప్రెడ్‌షీట్ అక్కర్లేదు.", hi: "बेड देखें, Rent लें, बाकी याद दिलाएं। कोई स्प्रेडशीट नहीं।",
   },
   heroFoot: { en: "Built for PG and hostel owners in India.", kn: "ಭಾರತದ PG ಮತ್ತು ಹಾಸ್ಟೆಲ್ ಮಾಲೀಕರಿಗಾಗಿ.", te: "భారతదేశంలోని PG మరియు హాస్టల్ యజమానుల కోసం.", hi: "भारत के PG और हॉस्टल मालिकों के लिए बना।" },
   welcomeBack: { en: "Welcome back", kn: "ಮರಳಿ ಸ್ವಾಗತ", te: "తిరిగి స్వాగతం", hi: "फिर से स्वागत है" },
@@ -22,7 +22,7 @@ export const auth = {
   errLoginPassword: { en: "Enter your password", kn: "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬರೆಯಿರಿ", te: "మీ పాస్‌వర్డ్ రాయండి", hi: "अपना पासवर्ड लिखें" },
   emailOptional: { en: "Email (optional)", kn: "ಇಮೇಲ್ (ಐಚ್ಛಿಕ)", te: "ఇమెయిల్ (ఐచ్ఛికం)", hi: "ईमेल (ज़रूरी नहीं)" },
   signupMobileHint: { en: "You will log in with this number", kn: "ಈ ಸಂಖ್ಯೆಯಿಂದ ಲಾಗಿನ್ ಮಾಡುತ್ತೀರಿ", te: "ఈ నంబర్‌తో లాగిన్ అవుతారు", hi: "इसी नंबर से लॉग इन करेंगे" },
-  needMobileBanner: { en: "Add your mobile number in Settings. You need it to log in.", kn: "ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಸೇರಿಸಿ. ಲಾಗಿನ್‌ಗೆ ಇದು ಬೇಕು.", te: "సెట్టింగ్స్‌లో మీ మొబైల్ నంబర్ చేర్చండి. లాగిన్‌కు ఇది కావాలి.", hi: "सेटिंग्स में अपना मोबाइल नंबर जोड़ें। लॉग इन के लिए यह ज़रूरी है।" },
+  needMobileBanner: { en: "Add your mobile number in Settings. You need it to log in.", kn: "Settings ನಲ್ಲಿ ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಸೇರಿಸಿ. ಲಾಗಿನ್‌ಗೆ ಇದು ಬೇಕು.", te: "Settings లో మీ మొబైల్ నంబర్ చేర్చండి. లాగిన్‌కు ఇది కావాలి.", hi: "Settings में अपना मोबाइल नंबर जोड़ें। लॉग इन के लिए यह ज़रूरी है।" },
   settingsLoginHint: { en: "You log in with your mobile, name and password", kn: "ಮೊಬೈಲ್, ಹೆಸರು ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಲಾಗಿನ್ ಆಗುತ್ತೀರಿ", te: "మొబైల్, పేరు, పాస్‌వర్డ్‌తో లాగిన్ అవుతారు", hi: "आप मोबाइल, नाम और पासवर्ड से लॉग इन करते हैं" },
   needMobileBtn: { en: "Add mobile", kn: "ಮೊಬೈಲ್ ಸೇರಿಸಿ", te: "మొబైల్ చేర్చండి", hi: "मोबाइल जोड़ें" },
   login: { en: "Log in", kn: "ಲಾಗಿನ್", te: "లాగిన్", hi: "लॉग इन" },

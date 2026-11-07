@@ -100,7 +100,7 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
                   </a>
                   {code && <p className="mt-2 text-xs text-muted">{t("mpExact", { amt: taggedRupees(s.outstanding, code) })}</p>}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={qr} alt="UPI QR code" className="mx-auto mt-3 h-44 w-44" />
+                  <img src={qr} alt={t("qrAlt")} className="mx-auto mt-3 h-44 w-44" />
                   <p className="text-xs text-muted">
                     {t("payScan")} · {upiId}
                   </p>
