@@ -14,7 +14,7 @@ import { syncRentCharges } from "@/lib/ledger";
 import { CHARGE_TYPES, PAYMENT_METHODS, chargeLabel } from "@/lib/format";
 import type { FormState } from "@/components/action-form";
 import { tooMany } from "@/lib/throttle";
-import { idFromForm, readIdForForm, type IdReadResult } from "@/lib/id-proof";
+import { idFromForm } from "@/lib/id-proof";
 
 const OCCUPYING = { in: ["ACTIVE", "NOTICE"] };
 
@@ -262,13 +262,3 @@ export async function deleteCharge(chargeId: string, _: FormState): Promise<Form
   return { ok: tr("chargeRemoved"), at: Date.now() };
 }
 
-/** Owner: read an ID photo in the tenant form, so the owner sees the number before saving. */
-export async function readIdForOwner(fd: FormData): Promise<IdReadResult | { error: string }> {
-  const owner = await requireOwner();
-  const { t: tr } = await getT();
-  if (await tooMany(`id-read:${owner.id}`, 60, 60 * 60 * 1000)) return { error: tr("tryAgainLater") };
-  const file = fd.get("idPhoto");
-  if (!(file instanceof File)) return { error: tr("errIdPhoto") };
-  const r = await readIdForForm(file);
-  return "error" in r ? { error: tr("idBadPhoto") } : r;
-}

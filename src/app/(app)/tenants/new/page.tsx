@@ -7,7 +7,6 @@ import { ID_TYPES, PAYMENT_METHODS, methodText } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { LANGS } from "@/lib/i18n";
 import { IdProofInput } from "@/components/id-proof-input";
-import { readIdForOwner } from "@/app/actions/tenants";
 import { ActionForm } from "@/components/action-form";
 import { BedBoard } from "@/components/bed-board";
 import { pickRooms } from "@/lib/rooms";
@@ -74,7 +73,6 @@ export default async function NewTenantPage({
               <div className="sm:col-span-2">
                 <span className="label">{t("idPhotoLabel")}</span>
                 <IdProofInput
-                  read={readIdForOwner}
                   current={jr ? { photoUrl: jr.idPhotoMime ? `/tenants/joining/${jr.id}/id-photo` : null, type: jr.idType, number: jr.idNumber } : undefined}
                 />
               </div>
