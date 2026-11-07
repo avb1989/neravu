@@ -19,3 +19,24 @@ export async function tooMany(bucket: string, max: number, windowMs: number): Pr
   if (hits.size > 5000) hits.clear();
   return false;
 }
+
+/** The caller's address, as far as the server can tell. */
+export async function clientIp(): Promise<string> {
+  return ((await headers()).get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
+}
+
+/** Has this key already used up its allowance? Only looks: nothing is counted. */
+export function overLimit(key: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  hits.set(key, recent);
+  return recent.length >= max;
+}
+
+/** Count one more try against this key (used for failed sign-ins only). */
+export function noteHit(key: string): void {
+  const list = hits.get(key) ?? [];
+  list.push(Date.now());
+  hits.set(key, list);
+  if (hits.size > 5000) hits.clear();
+}

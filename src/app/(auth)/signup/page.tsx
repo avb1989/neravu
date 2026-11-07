@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { currentActor } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/ui";
 import { signup } from "@/app/actions/auth";
@@ -7,6 +9,7 @@ import { getT } from "@/lib/i18n/server";
 export const metadata = { title: "Create account" };
 
 export default async function SignupPage() {
+  if (await currentActor()) redirect("/dashboard");
   const { t } = await getT();
   return (
     <>
