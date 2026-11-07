@@ -19,6 +19,7 @@ import { ChecklistCard } from "@/components/checklist-card";
 import { AddBillButton, CareFields } from "@/components/care-fields";
 import { DonePanel, ReportPanel } from "@/components/maintenance-panels";
 import { PhotoThumb } from "@/components/photo-lightbox";
+import { SheetButton } from "@/components/sheet";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Maintenance" };
@@ -264,29 +265,30 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
           <section className="space-y-2">
             <h2 className="text-xs font-bold tracking-wide text-muted uppercase">{t("mtCleaningLists")}</h2>
             {checklists.map((c) => (
-              <details key={c.id} className="rounded-2xl border border-line bg-white p-3" data-testid="list-checklist">
-                <summary className="flex cursor-pointer items-center gap-3">
+              <div key={c.id} className="rounded-2xl border border-line bg-white p-3" data-testid="list-checklist">
+                <div className="flex items-center gap-3">
                   <span className="text-xl">🧹</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-brand-900">{c.title}</span>
                     <span className="block text-sm text-muted">{t(c.frequency === "WEEKLY" ? "mtListWeekly" : "mtListDaily", { n: c.items.length })}</span>
                   </span>
-                </summary>
-                <ul className="mt-2 list-disc space-y-1 pl-10 text-sm">
-                  {c.items.map((i) => (
-                    <li key={i}>{i}</li>
-                  ))}
-                </ul>
-                <div className="mt-3 pl-9">
+                </div>
+                <div className="mt-3 flex flex-wrap gap-2 pl-9">
+                  <SheetButton label={t("mtViewItems")} title={c.title} className="btn-secondary btn-sm">
+                    <ul className="list-disc space-y-1.5 pl-5 text-base">
+                      {c.items.map((i) => (
+                        <li key={i}>{i}</li>
+                      ))}
+                    </ul>
+                  </SheetButton>
                   <ActionButton action={deleteChecklist.bind(null, c.id)} label={t("delete")} className="btn-danger btn-sm" confirm={t("ckDeleteConfirm")} />
                 </div>
-              </details>
+              </div>
             ))}
           </section>
         )}
-        <details className="rounded-2xl border border-dashed border-line bg-white p-3" data-testid="new-list">
-          <summary className="cursor-pointer font-semibold text-brand-600">{t("mtNewList")}</summary>
-          <div className="mt-3">
+        <div>
+          <SheetButton label={t("mtNewList")} title={t("mtNewList").replace(/^\+\s*/, "")} className="btn-secondary" testid="new-list">
             <ActionForm action={addChecklist} submitLabel={t("save")} resetOnSuccess>
               <label className="block">
                 <span className="label">{t("ckName")}</span>
@@ -304,8 +306,8 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
                 <textarea name="items" className="input min-h-28" required placeholder={t("mtListItemsPh")} />
               </label>
             </ActionForm>
-          </div>
-        </details>
+          </SheetButton>
+        </div>
         {!jobs.length && !checklists.length && <EmptyState title={t("mtListEmpty")} />}
       </div>
     );
@@ -412,9 +414,8 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
                             {isOwner && (e.billState === "NEEDED" || e.billState === "NOT_GIVEN") && <ActionButton action={okWithoutBill.bind(null, e.id)} label={t("clOkNoBill")} />}
                             {isOwner && e.proof === "TAP" && e.staffId && !e.photoAsked && <ActionButton action={askForPhoto.bind(null, e.id)} label={t("clAskPhoto")} />}
                             {isOwner && (
-                              <details className="w-full">
-                                <summary className="cursor-pointer text-sm font-semibold text-brand-600">{t("clChangeType")}</summary>
-                                <div className="mt-2 rounded-xl bg-canvas p-3">
+                              <SheetButton label={t("clChangeType")} title={t("clChangeType")} className="btn-secondary btn-sm" wide>
+                                <div>
                                   <ActionForm action={changeCareEntry.bind(null, e.id)} submitLabel={t("save")}>
                                     <CareFields
                                       options={careOptions}
@@ -426,7 +427,7 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
                                     <ActionButton action={deleteCareEntry.bind(null, e.id)} label={t("delete")} className="btn-danger btn-sm" confirm={t("clDeleteConfirm")} />
                                   </div>
                                 </div>
-                              </details>
+                              </SheetButton>
                             )}
                           </div>
                         </div>

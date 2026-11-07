@@ -7,6 +7,7 @@ import { getT } from "@/lib/i18n/server";
 import { MonthPicker } from "@/components/month-picker";
 import { PaymentForm } from "@/components/payment-form";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 
 export const metadata = { title: "Payments" };
 
@@ -43,6 +44,19 @@ export default async function PaymentsPage({
         subtitle={t("paymentsSub")}
         actions={
           <>
+            <SheetButton label={"+ " + t("recordPaymentCard")} title={t("recordPaymentCard")} className="btn-primary" wide testid="record-payment">
+          {tenants.length ? (
+                <PaymentForm wide
+                  tenants={tenants.map((t) => ({
+                    id: t.id,
+                    name: t.name,
+                    detail: t.bed ? `${t.property.name}, ${t.bed.room.number}${t.bed.label}` : t.property.name,
+                  }))}
+                />
+              ) : (
+                <p className="text-sm text-muted">{t("addTenantsFirst")}</p>
+              )}
+            </SheetButton>
             <Link href="/reminders" className="btn-secondary">
               {t("remindOverdue")}
             </Link>
@@ -51,19 +65,6 @@ export default async function PaymentsPage({
         }
       />
       <div className="space-y-4">
-        <Card title={t("recordPaymentCard")}>
-          {tenants.length ? (
-            <PaymentForm wide
-              tenants={tenants.map((t) => ({
-                id: t.id,
-                name: t.name,
-                detail: t.bed ? `${t.property.name}, ${t.bed.room.number}${t.bed.label}` : t.property.name,
-              }))}
-            />
-          ) : (
-            <p className="text-sm text-muted">{t("addTenantsFirst")}</p>
-          )}
-        </Card>
         <div className="space-y-4">
           <div className="card flex flex-wrap items-center gap-x-8 gap-y-2 p-4">
             <div>

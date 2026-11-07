@@ -4,7 +4,7 @@ import { getT } from "@/lib/i18n/server";
 import type { MsgKey } from "@/lib/i18n";
 import { fmtDate, rupees } from "@/lib/format";
 import { cleanPitchInputs, computePitch, customPainText, isCustomPain } from "@/lib/pitch";
-import { Badge, FoldCard, PageHeader } from "@/components/ui";
+import { Badge, Card, PageHeader } from "@/components/ui";
 import { PitchCalculator } from "@/components/pitch-calculator";
 import { ActionButton } from "@/components/today-actions";
 import { deletePitch } from "@/app/actions/pitch";
@@ -31,8 +31,7 @@ export default async function PitchPage() {
     <>
       <PageHeader back={{ href: "/settings", label: t("settingsTitle") }} title={t("pitchTitle")} subtitle={t("pitchSub")} />
       <div className="space-y-6">
-        {/* What to say: open by default, fold away once you know it. */}
-        <FoldCard title={t("pitchSayTitle")} open>
+        <Card title={t("pitchSayTitle")} padded={false}>
           <div className="space-y-4 px-4 pb-5 sm:px-5">
             <p className="text-base font-medium text-brand-900">{t("pitchSayOpen")}</p>
             <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -45,7 +44,7 @@ export default async function PitchPage() {
             </ol>
             <p className="rounded-xl bg-marigold-100 px-4 py-3 font-semibold text-brand-900">{t("pitchSayAsk")}</p>
           </div>
-        </FoldCard>
+        </Card>
 
         <div>
           <h2 className="text-lg font-bold text-brand-900">{t("pitchCalcTitle")}</h2>

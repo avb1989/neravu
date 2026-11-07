@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, startTransition, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/client";
+import { useSheet } from "@/components/sheet";
 
 export type FormState = { error?: string; ok?: string; at?: number } | undefined;
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
@@ -35,15 +36,26 @@ export function ActionForm({
   const t = useT();
   const [state, dispatch, pending] = useActionState(action, undefined);
   const ref = useRef<HTMLFormElement>(null);
+  const sheet = useSheet();
 
   useEffect(() => {
     if (state?.ok && resetOnSuccess) ref.current?.reset();
-  }, [state, resetOnSuccess]);
+    // A form in a sheet closes it when it has saved, and the sheet's button shows what happened.
+    if (state?.ok && !state.error) sheet?.close(state.ok);
+  }, [state, resetOnSuccess, sheet]);
 
   return (
     <form
       ref={ref}
-      className={cols === "pairs" ? "grid grid-cols-2 items-start gap-x-3 gap-y-3 lg:grid-cols-3 lg:gap-x-4" : cols ? "grid items-start gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3" : className}
+      className={
+        sheet && cols
+          ? "grid items-start gap-x-3 gap-y-3 sm:grid-cols-2" // a sheet is narrow: at most two columns
+          : cols === "pairs"
+            ? "grid grid-cols-2 items-start gap-x-3 gap-y-3 lg:grid-cols-3 lg:gap-x-4"
+            : cols
+              ? "grid items-start gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3"
+              : className
+      }
       onSubmit={(e) => {
         e.preventDefault();
         if (confirm && !window.confirm(confirm)) return;

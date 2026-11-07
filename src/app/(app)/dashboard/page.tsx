@@ -4,7 +4,7 @@ import { TodayList } from "@/components/today-list";
 import { requireActor } from "@/lib/auth";
 import { nextDueDate } from "@/lib/billing";
 import { addDays, diffDays, monthRange, periodKey, today } from "@/lib/dates";
-import { fmtDate, fmtPeriod, reminderLink, rupees } from "@/lib/format";
+import { fmtDate, fmtPeriod, methodText, reminderLink, rupees } from "@/lib/format";
 import { syncRentCharges, tenantBalances } from "@/lib/ledger";
 import { payTokens } from "@/lib/paylink";
 import { payLinksOn } from "@/lib/pay-mode";
@@ -14,7 +14,7 @@ import { asLang } from "@/lib/i18n";
 import { QuickCollect } from "@/components/quick-collect";
 import { Icon } from "@/components/nav";
 import { navIcon } from "@/lib/nav-items";
-import { Badge, Card, EmptyState, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, EmptyState, PageHeader, Tile } from "@/components/ui";
 
 export const metadata = { title: "Dashboard" };
 
@@ -53,6 +53,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const occupied = tenants.length;
   const occupancy = totalBeds ? Math.round((occupied / totalBeds) * 100) : 0;
   const collected = monthPayments._sum.amount ?? 0;
+  const expected = tenants.reduce((n, x) => n + x.monthlyRent, 0);
+  const recent = isOwner
+    ? await db.payment.findMany({
+        where: { tenant: { ownerId: owner.id }, amount: { gt: 0 } },
+        orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }],
+        take: 5,
+        include: { tenant: { select: { id: true, name: true } } },
+      })
+    : [];
   const spent = monthExpenses._sum.amount ?? 0;
 
   // Dues include tenants who already moved out but still owe money.
@@ -115,19 +124,30 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
       />
-      <TodayList ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
-
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6 sm:gap-3 lg:grid-cols-4">
-        <Stat label={t("occupancy")} value={`${occupancy}%`} hint={t("bedsFilled", { occ: occupied, beds: totalBeds })} tone="brand" />
-        <Stat
+      {/* The month at a glance: four numbers, each a link to its page. */}
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-6 lg:grid-cols-4" data-testid="kpis">
+        {isOwner && (
+          <Tile
+            href="/payments"
+            tone="brand"
+            label={t("collectedIn", { month: fmtPeriod(month, lang).split(" ")[0] })}
+            value={rupees(collected)}
+            progress={expected ? Math.round((collected / expected) * 100) : 0}
+            hint={t("ofExpected", { amt: rupees(expected) })}
+          />
+        )}
+        <Tile
+          href="/tenants?tab=dues"
+          tone={totalDues ? "warn" : "good"}
           label={t("pendingDues")}
           value={rupees(totalDues)}
           hint={dues.length === 1 ? t("tenantOne") : t("tenantsN", { n: dues.length })}
-          tone={totalDues ? "warn" : "good"}
         />
-        {isOwner && <Stat label={t("collectedIn", { month: fmtPeriod(month, lang).split(" ")[0] })} value={rupees(collected)} />}
-        {isOwner && <Stat label={t("expensesMonth")} value={rupees(spent)} hint={t("netAmt", { amt: rupees(collected - spent) })} />}
+        <Tile href="/properties" label={t("occupancy")} value={`${occupancy}%`} progress={occupancy} hint={t("bedsFilled", { occ: occupied, beds: totalBeds })} />
+        {isOwner && <Tile href="/expenses" label={t("expensesMonth")} value={rupees(spent)} hint={t("netAmt", { amt: rupees(collected - spent) })} />}
       </div>
+
+      <TodayList ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
 
       <div className="mb-4 grid grid-cols-3 gap-2 sm:mb-6 sm:grid-cols-6 sm:gap-3">
         {[
@@ -139,32 +159,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               ]
             : []),
           { href: "/reminders", label: t("qaRemind"), icon: "M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0", tone: "bg-marigold-100" },
-          { href: "/announce", label: t("navAnnounce"), icon: "M3 11l15-6v14L3 13zM8 13v5", tone: "bg-white" },
-          ...(isOwner
-            ? [{ href: "/cashbook", label: t("navCashbook"), icon: navIcon("/expenses"), tone: "bg-white" }]
-            : [{ href: "/complaints", label: t("qaComplaints"), icon: navIcon("/complaints"), tone: "bg-white" }]),
+          { href: "/maintenance", label: t("navUpkeep"), icon: navIcon("/maintenance"), tone: "bg-white" },
+          { href: "/complaints", label: t("qaComplaints"), icon: navIcon("/complaints"), tone: "bg-white" },
         ].map((q) => (
-          <Link
-            key={q.href}
-            href={q.href}
-            className={`card flex flex-col items-center gap-1 px-1 py-3 text-center text-sm font-semibold hover:shadow-sm ${q.tone}`}
-          >
+          <Link key={q.href} href={q.href} className={`card flex flex-col items-center gap-1 px-1 py-3 text-center text-sm font-semibold hover:shadow-sm ${q.tone}`}>
             <Icon d={q.icon} className="h-7 w-7" />
             <span className="leading-tight">{q.label}</span>
           </Link>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <Card
           className="lg:col-span-2"
           title={t("duesToCollect")}
           action={
-            <span className="flex items-center gap-3">
-              <Link href="/reminders" className="text-xs font-medium text-brand-600 hover:underline">
+            <span className="flex items-center gap-2">
+              <Link href="/reminders" className="btn-secondary btn-sm">
                 {t("remindAll")}
               </Link>
-              <Link href="/tenants?tab=dues" className="text-xs font-medium text-brand-600 hover:underline">
+              <Link href="/tenants?tab=dues" className="btn-secondary btn-sm">
                 {t("viewAll")}
               </Link>
             </span>
@@ -176,16 +190,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <EmptyState title={t("noDues")} />
             </div>
           ) : (
-            <ul className="divide-y divide-line">
-              {dues.slice(0, 10).map(({ t: tn, b }) => (
+            <ul className="divide-y divide-line" data-testid="dues-list">
+              {dues.slice(0, 6).map(({ t: tn, b }) => (
                 <li key={tn.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-5">
                   <div className="min-w-0 flex-1 basis-40">
-                    <Link href={`/tenants/${tn.id}`} className="text-base font-medium sm:text-sm text-brand-900 hover:underline">
+                    <Link href={`/tenants/${tn.id}`} className="text-base font-semibold text-brand-900 hover:underline sm:text-sm">
                       {tn.name}
                     </Link>
-                    <p className="truncate text-xs text-muted">
-                      {tn.status === "MOVED_OUT" ? `${tn.property.name} · ${t("movedOutShort")}` : bedText(tn)}
-                    </p>
+                    <p className="truncate text-xs text-muted">{tn.status === "MOVED_OUT" ? `${tn.property.name} · ${t("movedOutShort")}` : bedText(tn)}</p>
                     {tn.payClaimedAt && (
                       <p className="mt-1">
                         <Badge tone="amber">{t("saysPaid")}</Badge>
@@ -193,10 +205,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     )}
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-red-700">{rupees(b.outstanding)}</p>
-                    <p className="text-xs text-muted">
-                      {b.overdueDays === 0 ? t("dueToday") : t("daysOverdue", { n: b.overdueDays })}
-                    </p>
+                    <p className="font-bold text-red-700">{rupees(b.outstanding)}</p>
+                    <p className="text-xs text-muted">{b.overdueDays === 0 ? t("dueToday") : t("daysOverdue", { n: b.overdueDays })}</p>
                   </div>
                   <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                     <a
@@ -228,13 +238,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           )}
         </Card>
 
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
           <Card title={t("rentDueWeek")} padded={false}>
             {upcoming.length === 0 ? (
               <p className="px-5 py-4 text-sm text-muted">{t("noRentWeek")}</p>
             ) : (
               <ul className="divide-y divide-line">
-                {upcoming.map(({ t: tn, due }) => (
+                {upcoming.slice(0, 6).map(({ t: tn, due }) => (
                   <li key={tn.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
                     <Link href={`/tenants/${tn.id}`} className="truncate hover:underline">
                       {tn.name}
@@ -247,6 +257,30 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </ul>
             )}
           </Card>
+
+          {isOwner && (
+            <Card title={t("recentPayments")} action={<Link href="/payments" className="btn-secondary btn-sm">{t("viewAll")}</Link>} padded={false}>
+              {recent.length === 0 ? (
+                <p className="px-5 py-4 text-sm text-muted">{t("noPaymentsYet")}</p>
+              ) : (
+                <ul className="divide-y divide-line" data-testid="recent-payments">
+                  {recent.map((p) => (
+                    <li key={p.id} className="flex items-center justify-between gap-2 px-5 py-2.5 text-sm">
+                      <span className="min-w-0">
+                        <Link href={`/tenants/${p.tenant.id}`} className="block truncate font-medium hover:underline">
+                          {p.tenant.name}
+                        </Link>
+                        <span className="text-xs text-muted">
+                          {methodText(t, p.method)} · {fmtDate(p.paidOn, lang)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-bold text-brand-700">{rupees(p.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+          )}
 
           <Card title={t("upcomingMoveOuts")} padded={false}>
             {leaving.length === 0 ? (
@@ -264,31 +298,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </ul>
             )}
           </Card>
-
-          <Card title={t("occByProperty")}>
-            <div className="space-y-3">
-              {properties.map((p) => {
-                const beds = p.rooms.reduce((s, r) => s + r.beds.length, 0);
-                const occ = tenants.filter((t) => t.propertyId === p.id).length;
-                const pct = beds ? Math.round((occ / beds) * 100) : 0;
-                return (
-                  <Link key={p.id} href={`/properties/${p.id}`} className="block">
-                    <div className="flex justify-between text-sm">
-                      <span className="truncate font-medium">{p.name}</span>
-                      <span className="text-muted">
-                        {occ}/{beds}
-                      </span>
-                    </div>
-                    <div className="mt-1 h-2 rounded-full bg-canvas">
-                      <div className="h-2 rounded-full bg-brand-500" style={{ width: `${pct}%` }} />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </Card>
         </div>
       </div>
+
+      {/* One tile per PG: how full it is. */}
+      <section className="mt-6" aria-label={t("occByProperty")}>
+        <h2 className="mb-2 text-base font-semibold text-brand-900 sm:text-sm">{t("occByProperty")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="pg-tiles">
+          {properties.map((p) => {
+            const beds = p.rooms.reduce((n, r) => n + r.beds.length, 0);
+            const occ = tenants.filter((x) => x.propertyId === p.id).length;
+            const pct = beds ? Math.round((occ / beds) * 100) : 0;
+            return <Tile key={p.id} href={`/properties/${p.id}`} label={p.name} value={`${occ}/${beds}`} progress={pct} hint={t("vacantN", { n: Math.max(0, beds - occ) })} />;
+          })}
+        </div>
+      </section>
     </>
   );
 }

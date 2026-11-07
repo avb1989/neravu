@@ -11,7 +11,8 @@ import { appOrigin } from "@/lib/url";
 import { VoiceInput } from "@/components/voice-input";
 import { ActionForm } from "@/components/action-form";
 import { LeadControls } from "@/components/lead-controls";
-import { FoldCard, Badge, Card, EmptyState, Field, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, EmptyState, Field, PageHeader, Stat } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 
 export const metadata = { title: "Leads" };
 
@@ -51,7 +52,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
         <Stat label={t("won")} value={all.filter((l) => l.status === "WON").length} />
       </div>
       <div className="space-y-4">
-        <FoldCard title={"+ " + t("addLead")} open={leads.length === 0}>
+        <div>
+          <SheetButton label={"+ " + t("addLead")} title={t("addLead")} className="btn-primary">
           <ActionForm action={createLead} submitLabel={t("addLeadBtn")} cols resetOnSuccess>
             <Field label={t("name")}>
               <input name="name" className="input" required maxLength={80} />
@@ -76,7 +78,8 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               <input name="followUpOn" type="date" className="input" />
             </Field>
           </ActionForm>
-        </FoldCard>
+        </SheetButton>
+          </div>
         <div className="space-y-3">
           {leads.length === 0 ? (
             <EmptyState

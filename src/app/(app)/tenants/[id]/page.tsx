@@ -32,7 +32,8 @@ import { ActionForm } from "@/components/action-form";
 import { BedBoard } from "@/components/bed-board";
 import { pickRooms } from "@/lib/rooms";
 import { PaymentForm } from "@/components/payment-form";
-import { FoldCard, Badge, Card, Field, PageHeader, Stat } from "@/components/ui";
+import { Badge, Card, Field, PageHeader, Stat } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 import {
   addCharge,
   cancelNotice,
@@ -407,8 +408,15 @@ export default async function TenantPage({
             )}
           </Card>
 
+        </div>
+
+        <div className="order-first space-y-4 sm:space-y-6 lg:order-none">
+          <div className="grid grid-cols-2 gap-2" data-testid="tenant-actions">
+          <SheetButton label={tr("recordPaymentCard")} title={tr("recordPaymentCard")} className="btn-primary col-span-2 min-h-14 text-base" testid="tenant-record-payment">
+            <PaymentForm tenantId={t.id} defaultAmount={s.outstanding} />
+          </SheetButton>
           {isOwner && (
-<FoldCard title={tr("profileKyc")}>
+<SheetButton label={tr("profileKyc")} title={tr("profileKyc")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50" wide>
             <ActionForm action={updateTenant.bind(null, t.id)} submitLabel={tr("saveChanges")}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label={tr("fullName")}>
@@ -456,17 +464,11 @@ export default async function TenantPage({
                   </select>
                 </Field>
             </ActionForm>
-          </FoldCard>
+          </SheetButton>
 )}
-        </div>
-
-        <div className="order-first space-y-4 sm:space-y-6 lg:order-none">
-          <Card title={tr("recordPaymentCard")}>
-            <PaymentForm tenantId={t.id} defaultAmount={s.outstanding} />
-          </Card>
 
           {isOwner && (
-<FoldCard title={tr("addCharge")}>
+<SheetButton label={tr("addCharge")} title={tr("addCharge")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50">
             <ActionForm action={addCharge.bind(null, t.id)} submitLabel={tr("addChargeBtn")} resetOnSuccess>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={tr("type")}>
@@ -489,11 +491,11 @@ export default async function TenantPage({
                 <input className="input" type="date" name="dueDate" defaultValue={toDateInput(asOf)} />
               </Field>
             </ActionForm>
-          </FoldCard>
+          </SheetButton>
 )}
 
           {isOwner && t.status !== "MOVED_OUT" && (
-            <FoldCard title={tr("noticeMoveOut")}>
+            <SheetButton label={tr("noticeMoveOut")} title={tr("noticeMoveOut")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50">
               <div className="space-y-5">
                 <Link href={`/tenants/${t.id}/settlement`} className="btn-secondary w-full sm:w-auto">
                   {tr("setBtn")}
@@ -540,11 +542,11 @@ export default async function TenantPage({
                   </ActionForm>
                 </div>
               </div>
-            </FoldCard>
+            </SheetButton>
           )}
 
           {isOwner && t.status !== "ACTIVE" && (
-            <FoldCard title={tr("refundToTenant")}>
+            <SheetButton label={tr("refundToTenant")} title={tr("refundToTenant")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50">
               <ActionForm action={recordRefund.bind(null, t.id)} submitLabel={tr("recordRefund")} submitClassName="btn-secondary" resetOnSuccess>
                 <p className="text-sm text-muted">
                   {s.advance > 0
@@ -562,16 +564,17 @@ export default async function TenantPage({
                   </Field>
                 </div>
               </ActionForm>
-            </FoldCard>
+            </SheetButton>
           )}
 
           {isOwner && t.status !== "MOVED_OUT" && beds.length > 0 && (
-            <FoldCard title={tr("shiftBedCard")}>
+            <SheetButton label={tr("shiftBedCard")} title={tr("shiftBedCard")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50" wide>
               <ActionForm action={changeBed.bind(null, t.id)} submitLabel={tr("shiftBedBtn")} submitClassName="btn-secondary">
                 <BedBoard rooms={pickRoomsList} withRent={false} />
               </ActionForm>
-            </FoldCard>
+            </SheetButton>
           )}
+          </div>
         </div>
       </div>
     </>

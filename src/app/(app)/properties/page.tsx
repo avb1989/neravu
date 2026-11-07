@@ -2,7 +2,8 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
-import { FoldCard, Card, EmptyState, Field, PageHeader } from "@/components/ui";
+import { Card, EmptyState, Field, PageHeader } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 import { createProperty } from "@/app/actions/properties";
 import { getT } from "@/lib/i18n/server";
 
@@ -24,7 +25,8 @@ export default async function PropertiesPage() {
     <>
       <PageHeader title={t("propsTitle")} subtitle={t("propsSub")} />
       <div className="space-y-4">
-        <FoldCard title={"+ " + t("addProperty")} open={properties.length === 0}>
+        <div>
+          <SheetButton label={"+ " + t("addProperty")} title={t("addProperty")} className="btn-primary">
           <ActionForm action={createProperty} submitLabel={t("addPropertyBtn")} cols>
             <Field label={t("propertyName")}>
               <input className="input" name="name" placeholder="e.g. Sunrise Men's PG" required />
@@ -36,7 +38,8 @@ export default async function PropertiesPage() {
               <input className="input" name="city" placeholder="Bengaluru" />
             </Field>
           </ActionForm>
-        </FoldCard>
+        </SheetButton>
+          </div>
         <div className="space-y-4">
           {properties.length === 0 && (
             <EmptyState

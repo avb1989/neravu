@@ -7,7 +7,8 @@ import { cashWithStaff } from "@/lib/cash";
 import { rupees } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
 import { StaffControls } from "@/components/staff-controls";
-import { FoldCard, Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 
 export const metadata = { title: "Caretakers" };
 
@@ -49,7 +50,8 @@ export default async function StaffPage() {
             )}
           </Card>
         )}
-        <FoldCard title={"+ " + t("staffAddTitle")} open={people.length === 0}>
+        <div>
+          <SheetButton label={"+ " + t("staffAddTitle")} title={t("staffAddTitle")} className="btn-primary">
           <ActionForm action={addStaff} submitLabel={t("staffAddBtn")} cols resetOnSuccess>
             <Field label={t("staffName")}>
               <input className="input" name="name" required maxLength={80} />
@@ -61,7 +63,8 @@ export default async function StaffPage() {
               <input className="input" name="password" type="text" required minLength={6} autoComplete="off" />
             </Field>
           </ActionForm>
-        </FoldCard>
+        </SheetButton>
+          </div>
         <div className="space-y-3">
           {people.length === 0 ? (
             <EmptyState title={t("staffNone")} />

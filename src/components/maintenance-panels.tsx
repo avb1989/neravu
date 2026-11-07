@@ -1,41 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, startTransition, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import { shrinkImage } from "@/lib/image";
 import { reportProblem, thingDone } from "@/app/actions/maintenance";
 import { AddCarePhoto, type CareOptions } from "@/components/care-fields";
+import { Sheet } from "@/components/sheet";
 import type { FormAction, FormState } from "@/components/action-form";
-
-/** A panel that slides up from the bottom (centred on a laptop). Esc or the backdrop closes it. */
-function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [open, onClose]);
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          <h2 className="text-lg font-bold text-brand-900">{title}</h2>
-          <button type="button" className="rounded-full px-2 text-2xl leading-none text-muted" onClick={onClose} aria-label="Close">
-            ×
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 /** Take or choose a photo; shrunk in the browser; carried in a hidden field. */
 function PhotoPick({ name, label, testid }: { name: string; label: string; testid: string }) {

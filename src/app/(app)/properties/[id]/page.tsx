@@ -8,7 +8,8 @@ import type { TFn } from "@/lib/i18n";
 import { syncRentCharges, tenantBalances } from "@/lib/ledger";
 import { ActionForm } from "@/components/action-form";
 import { BulkRoomsForm } from "@/components/bulk-rooms-form";
-import { FoldCard, Field, PageHeader } from "@/components/ui";
+import { Field, PageHeader } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 import { RoomCard } from "@/components/room-card";
 import { roomBoard } from "@/lib/rooms";
 import { roomFill } from "@/lib/room-status";
@@ -135,42 +136,41 @@ export default async function PropertyPage({
               lang={lang}
               dues={dues}
               footer={
-                <details className="group relative">
-                  <summary className="cursor-pointer list-none text-sm font-medium text-brand-600 underline">{t("edit")}</summary>
-                  <div className="absolute right-0 z-10 mt-2 w-72 rounded-xl border border-line bg-white p-4 shadow-lg">
-                    <ActionForm action={updateRoom.bind(null, room.id)} submitLabel={t("saveRoom")}>
-                      <RoomFields room={raw} t={t} />
-                    </ActionForm>
-                    <div className="mt-3 border-t border-line pt-3">
-                      <ActionForm
-                        action={deleteRoom.bind(null, room.id)}
-                        submitLabel={t("deleteRoom")}
-                        submitClassName="btn-danger btn-sm"
-                        confirm={t("deleteRoomConfirm", { n: room.number })}
-                      />
-                    </div>
+                <SheetButton label={t("edit")} title={`${t("edit")} · ${room.number}`} className="btn-secondary btn-sm">
+                  <ActionForm action={updateRoom.bind(null, room.id)} submitLabel={t("saveRoom")}>
+                    <RoomFields room={raw} t={t} />
+                  </ActionForm>
+                  <div className="mt-4 border-t border-line pt-4">
+                    <ActionForm
+                      action={deleteRoom.bind(null, room.id)}
+                      submitLabel={t("deleteRoom")}
+                      submitClassName="btn-danger btn-sm"
+                      confirm={t("deleteRoomConfirm", { n: room.number })}
+                    />
                   </div>
-                </details>
+                </SheetButton>
               }
             />
           );
         })}
-        {/* Adding a room happens right next to the rooms: one tile, three fields. */}
-        <details className="card group border-2 border-dashed border-brand-200 p-3 sm:p-4" open={rooms.length === 0}>
-          <summary className="flex min-h-24 cursor-pointer list-none items-center justify-center text-lg font-bold text-brand-600">{t("addARoom")}</summary>
-          <div className="mt-2">
-            <ActionForm action={createRoom.bind(null, property.id)} submitLabel={t("addRoomBtn")} resetOnSuccess>
-              <RoomFields t={t} />
-            </ActionForm>
-          </div>
-        </details>
+        {/* Adding a room happens right next to the rooms: one tile that opens a three-field form. */}
+        <SheetButton
+          label={<span className="text-lg font-bold">{t("addARoom")}</span>}
+          title={t("addARoom").replace(/^\+\s*/, "")}
+          className="card flex min-h-28 items-center justify-center border-2 border-dashed border-brand-200 p-3 text-brand-600 hover:bg-brand-50"
+          testid="add-room"
+        >
+          <ActionForm action={createRoom.bind(null, property.id)} submitLabel={t("addRoomBtn")} resetOnSuccess>
+            <RoomFields t={t} />
+          </ActionForm>
+        </SheetButton>
       </div>
 
-      <div className="mt-6 space-y-3">
-        <FoldCard title={t("addManyRooms")}>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <SheetButton label={t("addManyRooms")} title={t("addManyRooms")} className="btn-secondary" wide>
           <BulkRoomsForm propertyId={property.id} existing={rooms.map((r) => r.number)} />
-        </FoldCard>
-        <FoldCard title={t("propDetails")}>
+        </SheetButton>
+        <SheetButton label={t("propDetails")} title={t("propDetails")} className="btn-secondary">
           <ActionForm action={updateProperty.bind(null, property.id)} submitLabel={t("save")}>
             <Field label={t("name")}>
               <input className="input" name="name" defaultValue={property.name} required />
@@ -190,7 +190,7 @@ export default async function PropertyPage({
               confirm={t("deletePropertyConfirm")}
             />
           </div>
-        </FoldCard>
+        </SheetButton>
       </div>
     </>
   );

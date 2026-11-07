@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Logo } from "@/components/logo";
 import { BottomNav, SideNav } from "@/components/nav";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { LanguageButton, LanguageSwitcher } from "@/components/language-switcher";
 import { TextSizeToggle } from "@/components/text-size-toggle";
 import { requireActor } from "@/lib/auth";
 import { BOTTOM, NAV, STAFF_BOTTOM, STAFF_NAV } from "@/lib/nav-items";
@@ -48,11 +48,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/dashboard">
           <Logo />
         </Link>
-        <div className="flex items-center gap-2">
-          <LanguageSwitcher />
-        </div>
+        <LanguageButton />
       </header>
-      <main className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-10 lg:pb-12">
+      <main className="mx-auto max-w-6xl px-4 pt-4 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:pt-10 lg:pb-12">
         <div className="no-print mb-4 hidden justify-end lg:flex">
           <TextSizeToggle large={large} />
         </div>

@@ -12,6 +12,7 @@ import { getT } from "@/lib/i18n/server";
 import { Badge } from "@/components/ui";
 import { MonthPicker } from "@/components/month-picker";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 import { deleteExpense } from "@/app/actions/expenses";
 
 export const metadata = { title: "Expenses" };
@@ -55,18 +56,22 @@ export default async function ExpensesPage({
             t("expensesSub")
           )
         }
-        actions={<MonthPicker base="/expenses" month={month} />}
+        actions={
+          <>
+            <SheetButton label={"+ " + t("addExpenseCard")} title={t("addExpenseCard")} className="btn-primary" wide testid="add-expense">
+          <ExpenseForm
+                properties={properties.map((p) => ({ id: p.id, name: p.name }))}
+                groups={EXPENSE_GROUPS.map((g) => ({ label: t(`catgrp_${g.key}`), options: g.cats.map((c) => ({ value: c, label: categoryText(t, c) })) }))}
+                defaultDate={toDateInput(today())}
+                scanEnabled={scanEnabled()}
+                currentMonth={month}
+              />
+            </SheetButton>
+            <MonthPicker base="/expenses" month={month} />
+          </>
+        }
       />
       <div className="space-y-4">
-        <Card title={t("addExpenseCard")}>
-          <ExpenseForm
-            properties={properties.map((p) => ({ id: p.id, name: p.name }))}
-            groups={EXPENSE_GROUPS.map((g) => ({ label: t(`catgrp_${g.key}`), options: g.cats.map((c) => ({ value: c, label: categoryText(t, c) })) }))}
-            defaultDate={toDateInput(today())}
-            scanEnabled={scanEnabled()}
-            currentMonth={month}
-          />
-        </Card>
         <div className="space-y-4">
           {isOwner && (
           <div className="card p-4">
@@ -116,8 +121,7 @@ export default async function ExpensesPage({
                     <p className="shrink-0 text-base font-bold">{rupees(e.amount)}</p>
                   </div>
                   {e.items.length > 0 && (
-                    <details className="mt-1">
-                      <summary className="cursor-pointer text-sm text-brand-600">{e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })}</summary>
+                    <SheetButton label={e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })} title={e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })} className="text-sm font-semibold text-brand-600 underline">
                       <ul className="mt-1 space-y-0.5 text-sm text-muted">
                         {e.items.map((i) => (
                           <li key={i.id} className="flex justify-between gap-3">
@@ -129,7 +133,7 @@ export default async function ExpensesPage({
                           </li>
                         ))}
                       </ul>
-                    </details>
+                    </SheetButton>
                   )}
                   {isOwner && (
                   <div className="mt-1 text-right">
@@ -171,8 +175,7 @@ export default async function ExpensesPage({
                         {e.vendor && <div className="text-xs font-medium text-brand-900">{e.vendor}</div>}
                         {e.note && <div className="text-xs text-muted">{e.note}</div>}
                         {e.items.length > 0 && (
-                          <details className="mt-1">
-                            <summary className="cursor-pointer text-xs text-brand-600">{e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })}</summary>
+                          <SheetButton label={e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })} title={e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })} className="text-sm font-semibold text-brand-600 underline">
                             <ul className="mt-1 space-y-0.5 text-xs text-muted">
                               {e.items.map((i) => (
                                 <li key={i.id} className="flex justify-between gap-3">
@@ -184,7 +187,7 @@ export default async function ExpensesPage({
                                 </li>
                               ))}
                             </ul>
-                          </details>
+                          </SheetButton>
                         )}
                       </td>
                       <td className="text-sm">{e.property?.name ?? t("allGeneral")}</td>
