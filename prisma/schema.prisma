@@ -21,6 +21,10 @@ model Owner {
   pitches                  Pitch[]
   checklists               Checklist[]
   assets                   Asset[]
+  careEntries              CareEntry[]
+  // WhatsApp morning list of jobs to caretakers, and the 8 PM care report to the owner
+  careMorning              Boolean           @default(true)
+  careReport               Boolean           @default(true)
   // Shown on tenant messages and pay pages; optional
   businessName             String?
   // Shown to new tenants in the welcome WhatsApp message (wifi, timings, rules)
@@ -465,8 +469,12 @@ model WaHook {
 model WaInbound {
   id        String   @id
   createdAt DateTime @default(now())
+  // Who sent it (digits): WhatsApp lets us send normal messages for 24 hours after someone writes to us
+  waFrom    String?
   // What Neravu did with the message, step by step (shown in the WhatsApp check)
   trace     String?
+
+  @@index([waFrom, createdAt])
 }
 
 // A tenant says "I've paid" (Option A). It never counts as payment: only the owner's OK records one.
@@ -611,6 +619,8 @@ model ChecklistRun {
   period      DateTime
   doneItems   String[]
   byName      String?
+  // When each item was ticked: { "item": "2026-11-07T04:10:00.000Z" }
+  tickedAt    Json      @default("{}")
   updatedAt   DateTime  @updatedAt
 
   @@unique([checklistId, period])
@@ -657,4 +667,97 @@ model Pitch {
   createdAt     DateTime @default(now())
 
   @@index([ownerId, createdAt])
+}
+
+// One thing done to look after the PG, with its proof: a housekeeping round, a service, an expense, a
+// problem or an equipment date. Made from a WhatsApp photo or message, or in the portal. The time is
+// when Neravu received it and is never edited.
+model CareEntry {
+  id            String      @id @default(cuid())
+  ownerId       String
+  owner         Owner       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  propertyId    String?
+  // HOUSEKEEPING | SERVICE | EXPENSE | PROBLEM | EQUIPMENT
+  kind          String
+  title         String
+  note          String?
+  at            DateTime    @default(now())
+  byName        String
+  staffId       String?
+  // WHATSAPP | PORTAL
+  source        String      @default("PORTAL")
+  // BILL | PHOTO | TAP
+  proof         String      @default("TAP")
+  amount        Int?
+  vendor        String?
+  // Paid without a bill: NEEDED (caretaker is asked) | NOT_GIVEN (caretaker says none) | OK (owner accepted)
+  billState     String?
+  billAsks      Int         @default(0)
+  // The owner asked for a photo of this
+  photoAsked    Boolean     @default(false)
+  // The photo was already used for another entry or bill
+  reusedPhoto   Boolean     @default(false)
+  // Records this entry made, so changing its type can undo them
+  expenseId     String?
+  serviceLogId  String?
+  jobId         String?
+  prevNextDue   DateTime?
+  prevLastDone  DateTime?
+  assetId       String?
+  assetField    String?
+  prevAssetDate DateTime?
+  complaintId   String?
+  // Housekeeping: one entry per checklist per day (or week)
+  checklistId   String?
+  period        DateTime?
+  createdAt     DateTime    @default(now())
+  photos        CarePhoto[]
+
+  @@unique([checklistId, period])
+  @@index([ownerId, at])
+  @@index([ownerId, billState])
+}
+
+// A photo behind a care entry (work done, a bill, a tag). Shrunk before storing.
+model CarePhoto {
+  id        String    @id @default(cuid())
+  entryId   String
+  entry     CareEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  ownerId   String
+  mime      String
+  data      Bytes
+  sha256    String
+  phash     String
+  isBill    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  @@index([ownerId, sha256])
+  @@index([entryId])
+}
+
+// A WhatsApp photo or message about upkeep, waiting for the sender to confirm (or to type a few words).
+model PendingCare {
+  id         String   @id @default(cuid())
+  ownerId    String
+  staffId    String?
+  senderName String
+  waFrom     String
+  // What Neravu read and guessed, the choices offered, and what it is waiting for
+  data       Json
+  mime       String?
+  image      Bytes?
+  // ASK | WAIT_TEXT | DONE | CANCELLED
+  status     String   @default("ASK")
+  // When the message reached Neravu
+  at         DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([waFrom, status])
+  @@index([ownerId, createdAt])
+}
+
+// Daily care messages and alerts already sent, so a retried run never sends twice.
+model CareNotice {
+  key       String   @id
+  createdAt DateTime @default(now())
 }

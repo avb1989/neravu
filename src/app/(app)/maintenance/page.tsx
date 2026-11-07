@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
-import { addDays, diffDays, toDateInput, today } from "@/lib/dates";
+import { addDays, diffDays, parseDateInput, toDateInput, today } from "@/lib/dates";
 import { fmtDate, rupees, whatsappNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import type { MsgKey } from "@/lib/i18n";
@@ -12,18 +12,22 @@ import { ActionForm } from "@/components/action-form";
 import { ActionButton } from "@/components/today-actions";
 import { JobFields } from "@/components/job-presets";
 import { ChecklistCard } from "@/components/checklist-card";
+import { AddBillButton, AddCarePhoto, CareFields } from "@/components/care-fields";
+import { PhotoThumb } from "@/components/photo-lightbox";
+import { askForPhoto, changeCareEntry, deleteCareEntry, okWithoutBill, setCarePrefs } from "@/app/actions/care";
 import { Badge, Card, EmptyState, FoldCard, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Maintenance" };
 
-const TABS = ["services", "checklists", "equipment"] as const;
+const TABS = ["services", "checklists", "equipment", "log"] as const;
 type Tab = (typeof TABS)[number];
 
-export default async function UpkeepPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function UpkeepPage({ searchParams }: { searchParams: Promise<{ tab?: string; f?: string }> }) {
   const { owner, role } = await requireActor();
   const isOwner = role === "OWNER";
   const { t, lang } = await getT();
-  const tabParam = (await searchParams).tab;
+  const sp = await searchParams;
+  const tabParam = sp.tab;
   const tab: Tab = (TABS as readonly string[]).includes(tabParam ?? "") ? (tabParam as Tab) : "services";
   const asOf = today();
   const [jobs, checklists, assets, properties] = await Promise.all([
@@ -37,6 +41,12 @@ export default async function UpkeepPage({ searchParams }: { searchParams: Promi
   const dueCount = jobs.filter((j) => dueState(j.nextDue, j.remindDays, asOf).state !== "later").length;
   const ckOpen = checklists.length;
   const eqAlerts = assets.filter((a) => assetAlerts(a, asOf).length).length;
+  const openBills = await db.careEntry.count({ where: { ownerId: owner.id, billState: { in: ["NEEDED", "NOT_GIVEN"] } } });
+  const careOptions = {
+    checklists: checklists.map((c) => ({ id: c.id, title: c.title })),
+    jobs: jobs.map((j) => ({ id: j.id, title: j.title, vendorName: j.vendorName })),
+    assets: assets.map((a) => ({ id: a.id, name: a.name })),
+  };
 
   const tabLink = (k: Tab, label: string, n: number) => (
     <Link
@@ -58,11 +68,16 @@ export default async function UpkeepPage({ searchParams }: { searchParams: Promi
         {tabLink("services", t("tabServices"), dueCount)}
         {tabLink("checklists", t("tabChecklists"), ckOpen)}
         {tabLink("equipment", t("tabEquipment"), eqAlerts)}
+        {tabLink("log", t("tabLog"), openBills)}
+      </div>
+      <div className="mb-4">
+        <AddCarePhoto options={careOptions} />
       </div>
 
       {tab === "services" && <Services />}
       {tab === "checklists" && <Checklists />}
       {tab === "equipment" && <Equipment />}
+      {tab === "log" && <CareLog />}
     </>
   );
 
@@ -385,6 +400,141 @@ export default async function UpkeepPage({ searchParams }: { searchParams: Promi
               </ActionForm>
             </div>
           </FoldCard>
+        )}
+      </div>
+    );
+  }
+
+  async function CareLog() {
+    const f = ["nobill", "problems", "tap"].includes(sp.f ?? "") ? sp.f! : "all";
+    const since = new Date(addDays(asOf, -30).getTime() - 5.5 * 3600_000);
+    const where = {
+      ownerId: owner.id,
+      at: { gte: since },
+      ...(f === "nobill" ? { billState: { in: ["NEEDED", "NOT_GIVEN"] } } : f === "problems" ? { kind: "PROBLEM" } : f === "tap" ? { proof: "TAP" } : {}),
+    };
+    const prefs = isOwner ? await db.owner.findUnique({ where: { id: owner.id }, select: { careMorning: true, careReport: true } }) : null;
+    const entries = await db.careEntry.findMany({ where, include: { photos: { select: { id: true, isBill: true } } }, orderBy: { at: "desc" }, take: 200 });
+    const ckRuns = await db.checklistRun.findMany({
+      where: { OR: entries.filter((e) => e.checklistId && e.period).map((e) => ({ checklistId: e.checklistId!, period: e.period! })) },
+      select: { checklistId: true, period: true, doneItems: true, tickedAt: true },
+    });
+    const withBill = new Set(
+      (await db.expenseReceipt.findMany({ where: { expenseId: { in: entries.map((e) => e.expenseId).filter((x): x is string => !!x) } }, select: { expenseId: true } })).map((r) => r.expenseId),
+    );
+    const day = (d: Date) => today(d).toISOString().slice(0, 10);
+    const days = [...new Set(entries.map((e) => day(e.at)))];
+    const time = (d: Date) => new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(d).toUpperCase();
+    const filterLink = (k: string, label: string) => (
+      <Link key={k} href={`/maintenance?tab=log${k === "all" ? "" : `&f=${k}`}`} scroll={false} className={`rounded-full px-3 py-1 text-sm font-semibold ${f === k ? "bg-brand-600 text-white" : "bg-white ring-1 ring-line"}`}>
+        {label}
+      </Link>
+    );
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {filterLink("all", t("clAll"))}
+          {filterLink("nobill", t("clFNoBill"))}
+          {filterLink("problems", t("clFProblems"))}
+          {filterLink("tap", t("clFTap"))}
+        </div>
+        {entries.length === 0 ? (
+          <EmptyState title={t("clNone")} />
+        ) : (
+          days.map((d) => (
+            <Card key={d}>
+              <p className="mb-2 text-sm font-semibold text-muted">{fmtDate(parseDateInput(d), lang)}</p>
+              <ul className="divide-y divide-line">
+                {entries
+                  .filter((e) => day(e.at) === d)
+                  .map((e) => {
+                    const run = e.checklistId ? ckRuns.find((r) => r.checklistId === e.checklistId && r.period.getTime() === e.period?.getTime()) : null;
+                    const ck = e.checklistId ? checklists.find((c) => c.id === e.checklistId) : null;
+                    const ticks = Object.values((run?.tickedAt as Record<string, string> | null) ?? {}).sort();
+                    const doneN = ck && run ? ck.items.filter((i) => run.doneItems.includes(i)).length : null;
+                    const thumb = e.photos[0] ? `/maintenance/photo/${e.photos[0].id}` : e.expenseId && withBill.has(e.expenseId) ? `/expenses/${e.expenseId}/bill` : null;
+                    const job = e.jobId ? jobs.find((j) => j.id === e.jobId) : null;
+                    return (
+                      <li key={e.id} className="flex gap-3 py-3" data-testid="care-entry">
+                        <div className="flex shrink-0 gap-1">
+                          {thumb ? (
+                            <PhotoThumb src={thumb} alt={e.title} className="h-14 w-14" />
+                          ) : (
+                            <span className="grid h-14 w-14 place-items-center rounded-lg bg-canvas text-center text-[10px] leading-tight text-muted">{t("clNoPhotoShort")}</span>
+                          )}
+                          {e.photos.slice(1, 3).map((p) => (
+                            <PhotoThumb key={p.id} src={`/maintenance/photo/${p.id}`} alt={e.title} className="h-14 w-14" />
+                          ))}
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="font-semibold text-brand-900">
+                            {e.title}
+                            {doneN !== null && ck ? ` · ${t("ckProgress", { done: doneN, total: ck.items.length })}` : ""}
+                            {e.amount ? ` · ${rupees(e.amount)}` : ""}
+                          </p>
+                          <p className="text-sm text-muted">
+                            {ticks.length > 1 && time(new Date(ticks[0])) !== time(new Date(ticks[ticks.length - 1])) ? `${time(new Date(ticks[0]))} – ${time(new Date(ticks[ticks.length - 1]))}` : time(e.at)} · {e.byName} · {e.source === "WHATSAPP" ? "WhatsApp" : t("clPortal")}
+                            {e.kind === "SERVICE" && job ? ` · ${t("jobNext", { date: fmtDate(job.nextDue, lang) })}` : ""}
+                            {e.vendor ? ` · ${e.vendor}` : ""}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge>{t(`clKind_${e.kind}` as MsgKey)}</Badge>
+                            {e.proof === "BILL" && <Badge tone="green">{t("clProofBill")}</Badge>}
+                            {e.proof === "PHOTO" && <Badge tone="green">{t("clProofPhoto")}</Badge>}
+                            {e.proof === "TAP" && <Badge tone="amber">{t("clProofTap")}</Badge>}
+                            {e.billState === "NEEDED" && <Badge tone="amber">{t("clNoBillAsked", { n: e.billAsks })}</Badge>}
+                            {e.billState === "NOT_GIVEN" && <Badge tone="red">{t("clNoBillGiven")}</Badge>}
+                            {e.billState === "OK" && <Badge>{t("clNoBillOk")}</Badge>}
+                            {e.reusedPhoto && <Badge tone="red">{t("clReused")}</Badge>}
+                            {e.photoAsked && <Badge tone="amber">{t("clPhotoAsked")}</Badge>}
+                            {e.kind === "PROBLEM" && e.complaintId && (
+                              <Link href="/complaints" className="text-xs font-semibold text-brand-600 underline">{t("clInComplaints")}</Link>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            {(e.billState === "NEEDED" || e.billState === "NOT_GIVEN") && <AddBillButton entryId={e.id} />}
+                            {isOwner && (e.billState === "NEEDED" || e.billState === "NOT_GIVEN") && <ActionButton action={okWithoutBill.bind(null, e.id)} label={t("clOkNoBill")} />}
+                            {isOwner && e.proof === "TAP" && e.staffId && !e.photoAsked && <ActionButton action={askForPhoto.bind(null, e.id)} label={t("clAskPhoto")} />}
+                            {isOwner && (
+                              <details className="w-full">
+                                <summary className="cursor-pointer text-sm font-semibold text-brand-600">{t("clChangeType")}</summary>
+                                <div className="mt-2 rounded-xl bg-canvas p-3">
+                                  <ActionForm action={changeCareEntry.bind(null, e.id)} submitLabel={t("save")}>
+                                    <CareFields
+                                      options={careOptions}
+                                      hasPhoto={e.photos.length > 0}
+                                      initial={{ kind: e.kind, jobId: e.jobId ?? undefined, checklistId: e.checklistId ?? undefined, assetId: e.assetId ?? undefined, amount: e.amount, vendor: e.vendor, title: e.title, isBill: e.proof === "BILL" }}
+                                    />
+                                  </ActionForm>
+                                  <div className="mt-2">
+                                    <ActionButton action={deleteCareEntry.bind(null, e.id)} label={t("delete")} className="btn-danger btn-sm" confirm={t("clDeleteConfirm")} />
+                                  </div>
+                                </div>
+                              </details>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </Card>
+          ))
+        )}
+        {isOwner && (
+          <Card>
+            <p className="mb-2 font-semibold text-brand-900">{t("clPrefsTitle")}</p>
+            <ActionForm action={setCarePrefs} submitLabel={t("save")}>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="careMorning" className="h-5 w-5" defaultChecked={prefs?.careMorning ?? true} />
+                {t("clPrefMorning")}
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="careReport" className="h-5 w-5" defaultChecked={prefs?.careReport ?? true} />
+                {t("clPrefReport")}
+              </label>
+            </ActionForm>
+          </Card>
         )}
       </div>
     );

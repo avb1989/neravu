@@ -96,7 +96,19 @@ export async function checkProvider(): Promise<{ ok: boolean; detail: string }> 
 }
 
 /** Send one photo plus instructions to Claude and return the forced tool call's raw input. */
-export async function askImageTool(o: { base64: string; mediaType: string; tool: { name: string }; prompt: string; maxTokens: number }): Promise<unknown> {
+export function askImageTool(o: { base64: string; mediaType: string; tool: { name: string }; prompt: string; maxTokens: number }): Promise<unknown> {
+  return askTool({
+    tool: o.tool,
+    maxTokens: o.maxTokens,
+    content: [
+      { type: "image", source: { type: "base64", media_type: o.mediaType, data: o.base64 } },
+      { type: "text", text: o.prompt },
+    ],
+  });
+}
+
+/** Send instructions (and, if given, a photo) to Claude and return the forced tool call's raw input. */
+export async function askTool(o: { content: unknown[]; tool: { name: string }; maxTokens: number }): Promise<unknown> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new ScanError("unavailable");
   let lastStatus = 0;
@@ -113,15 +125,7 @@ export async function askImageTool(o: { base64: string; mediaType: string; tool:
           max_tokens: o.maxTokens,
           tools: [o.tool],
           tool_choice: { type: "tool", name: o.tool.name },
-          messages: [
-            {
-              role: "user",
-              content: [
-                { type: "image", source: { type: "base64", media_type: o.mediaType, data: o.base64 } },
-                { type: "text", text: o.prompt },
-              ],
-            },
-          ],
+          messages: [{ role: "user", content: o.content }],
         }),
       });
       if (!res.ok) {

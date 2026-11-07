@@ -185,7 +185,7 @@ Setting up C (once, by whoever runs Neravu):
 
 ## Bills over WhatsApp
 
-A caretaker (or the owner) sends a photo of a bill to the business number. Neravu reads it and replies *"Is this an expense? ₹1,200 · Groceries · Sri Ganesh Stores"* with **Yes / No** buttons. On *Yes* the expense, its items and the bill photo are saved under Expenses. Nothing else is needed in the app.
+A caretaker (or the owner) sends a photo of a bill to the business number. (Photos of work, service bills, tags and broken things go to the care log instead; see *Maintenance and the care log*.) Neravu reads it and replies *"Is this an expense? ₹1,200 · Groceries · Sri Ganesh Stores"* with **Yes / No** buttons. On *Yes* the expense, its items and the bill photo are saved under Expenses. Nothing else is needed in the app.
 
 - The sender is recognised by their mobile number: a caretaker added on the **Caretakers** page, or the owner's mobile in **Settings**. Unknown numbers get a polite "ask your owner" reply.
 - Typed answers work too: yes / haan / ಹೌದು / అవును, no / illa / ಇಲ್ಲ / వద్దు.
@@ -197,6 +197,23 @@ Setup, once:
 3. Add `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_DISPLAY_NUMBER` in Vercel and redeploy.
 
 Note: a number connected to the Cloud API cannot be used in the normal WhatsApp Business phone app at the same time (unless Meta's coexistence option is enabled for it). Until WhatsApp is connected, the switch stays off and the manual WhatsApp buttons keep working.
+
+## Maintenance and the care log
+
+Everything done to look after the PG lands in **Maintenance → Care log**, with the photo, the time Neravu received it and who did it, whether it came in on WhatsApp or through **Add photo** in the app.
+
+- A photo or message is read and given a best guess: **housekeeping**, **a service** (RO, tank, pest control…), **expense only**, **something broken** or an **equipment date** (warranty / AMC / refill tag). The person confirms with one tap or picks another type from a list. Nothing is saved before that tap.
+- Saving makes what the type implies: the expense (with the bill), the service history and next date, the new equipment date, or a complaint (and an alert to the owner).
+- Proof is kept as **Bill**, **Photo** or **Tap only**. A caretaker's payment with no bill is chased on the next 2 mornings, then shown to the owner ("OK without bill"). A bill sent later attaches to the same entry. A photo already used before is flagged.
+- The owner can **Change type** of any entry; the expense, service history and dates from the old type are undone.
+- Daily WhatsApp messages (`vercel.json`): a morning list of jobs to caretakers (~8 AM, with late services, bills still needed and the owner's thanks), one reminder at ~6 PM if jobs are left, and the owner's **care report** at ~8 PM (skipped on quiet days). The owner is alerted when something is broken, when a service is 3 days late, or when a daily checklist is missed 3 days in a row. Each can be switched off on the Care log tab.
+
+Templates (Utility, en + kn + te + hi; English is used if a language is missing). Normal messages are sent instead whenever the person has written to the number in the last 24 hours.
+- `care_jobs`, **3 variables** and **2 quick reply buttons** (*Start housekeeping*, *Message vendors*): `Hello {{1}}, jobs at {{2}}: {{3}}`
+- `care_report`, **2 variables** and **3 quick reply buttons** (*Thank them*, *OK no-bill items*, *See care log*): `{{1}}: {{2}}`
+- `care_alert`, **2 variables**, no buttons: `Alert for {{1}}: {{2}}`
+
+Names can be changed with `WHATSAPP_TEMPLATE_CARE_JOBS`, `WHATSAPP_TEMPLATE_CARE_REPORT` and `WHATSAPP_TEMPLATE_CARE_ALERT`.
 
 ## Deploy on Vercel
 

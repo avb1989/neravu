@@ -11,6 +11,10 @@ export type Inbound = {
   mime?: string;
   buttonId?: string;
   text?: string;
+  // Words typed under a photo
+  caption?: string;
+  // When WhatsApp received it (seconds since 1970)
+  ts?: number;
 };
 
 type Raw = Record<string, unknown>;
@@ -36,16 +40,18 @@ export function parseWebhook(body: unknown): Inbound[] {
         const id = s(msg?.id);
         const from = s(msg?.from)?.replace(/\D/g, "");
         if (!msg || !id || !from || from.length < 10 || from.length > 15) continue;
-        const base = { id: id.slice(0, 200), from, name: names.get(from) ?? null };
+        const tsNum = Number(s(msg.timestamp));
+        const base = { id: id.slice(0, 200), from, name: names.get(from) ?? null, ...(Number.isFinite(tsNum) && tsNum > 0 ? { ts: tsNum } : {}) };
         const type = s(msg.type);
         if (type === "image") {
           const img = obj(msg.image);
-          out.push({ ...base, kind: "image", mediaId: s(img?.id), mime: s(img?.mime_type) });
+          out.push({ ...base, kind: "image", mediaId: s(img?.id), mime: s(img?.mime_type), caption: s(img?.caption)?.slice(0, 500) });
         } else if (type === "document") {
           const doc = obj(msg.document);
-          out.push({ ...base, kind: "document", mediaId: s(doc?.id), mime: s(doc?.mime_type) });
+          out.push({ ...base, kind: "document", mediaId: s(doc?.id), mime: s(doc?.mime_type), caption: s(doc?.caption)?.slice(0, 500) });
         } else if (type === "interactive") {
-          const br = obj(obj(msg.interactive)?.button_reply);
+          // A reply button or a row picked from a list: both carry the id we gave them.
+          const br = obj(obj(msg.interactive)?.button_reply) ?? obj(obj(msg.interactive)?.list_reply);
           out.push({ ...base, kind: "button", buttonId: s(br?.id), text: s(br?.title) });
         } else if (type === "button") {
           out.push({ ...base, kind: "button", buttonId: s(obj(msg.button)?.payload), text: s(obj(msg.button)?.text) });

@@ -37,6 +37,8 @@ const ACTOR_FILES = new Set([
   "actions/jobs.ts",
   "actions/upkeep.ts",
   "(app)/maintenance/page.tsx",
+  "(app)/maintenance/photo/[id]/route.ts",
+  "actions/care.ts",
   "(app)/expenses/[id]/page.tsx",
   "(app)/expenses/[id]/bill/route.ts",
   "(app)/reminders/page.tsx",
@@ -48,7 +50,7 @@ const ACTOR_FILES = new Set([
 ]);
 
 /** Actions a caretaker may call. Anything else that changes data must use requireOwner(). */
-const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist"]);
+const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry"]);
 
 /** Actions anyone may call without signing in (they protect themselves another way). */
 const PUBLIC_ACTIONS = new Set([
@@ -58,7 +60,7 @@ const PUBLIC_ACTIONS = new Set([
 ]);
 
 /** API routes a signed-in caretaker may call. They return nothing stored in the database. */
-const CARETAKER_ROUTES = new Set(["api/expenses/scan/route.ts"]);
+const CARETAKER_ROUTES = new Set(["api/expenses/scan/route.ts", "api/care/scan/route.ts"]);
 
 /** Pages under (app) with no check of their own: they only show static help text. */
 const NO_CHECK_PAGES = new Set(["(app)/help/page.tsx"]);

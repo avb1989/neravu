@@ -70,6 +70,18 @@ export async function removeTestData(ownerId: string): Promise<void> {
   await db.expense.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
   await db.lead.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
   await db.complaint.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
+  // Care log entries about the sample services, checklists and equipment go with them.
+  const [tj, tc, ta] = await Promise.all([
+    db.recurringJob.findMany({ where: { ownerId, propertyId: { in: propertyIds } }, select: { id: true } }),
+    db.checklist.findMany({ where: { ownerId, propertyId: { in: propertyIds } }, select: { id: true } }),
+    db.asset.findMany({ where: { ownerId, propertyId: { in: propertyIds } }, select: { id: true } }),
+  ]);
+  await db.careEntry.deleteMany({
+    where: {
+      ownerId,
+      OR: [{ propertyId: { in: propertyIds } }, { jobId: { in: tj.map((x) => x.id) } }, { checklistId: { in: tc.map((x) => x.id) } }, { assetId: { in: ta.map((x) => x.id) } }],
+    },
+  });
   await db.recurringJob.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
   await db.checklist.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
   await db.asset.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
