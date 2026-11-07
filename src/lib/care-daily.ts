@@ -9,6 +9,8 @@ import { careTemplates, sendButtons, sendTemplate, sendText, type SendResult } f
 import { waNumber } from "./whatsapp-utils";
 import { alertOwner, inWindow, pendingThanks } from "./wa-care";
 import { cashPosition, caretakerCash, earnedIn } from "./money";
+import { syncTasks } from "./tasks";
+import { summarize, taskState } from "./tasks-rules";
 
 // The daily care messages: the morning list of jobs (caretakers), one 6 PM reminder for what is left
 // (caretakers), the 8 PM care report (owner), and alerts when a job slips (owner). Each goes at most once
@@ -101,6 +103,8 @@ async function morning(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<numbe
     .filter((k) => k.frequency === "DAILY" || doneLeft(c, k, asOf) > 0)
     .map((k) => t("wcLnCk", { title: k.title, n: k.items.length }));
   const jobLines = jobsToMention(c.jobs, asOf).map(({ j }) => jobLine(t, j, asOf));
+  // Today's task list is made now, so it is ready (and the owner's evening report counts from it).
+  const taskCount = (await syncTasks(owner.id, asOf)).filter((x) => x.status === "OPEN").length;
   let sent = 0;
   for (const p of people) {
     const key = `morning:${p.id}:${asOf.toISOString().slice(0, 10)}`;
@@ -114,6 +118,7 @@ async function morning(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<numbe
     const photos = await db.careEntry.findMany({ where: { ownerId: owner.id, staffId: p.staffId, photoAsked: true }, select: { id: true, title: true }, take: 5 });
     const thanks = p.staffId ? await pendingThanks(p.staffId, asOf) : false;
     const lines = [
+      ...(taskCount ? [t("tkWaMorning", { n: taskCount })] : []),
       ...ckLines,
       ...jobLines,
       ...bills.map((b) => t("wcLnBill", { title: b.title, amt: b.amount ? rupees(b.amount) : "-", vendor: b.vendor ? ` · ${b.vendor}` : "", date: fmtDate(today(b.at), lang) })),
@@ -184,7 +189,9 @@ async function alerts(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number
 async function evening(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number> {
   if (!owner.careMorning) return 0;
   const lang = asLang(owner.language);
+  const openTasks = (await syncTasks(owner.id, asOf)).filter((x) => x.status === "OPEN").length;
   const lines = [
+    ...(openTasks ? [t("tkWaNudge", { n: openTasks })] : []),
     ...c.checklists.filter((k) => k.frequency === "DAILY" && doneLeft(c, k, asOf) > 0).map((k) => t("wcLnCkLeft", { title: k.title, left: doneLeft(c, k, asOf), total: k.items.length })),
     ...c.jobs.filter((j) => daysLate(j.nextDue, asOf) >= 0 && !(j.lastDone && j.lastDone.getTime() === asOf.getTime())).map((j) => jobLine(t, j, asOf)),
   ];
@@ -285,6 +292,18 @@ export async function reportLines(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Pr
   return { head, lines: news ? lines : [], staffWorked: names.length > 0, noBill: noBill.length };
 }
 
+/** The first lines of the 8 PM message: how the day's jobs went, and which ones were not done or skipped (with the reason). */
+export async function taskLines(owner: OwnerRow, asOf: Date, t: T, now = new Date()): Promise<string[]> {
+  const rows = await syncTasks(owner.id, asOf, now);
+  if (!rows.length) return [];
+  const s = summarize(rows, now);
+  const name = (r: (typeof rows)[number]) => t(`tk_${r.kind}` as Parameters<T>[0], { ...(r.params as Record<string, string | number>), amt: rupees(Number((r.params as Record<string, number>)?.amt ?? 0)) });
+  const lines = [t("tkWaHead", { done: s.done, total: s.total }), t("tkWaDetail", { late: s.late, skipped: s.skipped, missed: s.open })];
+  for (const r of rows.filter((x) => taskState(x, now) === "late" || x.status === "OPEN").slice(0, 3)) lines.push(t("tkWaMissed", { title: name(r) }));
+  for (const r of rows.filter((x) => x.status === "SKIPPED").slice(0, 3)) lines.push(t("tkWaSkipped", { title: name(r), reason: t(`tkReason_${r.skipReason}` as Parameters<T>[0]) }));
+  return lines;
+}
+
 /** The money lines of the 8 PM message: today's takings and spending, cash in hand, who holds cash, month profit. */
 export async function moneyLines(owner: OwnerRow, asOf: Date, t: T): Promise<string[]> {
   const to = addDays(asOf, 1);
@@ -318,7 +337,7 @@ async function report(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number
   if (!(await once(key))) return 0;
   const r = await reportLines(owner, asOf, c, t);
   // Money first: it is what the owner opens the message for.
-  const money = await moneyLines(owner, asOf, t);
+  const money = [...(await taskLines(owner, asOf, t)), ...(await moneyLines(owner, asOf, t))];
   if (money.length) {
     r.lines = [...money, ...r.lines];
   }
