@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { TodayList } from "@/components/today-list";
+import { TaskBoard } from "@/components/task-board";
 import { requireActor } from "@/lib/auth";
 import { nextDueDate } from "@/lib/billing";
 import { addDays, diffDays, monthRange, periodKey, today } from "@/lib/dates";
@@ -53,16 +54,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // Every money number comes from lib/money, so the page behind each tile adds up to it.
   const m = isOwner ? await moneyOverview(owner.id, asOf) : null;
   const beds = m?.beds ?? (await bedsView(owner.id));
-  // The few things the owner should do first today, each one a link to where to do it.
-  const prios: { href: string; text: string }[] = [];
-  if (m) {
-    if (m.brief.overdue) prios.push({ href: "/money/dues", text: t("mnPrioDues", { n: m.brief.overdue, amt: rupees(m.brief.overdueAmount) }) });
-    if (m.brief.moveOuts.length) prios.push({ href: "/tenants", text: t("mnPrioMoveOut", { n: m.brief.moveOuts.length }) });
-    if (m.brief.stale.length) prios.push({ href: "/complaints", text: t("mnPrioStale", { n: m.brief.stale.length }) });
-    if (m.brief.newLeads) prios.push({ href: "/leads", text: t("mnPrioLeads", { n: m.brief.newLeads }) });
-    const old = m.held.find((h) => h.oldestDays >= 3);
-    if (old) prios.push({ href: "/money/caretaker", text: t("mnPrioCash", { name: old.name.split(" ")[0], amt: rupees(old.amount), n: old.oldestDays }) });
-  }
   const todayClose = isOwner ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
   const totalBeds = beds.total;
   const occupied = beds.occupied;
@@ -139,30 +130,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
       />
+      {/* The first thing anyone sees: today's jobs, in order. Neravu closes each one when it sees the evidence. */}
+      <TaskBoard owner={owner} isOwner={isOwner} />
+
       {/* Today: the briefing numbers, what to do first, and everything waiting for a tap, in one card. */}
       <div className="mb-3 grid gap-3 lg:grid-cols-3">
         <Section title={t("todayTitle")} className="lg:col-span-2" testid="today-card">
           {m && (
-            <div className="mb-3 grid gap-3 border-b border-line pb-3 lg:grid-cols-5">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:col-span-3" data-testid="briefing-tiles">
+            <div className="mb-3 border-b border-line pb-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="briefing-tiles">
                 <Tile dense tone={m.brief.overdue ? "warn" : "good"} href="/money/dues" label={t("mnBOverdue")} value={`${m.brief.overdue}`} />
                 <Tile dense tone={m.brief.newLeads ? "warn" : "plain"} href="/leads" label={t("mnBLeads")} value={`${m.brief.newLeads}`} />
                 <Tile dense tone={m.brief.moveOuts.length ? "warn" : "plain"} href="/tenants" label={t("mnBMoveOuts")} value={`${m.brief.moveOuts.length}`} />
                 <Tile dense tone={m.brief.stale.length ? "red" : "plain"} href="/complaints" label={t("mnBStale")} value={`${m.brief.stale.length}`} />
-              </div>
-              <div className="lg:col-span-2" data-testid="priorities">
-                <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{t("mnPrioTitle")}</p>
-                {prios.length === 0 ? (
-                  <p className="text-sm font-semibold text-brand-700">{t("mnPrioNone")}</p>
-                ) : (
-                  <ol className="list-decimal space-y-1 pl-5 text-sm">
-                    {prios.slice(0, 5).map((x) => (
-                      <li key={x.href + x.text}>
-                        <Link href={x.href} className="font-medium text-brand-900 hover:underline">{x.text}</Link>
-                      </li>
-                    ))}
-                  </ol>
-                )}
               </div>
             </div>
           )}

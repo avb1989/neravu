@@ -27,6 +27,7 @@ model Owner {
   careReport               Boolean           @default(true)
   // A WhatsApp message to the owner as soon as a caretaker records an expense or takes cash
   liveAlerts               Boolean           @default(true)
+  dayTasks                 DayTask[]
   // Shown on tenant messages and pay pages; optional
   businessName             String?
   // Shown to new tenants in the welcome WhatsApp message (wifi, timings, rules)
@@ -782,4 +783,40 @@ model RefundProof {
   mime      String
   data      Bytes
   createdAt DateTime @default(now())
+}
+
+// One job on a caretaker's list for one day. Neravu makes these from what is actually happening (dues, cleaning,
+// services, bills, complaints...) and closes them itself when it sees the evidence. Nobody ticks a box.
+model DayTask {
+  id         String    @id @default(cuid())
+  ownerId    String
+  owner      Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  // The calendar day it belongs to (UTC midnight of the IST date)
+  day        DateTime
+  // Stable per thing + day, so syncing never doubles a task: "remind:<tenantId>"
+  key        String
+  // REMIND | CLEAN | SERVICE | BILL | DEPOSIT | COMPLAINT | LEAD | CASH | MOVEOUT
+  kind       String
+  // The tenant / job / complaint it is about
+  ref        String?
+  // Words for the title, in no language: name, amount, days...
+  params     Json      @default("{}")
+  // 1 = first, 2, 3
+  priority   Int       @default(2)
+  // When it should be done by
+  dueAt      DateTime
+  // Left over from an earlier day
+  carried    Boolean   @default(false)
+  // OPEN | DONE | SKIPPED
+  status     String    @default("OPEN")
+  doneAt     DateTime?
+  // Who did it, as the evidence shows (a caretaker's name, or "Neravu" when it happened by itself)
+  doneBy     String?
+  skipReason String?
+  skipNote   String?
+  skippedBy  String?
+  createdAt  DateTime  @default(now())
+
+  @@unique([ownerId, day, key])
+  @@index([ownerId, day])
 }
