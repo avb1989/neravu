@@ -53,6 +53,16 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   // Every money number comes from lib/money, so the page behind each tile adds up to it.
   const m = isOwner ? await moneyOverview(owner.id, asOf) : null;
   const beds = m?.beds ?? (await bedsView(owner.id));
+  // The few things the owner should do first today, each one a link to where to do it.
+  const prios: { href: string; text: string }[] = [];
+  if (m) {
+    if (m.brief.overdue) prios.push({ href: "/money/dues", text: t("mnPrioDues", { n: m.brief.overdue, amt: rupees(m.brief.overdueAmount) }) });
+    if (m.brief.moveOuts.length) prios.push({ href: "/tenants", text: t("mnPrioMoveOut", { n: m.brief.moveOuts.length }) });
+    if (m.brief.stale.length) prios.push({ href: "/complaints", text: t("mnPrioStale", { n: m.brief.stale.length }) });
+    if (m.brief.newLeads) prios.push({ href: "/leads", text: t("mnPrioLeads", { n: m.brief.newLeads }) });
+    const old = m.held.find((h) => h.oldestDays >= 3);
+    if (old) prios.push({ href: "/money/caretaker", text: t("mnPrioCash", { name: old.name.split(" ")[0], amt: rupees(old.amount), n: old.oldestDays }) });
+  }
   const todayClose = isOwner ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
   const totalBeds = beds.total;
   const occupied = beds.occupied;
@@ -132,6 +142,31 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {/* Every number is a link to the rows behind it; tiles carry numbers only, the unit is in the label. */}
       {m ? (
         <div className="mb-4 space-y-3 sm:mb-6" data-testid="kpis">
+          <Section title={t("mnBriefTitle")}>
+            <div className="grid gap-3 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:col-span-2 lg:grid-cols-5" data-testid="briefing-tiles">
+                <Tile dense tone={m.brief.overdue ? "warn" : "good"} href="/money/dues" label={t("mnBOverdue")} value={`${m.brief.overdue}`} />
+                <Tile dense tone={m.brief.newLeads ? "warn" : "plain"} href="/leads" label={t("mnBLeads")} value={`${m.brief.newLeads}`} />
+                <Tile dense tone={m.brief.moveOuts.length ? "warn" : "plain"} href="/tenants" label={t("mnBMoveOuts")} value={`${m.brief.moveOuts.length}`} />
+                <Tile dense tone="plain" href="/complaints" label={t("mnBComplaints")} value={`${m.brief.complaints}`} />
+                <Tile dense tone={m.brief.stale.length ? "red" : "plain"} href="/complaints" label={t("mnBStale")} value={`${m.brief.stale.length}`} />
+              </div>
+              <div data-testid="priorities">
+                <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{t("mnPrioTitle")}</p>
+                {prios.length === 0 ? (
+                  <p className="text-sm font-semibold text-brand-700">{t("mnPrioNone")}</p>
+                ) : (
+                  <ol className="list-decimal space-y-1 pl-5 text-sm">
+                    {prios.slice(0, 5).map((x) => (
+                      <li key={x.href + x.text}>
+                        <Link href={x.href} className="font-medium text-brand-900 hover:underline">{x.text}</Link>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </div>
+          </Section>
           <div className="grid gap-3 lg:grid-cols-3">
             <Section title={t("mnSecCollections")} className="lg:col-span-2">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="collections-tiles">
@@ -161,7 +196,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <Tile dense tone="plain" href="/money/occupancy" label={t("mnTOccupancy")} value={`${occupancy}`} progress={occupancy} />
                 <Tile dense tone="plain" href="/money/occupancy" label={t("mnTOccupied")} value={`${occupied}`} />
                 <Tile dense tone={beds.vacant ? "warn" : "good"} href="/money/vacancy" label={t("mnTVacant")} value={`${beds.vacant}`} />
-                <Tile dense tone={beds.vacant ? "warn" : "plain"} href="/money/vacancy" label={t("mnTVacCost")} value={rupees(beds.vacantRent)} className="col-span-2" />
+                <Tile dense tone={beds.vacant ? "warn" : "plain"} href="/money/vacancy" label={t("mnTVacCost")} value={rupees(beds.vacantRent)} />
+                <Tile dense tone="plain" href="/money/vacancy" label={t("mnTAvgVac")} value={`${beds.avgVacantDays}`} />
                 <Tile dense tone="plain" href="/money/food" label={t("mnTFood")} value={rupees(m.food.perHead)} />
               </div>
             </Section>
@@ -174,6 +210,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   [t("mnLeakRent"), m.leak.rent],
                   [t("mnLeakDeposit"), m.leak.deposit],
                   [t("mnLeakOther"), m.leak.other],
+                  [t("mnTLeft"), m.leak.left],
                   [t("mnTBelow"), m.leak.discountTotal],
                 ].map(([label, amt]) => (
                   <li key={String(label)} className="flex justify-between gap-2 py-1.5">
@@ -206,6 +243,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </table>
             </Section>
           </div>
+          <Section title={t("mnSecAutopilot")} action={<Link href="/money/autopilot" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="autopilot-tiles">
+              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTRemSent")} value={`${m.auto.remSent.length}`} />
+              <Tile dense tone={m.auto.remFailed.length ? "warn" : "plain"} href="/money/autopilot" label={t("mnTRemFailed")} value={`${m.auto.remFailed.length}`} />
+              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTRcSent")} value={`${m.auto.rcSent.length}`} />
+              <Tile dense tone={m.auto.rcFailed.length ? "warn" : "plain"} href="/money/autopilot" label={t("mnTRcFailed")} value={`${m.auto.rcFailed.length}`} />
+              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTPartial")} value={`${m.auto.partial.length}`} />
+            </div>
+          </Section>
         </div>
       ) : (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6" data-testid="kpis">
@@ -214,9 +260,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       )}
 
-      <TodayList ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
-
-      <div className="mb-4 grid grid-cols-3 gap-2 sm:mb-6 sm:grid-cols-6 sm:gap-3">
+      <div className="mb-4 grid gap-3 sm:mb-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <TodayList ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
+        </div>
+        <Section title={t("mnQuick")} className="h-full">
+      <div className="grid grid-cols-4 gap-2 lg:grid-cols-3" data-testid="quick-actions">
         {[
           { href: "/payments", label: t("qaCollect"), icon: navIcon("/payments"), tone: "bg-brand-600 text-white" },
           ...(isOwner
@@ -230,11 +279,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           { href: "/maintenance", label: t("navUpkeep"), icon: navIcon("/maintenance"), tone: "bg-white" },
           { href: "/complaints", label: t("qaComplaints"), icon: navIcon("/complaints"), tone: "bg-white" },
         ].map((q) => (
-          <Link key={q.href} href={q.href} className={`card flex flex-col items-center gap-1 px-1 py-3 text-center text-sm font-semibold hover:shadow-sm ${q.tone}`}>
-            <Icon d={q.icon} className="h-7 w-7" />
+          <Link key={q.href} href={q.href} className={`flex flex-col items-center gap-1 rounded-xl border border-line px-1 py-2.5 text-center text-xs font-semibold transition hover:shadow-sm ${q.tone}`}>
+            <Icon d={q.icon} className="h-6 w-6" />
             <span className="leading-tight">{q.label}</span>
           </Link>
         ))}
+      </div>
+        </Section>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">

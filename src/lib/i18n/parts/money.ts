@@ -49,7 +49,7 @@ export const money = {
   mnProfitSub: { en: "Money in minus money out, this month so far.", kn: "ಬಂದ ಹಣ ಮೈನಸ್ ಹೋದ ಹಣ, ಈ ತಿಂಗಳು ಇಲ್ಲಿಯವರೆಗೆ.", te: "వచ్చిన డబ్బు మైనస్ పోయిన డబ్బు, ఈ నెల ఇప్పటివరకు.", hi: "आया पैसा घटा गया पैसा, इस महीने अब तक।" },
   mnProfitHint: { en: "{inAmt} came in, {out} went out", kn: "{inAmt} ಬಂತು, {out} ಹೋಯಿತು", te: "{inAmt} వచ్చింది, {out} పోయింది", hi: "{inAmt} आया, {out} गया" },
   mnProfitTileHint: { en: "{inAmt} in − {out} out", kn: "{inAmt} ಬಂದದ್ದು − {out} ಹೋದದ್ದು", te: "{inAmt} వచ్చింది − {out} పోయింది", hi: "{inAmt} आया − {out} गया" },
-  mnProfitNote: { en: "Money in includes any deposits taken this month. Rent that has not been paid yet is not counted.", kn: "ಬಂದ ಹಣದಲ್ಲಿ ಈ ತಿಂಗಳು ತೆಗೆದುಕೊಂಡ Deposit ಸೇರಿದೆ. ಇನ್ನೂ ಕಟ್ಟದ Rent ಲೆಕ್ಕದಲ್ಲಿಲ್ಲ.", te: "వచ్చిన డబ్బులో ఈ నెల తీసుకున్న Deposits కలిసి ఉంటాయి. ఇంకా కట్టని Rent లెక్కలో లేదు.", hi: "आए पैसे में इस महीने लिया गया Deposit भी शामिल है। जो Rent अभी नहीं आया वह गिना नहीं गया।" },
+  mnProfitNote: { en: "Money in leaves out Deposits, which belong to Tenants and are returned. Rent that has not been paid yet is not counted.", kn: "ಬಂದ Money ನಲ್ಲಿ Deposits ಸೇರಿಲ್ಲ, ಅವು Tenants ಗೆ ಸೇರಿದ್ದು, ಹಿಂತಿರುಗಿಸಬೇಕು. ಇನ್ನೂ ಬರದ Rent ಲೆಕ್ಕದಲ್ಲಿಲ್ಲ.", te: "వచ్చిన Money లో Deposits కలపలేదు, అవి Tenants వి, తిరిగి ఇవ్వాలి. ఇంకా రాని Rent లెక్కలో లేదు.", hi: "आए Money में Deposits शामिल नहीं, वो Tenants के हैं और लौटाने होते हैं। जो Rent अभी नहीं आया वह गिना नहीं गया।" },
   mnMoneyIn: { en: "Money in", kn: "ಬಂದ ಹಣ", te: "వచ్చిన డబ్బు", hi: "आया पैसा" },
   mnMoneyOut: { en: "Money out", kn: "ಹೋದ ಹಣ", te: "పోయిన డబ్బు", hi: "गया पैसा" },
   mnCollected: { en: "Money collected this month", kn: "ಈ ತಿಂಗಳು ಸಂಗ್ರಹಿಸಿದ ಹಣ", te: "ఈ నెల వసూలైన డబ్బు", hi: "इस महीने वसूला पैसा" },

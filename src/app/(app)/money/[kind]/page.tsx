@@ -133,13 +133,14 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
 
   // ---- Empty beds ----
   if (kind === "vacancy") {
-    const vacant = o.beds.properties.map((p) => ({ ...p, empty: p.beds.filter((b) => !b.tenant) })).filter((p) => p.empty.length);
+    const vacant = o.beds.properties.map((p) => ({ ...p, empty: p.beds.filter((b) => !b.tenant).sort((a, b) => b.vacantDays - a.vacantDays) })).filter((p) => p.empty.length);
+    const leads = await db.lead.findMany({ where: { ownerId: owner.id, status: { in: ["NEW", "CONTACTED", "VISIT"] } }, select: { id: true, name: true, phone: true, note: true, status: true, propertyId: true }, orderBy: { createdAt: "desc" } });
     const rows = sum(vacant.flatMap((p) => p.empty.map((b) => b.rent)));
     return (
       <div className="mx-auto max-w-3xl">
         {sourceLine}
         <PageHeader title={t("mnVacancy")} subtitle={t("mnVacancySub")} />
-        <MHero value={rupees(o.beds.vacantRent)} tone={o.beds.vacant ? "warn" : undefined} hint={t("mnVacancyHint", { day: rupees(o.beds.vacantPerDay), n: o.beds.vacant })} />
+        <MHero value={rupees(o.beds.vacantRent)} tone={o.beds.vacant ? "warn" : undefined} hint={`${t("mnVacancyHint", { day: rupees(o.beds.vacantPerDay), n: o.beds.vacant })} · ${t("mnVacantAvg", { n: o.beds.avgVacantDays })}`} />
         <div className="space-y-4">
           {vacant.length === 0 ? (
             <Card>
@@ -150,9 +151,22 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
               <Card key={p.id} title={`${p.name} · ${rupees(sum(p.empty.map((b) => b.rent)))}`}>
                 <ul className="divide-y divide-line">
                   {p.empty.map((b) => (
-                    <MRow key={b.id} label={`${b.room}${b.label}`} sub={t("mnBedRent")} amount={rupees(b.rent)} />
+                    <MRow key={b.id} label={`${b.room}${b.label}`} sub={`${t("mnVacantFor", { n: b.vacantDays })} · ${t("mnBedRent")}`} amount={rupees(b.rent)} testid="vacant-bed" />
                   ))}
                 </ul>
+                {leads.filter((l) => l.propertyId === p.id).length > 0 && (
+                  <div className="mt-3 rounded-xl bg-canvas p-3 text-sm" data-testid="vacant-leads">
+                    <p className="mb-1 font-semibold text-brand-900">{t("mnEnquiries", { n: leads.filter((l) => l.propertyId === p.id).length })}</p>
+                    <ul className="space-y-1">
+                      {leads.filter((l) => l.propertyId === p.id).map((l) => (
+                        <li key={l.id} className="flex justify-between gap-2">
+                          <span className="truncate">{l.name}{l.note ? ` · ${l.note}` : ""}</span>
+                          <a className="shrink-0 font-semibold text-brand-600 underline" href={`tel:${l.phone}`}>{l.phone}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </Card>
             ))
           )}
@@ -201,18 +215,28 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
         <MHero value={rupees(o.collected)} hint={t("ofExpected", { amt: rupees(o.expected) })} />
         <div className="space-y-4">
           <Card title={t("mnMoneyIn")}>
-            {m.ins.length === 0 ? (
+            {m.ins.filter((r) => r.amount - r.dep > 0).length === 0 ? (
               <p className="text-sm text-muted">{t("cbNothingIn")}</p>
             ) : (
               <ul className="divide-y divide-line">
-                {m.ins.map((r) => (
-                  <MRow key={r.id} label={r.tenant} sub={`${d(r.paidOn)} · ${methodText(t, r.method)}${r.by ? ` · ${t("recordedByName", { name: r.by })}` : ""}`} amount={rupees(r.amount)} tone="in" href={`/tenants/${r.tenantId}`} />
+                {m.ins.filter((r) => r.amount - r.dep > 0).map((r) => (
+                  <MRow key={r.id} label={r.tenant} sub={`${d(r.paidOn)} · ${methodText(t, r.method)}${r.by ? ` · ${t("recordedByName", { name: r.by })}` : ""}${r.dep ? ` · ${t("mnOfWhichDeposit", { amt: rupees(r.dep) })}` : ""}`} amount={rupees(r.amount - r.dep)} tone="in" href={`/tenants/${r.tenantId}`} />
                 ))}
                 <MTotal label={t("mnTotal")} amount={rupees(m.totalIn)} />
               </ul>
             )}
           </Card>
           <AddsUp rows={m.totalIn} tile={o.collected} okText={ok(o.collected)} badText={bad(m.totalIn, o.collected)} />
+          {m.totalDeposit > 0 && (
+            <Card title={`${t("mnDepositsTaken")} · ${rupees(m.totalDeposit)}`}>
+              <ul className="divide-y divide-line" data-testid="deposits-taken">
+                {m.ins.filter((r) => r.dep > 0).map((r) => (
+                  <MRow key={r.id} label={r.tenant} sub={d(r.paidOn)} amount={rupees(r.dep)} href={`/tenants/${r.tenantId}`} />
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted">{t("mnDepositsTakenNote")}</p>
+            </Card>
+          )}
           <Card title={t("mnExpectedRent")}>
             <ul className="divide-y divide-line" data-testid="expected-rows">
               {people.map((p) => (
@@ -259,7 +283,7 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
   if (kind === "profit") {
     const m = await monthMoney(owner.id, asOf);
     const byMethod = new Map<string, number>();
-    for (const r of m.ins) byMethod.set(r.method, (byMethod.get(r.method) ?? 0) + r.amount);
+    for (const r of m.ins) if (r.amount - r.dep > 0) byMethod.set(r.method, (byMethod.get(r.method) ?? 0) + r.amount - r.dep);
     const byCat = new Map<string, number>();
     for (const r of m.outs) byCat.set(r.category, (byCat.get(r.category) ?? 0) + r.amount);
     const inSum = sum([...byMethod.values()]);
@@ -368,6 +392,7 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
               )}
             </Card>
           ))}
+          {L.left > 0 && <p className="text-sm text-muted" data-testid="leak-left">{t("mnLeakLeft", { amt: rupees(L.left), n: L.leftCount })}</p>}
           <AddsUp rows={rowsSum} tile={duesTile} okText={t("mnLeakTie", { amt: rupees(duesTile) })} badText={bad(rowsSum, duesTile)} />
           <Card title={`${t("mnLeakBelow")} · ${t("mnPerMonth", { amt: rupees(L.discountTotal) })}`}>
             {L.discounts.length === 0 ? (
@@ -387,6 +412,49 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
     );
   }
 
+  // ---- Collection autopilot ----
+  if (kind === "autopilot") {
+    const A = o.auto;
+    const list = (title: string, rows: { id: string; name: string; at: Date; detail: string }[], testid: string) => (
+      <Card title={`${title} · ${rows.length}`}>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted">—</p>
+        ) : (
+          <ul className="divide-y divide-line" data-testid={testid}>
+            {rows.map((r) => (
+              <MRow key={r.id} label={r.name} sub={`${d(r.at)} · ${r.detail}`} amount="" />
+            ))}
+          </ul>
+        )}
+      </Card>
+    );
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnAutopilot")} subtitle={t("mnAutopilotSub")} />
+        <MHero value={`${A.remSent.length + A.rcSent.length}`} hint={t("mnAutopilotHint", { rem: A.remSent.length, rc: A.rcSent.length })} />
+        <div className="space-y-4">
+          {list(t("mnRemSent"), A.remSent, "ap-rem-sent")}
+          {list(t("mnRemFailed"), A.remFailed, "ap-rem-failed")}
+          {list(t("mnRcSent"), A.rcSent, "ap-rc-sent")}
+          {list(t("mnRcFailed"), A.rcFailed, "ap-rc-failed")}
+          <Card title={`${t("mnPartial")} · ${A.partial.length}`}>
+            {A.partial.length === 0 ? (
+              <p className="text-sm text-muted">—</p>
+            ) : (
+              <ul className="divide-y divide-line" data-testid="ap-partial">
+                {A.partial.map((x) => (
+                  <MRow key={x.id} label={x.name} sub={t("mnPartialSub", { paid: rupees(x.paid) })} amount={rupees(x.owes)} tone="out" href={`/tenants/${x.id}`} />
+                ))}
+              </ul>
+            )}
+          </Card>
+          <p className="text-xs text-muted">{t("mnAutopilotNote")}</p>
+        </div>
+      </div>
+    );
+  }
+
   // ---- Profit by property and room ----
   if (kind === "profitability") {
     const P = o.profits;
@@ -397,6 +465,13 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
         <PageHeader title={t("mnProfitability")} subtitle={t("mnProfitabilitySub")} />
         <MHero value={rupees(o.profit)} tone={o.profit < 0 ? "red" : undefined} hint={t("mnProfitHint", { inAmt: rupees(P.collected), out: rupees(P.cost) })} />
         <div className="space-y-4">
+          <Card title={t("mnLowestRooms")}>
+            <ul className="divide-y divide-line" data-testid="lowest-rooms">
+              {P.properties.flatMap((p) => p.rooms.filter((r) => r.occupied > 0).map((r) => ({ p, r }))).sort((a, b) => a.r.profit - b.r.profit).slice(0, 3).map(({ p, r }) => (
+                <MRow key={r.id} label={`${p.name} · ${r.number}`} sub={`${r.occupied}/${r.beds}`} amount={rupees(r.profit)} tone={r.profit < 0 ? "out" : "in"} />
+              ))}
+            </ul>
+          </Card>
           {[...P.properties].sort((a, b) => b.profit - a.profit).map((p) => (
             <Card key={p.id} title={`${p.name} · ${rupees(p.profit)}`} action={<span className="text-xs text-muted">{t("bedsFilled", { occ: p.occupied, beds: p.beds })}</span>}>
               <ul className="divide-y divide-line" data-testid={`pp-${p.id}`}>
@@ -408,7 +483,7 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
               <p className="mb-1 mt-4 text-sm font-semibold text-brand-900">{t("mnRooms")}</p>
               <ul className="divide-y divide-line">
                 {[...p.rooms].sort((a, b) => a.profit - b.profit).map((r) => (
-                  <MRow key={r.id} label={`${r.number} · ${r.occupied}/${r.beds}`} sub={`${t("mnCollectedShort")} ${rupees(r.collected)} · ${t("mnCost")} ${rupees(r.cost)}`} amount={rupees(r.profit)} tone={r.profit < 0 ? "out" : "in"} />
+                  <MRow key={r.id} label={`${r.number} · ${r.occupied}/${r.beds}`} sub={`${t("mnCollectedShort")} ${rupees(r.collected)} · ${t("mnCost")} ${rupees(r.cost)}${r.occupied ? ` · ${t("mnPerBed", { rev: rupees(Math.round(r.collected / r.occupied)), cost: rupees(Math.round(r.cost / r.occupied)) })}` : ""}`} amount={rupees(r.profit)} tone={r.profit < 0 ? "out" : "in"} />
                 ))}
                 {p.otherCollected !== 0 && <MRow label={t("mnNotOnRoom")} sub={t("mnNotOnRoomHint")} amount={rupees(p.otherCollected)} tone="in" />}
                 {p.cost - sum(p.rooms.map((r) => r.cost)) !== 0 && <MRow label={t("mnNoOneStaying")} amount={rupees(-(p.cost - sum(p.rooms.map((r) => r.cost))))} tone="out" />}

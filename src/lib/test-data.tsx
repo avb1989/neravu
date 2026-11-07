@@ -125,7 +125,7 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
     data: { ownerId, name: TEST_STAFF_NAME, phone: staffPhone, passwordHash: await bcrypt.hash(TEST_STAFF_PASSWORD, 10) },
   });
 
-  type Kind = "paid" | "late" | "partial" | "notice" | "asksNotice" | "movedOut";
+  type Kind = "paid" | "late" | "partial" | "notice" | "asksNotice" | "movedOut" | "newJoiner";
   const people: { name: string; phone: string; days: number; kind: Kind; room: number; bed: number }[] = [
     { name: "Test Tenant (you)", phone: owner.phone ?? "9876500001", days: 100, kind: "paid", room: 0, bed: 0 },
     { name: "Ravi Test", phone: "9876500002", days: 130, kind: "late", room: 0, bed: 1 },
@@ -133,6 +133,8 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
     { name: "Deepak Test", phone: "9876500004", days: 160, kind: "notice", room: 2, bed: 0 },
     { name: "Arun Test", phone: "9876500005", days: 45, kind: "asksNotice", room: 2, bed: 1 },
     { name: "Mohan Test", phone: "9876500006", days: 220, kind: "movedOut", room: -1, bed: -1 },
+    // Moved in 3 days ago: paid deposit and first rent together (the deposit is not earnings).
+    { name: "Kavya Test", phone: "9876500007", days: 3, kind: "newJoiner", room: 1, bed: 1 },
   ];
   const ids: Record<Kind, string> = {} as Record<Kind, string>;
   for (const [i, p] of people.entries()) {
@@ -147,7 +149,7 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
       data: {
         ownerId,
         propertyId: property.id,
-        bedId: p.room >= 0 ? room.beds[p.bed] : null,
+        bedId: room.beds[p.room >= 0 ? p.bed : 0], // a tenant who left keeps their old bed on record
         name: p.name,
         phone: p.phone,
         language: p.kind === "paid" ? owner.language : null,

@@ -8,7 +8,7 @@ import { ASSET_REMIND_DAYS, BILL_ASKS, LATE_ALERT_DAYS, MISSED_ALERT_DAYS, clock
 import { careTemplates, sendButtons, sendTemplate, sendText, type SendResult } from "./whatsapp";
 import { waNumber } from "./whatsapp-utils";
 import { alertOwner, inWindow, pendingThanks } from "./wa-care";
-import { cashPosition, caretakerCash } from "./money";
+import { cashPosition, caretakerCash, earnedIn } from "./money";
 
 // The daily care messages: the morning list of jobs (caretakers), one 6 PM reminder for what is left
 // (caretakers), the 8 PM care report (owner), and alerts when a job slips (owner). Each goes at most once
@@ -292,13 +292,13 @@ export async function moneyLines(owner: OwnerRow, asOf: Date, t: T): Promise<str
   const [pos, held, inToday, outToday, closed, monthIn, monthOut] = await Promise.all([
     cashPosition(owner.id, asOf),
     caretakerCash(owner.id, asOf),
-    db.payment.aggregate({ where: { tenant: { ownerId: owner.id }, paidOn: { gte: asOf, lt: to }, amount: { gt: 0 } }, _sum: { amount: true } }),
+    earnedIn(owner.id, asOf, to),
     db.expense.aggregate({ where: { ownerId: owner.id, spentOn: { gte: asOf, lt: to } }, _sum: { amount: true } }),
     db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }),
-    db.payment.aggregate({ where: { tenant: { ownerId: owner.id }, paidOn: { gte: monthStart, lt: to }, amount: { gt: 0 } }, _sum: { amount: true } }),
+    earnedIn(owner.id, monthStart, to),
     db.expense.aggregate({ where: { ownerId: owner.id, spentOn: { gte: monthStart, lt: to } }, _sum: { amount: true } }),
   ]);
-  const tIn = inToday._sum.amount ?? 0;
+  const tIn = inToday.earned;
   const tOut = outToday._sum.amount ?? 0;
   const heldTotal = held.reduce((n, h) => n + h.amount, 0);
   if (!tIn && !tOut && !heldTotal && !pos.lines.length) return [];
@@ -307,7 +307,7 @@ export async function moneyLines(owner: OwnerRow, asOf: Date, t: T): Promise<str
   lines.push(t("mnWaCash", { amt: rupees(pos.expected) }));
   for (const h of held.slice(0, 2)) lines.push(t(h.oldestDays >= 3 ? "mnWaHeldOld" : "mnWaHeld", { name: first(h.name), amt: rupees(h.amount), n: h.oldestDays }));
   if (!closed && (pos.cashIn || pos.cashOut)) lines.push(t("mnWaNotClosed"));
-  lines.push(t("mnWaProfit", { amt: rupees((monthIn._sum.amount ?? 0) - (monthOut._sum.amount ?? 0)) }));
+  lines.push(t("mnWaProfit", { amt: rupees(monthIn.earned - (monthOut._sum.amount ?? 0)) }));
   return lines;
 }
 

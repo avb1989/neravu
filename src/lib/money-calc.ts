@@ -58,3 +58,29 @@ export function splitByWeight(amount: number, weights: number[]): number[] {
   parts[first] += amount - parts.reduce((s, p) => s + p, 0);
   return parts;
 }
+
+/**
+ * How much of each payment went to the security deposit. Payments are applied to the oldest charges first
+ * (a deposit is due on the move-in day, so it comes first), the same rule as the ledger. A deposit is the
+ * tenant's money to be returned, so it is never counted as earnings.
+ */
+export function depositPortions(
+  charges: { type: string; amount: number; dueDate: Date }[],
+  payments: { id: number; amount: number; paidOn: Date }[],
+): Map<number, number> {
+  const order = [...charges].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime() || (a.type === "DEPOSIT" ? -1 : 0) - (b.type === "DEPOSIT" ? -1 : 0));
+  const left = order.map((c) => c.amount);
+  const out = new Map<number, number>();
+  for (const p of [...payments].filter((x) => x.amount > 0).sort((a, b) => a.paidOn.getTime() - b.paidOn.getTime() || a.id - b.id)) {
+    let pool = p.amount;
+    let dep = 0;
+    for (let i = 0; i < order.length && pool > 0; i++) {
+      const use = Math.min(pool, left[i]);
+      left[i] -= use;
+      pool -= use;
+      if (order[i].type === "DEPOSIT") dep += use;
+    }
+    out.set(p.id, dep);
+  }
+  return out;
+}

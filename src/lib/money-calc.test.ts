@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { splitByWeight, unpaidByCharge, ageDays, bedDays, cashDifference, costPerHead, expectedCash, isCashRefund, perDay, vacancyCost } from "./money-calc";
+import { depositPortions, splitByWeight, unpaidByCharge, ageDays, bedDays, cashDifference, costPerHead, expectedCash, isCashRefund, perDay, vacancyCost } from "./money-calc";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -56,5 +56,20 @@ describe("money-calc", () => {
     expect(splitByWeight(1000, [1, 1, 1])).toEqual([334, 333, 333]);
     expect(splitByWeight(500, [0, 2, 3]).reduce((s, x) => s + x, 0)).toBe(500);
     expect(splitByWeight(500, [0, 0])).toEqual([0, 0]);
+  });
+  it("finds the deposit part of payments (oldest charge first), so it is not counted as earnings", () => {
+    const charges = [
+      { type: "DEPOSIT", amount: 16000, dueDate: d("2026-08-01") },
+      { type: "RENT", amount: 8000, dueDate: d("2026-08-01") },
+      { type: "RENT", amount: 8000, dueDate: d("2026-09-01") },
+    ];
+    const pays = [
+      { id: 1, amount: 24000, paidOn: d("2026-08-01") },
+      { id: 2, amount: 8000, paidOn: d("2026-09-02") },
+    ];
+    const m = depositPortions(charges, pays);
+    expect(m.get(1)).toBe(16000);
+    expect(m.get(2)).toBe(0);
+    expect(depositPortions(charges, [{ id: 3, amount: 10000, paidOn: d("2026-08-01") }]).get(3)).toBe(10000);
   });
 });

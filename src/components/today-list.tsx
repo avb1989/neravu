@@ -74,15 +74,15 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders }: Pr
   );
 
   return (
-    <section className="mb-4 sm:mb-6" aria-label={t("todayTitle")}>
+    <section className="h-full rounded-2xl border border-line bg-white p-3 shadow-xs sm:p-4" aria-label={t("todayTitle")}>
       <header className="mb-2 flex items-center justify-between">
-        <h2 className="text-base font-semibold text-brand-900">{t("todayTitle")}</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wide text-muted">{t("todayTitle")}</h2>
         <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${count ? "bg-marigold-100 text-marigold-700" : "bg-brand-50 text-brand-700"}`}>{count || "✓"}</span>
       </header>
       {count === 0 ? (
-        <p className="card px-4 py-4 text-sm text-muted">{t("todayNothing")}</p>
+        <p className="rounded-xl bg-canvas px-4 py-4 text-sm text-muted">{t("todayNothing")}</p>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="today-tiles">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4" data-testid="today-tiles">
           {mParts.length > 0 && (
             <Link href="/maintenance" className={cardCls(true)} data-testid="today-maintenance">
               <span className="text-xl leading-none">🛠️</span>
