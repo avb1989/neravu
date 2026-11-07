@@ -10,6 +10,7 @@ import { careButton, carePhoto, careText, careWaitingText, careYesNo, latestCare
 import { parseReceipt, type ReceiptData } from "./receipt";
 import { billAmount, parseButton, replyIntent, type Inbound } from "./wa-inbound";
 import { fetchMedia, sendButtons, sendText } from "./whatsapp";
+import { tellExpense } from "./money-alerts";
 import { findDuplicate } from "./duplicates";
 import { SIMILAR_BITS, hamming, normalizeBill } from "./image-hash";
 
@@ -215,5 +216,6 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
     title: r.vendor ?? categoryText(t, r.category),
     at: pending.createdAt,
   });
+  if (pending.staffId) await tellExpense(sender.ownerId, pending.senderName, amount, r.vendor ?? categoryText(t, r.category), "CASH");
   await sendText(from, t("waBillAdded", { amt: rupees(amount), cat: categoryText(t, r.category), when: fmtDate((r.date && parseDateInput(r.date)) || today(), sender.lang) }));
 }

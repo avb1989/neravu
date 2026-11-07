@@ -8,6 +8,7 @@ import { addDays, today } from "./dates";
 import { bedLabels, fmtPeriod } from "./format";
 import { normalizeBill } from "./image-hash";
 import { electricityDescription } from "./electricity";
+import { cashPosition } from "./money";
 
 /**
  * Sample data for trying every part of Neravu on a real account, while we are testing. It all lives in
@@ -17,6 +18,7 @@ export const TEST_PG_NAME = "Test PG (sample data)";
 export const TEST_STAFF_NAME = "Test Caretaker";
 export const TEST_STAFF_PASSWORD = "test1234";
 
+const DAY_NOTE = "Sample data:";
 const monthKey = (d: Date) => d.toISOString().slice(0, 7);
 
 /** A simple shop bill picture, so expense thumbnails and the magnifier have something to show. */
@@ -68,6 +70,7 @@ export async function removeTestData(ownerId: string): Promise<void> {
   await db.bankCredit.deleteMany({ where: { ownerId, OR: [{ tenantId: { in: tenantIds } }, { payer: { startsWith: "TEST " } }] } });
   await db.reminderLog.deleteMany({ where: { ownerId, tenantId: { in: tenantIds } } });
   await db.expense.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
+  await db.dayClose.deleteMany({ where: { ownerId, note: { startsWith: DAY_NOTE } } });
   await db.lead.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
   await db.complaint.deleteMany({ where: { ownerId, propertyId: { in: propertyIds } } });
   // Care log entries about the sample services, checklists and equipment go with them.
@@ -173,13 +176,19 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
     const payCount = p.kind === "late" ? Math.max(0, later.length - 2) : p.kind === "partial" ? Math.max(0, later.length - 1) : later.length;
     for (let k = 0; k < payCount; k++) {
       const last = k === payCount - 1;
+      const paidOn = addDays(later[k].dueDate, k % 3);
+      // Their latest rent was handed to the caretaker in cash: still with the caretaker for the first
+      // tenant, already given to the owner for the second. The rest follow the usual UPI / cash mix.
+      const viaCaretaker = last && (p.kind === "paid" || p.kind === "late");
+      const cash = viaCaretaker || k % 3 === 2;
       await db.payment.create({
         data: {
           tenantId: tenant.id,
           amount: room.rent,
-          paidOn: addDays(later[k].dueDate, k % 3),
-          method: k % 3 === 2 ? "CASH" : "UPI",
-          reference: k % 3 === 2 ? null : `TESTUPI${2000 + i * 10 + k}`,
+          paidOn,
+          method: cash ? "CASH" : "UPI",
+          reference: cash ? null : `TESTUPI${2000 + i * 10 + k}`,
+          ...(viaCaretaker ? { recordedByStaffId: staff.id, recordedByName: staff.name, handedOverAt: p.kind === "late" ? addDays(paidOn, 1) : null } : {}),
           // Show both receipt states on the statements.
           receiptStatus: last ? (p.kind === "late" ? "This tenant's number is not on the test number's allowed list (Meta → WhatsApp → API Setup → To)." : "SENT") : null,
           receiptAt: last ? addDays(later[k].dueDate, k % 3) : null,
@@ -300,24 +309,63 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
   await db.expense.create({
     data: { ownerId, propertyId: property.id, category: "Groceries", amount: 3150, spentOn: addDays(now, -2), vendor: "Sri Lakshmi Provisions", note: "Entered twice by mistake?", mayBeDuplicate: true, duplicateOfId: grocery.id },
   });
-  const simple: [string, number, string, number][] = [
-    ["Electricity", 6400, "BESCOM bill", 4],
-    ["Cooking gas", 1900, "2 commercial cylinders", 6],
-    ["Water", 1800, "Water tanker 6000 L", 8],
-    ["Daily fresh", 2400, "Vegetables for 3 days, 20 L milk", 3],
-    ["Food from outside", 450, "Lunch for plumber and helper", 5],
-    ["Staff salary", 15000, "Cook's salary", 10],
-    ["Repairs & maintenance", 1200, "Plumber fixed tap in T2", 9],
-    ["Cleaning & housekeeping", 650, "Phenyl, brooms, soap", 12],
-    ["Internet & TV", 999, "Wi-Fi monthly recharge", 14],
-    ["Rent / lease", 45000, "Building rent", 15],
-    ["Furniture & bedding", 5400, "2 mattresses", 20],
-    ["Other", 300, "Xerox and register book", 7],
+  // [category, amount, note, days ago, paid from (CASH = cash in hand, OTHER = UPI / bank), spent by the caretaker]
+  const simple: [string, number, string, number, "CASH" | "OTHER", boolean][] = [
+    ["Electricity", 6400, "BESCOM bill", 4, "OTHER", false],
+    ["Cooking gas", 1900, "2 commercial cylinders", 6, "CASH", true],
+    ["Water", 1800, "Water tanker 6000 L", 8, "CASH", true],
+    ["Daily fresh", 2400, "Vegetables for 3 days, 20 L milk", 3, "CASH", true],
+    ["Food from outside", 450, "Lunch for plumber and helper", 5, "CASH", false],
+    ["Staff salary", 12000, "Cook's salary", 10, "OTHER", false],
+    ["Repairs & maintenance", 1200, "Plumber fixed tap in T2", 9, "CASH", true],
+    ["Cleaning & housekeeping", 650, "Phenyl, brooms, soap", 12, "CASH", true],
+    ["Internet & TV", 999, "Wi-Fi monthly recharge", 14, "OTHER", false],
+    ["Rent / lease", 18000, "Building rent", 15, "OTHER", false],
+    ["Furniture & bedding", 5400, "2 mattresses", 20, "OTHER", false],
+    ["Other", 300, "Xerox and register book", 7, "CASH", false],
   ];
   for (const back of [0, 30]) {
-    for (const [category, amount, note, d] of simple) {
-      await db.expense.create({ data: { ownerId, propertyId: property.id, category, amount: back ? Math.round(amount * 0.93) : amount, spentOn: addDays(now, -d - back), note } });
+    for (const [category, amount, note, d, paidBy, byStaff] of simple) {
+      await db.expense.create({
+        data: {
+          ownerId,
+          propertyId: property.id,
+          category,
+          amount: back ? Math.round(amount * 0.93) : amount,
+          spentOn: addDays(now, -d - back),
+          note,
+          paidBy,
+          ...(byStaff ? { addedByName: staff.name, addedByStaffId: staff.id, source: "WHATSAPP" } : {}),
+        },
+      });
     }
+  }
+  // Fresh vegetables and milk every few days, so the food cost per person has a month behind it.
+  for (let d = 6; d < 60; d += 4) {
+    await db.expense.create({
+      data: { ownerId, propertyId: property.id, category: "Daily fresh", amount: 300 + (d % 3) * 50, spentOn: addDays(now, -d), note: "Vegetables and milk", paidBy: "CASH", addedByName: staff.name, addedByStaffId: staff.id, source: "WHATSAPP" },
+    });
+  }
+
+  // More cash rent against Ravi's dues: ₹5,000 paid to the owner, ₹3,000 left with the caretaker.
+  await db.payment.createMany({
+    data: [
+      { tenantId: ids.late, amount: 5000, paidOn: addDays(now, -2), method: "CASH", note: "Part payment" },
+      { tenantId: ids.late, amount: 3000, paidOn: addDays(now, -4), method: "CASH", note: "Part payment", recordedByStaffId: staff.id, recordedByName: staff.name },
+    ],
+  });
+
+  // Cash book: an opening count 40 days back (the cash float in the box), then the cash was counted three days ago (it matched) and yesterday (₹500 short), so the
+  // "cash in hand" starts from yesterday's count and the book shows a real difference.
+  for (const [back, plus, note] of [[40, 40000, "opening cash float"], [3, 0, "all matched"], [1, -500, "₹500 less than the book"]] as const) {
+    const day = addDays(now, -back);
+    const expected = (await cashPosition(ownerId, day, day)).expected;
+    const counted = Math.max(0, expected + plus);
+    await db.dayClose.upsert({
+      where: { ownerId_day: { ownerId, day } },
+      create: { ownerId, day, cashCounted: counted, note: `${DAY_NOTE} ${note}` },
+      update: { cashCounted: counted, note: `${DAY_NOTE} ${note}` },
+    });
   }
 
   // Reminder history: one went out, one failed.

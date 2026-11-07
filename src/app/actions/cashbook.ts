@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { parseDateInput } from "@/lib/dates";
+import { cashPosition } from "@/lib/money";
+import { cashDifference } from "@/lib/money-calc";
+import { rupees } from "@/lib/format";
 import { int, optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
 import type { FormState } from "@/components/action-form";
@@ -22,7 +25,12 @@ export async function closeDay(_: FormState, fd: FormData): Promise<FormState> {
     create: { ownerId: owner.id, day, cashCounted: counted, note },
     update: { cashCounted: counted, note, closedAt: new Date() },
   });
-  revalidatePath("/cashbook");
+  revalidatePath("/", "layout");
+  // Say plainly when the cash in hand does not match the book.
+  if (counted !== null) {
+    const diff = cashDifference(counted, (await cashPosition(owner.id, day, day)).expected);
+    if (diff !== 0) return { ok: t("mnClosedDiff", { amt: rupees(diff) }), at: Date.now() };
+  }
   return { ok: t("cbClosedOk"), at: Date.now() };
 }
 
@@ -30,5 +38,5 @@ export async function reopenDay(day: string): Promise<void> {
   const owner = await requireOwner();
   const d = parseDateInput(day);
   if (d) await db.dayClose.deleteMany({ where: { ownerId: owner.id, day: d } });
-  revalidatePath("/cashbook");
+  revalidatePath("/", "layout");
 }

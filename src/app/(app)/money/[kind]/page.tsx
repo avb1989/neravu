@@ -1,0 +1,399 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireOwner } from "@/lib/auth";
+import { today } from "@/lib/dates";
+import { categoryText, fmtDate, methodText, rupees } from "@/lib/format";
+import { tenantBalances } from "@/lib/ledger";
+import { cashWithStaff } from "@/lib/cash";
+import { MONEY_KINDS, moneyOverview, monthMoney, type MoneyKind } from "@/lib/money";
+import { getT } from "@/lib/i18n/server";
+import { AddsUp, MHero, MRow, MTotal } from "@/components/money-bits";
+import { Card, PageHeader } from "@/components/ui";
+
+export const metadata = { title: "Money" };
+
+const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+
+/**
+ * Tap a number on the dashboard and land here: the rows behind it, and a line that says
+ * they add up to the same figure ("adds up ✓"). Owner only.
+ */
+export default async function MoneyDetailPage({ params }: { params: Promise<{ kind: string }> }) {
+  const { kind: raw } = await params;
+  if (!(MONEY_KINDS as string[]).includes(raw)) notFound();
+  const kind = raw as MoneyKind;
+  const owner = await requireOwner();
+  const { t, lang } = await getT();
+  const asOf = today();
+  const o = await moneyOverview(owner.id, asOf);
+  const ok = (amt: number) => t("mnAddsUp", { amt: rupees(amt) });
+  const bad = (rows: number, tile: number) => t("mnNoAdd", { rows: rupees(rows), tile: rupees(tile) });
+  const d = (x: Date) => fmtDate(x, lang);
+  // Where the full list lives, for the tiles that used to open it directly.
+  const onward: Partial<Record<MoneyKind, [string, "payments" | "expenses" | "mnTenants" | "mnProperties"]>> = {
+    collected: ["/payments", "payments"],
+    expenses: ["/expenses", "expenses"],
+    dues: ["/tenants?tab=dues", "mnTenants"],
+    occupancy: ["/properties", "mnProperties"],
+  };
+  const go = onward[kind];
+  const sourceLine = (
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <Link href="/dashboard" className="text-sm font-semibold text-brand-600 underline">
+        ← {t("mnBack")}
+      </Link>
+      {go && (
+        <Link href={go[0]} className="btn-secondary btn-sm">
+          {t(go[1] === "payments" ? "navPayments" : go[1] === "expenses" ? "navExpenses" : go[1] === "mnTenants" ? "navTenants" : "navProperties")} →
+        </Link>
+      )}
+    </div>
+  );
+
+  // ---- Cash in hand ----
+  if (kind === "cash") {
+    const c = o.cash;
+    const ins = c.lines.filter((l) => l.dir === "in");
+    const outs = c.lines.filter((l) => l.dir === "out");
+    const rows = c.opening + sum(ins.map((l) => l.amount)) - sum(outs.map((l) => l.amount));
+    const withYou = c.expected - o.heldTotal;
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnCash")} subtitle={t("mnCashSub")} />
+        <MHero value={rupees(c.expected)} tone={c.expected < 0 ? "red" : undefined} hint={t("mnCashSplit", { you: rupees(withYou), staff: rupees(o.heldTotal) })} />
+        <div className="space-y-4">
+          <Card title={t("mnHowWorked")}>
+            <ul className="divide-y divide-line">
+              <MRow label={c.openingDay ? t("mnCountedOn", { date: d(c.openingDay) }) : t("mnMonthStart")} sub={c.openingDay ? t("mnCountedHint") : t("mnNeverCounted")} amount={rupees(c.opening)} />
+              {ins.map((l) => (
+                <MRow key={l.id} label={`+ ${l.label}`} sub={`${d(l.date)}${l.sub ? ` · ${t("recordedByName", { name: l.sub })}` : ""}`} amount={rupees(l.amount)} tone="in" href={l.href} />
+              ))}
+              {outs.map((l) => (
+                <MRow
+                  key={l.id}
+                  label={`− ${l.kind === "REFUND" ? `${t("refundLabel")} · ${l.label}` : categoryText(t, l.label)}`}
+                  sub={`${d(l.date)}${l.sub ? ` · ${l.sub}` : ""}`}
+                  amount={rupees(l.amount)}
+                  tone="out"
+                  href={l.href}
+                />
+              ))}
+              <MTotal label={t("mnShouldBeInHand")} amount={rupees(rows)} />
+            </ul>
+          </Card>
+          <AddsUp rows={rows} tile={c.expected} okText={ok(c.expected)} badText={bad(rows, c.expected)} />
+          <Card title={t("mnWhereIsIt")}>
+            <ul className="divide-y divide-line">
+              <MRow label={t("mnWithYou")} amount={rupees(withYou)} />
+              <MRow label={t("mnWithCaretakers")} sub={o.held.map((h) => h.name).join(", ") || undefined} amount={rupees(o.heldTotal)} href="/money/caretaker" />
+              <MTotal label={t("mnTotal")} amount={rupees(withYou + o.heldTotal)} />
+            </ul>
+          </Card>
+          <Link href="/cashbook" className="btn-primary w-full text-center">
+            {t("mnCountCash")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Cash held by caretakers ----
+  if (kind === "caretaker") {
+    const rows = sum(o.held.flatMap((h) => h.rows.map((r) => r.amount)));
+    const other = sum((await cashWithStaff(owner.id)).map((c) => c.amount));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnCaretaker")} subtitle={t("mnCaretakerSub")} />
+        <MHero value={rupees(o.heldTotal)} tone={o.oldestHeldDays >= 7 ? "warn" : undefined} hint={o.held.length ? t("mnOldest", { n: o.oldestHeldDays }) : t("mnNobodyHolds")} />
+        <div className="space-y-4">
+          {o.held.map((h) => (
+            <Card key={h.staffId} title={`${h.name} · ${rupees(h.amount)}`} action={<span className="text-xs text-muted">{t("mnOldest", { n: h.oldestDays })}</span>}>
+              <ul className="divide-y divide-line" data-testid={`held-${h.staffId}`}>
+                {h.rows.map((r) => (
+                  <MRow key={r.id} label={r.tenant} sub={`${d(r.paidOn)} · ${r.days === 0 ? t("todayLower") : t("mnDaysAgo", { n: r.days })}`} amount={rupees(r.amount)} />
+                ))}
+                <MTotal label={h.name} amount={rupees(sum(h.rows.map((r) => r.amount)))} />
+              </ul>
+            </Card>
+          ))}
+          <AddsUp rows={rows} tile={o.heldTotal} okText={ok(o.heldTotal)} badText={bad(rows, o.heldTotal)} />
+          {rows !== other && <p className="text-sm text-red-700">{bad(rows, other)}</p>}
+          {o.held.length > 0 && (
+            <Link href="/staff" className="btn-primary w-full text-center">
+              {t("cbHandover")}
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Empty beds ----
+  if (kind === "vacancy") {
+    const vacant = o.beds.properties.map((p) => ({ ...p, empty: p.beds.filter((b) => !b.tenant) })).filter((p) => p.empty.length);
+    const rows = sum(vacant.flatMap((p) => p.empty.map((b) => b.rent)));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnVacancy")} subtitle={t("mnVacancySub")} />
+        <MHero value={t("mnPerMonth", { amt: rupees(o.beds.vacantRent) })} tone={o.beds.vacant ? "warn" : undefined} hint={t("mnVacancyHint", { day: rupees(o.beds.vacantPerDay), n: o.beds.vacant })} />
+        <div className="space-y-4">
+          {vacant.length === 0 ? (
+            <Card>
+              <p className="text-sm font-semibold text-brand-700">{t("mnNoEmpty")}</p>
+            </Card>
+          ) : (
+            vacant.map((p) => (
+              <Card key={p.id} title={`${p.name} · ${rupees(sum(p.empty.map((b) => b.rent)))}`}>
+                <ul className="divide-y divide-line">
+                  {p.empty.map((b) => (
+                    <MRow key={b.id} label={`${b.room}${b.label}`} sub={t("mnBedRent")} amount={rupees(b.rent)} />
+                  ))}
+                </ul>
+              </Card>
+            ))
+          )}
+          <AddsUp rows={rows} tile={o.beds.vacantRent} okText={ok(o.beds.vacantRent)} badText={bad(rows, o.beds.vacantRent)} />
+          <Link href="/properties" className="btn-secondary w-full text-center">
+            {t("mnShareVacancies")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Occupancy ----
+  if (kind === "occupancy") {
+    const rows = sum(o.beds.properties.map((p) => p.beds.filter((b) => b.tenant).length));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("occupancy")} subtitle={t("mnOccSub")} />
+        <MHero value={`${o.beds.occupancy}%`} hint={t("bedsFilled", { occ: o.beds.occupied, beds: o.beds.total })} />
+        <div className="space-y-4">
+          {o.beds.properties.map((p) => (
+            <Card key={p.id} title={`${p.name} · ${p.occupied}/${p.beds.length}`}>
+              <ul className="divide-y divide-line">
+                {p.beds.map((b) => (
+                  <MRow key={b.id} label={`${b.room}${b.label}`} sub={b.tenant ? undefined : t("mnEmpty")} amount={b.tenant ? b.tenant.name : "—"} href={b.tenant ? `/tenants/${b.tenant.id}` : undefined} />
+                ))}
+              </ul>
+            </Card>
+          ))}
+          <AddsUp rows={rows} tile={o.beds.occupied} okText={t("mnBedsAddUp", { occ: o.beds.occupied, beds: o.beds.total })} badText={bad(rows, o.beds.occupied)} />
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Collected ----
+  if (kind === "collected") {
+    const m = await monthMoney(owner.id, asOf);
+    const people = await db.tenant.findMany({ where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, name: true, monthlyRent: true }, orderBy: { name: "asc" } });
+    const expectedRows = sum(people.map((p) => p.monthlyRent));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnCollected")} subtitle={t("mnCollectedSub")} />
+        <MHero value={rupees(o.collected)} hint={t("ofExpected", { amt: rupees(o.expected) })} />
+        <div className="space-y-4">
+          <Card title={t("mnMoneyIn")}>
+            {m.ins.length === 0 ? (
+              <p className="text-sm text-muted">{t("cbNothingIn")}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {m.ins.map((r) => (
+                  <MRow key={r.id} label={r.tenant} sub={`${d(r.paidOn)} · ${methodText(t, r.method)}${r.by ? ` · ${t("recordedByName", { name: r.by })}` : ""}`} amount={rupees(r.amount)} tone="in" href={`/tenants/${r.tenantId}`} />
+                ))}
+                <MTotal label={t("mnTotal")} amount={rupees(m.totalIn)} />
+              </ul>
+            )}
+          </Card>
+          <AddsUp rows={m.totalIn} tile={o.collected} okText={ok(o.collected)} badText={bad(m.totalIn, o.collected)} />
+          <Card title={t("mnExpectedRent")}>
+            <ul className="divide-y divide-line" data-testid="expected-rows">
+              {people.map((p) => (
+                <MRow key={p.id} label={p.name} amount={rupees(p.monthlyRent)} href={`/tenants/${p.id}`} />
+              ))}
+              <MTotal label={t("mnTotal")} amount={rupees(expectedRows)} />
+            </ul>
+          </Card>
+          <AddsUp rows={expectedRows} tile={o.expected} okText={t("mnExpectedAddsUp", { amt: rupees(o.expected) })} badText={bad(expectedRows, o.expected)} />
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Expenses ----
+  if (kind === "expenses") {
+    const m = await monthMoney(owner.id, asOf);
+    const cashPaid = sum(m.outs.filter((x) => x.paidBy === "CASH").map((x) => x.amount));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("expensesMonth")} subtitle={t("mnExpensesSub")} />
+        <MHero value={rupees(o.spent)} hint={t("mnPaidFromCash", { cash: rupees(cashPaid), other: rupees(m.totalOut - cashPaid) })} />
+        <div className="space-y-4">
+          <Card title={t("mnEveryExpense")}>
+            {m.outs.length === 0 ? (
+              <p className="text-sm text-muted">{t("cbNothingOut")}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {m.outs.map((r) => (
+                  <MRow key={r.id} label={categoryText(t, r.category)} sub={`${d(r.spentOn)}${r.vendor ? ` · ${r.vendor}` : ""} · ${r.paidBy === "CASH" ? t("mnPaidCash") : t("mnPaidOther")}${r.by ? ` · ${r.by}` : ""}`} amount={rupees(r.amount)} tone="out" href={`/expenses/${r.id}`} />
+                ))}
+                <MTotal label={t("mnTotal")} amount={rupees(m.totalOut)} />
+              </ul>
+            )}
+          </Card>
+          <AddsUp rows={m.totalOut} tile={o.spent} okText={ok(o.spent)} badText={bad(m.totalOut, o.spent)} />
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Profit ----
+  if (kind === "profit") {
+    const m = await monthMoney(owner.id, asOf);
+    const byMethod = new Map<string, number>();
+    for (const r of m.ins) byMethod.set(r.method, (byMethod.get(r.method) ?? 0) + r.amount);
+    const byCat = new Map<string, number>();
+    for (const r of m.outs) byCat.set(r.category, (byCat.get(r.category) ?? 0) + r.amount);
+    const inSum = sum([...byMethod.values()]);
+    const outSum = sum([...byCat.values()]);
+    const rows = inSum - outSum;
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnProfit")} subtitle={t("mnProfitSub")} />
+        <MHero value={rupees(o.profit)} tone={o.profit < 0 ? "red" : undefined} hint={t("mnProfitHint", { inAmt: rupees(o.collected), out: rupees(o.spent) })} />
+        <div className="space-y-4">
+          <Card title={t("mnMoneyIn")} action={<Link href="/money/collected" className="btn-secondary btn-sm">{t("mnSeeRows")}</Link>}>
+            <ul className="divide-y divide-line">
+              {[...byMethod].map(([m2, v]) => (
+                <MRow key={m2} label={methodText(t, m2)} amount={rupees(v)} tone="in" />
+              ))}
+              <MTotal label={t("mnTotal")} amount={rupees(inSum)} />
+            </ul>
+          </Card>
+          <Card title={t("mnMoneyOut")} action={<Link href="/money/expenses" className="btn-secondary btn-sm">{t("mnSeeRows")}</Link>}>
+            <ul className="divide-y divide-line">
+              {[...byCat].sort((a, b) => b[1] - a[1]).map(([c, v]) => (
+                <MRow key={c} label={categoryText(t, c)} amount={rupees(v)} tone="out" />
+              ))}
+              <MTotal label={t("mnTotal")} amount={rupees(outSum)} />
+            </ul>
+          </Card>
+          <Card>
+            <ul>
+              <MTotal label={`${t("mnProfit")} (${rupees(inSum)} − ${rupees(outSum)})`} amount={rupees(rows)} />
+            </ul>
+          </Card>
+          <AddsUp rows={rows} tile={o.profit} okText={ok(o.profit)} badText={bad(rows, o.profit)} />
+          <p className="text-xs text-muted">{t("mnProfitNote")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Food ----
+  if (kind === "food") {
+    const f = o.food;
+    const rowsTotal = sum(f.rows.map((r) => r.amount));
+    const days = sum(f.people.map((p) => p.days));
+    const per = days ? Math.round(rowsTotal / days) : 0;
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnFood")} subtitle={t("mnFoodSub")} />
+        <MHero value={t("mnPerPersonDay", { amt: rupees(f.perHead) })} hint={t("mnFoodFormula", { total: rupees(f.total), days: f.bedDays, per: rupees(f.perHead) })} />
+        <div className="space-y-4">
+          <Card title={t("mnFoodSpent")}>
+            {f.rows.length === 0 ? (
+              <p className="text-sm text-muted">{t("cbNothingOut")}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {f.rows.map((r) => (
+                  <MRow key={r.id} label={categoryText(t, r.category)} sub={`${d(r.spentOn)}${r.vendor ? ` · ${r.vendor}` : ""}`} amount={rupees(r.amount)} tone="out" href={`/expenses/${r.id}`} />
+                ))}
+                <MTotal label={t("mnTotal")} amount={rupees(rowsTotal)} />
+              </ul>
+            )}
+          </Card>
+          <Card title={t("mnBedDays")}>
+            <ul className="divide-y divide-line" data-testid="bed-days">
+              {f.people.map((p) => (
+                <MRow key={p.id} label={p.name} amount={t("mnDays", { n: p.days })} href={`/tenants/${p.id}`} />
+              ))}
+              <MTotal label={t("mnTotal")} amount={t("mnDays", { n: days })} />
+            </ul>
+          </Card>
+          <AddsUp rows={per} tile={f.perHead} okText={t("mnFoodAddsUp", { total: rupees(rowsTotal), days, per: rupees(per) })} badText={bad(per, f.perHead)} />
+          <p className="text-xs text-muted">{t("mnFoodNote")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Dues ----
+  if (kind === "dues") {
+    const balances = await tenantBalances(owner.id);
+    const owing = [...balances.values()].filter((b) => b.outstanding > 0);
+    const tile = sum(owing.map((b) => b.outstanding));
+    const people = await db.tenant.findMany({ where: { ownerId: owner.id, id: { in: owing.map((b) => b.tenantId) } }, select: { id: true, name: true, status: true, property: { select: { name: true } } } });
+    const rows = people
+      .map((p) => ({ p, b: balances.get(p.id)! }))
+      .sort((a, b) => b.b.outstanding - a.b.outstanding);
+    const rowsSum = sum(rows.map((r) => r.b.outstanding));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("pendingDues")} subtitle={t("mnDuesSub")} />
+        <MHero value={rupees(tile)} tone={tile ? "warn" : "good"} hint={rows.length === 1 ? t("tenantOne") : t("tenantsN", { n: rows.length })} />
+        <div className="space-y-4">
+          <Card title={t("mnWhoOwes")}>
+            {rows.length === 0 ? (
+              <p className="text-sm font-semibold text-brand-700">{t("noDues")}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {rows.map(({ p, b }) => (
+                  <MRow key={p.id} label={p.name} sub={`${p.property.name}${p.status === "MOVED_OUT" ? ` · ${t("movedOutShort")}` : ""} · ${b.overdueDays === 0 ? t("dueToday") : t("daysOverdue", { n: b.overdueDays })}`} amount={rupees(b.outstanding)} tone="out" href={`/tenants/${p.id}`} />
+                ))}
+                <MTotal label={t("mnTotal")} amount={rupees(rowsSum)} />
+              </ul>
+            )}
+          </Card>
+          <AddsUp rows={rowsSum} tile={tile} okText={ok(tile)} badText={bad(rowsSum, tile)} />
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Deposits held ----
+  const dep = o.deposits;
+  const agg = await db.tenant.aggregate({ where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } }, _sum: { deposit: true } });
+  const rowsSum = sum(dep.rows.map((r) => r.deposit));
+  const tile = agg._sum.deposit ?? 0;
+  return (
+    <div className="mx-auto max-w-3xl">
+      {sourceLine}
+      <PageHeader title={t("mnDeposits")} subtitle={t("mnDepositsSub")} />
+      <MHero value={rupees(tile)} hint={t("mnDepositsHint", { n: dep.rows.length })} />
+      <div className="space-y-4">
+        <Card title={t("mnWhoseDeposit")}>
+          <ul className="divide-y divide-line">
+            {dep.rows.map((r) => (
+              <MRow key={r.id} label={r.name} sub={r.where} amount={rupees(r.deposit)} href={`/tenants/${r.id}`} />
+            ))}
+            <MTotal label={t("mnTotal")} amount={rupees(rowsSum)} />
+          </ul>
+        </Card>
+        <AddsUp rows={rowsSum} tile={tile} okText={ok(tile)} badText={bad(rowsSum, tile)} />
+        <p className="text-xs text-muted">{t("mnDepositsNote")}</p>
+      </div>
+    </div>
+  );
+}

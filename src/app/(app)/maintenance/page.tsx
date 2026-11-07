@@ -326,7 +326,7 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
       ? ((await db.careEntry.aggregate({ where: { ownerId: owner.id, at: { gte: monthStart }, kind: { in: ["SERVICE", "EXPENSE"] }, expenseId: { not: null } }, _sum: { amount: true } }))._sum.amount ?? 0)
       : 0;
     const fmtMonth = new Intl.DateTimeFormat(localeFor(lang), { month: "long", timeZone: "UTC" }).format(asOf);
-    const prefs = isOwner ? await db.owner.findUnique({ where: { id: owner.id }, select: { careMorning: true, careReport: true } }) : null;
+    const prefs = isOwner ? await db.owner.findUnique({ where: { id: owner.id }, select: { careMorning: true, careReport: true, liveAlerts: true } }) : null;
     const entries = await db.careEntry.findMany({ where, include: { photos: { select: { id: true, isBill: true } } }, orderBy: { at: "desc" }, take: 200 });
     const ckRuns = await db.checklistRun.findMany({
       where: { OR: entries.filter((e) => e.checklistId && e.period).map((e) => ({ checklistId: e.checklistId!, period: e.period! })) },
@@ -449,6 +449,10 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" name="careReport" className="h-5 w-5" defaultChecked={prefs?.careReport ?? true} />
                 {t("clPrefReport")}
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="liveAlerts" className="h-5 w-5" defaultChecked={prefs?.liveAlerts ?? true} />
+                {t("mnPrefLive")}
               </label>
             </ActionForm>
           </Card>

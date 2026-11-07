@@ -48,6 +48,7 @@ export function ExpenseForm({
   const [dup, setDup] = useState<DupInfo | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [category, setCategory] = useState("Groceries");
+  const [paidBy, setPaidBy] = useState<"CASH" | "OTHER">("CASH");
   const [vendor, setVendor] = useState("");
   const [date, setDate] = useState(defaultDate);
   const [billTotal, setBillTotal] = useState<number | null>(null);
@@ -234,6 +235,17 @@ export function ExpenseForm({
           ))}
         </select>
       </Field>
+      <fieldset className="col-span-2">
+        <legend className="label">{t("mnPaidFrom")}</legend>
+        <div className="flex flex-wrap gap-2">
+          {(["CASH", "OTHER"] as const).map((v) => (
+            <label key={v} className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ${paidBy === v ? "bg-brand-600 text-white ring-brand-600" : "bg-white ring-line"}`}>
+              <input type="radio" name="paidBy" value={v} className="sr-only" checked={paidBy === v} onChange={() => setPaidBy(v)} />
+              {v === "CASH" ? t("mnPaidCash") : t("mnPaidOther")}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Field label={t("note")} className="col-span-2">
         <VoiceInput name="note" maxLength={500} placeholder={categoryNoteHint(t, category) ?? t("notePh")} />
       </Field>

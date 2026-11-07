@@ -11,6 +11,7 @@ import { payLinksOn } from "@/lib/pay-mode";
 import { appOrigin } from "@/lib/url";
 import { getT } from "@/lib/i18n/server";
 import { asLang } from "@/lib/i18n";
+import { moneyOverview, bedsView } from "@/lib/money";
 import { QuickCollect } from "@/components/quick-collect";
 import { Icon } from "@/components/nav";
 import { navIcon } from "@/lib/nav-items";
@@ -32,7 +33,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     db.property.findMany({
       where: { ownerId: owner.id },
       orderBy: { createdAt: "asc" },
-      include: { rooms: { select: { beds: { select: { id: true } } } } },
+      select: { id: true },
     }),
     db.tenant.findMany({
       where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } },
@@ -49,9 +50,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     }),
   ]);
 
-  const totalBeds = properties.reduce((s, p) => s + p.rooms.reduce((x, r) => x + r.beds.length, 0), 0);
-  const occupied = tenants.length;
-  const occupancy = totalBeds ? Math.round((occupied / totalBeds) * 100) : 0;
+  // Every money number comes from lib/money, so the page behind each tile adds up to it.
+  const m = isOwner ? await moneyOverview(owner.id, asOf) : null;
+  const beds = m?.beds ?? (await bedsView(owner.id));
+  const todayClose = isOwner ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
+  const totalBeds = beds.total;
+  const occupied = beds.occupied;
+  const occupancy = beds.occupancy;
+  const drill = (kind: string, fallback: string) => (isOwner ? `/money/${kind}` : fallback);
   const collected = monthPayments._sum.amount ?? 0;
   const expected = tenants.reduce((n, x) => n + x.monthlyRent, 0);
   const recent = isOwner
@@ -128,7 +134,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-6 lg:grid-cols-4" data-testid="kpis">
         {isOwner && (
           <Tile
-            href="/payments"
+            href={drill("collected", "/payments")}
             tone="brand"
             label={t("collectedIn", { month: fmtPeriod(month, lang).split(" ")[0] })}
             value={rupees(collected)}
@@ -137,15 +143,63 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           />
         )}
         <Tile
-          href="/tenants?tab=dues"
+          href={drill("dues", "/tenants?tab=dues")}
           tone={totalDues ? "warn" : "good"}
           label={t("pendingDues")}
           value={rupees(totalDues)}
           hint={dues.length === 1 ? t("tenantOne") : t("tenantsN", { n: dues.length })}
         />
-        <Tile href="/properties" label={t("occupancy")} value={`${occupancy}%`} progress={occupancy} hint={t("bedsFilled", { occ: occupied, beds: totalBeds })} />
-        {isOwner && <Tile href="/expenses" label={t("expensesMonth")} value={rupees(spent)} hint={t("netAmt", { amt: rupees(collected - spent) })} />}
+        <Tile href={drill("occupancy", "/properties")} label={t("occupancy")} value={`${occupancy}%`} progress={occupancy} hint={t("bedsFilled", { occ: occupied, beds: totalBeds })} />
+        {isOwner && <Tile href="/money/expenses" label={t("expensesMonth")} value={rupees(spent)} hint={t("netAmt", { amt: rupees(collected - spent) })} />}
       </div>
+
+
+      {/* Money: cash in hand, what caretakers hold, profit, empty beds, food, deposits. Each tile opens the rows behind it. */}
+      {m && (
+        <section className="mb-4 sm:mb-6" aria-label={t("mnTitle")}>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-brand-900 sm:text-sm">{t("mnTitle")}</h2>
+            <Link href="/cashbook" className="btn-secondary btn-sm">
+              {t("cbTitle")}
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3" data-testid="money-tiles">
+            <Tile
+              href="/money/cash"
+              tone="good"
+              label={t("mnCash")}
+              value={rupees(m.cash.expected)}
+              hint={t("mnCashTileHint", {
+                inAmt: rupees(m.cash.lines.filter((l) => l.dir === "in" && l.date.getTime() === asOf.getTime()).reduce((n, l) => n + l.amount, 0)),
+                out: rupees(m.cash.lines.filter((l) => l.dir === "out" && l.date.getTime() === asOf.getTime()).reduce((n, l) => n + l.amount, 0)),
+              })}
+            />
+            <Tile
+              href="/money/caretaker"
+              tone={m.heldTotal && m.oldestHeldDays >= 7 ? "red" : m.heldTotal ? "warn" : "default"}
+              label={t("mnCaretaker")}
+              value={rupees(m.heldTotal)}
+              hint={m.held.length ? `${m.held.map((h) => h.name.split(" ")[0]).join(", ")} · ${t("mnOldest", { n: m.oldestHeldDays })}` : t("mnNobodyHolds")}
+            />
+            <Tile href="/money/profit" tone={m.profit < 0 ? "red" : "default"} label={t("mnProfit")} value={rupees(m.profit)} hint={t("mnProfitTileHint", { inAmt: rupees(m.collected), out: rupees(m.spent) })} />
+            <Tile
+              href="/money/vacancy"
+              tone={m.beds.vacant ? "warn" : "good"}
+              label={t("mnVacancy")}
+              value={t("mnPerMonth", { amt: rupees(m.beds.vacantRent) })}
+              hint={t("mnVacancyHint", { day: rupees(m.beds.vacantPerDay), n: m.beds.vacant })}
+            />
+            <Tile href="/money/food" label={t("mnFood")} value={t("mnPerPersonDay", { amt: rupees(m.food.perHead) })} hint={t("mnFoodTileHint", { days: m.food.bedDays })} />
+            <Tile href="/money/deposits" label={t("mnDeposits")} value={rupees(m.deposits.total)} hint={t("mnDepositsHint", { n: m.deposits.rows.length })} />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-line bg-white p-3" data-testid="close-strip">
+            <span className="text-sm font-semibold text-brand-900">{todayClose ? `✓ ${t("mnDayClosed")}` : t("mnDayNotClosed")}</span>
+            <Link href="/cashbook" className={todayClose ? "btn-secondary btn-sm" : "btn-primary btn-sm"}>
+              {todayClose ? t("cbTitle") : t("cbCloseBtn")}
+            </Link>
+          </div>
+        </section>
+      )}
 
       <TodayList ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
 
@@ -159,6 +213,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               ]
             : []),
           { href: "/reminders", label: t("qaRemind"), icon: "M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0", tone: "bg-marigold-100" },
+          ...(isOwner ? [{ href: "/cashbook", label: t("cbTitle"), icon: navIcon("/expenses"), tone: "bg-white" }] : []),
           { href: "/maintenance", label: t("navUpkeep"), icon: navIcon("/maintenance"), tone: "bg-white" },
           { href: "/complaints", label: t("qaComplaints"), icon: navIcon("/complaints"), tone: "bg-white" },
         ].map((q) => (
@@ -305,11 +360,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <section className="mt-6" aria-label={t("occByProperty")}>
         <h2 className="mb-2 text-base font-semibold text-brand-900 sm:text-sm">{t("occByProperty")}</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="pg-tiles">
-          {properties.map((p) => {
-            const beds = p.rooms.reduce((n, r) => n + r.beds.length, 0);
-            const occ = tenants.filter((x) => x.propertyId === p.id).length;
-            const pct = beds ? Math.round((occ / beds) * 100) : 0;
-            return <Tile key={p.id} href={`/properties/${p.id}`} label={p.name} value={`${occ}/${beds}`} progress={pct} hint={t("vacantN", { n: Math.max(0, beds - occ) })} />;
+          {beds.properties.map((p) => {
+            const nb = p.beds.length;
+            const occ = p.occupied;
+            const pct = nb ? Math.round((occ / nb) * 100) : 0;
+            return <Tile key={p.id} href={`/properties/${p.id}`} label={p.name} value={`${occ}/${nb}`} progress={pct} hint={t("vacantN", { n: Math.max(0, nb - occ) })} />;
           })}
         </div>
       </section>

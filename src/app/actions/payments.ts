@@ -1,5 +1,6 @@
 "use server";
 
+import { tellCash } from "@/lib/money-alerts";
 import { revalidatePath } from "next/cache";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { closePendingClaims } from "@/lib/claims";
@@ -40,6 +41,7 @@ export async function recordPayment(_: FormState, fd: FormData): Promise<FormSta
   // A recorded payment resolves any "I've paid" claim from the tenant.
   await closePendingClaims(tenantId, created.id, staff ? `caretaker ${staff.name}` : "owner");
   await sendPaymentReceipt(created.id);
+  if (staff && method === "CASH") await tellCash(owner.id, staff.id, staff.name, amount, tenant.name);
   revalidatePath("/", "layout");
   return { ok: tr("paidRecorded", { amt: rupees(amount), name: tenant.name }), at: Date.now() };
 }
@@ -99,6 +101,7 @@ export async function collectFull(tenantId: string, method: string): Promise<{ e
   });
   await sendPaymentReceipt(created.id);
   await closePendingClaims(tenantId, created.id, staff ? `caretaker ${staff.name}` : "owner");
+  if (staff && method === "CASH") await tellCash(owner.id, staff.id, staff.name, s.outstanding, tenant.name);
   revalidatePath("/", "layout");
   void lang;
   return { ok: t("paidRecorded", { amt: rupees(s.outstanding), name: tenant.name }) };

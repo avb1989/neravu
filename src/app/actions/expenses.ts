@@ -7,11 +7,12 @@ import { db } from "@/lib/db";
 import { requireActor, requireOwner } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
-import { EXPENSE_CATEGORIES } from "@/lib/format";
+import { EXPENSE_CATEGORIES, categoryText } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { MAX_ITEMS, sumItems } from "@/lib/receipt";
 import type { FormState } from "@/components/action-form";
 import { findDuplicate, type DuplicateReason } from "@/lib/duplicates";
+import { tellExpense } from "@/lib/money-alerts";
 import { normalizeBill } from "@/lib/image-hash";
 
 /** What the person sees when a bill looks already added. */
@@ -80,6 +81,7 @@ export async function createExpense(_: ExpenseState, fd: FormData): Promise<Expe
       at: Date.now(),
     };
   }
+  const paidBy = str(fd, "paidBy") === "OTHER" ? "OTHER" : "CASH";
   await db.expense.create({
     data: {
       ownerId: owner.id,
@@ -89,6 +91,7 @@ export async function createExpense(_: ExpenseState, fd: FormData): Promise<Expe
       spentOn,
       note: optStr(fd, "note")?.slice(0, 500) ?? null,
       vendor,
+      paidBy,
       source: items.length && str(fd, "source") === "SCAN" ? "SCAN" : "MANUAL",
       billTotal: billTotal && billTotal > 0 ? billTotal : null,
       addedByName: staff?.name ?? null,
@@ -99,6 +102,7 @@ export async function createExpense(_: ExpenseState, fd: FormData): Promise<Expe
       items: items.length ? { create: items.map((i) => ({ name: i.name, quantity: i.quantity, amount: i.amount })) } : undefined,
     },
   });
+  if (staff) await tellExpense(owner.id, staff.name, amount, vendor ?? categoryText(t, category), paidBy);
   revalidatePath("/", "layout");
   return { ok: t("expenseAdded"), at: Date.now() };
 }
