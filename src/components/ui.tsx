@@ -23,7 +23,7 @@ export function PageHeader({
         <h1 className="text-xl font-bold tracking-tight text-brand-900 sm:text-2xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 [&>*]:grow sm:[&>*]:grow-0">{actions}</div>}
     </div>
   );
 }
@@ -145,15 +145,73 @@ export function Field({
   );
 }
 
-/** A card that starts closed — for rarely used forms, so the page stays short. */
-export function FoldCard({ title, children, open }: { title: ReactNode; children: ReactNode; open?: boolean }) {
-  return (
-    <details className="card group" open={open}>
-      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-base font-semibold text-brand-900 sm:px-5 sm:text-sm [&::-webkit-details-marker]:hidden">
-        {title}
-        <span aria-hidden className="text-muted transition group-open:rotate-180">▾</span>
-      </summary>
-      <div className="border-t border-line p-4 sm:p-5">{children}</div>
-    </details>
+/**
+ * A tile: one number with its label, optionally a progress bar, and (with href) the whole tile is a link.
+ * The building block of the dashboard and of tile menus.
+ */
+export function Tile({
+  label,
+  value,
+  hint,
+  href,
+  tone = "default",
+  progress,
+  icon,
+  className = "",
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  hint?: ReactNode;
+  href?: string;
+  tone?: "default" | "warn" | "good" | "brand" | "red";
+  /** 0 to 100 */
+  progress?: number;
+  icon?: ReactNode;
+  className?: string;
+}) {
+  const tones = {
+    default: "bg-white border-line",
+    warn: "bg-marigold-100/70 border-marigold-400/50",
+    good: "bg-brand-50 border-brand-100",
+    brand: "bg-brand-600 border-brand-600 text-white",
+    red: "bg-red-50 border-red-200",
+  } as const;
+  const sub = tone === "brand" ? "text-brand-100" : "text-muted";
+  const body = (
+    <>
+      <p className={`flex items-center gap-1.5 text-sm font-medium ${sub}`}>
+        {icon}
+        <span className="truncate">{label}</span>
+      </p>
+      <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
+      {progress !== undefined && (
+        <div className={`mt-2 h-1.5 overflow-hidden rounded-full ${tone === "brand" ? "bg-white/25" : "bg-canvas"}`} aria-hidden>
+          <div className={`h-full rounded-full ${tone === "brand" ? "bg-white" : "bg-brand-500"}`} style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} />
+        </div>
+      )}
+      {hint && <p className={`mt-1.5 text-xs ${sub}`}>{hint}</p>}
+    </>
+  );
+  const cls = `block rounded-2xl border p-3.5 shadow-xs sm:p-4 ${tones[tone]} ${href ? "transition hover:shadow-sm active:scale-[0.99]" : ""} ${className}`;
+  return href ? (
+    <Link href={href} className={cls}>
+      {body}
+    </Link>
+  ) : (
+    <div className={cls}>{body}</div>
   );
 }
+
+/** The inside of a tile button: an icon, a title and a short hint. */
+export function TileLabel({ icon, title, hint }: { icon: ReactNode; title: ReactNode; hint?: ReactNode }) {
+  return (
+    <span className="flex flex-col items-start gap-1 text-left">
+      <span className="text-2xl leading-none">{icon}</span>
+      <span className="text-base font-semibold text-brand-900">{title}</span>
+      {hint && <span className="text-xs font-normal text-muted">{hint}</span>}
+    </span>
+  );
+}
+
+/** Class for a tile that is a button or a link. */
+export const TILE_CLASS = "card flex min-h-28 w-full flex-col justify-between gap-2 p-4 text-left transition hover:bg-brand-50 active:scale-[0.99]";

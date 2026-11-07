@@ -140,8 +140,8 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
               <input className={field} value={opts.groundLabel} maxLength={4} onChange={(e) => set({ groundLabel: e.target.value })} />
             </label>
           )}
-          <details className="rounded-xl bg-canvas p-3">
-            <summary className="cursor-pointer text-sm font-medium text-brand-700">{t("bulkMore")}</summary>
+          <div className="rounded-xl bg-canvas p-3">
+            <p className="text-sm font-medium text-brand-700">{t("bulkMore")}</p>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <label className="block">
                 <span className="label">{t("bulkPrefix")}</span>
@@ -186,7 +186,7 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
                 {t("bulkRoomLetters")}
               </label>
             </div>
-          </details>
+          </div>
         </div>
       ) : (
         <div>

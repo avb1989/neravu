@@ -14,6 +14,7 @@ import { ActionButton } from "@/components/today-actions";
 import { DonePanel } from "@/components/maintenance-panels";
 import { ThingFields } from "@/components/thing-form";
 import { PhotoThumb } from "@/components/photo-lightbox";
+import { SheetButton } from "@/components/sheet";
 import { Badge, Card, PageHeader } from "@/components/ui";
 
 export const metadata = { title: "Maintenance" };
@@ -158,9 +159,9 @@ export default async function ThingPage({ params }: { params: Promise<{ id: stri
         </section>
 
         {isOwner && (
-          <details className="rounded-2xl border border-line bg-white p-4">
-            <summary className="cursor-pointer font-semibold text-brand-600">{t("svcEdit")}</summary>
-            <div className="mt-3">
+          <div>
+            <SheetButton label={t("svcEdit")} title={t("svcEdit")} className="btn-secondary" wide>
+              <div>
               <ActionForm action={saveThing.bind(null, j.id)} submitLabel={t("save")} cols>
                 <ThingFields
                   properties={properties}
@@ -185,7 +186,8 @@ export default async function ThingPage({ params }: { params: Promise<{ id: stri
                 <ActionButton action={removeThing.bind(null, j.id)} label={t("mtRemove")} className="btn-danger btn-sm" confirm={t("mtRemoveConfirm")} />
               </div>
             </div>
-          </details>
+          </SheetButton>
+          </div>
         )}
       </div>
     </>

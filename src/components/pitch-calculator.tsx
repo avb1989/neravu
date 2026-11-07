@@ -129,8 +129,8 @@ export function PitchCalculator({ extraPains = [] }: { extraPains?: string[] }) 
               <p className="text-lg font-bold text-brand-900 tabular-nums">{rupees(result.money)}</p>
             </div>
           </div>
-          <details className="group p-4" open>
-            <summary className="cursor-pointer text-sm font-semibold text-brand-700">{t("pitchHow")}</summary>
+          <div className="p-4">
+            <p className="text-sm font-semibold text-brand-700">{t("pitchHow")}</p>
             <ul className="mt-2 divide-y divide-line text-sm">
               {result.lines.map((l) => (
                 <li key={l.key} className="flex items-start justify-between gap-3 py-2">
@@ -144,7 +144,7 @@ export function PitchCalculator({ extraPains = [] }: { extraPains?: string[] }) 
                 </li>
               ))}
             </ul>
-          </details>
+          </div>
         </section>
       </div>
 

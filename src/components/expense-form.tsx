@@ -1,5 +1,6 @@
 "use client";
 
+import { useSheet } from "@/components/sheet";
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createExpense } from "@/app/actions/expenses";
@@ -55,8 +56,10 @@ export function ExpenseForm({
   const [key, setKey] = useState(0); // remount uncontrolled fields after a successful save
 
   // Clear everything once an expense has been saved.
+  const sheet = useSheet();
   useEffect(() => {
     if (state?.ok) {
+      sheet?.close(state.ok);
       // A bill dated in another month is saved there: show that month so the new expense is visible.
       const savedMonth = date.slice(0, 7);
       if (/^\d{4}-\d{2}$/.test(savedMonth) && savedMonth !== currentMonth) router.push(`/expenses?month=${savedMonth}`);

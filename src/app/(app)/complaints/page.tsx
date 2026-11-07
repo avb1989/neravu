@@ -9,7 +9,8 @@ import { ActionForm } from "@/components/action-form";
 import { ComplaintControls } from "@/components/complaint-controls";
 import { PhotoThumb } from "@/components/photo-lightbox";
 import { VoiceInput } from "@/components/voice-input";
-import { FoldCard, Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
+import { Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 
 export const metadata = { title: "Complaints" };
 
@@ -47,7 +48,8 @@ export default async function ComplaintsPage() {
     <>
       <PageHeader title={t("complaintsTitle")} subtitle={t("complaintsSub")} />
       <div className="space-y-4">
-        <FoldCard title={"+ " + t("logComplaint")} open={sorted.length === 0}>
+        <div>
+          <SheetButton label={"+ " + t("logComplaint")} title={t("logComplaint")} className="btn-primary">
           <ActionForm action={createComplaint} submitLabel={t("save")} cols resetOnSuccess>
             <Field label={t("complaintTitleLabel")}>
               <VoiceInput name="title" required maxLength={200} />
@@ -66,7 +68,8 @@ export default async function ComplaintsPage() {
               </select>
             </Field>
           </ActionForm>
-        </FoldCard>
+        </SheetButton>
+          </div>
         <div className="space-y-3">
           {sorted.length === 0 ? (
             <EmptyState title={t("noComplaints")} />

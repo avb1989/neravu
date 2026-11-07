@@ -12,6 +12,7 @@ import { confirmClaim, rejectClaim } from "@/app/actions/claims";
 import { assignCredit, ignoreCredit } from "@/app/actions/pay-confirm";
 import { acceptLeave, dismissRequest } from "@/app/actions/requests";
 import { ActionButton, AssignCredit } from "@/components/today-actions";
+import { SheetButton } from "@/components/sheet";
 
 type Props = { ownerId: string; isOwner: boolean; staffId: string | null; autoReminders: boolean };
 
@@ -49,120 +50,125 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders }: Pr
   const remindOnly = remind.filter((r) => !billIds.has(r.tenantId));
   const count = (mParts.length ? 1 : 0) + claims.length + credits.length + leaves.length + (complaints ? 1 : 0) + (joining ? 1 : 0) + (cashTotal ? 1 : 0) + bills.length + remindOnly.length + lad.calls.length;
 
-  const Row = ({ children }: { children: React.ReactNode }) => <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5">{children}</li>;
+  const Row = ({ children }: { children: React.ReactNode }) => <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">{children}</li>;
+  const cardCls = (warm: boolean) => `card flex w-full flex-col items-start gap-1 p-3.5 text-left transition hover:shadow-sm active:scale-[0.99] ${warm ? "border-marigold-400/50 bg-marigold-100/70" : "bg-white"}`;
+  const Num = ({ n, icon, label }: { n: number | string; icon: string; label: string }) => (
+    <>
+      <span className="text-xl leading-none">{icon}</span>
+      <span className="text-2xl font-bold tracking-tight text-brand-900">{n}</span>
+      <span className="text-sm font-semibold text-brand-900">{label}</span>
+    </>
+  );
+  /** A tile with a count; tapping it opens a sheet with the items and their buttons. */
+  const Group = ({ id, n, icon, label, warm = true, children }: { id: string; n: number; icon: string; label: string; warm?: boolean; children: React.ReactNode }) =>
+    n > 0 ? (
+      <SheetButton label={<Num n={n} icon={icon} label={label} />} title={label} className={cardCls(warm)} testid={`today-${id}`}>
+        <ul className="-mx-4 divide-y divide-line">{children}</ul>
+      </SheetButton>
+    ) : null;
+  /** A tile that goes to a page. */
+  const LinkTile = ({ href, n, icon, label, warm = true, testid }: { href: string; n: number | string; icon: string; label: string; warm?: boolean; testid?: string }) => (
+    <Link href={href} className={cardCls(warm)} data-testid={testid}>
+      <Num n={n} icon={icon} label={label} />
+    </Link>
+  );
 
   return (
-    <section className="card mb-4 sm:mb-6" aria-label={t("todayTitle")}>
-      <header className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-5">
+    <section className="mb-4 sm:mb-6" aria-label={t("todayTitle")}>
+      <header className="mb-2 flex items-center justify-between">
         <h2 className="text-base font-semibold text-brand-900">{t("todayTitle")}</h2>
         <span className={`rounded-full px-2.5 py-0.5 text-sm font-semibold ${count ? "bg-marigold-100 text-marigold-700" : "bg-brand-50 text-brand-700"}`}>{count || "✓"}</span>
       </header>
       {count === 0 ? (
-        <p className="px-4 py-4 text-sm text-muted sm:px-5">{t("todayNothing")}</p>
+        <p className="card px-4 py-4 text-sm text-muted">{t("todayNothing")}</p>
       ) : (
-        <ul className="divide-y divide-line">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="today-tiles">
           {mParts.length > 0 && (
-            <Row key="maintenance">
-              <span className="min-w-0 text-base">
-                <span className="font-semibold">{t("navUpkeep")}</span>
-                <span className="block text-sm text-muted">{mParts.join(" · ")}</span>
-              </span>
-              <Link href="/maintenance" className="btn-primary btn-sm">
-                {t("todayCkOpen")}
-              </Link>
-            </Row>
+            <Link href="/maintenance" className={cardCls(true)} data-testid="today-maintenance">
+              <span className="text-xl leading-none">🛠️</span>
+              <span className="text-sm font-semibold text-brand-900">{t("navUpkeep")}</span>
+              <span className="text-xs text-muted">{mParts.join(" · ")}</span>
+            </Link>
           )}
-          {claims.map((c) => (
-            <Row key={c.id}>
-              <span className="min-w-0 text-base">
-                <span className="font-semibold">{t("todayClaim", { name: c.tenant.name.split(" ")[0], amt: taggedRupees(c.amount, c.paise) })}</span>
-                <span className="block text-sm text-muted">
-                  {fmtDate(c.createdAt, lang)}
-                  {c.utr ? ` · UTR ${c.utr}` : ""} · {t("todayClaimHint")}
+          <Group id="claims" n={claims.length} icon="💰" label={t("tdClaims")}>
+            {claims.map((c) => (
+              <Row key={c.id}>
+                <span className="min-w-0 text-base">
+                  <span className="font-semibold">{t("todayClaim", { name: c.tenant.name.split(" ")[0], amt: taggedRupees(c.amount, c.paise) })}</span>
+                  <span className="block text-sm text-muted">
+                    {fmtDate(c.createdAt, lang)}
+                    {c.utr ? ` · UTR ${c.utr}` : ""} · {t("todayClaimHint")}
+                  </span>
                 </span>
-              </span>
-              <span className="flex gap-2">
-                <ActionButton action={confirmClaim.bind(null, c.id)} label={t("todayReceived")} className="btn-primary btn-sm" />
-                <ActionButton action={rejectClaim.bind(null, c.id)} label={t("todayNotReceived")} confirm={t("todayNotReceivedConfirm")} />
-              </span>
-            </Row>
-          ))}
-          {credits.map((c) => (
-            <Row key={c.id}>
-              <span className="min-w-0 text-base">
-                <span className="font-semibold">{t("todayCredit", { amt: taggedRupees(Math.floor(c.amountPaise / 100), c.amountPaise % 100) })}</span>
-                <span className="block text-sm text-muted">{[c.payer, c.utr ? `UTR ${c.utr}` : null, fmtDate(c.createdAt, lang)].filter(Boolean).join(" · ")}</span>
-              </span>
-              <span className="flex flex-wrap gap-2">
-                <AssignCredit assign={assignCredit.bind(null, c.id)} tenants={tenants} label={t("todayAssign")} placeholder={t("todayWhose")} />
-                <ActionButton action={ignoreCredit.bind(null, c.id)} label={t("todayNotRent")} />
-              </span>
-            </Row>
-          ))}
-          {leaves.map((r) => (
-            <Row key={r.id}>
-              <span className="text-base font-semibold">{t("todayLeave", { name: r.tenant.name.split(" ")[0], date: fmtDate(r.date, lang) })}</span>
-              <span className="flex gap-2">
-                <ActionButton action={acceptLeave.bind(null, r.id)} label={t("todayAccept")} className="btn-primary btn-sm" />
-                <ActionButton action={dismissRequest.bind(null, r.id)} label={t("todayDismiss")} />
-              </span>
-            </Row>
-          ))}
-          {bills.map((b) => (
-            <Row key={`bill-${b.id}`}>
-              <span className="text-base">
-                <span className="font-semibold">{t("todayBill", { name: b.name.split(" ")[0], amt: rupees(b.outstanding) })}</span>
-              </span>
-              <a href={`/send?k=BILL&t=${b.id}`} target="_blank" rel="noreferrer" className="btn-accent btn-sm">
-                {t("todaySendBill")}
-              </a>
-            </Row>
-          ))}
-          {remindOnly.map((r) => (
-            <Row key={`rem-${r.tenantId}`}>
-              <span className="text-base font-semibold">{t("todayRemind", { name: r.tenant.name.split(" ")[0], amt: rupees(r.amount), n: r.daysLate })}</span>
-              <a href={`/send?k=REMIND&t=${r.tenantId}`} target="_blank" rel="noreferrer" className="btn-accent btn-sm">
-                {t("remind")}
-              </a>
-            </Row>
-          ))}
-          {lad.calls.map((c) => (
-            <Row key={`call-${c.tenant.id}`}>
-              <span className="text-base">
-                <span className="font-semibold">{t("todayCall", { name: c.tenant.name.split(" ")[0], amt: rupees(c.amount) })}</span>
-                <span className="block text-sm text-muted">{t("todayCallHint")}</span>
-              </span>
-              <a href={`tel:${c.tenant.phone}`} className="btn-secondary btn-sm">
-                {t("call")}
-              </a>
-            </Row>
-          ))}
-          {joining > 0 && (
-            <Row>
-              <Link href="/tenants/joining" className="text-base font-semibold text-marigold-700 hover:underline">
-                {t("joiningBanner", { n: joining })} →
-              </Link>
-            </Row>
-          )}
-          {complaints > 0 && (
-            <Row>
-              <Link href="/complaints" className="text-base font-semibold hover:underline">
-                {t("todayComplaints", { n: complaints })} →
-              </Link>
-            </Row>
-          )}
-          {cashTotal > 0 && (
-            <Row>
-              {isOwner ? (
-                <Link href="/staff" className="text-base font-semibold hover:underline">
-                  {t("cashBanner", { amt: rupees(cashTotal) })} →
-                </Link>
-              ) : (
-                <span className="text-base font-semibold">{t("cashMine", { amt: rupees(cashTotal) })}</span>
-              )}
-            </Row>
-          )}
-        </ul>
+                <span className="flex gap-2">
+                  <ActionButton action={confirmClaim.bind(null, c.id)} label={t("todayReceived")} className="btn-primary btn-sm" />
+                  <ActionButton action={rejectClaim.bind(null, c.id)} label={t("todayNotReceived")} confirm={t("todayNotReceivedConfirm")} />
+                </span>
+              </Row>
+            ))}
+          </Group>
+          <Group id="credits" n={credits.length} icon="🏦" label={t("tdCredits")}>
+            {credits.map((c) => (
+              <Row key={c.id}>
+                <span className="min-w-0 text-base">
+                  <span className="font-semibold">{t("todayCredit", { amt: taggedRupees(Math.floor(c.amountPaise / 100), c.amountPaise % 100) })}</span>
+                  <span className="block text-sm text-muted">{[c.payer, c.utr ? `UTR ${c.utr}` : null, fmtDate(c.createdAt, lang)].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className="flex flex-wrap gap-2">
+                  <AssignCredit assign={assignCredit.bind(null, c.id)} tenants={tenants} label={t("todayAssign")} placeholder={t("todayWhose")} />
+                  <ActionButton action={ignoreCredit.bind(null, c.id)} label={t("todayNotRent")} />
+                </span>
+              </Row>
+            ))}
+          </Group>
+          <Group id="leaves" n={leaves.length} icon="🚪" label={t("tdLeaves")}>
+            {leaves.map((r) => (
+              <Row key={r.id}>
+                <span className="text-base font-semibold">{t("todayLeave", { name: r.tenant.name.split(" ")[0], date: fmtDate(r.date, lang) })}</span>
+                <span className="flex gap-2">
+                  <ActionButton action={acceptLeave.bind(null, r.id)} label={t("todayAccept")} className="btn-primary btn-sm" />
+                  <ActionButton action={dismissRequest.bind(null, r.id)} label={t("todayDismiss")} />
+                </span>
+              </Row>
+            ))}
+          </Group>
+          <Group id="bills" n={bills.length} icon="🧾" label={t("tdBills")}>
+            {bills.map((b) => (
+              <Row key={`bill-${b.id}`}>
+                <span className="text-base font-semibold">{t("todayBill", { name: b.name.split(" ")[0], amt: rupees(b.outstanding) })}</span>
+                <a href={`/send?k=BILL&t=${b.id}`} target="_blank" rel="noreferrer" className="btn-accent btn-sm">
+                  {t("todaySendBill")}
+                </a>
+              </Row>
+            ))}
+          </Group>
+          <Group id="remind" n={remindOnly.length} icon="⏰" label={t("tdRemind")}>
+            {remindOnly.map((r) => (
+              <Row key={`rem-${r.tenantId}`}>
+                <span className="text-base font-semibold">{t("todayRemind", { name: r.tenant.name.split(" ")[0], amt: rupees(r.amount), n: r.daysLate })}</span>
+                <a href={`/send?k=REMIND&t=${r.tenantId}`} target="_blank" rel="noreferrer" className="btn-accent btn-sm">
+                  {t("remind")}
+                </a>
+              </Row>
+            ))}
+          </Group>
+          <Group id="calls" n={lad.calls.length} icon="📞" label={t("tdCalls")}>
+            {lad.calls.map((c) => (
+              <Row key={`call-${c.tenant.id}`}>
+                <span className="text-base">
+                  <span className="font-semibold">{t("todayCall", { name: c.tenant.name.split(" ")[0], amt: rupees(c.amount) })}</span>
+                  <span className="block text-sm text-muted">{t("todayCallHint")}</span>
+                </span>
+                <a href={`tel:${c.tenant.phone}`} className="btn-secondary btn-sm">
+                  {t("call")}
+                </a>
+              </Row>
+            ))}
+          </Group>
+          {joining > 0 && <LinkTile href="/tenants/joining" n={joining} icon="🙋" label={t("tdJoiners")} testid="today-joiners" />}
+          {complaints > 0 && <LinkTile href="/complaints" n={complaints} icon="🚩" label={t("tdComplaints")} warm={false} testid="today-complaints" />}
+          {cashTotal > 0 && (isOwner ? <LinkTile href="/staff" n={rupees(cashTotal)} icon="💵" label={t("tdCash")} warm={false} testid="today-cash" /> : <div className={cardCls(false)}><Num n={rupees(cashTotal)} icon="💵" label={t("tdCashMine")} /></div>)}
+        </div>
       )}
     </section>
   );

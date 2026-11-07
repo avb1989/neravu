@@ -19,7 +19,8 @@ import { ActionForm } from "@/components/action-form";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { PaymentSettingsForm } from "@/components/payment-settings-form";
 import { TextSizeToggle } from "@/components/text-size-toggle";
-import { Card, Field, PageHeader, Badge } from "@/components/ui";
+import { Card, Field, PageHeader, Badge, TILE_CLASS, TileLabel } from "@/components/ui";
+import { SheetButton } from "@/components/sheet";
 
 export const maxDuration = 60;
 
@@ -44,18 +45,13 @@ export default async function SettingsPage() {
   return (
     <>
       <PageHeader title={t("settingsTitle")} subtitle={t("settingsSub")} />
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {/* Left: you and your PG. Right: how money comes in. */}
-        <div className="min-w-0 space-y-6">
-          <Card title={t("pitchNav")}>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="max-w-md text-sm text-muted">{t("pitchCardBody")}</p>
-              <Link href="/settings/pitch" className="btn-accent" data-testid="open-pitch">
-                {t("pitchOpen")} →
-              </Link>
-            </div>
-          </Card>
-            <Card>
+        <div className="contents">
+          <Link href="/settings/pitch" className={TILE_CLASS} data-testid="open-pitch">
+            <TileLabel icon="📣" title={t("pitchNav")} hint={t("pitchOpen") + " →"} />
+          </Link>
+            <SheetButton label={<TileLabel icon="👤" title={t("settingsDetails")} hint={[owner.name, owner.phone].filter(Boolean).join(" · ")} />} title={t("settingsDetails")} className={TILE_CLASS} wide testid="tile-details">
               <ActionForm action={saveSettings} submitLabel={t("saveSettings")}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={t("yourName")} hint={t("settingsLoginHint")}>
@@ -72,23 +68,23 @@ export default async function SettingsPage() {
                   <textarea name="houseRules" className="input" rows={4} maxLength={800} defaultValue={owner.houseRules ?? ""} />
                 </Field>
               </ActionForm>
-            </Card>
-            <Card title={t("appLanguage")}>
+            </SheetButton>
+            <SheetButton label={<TileLabel icon="🌐" title={t("appLanguage")} hint={t("textSizeHint")} />} title={t("appLanguage")} className={TILE_CLASS} testid="tile-language">
               <p className="mb-3 text-sm text-muted">{t("appLanguageHint")}</p>
               <div className="flex flex-wrap items-center gap-3">
                 <LanguageSwitcher />
                 <TextSizeToggle large={large} />
               </div>
-            </Card>
+            </SheetButton>
             {isDemoOwner(owner.email) && (
-              <Card title={t("demoTitle")}>
+              <Card className="col-span-full" title={t("demoTitle")}>
                 <p className="mb-3 text-sm text-muted">{t("demoBody")}</p>
                 <ActionForm action={resetDemo} submitLabel={t("demoBtn")} confirm={t("demoConfirm")} />
                 <p className="mt-3 text-xs text-muted">{t("demoStaff", { phone: DEMO_STAFF_PHONE, pw: DEMO_STAFF_PASSWORD })}</p>
               </Card>
             )}
             {TESTING_PHASE && !isDemoOwner(owner.email) && (
-              <Card title={t("testDataTitle")}>
+              <Card className="col-span-full" title={t("testDataTitle")}>
                 <p className="mb-3 text-sm text-muted">{t("testDataBody")}</p>
                 {hasTest && <p className="mb-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{t("testDataHas")}</p>}
                 <div className="flex flex-wrap gap-3">
@@ -100,8 +96,8 @@ export default async function SettingsPage() {
               </Card>
             )}
         </div>
-        <div className="min-w-0 space-y-6">
-            <Card title={t("payHowTitle")}>
+        <div className="contents">
+            <SheetButton label={<TileLabel icon="💳" title={t("payHowTitle")} hint={mode} />} title={t("payHowTitle")} className={TILE_CLASS} wide testid="tile-payhow">
               <PaymentSettingsForm
                 initialMode={mode}
                 upiId={full?.upiId ?? ""}
@@ -109,8 +105,8 @@ export default async function SettingsPage() {
                 razorpayEnabled={owner.razorpayEnabled}
                 webhookUrl={`${await appOrigin()}/api/webhooks/razorpay/${owner.id}`}
               />
-            </Card>
-            <Card title={t("confirmTitle")}>
+            </SheetButton>
+            <SheetButton label={<TileLabel icon="✅" title={t("confirmTitle")} hint={full?.payConfirm === "BANK" ? t("confirmC") : t("confirmA")} />} title={t("confirmTitle")} className={TILE_CLASS} wide testid="tile-confirm">
               <ActionForm action={savePayConfirm} submitLabel={t("save")}>
                 <p className="text-sm text-muted">{t("confirmB")}</p>
                 <label className="flex items-start gap-3 rounded-xl border border-line p-3">
@@ -193,7 +189,7 @@ export default async function SettingsPage() {
                   )}
                 </div>
               )}
-            </Card>
+            </SheetButton>
         </div>
       </div>
       <p className="mt-6 text-center text-xs text-muted" data-testid="app-version">
