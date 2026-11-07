@@ -425,7 +425,7 @@ export default async function TenantPage({
                 </Field>
                 <div className="sm:col-span-2">
                   <span className="label">{tr("idPhotoLabel")}</span>
-                  <IdProofInput current={{ photoUrl: t.idPhotoMime ? `/tenants/${t.id}/id-photo` : null, type: t.idType, number: t.idNumber }} />
+                  <IdProofInput current={{ photoUrl: t.idPhotoMime ? `/tenants/${t.id}/id-photo` : null, type: t.idType, number: t.idNumber, pdf: t.idPhotoMime === "application/pdf" }} />
                 </div>
                 <Field label={tr("emergencyName")}>
                   <input className="input" name="emergencyName" defaultValue={t.emergencyName ?? ""} />

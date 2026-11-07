@@ -43,7 +43,13 @@ export default async function JoiningPage() {
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                     <dt className="text-muted">{t("idProof")}</dt>
                     <dd className="flex flex-wrap items-center gap-2">
-                      {r.idPhotoMime && <PhotoThumb src={`/tenants/joining/${r.id}/id-photo`} alt={t("idSeePhoto")} className="h-12 w-16" />}
+                      {r.idPhotoMime === "application/pdf" ? (
+                        <a href={`/tenants/joining/${r.id}/id-photo`} target="_blank" rel="noreferrer" className="grid h-12 w-16 place-items-center rounded-lg border border-line text-xs font-bold text-red-700">
+                          📄 PDF
+                        </a>
+                      ) : (
+                        r.idPhotoMime && <PhotoThumb src={`/tenants/joining/${r.id}/id-photo`} alt={t("idSeePhoto")} className="h-12 w-16" />
+                      )}
                       <span>{r.idNumber ? `${r.idType ?? "ID"} · ${r.idNumber}` : r.idPhotoMime ? t("idNotRead") : "—"}</span>
                     </dd>
                     {r.occupation && (

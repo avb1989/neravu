@@ -6,6 +6,10 @@ import { useI18n } from "@/lib/i18n/client";
 
 /** Photos bigger than this that cannot be made smaller in the browser are refused (the upload limit). */
 const MAX_RAW = 3_500_000;
+/** A PDF cannot be made smaller here, so it must fit in one upload as it is. */
+const MAX_PDF = 3 * 1024 * 1024;
+/** Shown instead of a picture when the ID is a PDF. */
+const PDF_PREVIEW = "pdf";
 
 /** In-app browsers (WhatsApp, Instagram, Facebook...) often cannot hand a photo to a web page. */
 export const inAppBrowser = (ua: string) => /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(ua);
@@ -50,7 +54,7 @@ const toBase64 = (f: Blob) =>
     r.readAsDataURL(f);
   });
 
-type ReadResult = { status: "ok" | "unreadable" | "off"; type: string | null; number: string | null; sig: string } | { error: string };
+type ReadResult = { status: "ok" | "unreadable" | "off" | "locked"; type: string | null; number: string | null; sig: string } | { error: string };
 
 /**
  * ID proof as a photo. The type and number are read from the photo and shown for a check; they cannot
@@ -63,11 +67,12 @@ export function IdProofInput({
   /** The PG, on the public Join page. Left out when the signed-in owner reads the photo. */
   propertyId?: string;
   /** The ID already saved, if any. */
-  current?: { photoUrl: string | null; type: string | null; number: string | null };
+  current?: { photoUrl: string | null; type: string | null; number: string | null; pdf?: boolean };
 }) {
   const { t } = useI18n();
   const photoField = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [pdfName, setPdfName] = useState("");
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<ReadResult | null>(null);
   const [inApp, setInApp] = useState(false);
@@ -150,6 +155,26 @@ export function IdProofInput({
         setRes({ error: t("idErrOpen") });
         return;
       }
+      // A PDF (e-Aadhaar, DigiLocker download, scan) goes as it is.
+      const head = new Uint8Array(bytes.slice(0, 5));
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name) || String.fromCharCode(...head) === "%PDF-") {
+        if (String.fromCharCode(...head) !== "%PDF-") {
+          setPreview(null);
+          setRes({ error: t("idErrOpen") });
+          return;
+        }
+        if (bytes.byteLength > MAX_PDF) {
+          setPreview(null);
+          setRes({ error: t("idErrBigPdf") });
+          return;
+        }
+        const pdf64 = await toBase64(new Blob([bytes], { type: "application/pdf" }));
+        setCarry(pdf64);
+        setPdfName(file.name || "ID.pdf");
+        setPreview(PDF_PREVIEW);
+        setRes(await readId(pdf64, "application/pdf"));
+        return;
+      }
       const raw = new Blob([bytes], { type: file.type || "image/jpeg" });
       const small = await shrinkAny(raw);
       const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
@@ -185,8 +210,14 @@ export function IdProofInput({
 
       {!preview && current?.photoUrl && (
         <div className="flex items-center gap-3 rounded-xl bg-canvas p-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={current.photoUrl} alt={t("idSeePhoto")} className="h-16 w-24 rounded-lg object-cover" />
+          {current.pdf ? (
+            <a href={current.photoUrl} target="_blank" rel="noreferrer" className="grid h-16 w-24 shrink-0 place-items-center rounded-lg border border-line bg-white text-sm font-bold text-red-700">
+              📄 PDF
+            </a>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={current.photoUrl} alt={t("idSeePhoto")} className="h-16 w-24 rounded-lg object-cover" />
+          )}
           <div className="text-sm">
             <p className="text-xs text-muted">{t("idSaved")}</p>
             <p className="font-semibold text-brand-900">{current.number ? t("idReadAs", { type: current.type ?? "ID", number: current.number }) : t("idNotRead")}</p>
@@ -200,8 +231,8 @@ export function IdProofInput({
           <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-take" />
         </label>
         <label className={btn} onClick={openPicker}>
-          🖼️ {t("idChoose")}
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
+          🖼️ {t("idChoosePdf")}
+          <input type="file" accept="image/*,application/pdf,.pdf" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
         </label>
       </div>
 
@@ -212,8 +243,14 @@ export function IdProofInput({
 
       {preview && (
         <div className="flex items-start gap-3 rounded-xl border border-line bg-white p-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={preview} alt="" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
+          {preview === PDF_PREVIEW ? (
+            <span className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-line bg-canvas px-1 text-center text-xs font-bold break-all text-red-700" data-testid="id-pdf">
+              📄 {pdfName}
+            </span>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
+          )}
           <div className="min-w-0 text-sm" role="status" data-testid="id-result">
             {busy && <p className="text-muted">{t("idReading")}</p>}
             {ok?.status === "ok" && (
@@ -222,7 +259,8 @@ export function IdProofInput({
                 <p className="text-xs text-muted">{t("idReadOk")}</p>
               </>
             )}
-            {ok?.status === "unreadable" && <p className="text-red-700">{t("idUnreadable")}</p>}
+            {ok?.status === "unreadable" && <p className="text-red-700">{t(preview === PDF_PREVIEW ? "idUnreadablePdf" : "idUnreadable")}</p>}
+            {ok?.status === "locked" && <p className="text-red-700">{t("idPdfLocked")}</p>}
             {ok?.status === "off" && <p className="text-muted">{t("idOffSaved")}</p>}
             {res && "error" in res && <p className="text-red-700">{res.error}</p>}
           </div>

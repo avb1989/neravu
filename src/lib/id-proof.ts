@@ -2,14 +2,24 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { ID_TYPES } from "./format";
 import { asIdType, normalizeIdNumber, signIdRead, verifyIdRead } from "./id-number";
-import { askImageTool, scanEnabled } from "./receipt-ai";
+import { askImageTool, askTool, scanEnabled } from "./receipt-ai";
 
-/** "ok": type and number read. "unreadable": not an ID, or the number could not be read. "off": reading is not set up. */
-export type IdStatus = "ok" | "unreadable" | "off";
+/**
+ * "ok": type and number read. "unreadable": not an ID, or the number could not be read. "off": reading is
+ * not set up. "locked": a password-protected PDF (like the e-Aadhaar download), which cannot be read.
+ */
+export type IdStatus = "ok" | "unreadable" | "off" | "locked";
 export type IdRead = { status: IdStatus; type: string | null; number: string | null };
 export type IdReadResult = IdRead & { sig: string };
 
 export const ID_PHOTO_MAX = 6 * 1024 * 1024;
+/** A PDF is kept as it is, so it must fit in one upload (about 4.5 MB on Vercel, as text). */
+export const ID_PDF_MAX = 3 * 1024 * 1024;
+
+/** Is this a PDF file (by its first bytes, not its name)? */
+export const isPdf = (b: Uint8Array) => b.length > 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d;
+/** Password-protected PDFs carry an /Encrypt entry. */
+export const pdfLocked = (b: Uint8Array) => Buffer.from(b).toString("latin1").includes("/Encrypt");
 
 const TOOL = {
   name: "record_id",
@@ -38,8 +48,22 @@ export const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("
 
 /** Read the ID type and number from a photo. Never throws. */
 export async function readIdPhoto(bytes: Uint8Array, mime: string): Promise<IdRead> {
+  if (isPdf(bytes) && pdfLocked(bytes)) return { status: "locked", type: null, number: null };
   if (!scanEnabled()) return { status: "off", type: null, number: null };
   try {
+    if (isPdf(bytes)) {
+      const r = (await askTool({
+        tool: TOOL,
+        maxTokens: 300,
+        content: [
+          { type: "document", source: { type: "base64", media_type: "application/pdf", data: Buffer.from(bytes).toString("base64") } },
+          { type: "text", text: PROMPT.replace("This is a photo of an identity document", "This is a PDF of an identity document") },
+        ],
+      })) as { is_id?: boolean; id_type?: string; id_number?: string | null } | undefined;
+      const type = asIdType(r?.id_type);
+      const number = r?.is_id ? normalizeIdNumber(type, r.id_number ?? null) : null;
+      return number ? { status: "ok", type, number } : { status: "unreadable", type: r?.is_id ? type : null, number: null };
+    }
     // Make it a modest JPEG first: smaller to send, and any phone format works.
     const sharp = (await import("sharp")).default;
     const jpg = await sharp(Buffer.from(bytes)).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer();
@@ -73,7 +97,7 @@ export async function idFromForm(fd: FormData): Promise<IdUpload | null | { erro
   let bytes: Uint8Array;
   let mime: string;
   if (file instanceof File && file.size > 0) {
-    if (!file.type.startsWith("image/") || file.size > ID_PHOTO_MAX) return { error: "bad" };
+    if (!(file.type.startsWith("image/") || file.type === "application/pdf") || file.size > ID_PHOTO_MAX) return { error: "bad" };
     bytes = new Uint8Array(await file.arrayBuffer());
     mime = file.type;
   } else {
@@ -82,17 +106,20 @@ export async function idFromForm(fd: FormData): Promise<IdUpload | null | { erro
     if (!b64) return null;
     if (b64.length > ID_PHOTO_MAX * 1.4 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return { error: "bad" };
     bytes = new Uint8Array(Buffer.from(b64, "base64"));
-    mime = "image/jpeg";
+    mime = isPdf(bytes) ? "application/pdf" : "image/jpeg";
   }
+  if (mime === "application/pdf" && (!isPdf(bytes) || bytes.length > ID_PDF_MAX)) return { error: "bad" };
   const type = asIdType(String(fd.get("idType") ?? "")) ;
   const number = String(fd.get("idNumber") ?? "") || null;
   const sig = String(fd.get("idSig") ?? "");
   let read: IdRead;
   if (sig && verifyIdRead(sha256(bytes), type, number, sig)) {
-    read = { status: number ? "ok" : scanEnabled() ? "unreadable" : "off", type, number };
+    read = { status: number ? "ok" : isPdf(bytes) && pdfLocked(bytes) ? "locked" : scanEnabled() ? "unreadable" : "off", type, number };
   } else {
     read = await readIdPhoto(bytes, mime);
   }
+  // A PDF is kept as it is; a photo is made smaller for storage.
+  if (isPdf(bytes)) return { photo: Uint8Array.from(bytes), mime: "application/pdf", ...read };
   try {
     const sharp = (await import("sharp")).default;
     const out = await sharp(Buffer.from(bytes)).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer();

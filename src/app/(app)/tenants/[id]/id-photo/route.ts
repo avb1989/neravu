@@ -8,6 +8,6 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const t = await db.tenant.findFirst({ where: { id, ownerId: owner.id }, select: { idPhoto: true, idPhotoMime: true } });
   if (!t?.idPhoto || !t.idPhotoMime) return new Response("Not found", { status: 404 });
   return new Response(new Uint8Array(t.idPhoto), {
-    headers: { "Content-Type": t.idPhotoMime, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
+    headers: { "Content-Type": t.idPhotoMime, "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff", "Content-Disposition": "inline" },
   });
 }

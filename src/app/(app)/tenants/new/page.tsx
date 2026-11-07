@@ -73,7 +73,7 @@ export default async function NewTenantPage({
               <div className="sm:col-span-2">
                 <span className="label">{t("idPhotoLabel")}</span>
                 <IdProofInput
-                  current={jr ? { photoUrl: jr.idPhotoMime ? `/tenants/joining/${jr.id}/id-photo` : null, type: jr.idType, number: jr.idNumber } : undefined}
+                  current={jr ? { photoUrl: jr.idPhotoMime ? `/tenants/joining/${jr.id}/id-photo` : null, type: jr.idType, number: jr.idNumber, pdf: jr.idPhotoMime === "application/pdf" } : undefined}
                 />
               </div>
               <Field label={t("emergencyName")}>
