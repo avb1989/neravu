@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentOwner } from "@/lib/auth";
-import { ID_PHOTO_MAX, readIdBytes } from "@/lib/id-proof";
+import { ID_PDF_MAX, ID_PHOTO_MAX, isPdf, readIdBytes } from "@/lib/id-proof";
 import { tooMany } from "@/lib/throttle";
 
 export const maxDuration = 60;
 
-const TYPES = ["image/jpeg", "image/png", "image/webp"];
+const TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
 /**
  * POST { image: base64, mediaType, propertyId? } -> the ID type and number read from the photo, signed so
@@ -36,5 +36,9 @@ export async function POST(req: Request) {
   }
   if (image.length > ID_PHOTO_MAX * 1.37) return NextResponse.json({ error: "big" }, { status: 413 });
   const bytes = new Uint8Array(Buffer.from(image, "base64"));
+  if (mediaType === "application/pdf") {
+    if (!isPdf(bytes)) return NextResponse.json({ error: "bad" }, { status: 400 });
+    if (bytes.length > ID_PDF_MAX) return NextResponse.json({ error: "big" }, { status: 413 });
+  }
   return NextResponse.json(await readIdBytes(bytes, mediaType));
 }
