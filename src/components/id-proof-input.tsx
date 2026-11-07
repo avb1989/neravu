@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
+import { pdfToJpeg } from "@/lib/pdf-render";
 import { useI18n } from "@/lib/i18n/client";
 
 /** Photos bigger than this that cannot be made smaller in the browser are refused (the upload limit). */
@@ -45,6 +46,8 @@ async function shrinkAny(blob: Blob): Promise<string | null> {
     return null;
   }
 }
+
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 
 const toBase64 = (f: Blob) =>
   new Promise<string>((resolve, reject) => {
@@ -115,14 +118,14 @@ export function IdProofInput({
   }, []);
 
   /** Ask Neravu to read the photo. Always ends with an answer or a message, never waits forever. */
-  const readId = async (image: string, mediaType: string): Promise<ReadResult> => {
+  const readId = async (image: string, mediaType: string, pdfSha?: string): Promise<ReadResult> => {
     for (let tries = 0; tries < 2; tries++) {
       try {
         const r = await fetch("/api/id/read", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ image, mediaType, propertyId }),
-          signal: AbortSignal.timeout(45_000),
+          body: JSON.stringify({ image, mediaType, propertyId, pdfSha }),
+          signal: AbortSignal.timeout(mediaType === "application/pdf" ? 58_000 : 45_000),
         });
         const j = await r.json().catch(() => ({}));
         if (r.ok && j && typeof j.status === "string") return j as ReadResult;
@@ -172,7 +175,14 @@ export function IdProofInput({
         setCarry(pdf64);
         setPdfName(file.name || "ID.pdf");
         setPreview(PDF_PREVIEW);
-        setRes(await readId(pdf64, "application/pdf"));
+        // Turn its first pages into a picture here and read that: as fast as a photo. The PDF is what is saved.
+        const pic = await Promise.race([pdfToJpeg(bytes), new Promise<null>((r) => setTimeout(() => r(null), 20_000))]);
+        if (pic === "locked") {
+          setRes({ status: "locked", type: null, number: null, sig: "" });
+          return;
+        }
+        const sha = pic && crypto.subtle ? hex(await crypto.subtle.digest("SHA-256", bytes)) : null;
+        setRes(pic && sha ? await readId(pic, "image/jpeg", sha) : await readId(pdf64, "application/pdf"));
         return;
       }
       const raw = new Blob([bytes], { type: file.type || "image/jpeg" });
