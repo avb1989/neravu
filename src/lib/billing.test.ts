@@ -73,4 +73,10 @@ describe("summarizeLedger", () => {
     expect(s.advance).toBe(6000);
     expect(s.oldestUnpaid).toBeNull();
   });
+
+  it("money paid back to a tenant (a refund) is not counted as new rent owed", () => {
+    const due = new Date("2026-01-01T00:00:00Z");
+    const sum = summarizeLedger([{ amount: 8000, dueDate: due }], [{ amount: 8000 }, { amount: -3000 }], new Date("2026-02-01T00:00:00Z"));
+    expect(sum.outstanding).toBe(0);
+  });
 });

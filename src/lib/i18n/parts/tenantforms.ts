@@ -91,7 +91,7 @@ export const tenantforms = {
   moveOutConfirm: { en: "Move {name} out and free the bed?", kn: "{name} ಅವರನ್ನು ಖಾಲಿ ಮಾಡಿಸಿ ಹಾಸಿಗೆ ಬಿಡುಗಡೆ ಮಾಡಬೇಕೇ?", te: "{name} ని ఖాళీ చేయించి మంచం విడుదల చేయాలా?", hi: "{name} को बाहर करके बेड खाली करें?" },
   expectedMoveOut: { en: "Expected move-out date", kn: "ಖಾಲಿ ಮಾಡುವ ನಿರೀಕ್ಷಿತ ದಿನಾಂಕ", te: "ఖాళీ చేసే అంచనా తేదీ", hi: "जाने की संभावित तारीख" },
   moveOutDate: { en: "Move-out date", kn: "ಖಾಲಿ ಮಾಡುವ ದಿನಾಂಕ", te: "ఖాళీ చేసే తేదీ", hi: "जाने की तारीख" },
-  refundToTenant: { en: "Refund to tenant", kn: "Tenants ಗೆ ಮರುPayment", te: "Tenant కి రీఫండ్", hi: "Tenant को वापसी" },
+  refundToTenant: { en: "Refund the deposit", kn: "Deposit ವಾಪಸ್ ಕೊಡಿ", te: "Deposit వాపసు ఇవ్వండి", hi: "Deposit वापस करें" },
   recordRefund: { en: "Record refund", kn: "ಮರುPayment ದಾಖಲಿಸಿ", te: "రీఫండ్ నమోదు చేయండి", hi: "वापसी दर्ज करें" },
   shiftBedCard: { en: "Shift to another bed", kn: "ಬೇರೆ ಹಾಸಿಗೆಗೆ ಬದಲಿಸಿ", te: "మరో మంచానికి మార్చండి", hi: "दूसरे बेड पर भेजें" },
   shiftBedBtn: { en: "Shift bed", kn: "ಹಾಸಿಗೆ ಬದಲಿಸಿ", te: "మంచం మార్చండి", hi: "बेड बदलें" },

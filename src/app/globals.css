@@ -83,3 +83,24 @@
     background: white;
   }
 }
+
+/* A whole list row is clickable: the row's main link stretches over it, and buttons / other links inside stay usable. */
+.row-click {
+  position: relative;
+}
+.row-click:hover {
+  background-color: rgb(0 0 0 / 0.025);
+}
+.row-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.row-click a:not(.row-link),
+.row-click button,
+.row-click input,
+.row-click select,
+.row-click label {
+  position: relative;
+  z-index: 1;
+}

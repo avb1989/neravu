@@ -28,4 +28,10 @@ describe("openCharges", () => {
   it("ignores charges not yet due", () => {
     expect(openCharges([c("later", 20, 5000)], 0, d(10))).toEqual([]);
   });
+
+  it("a refund already paid is taken off what is still to give back", () => {
+    expect(settle({ deposit: 14000, outstanding: 0, advance: 0, refunded: 14000 }).refund).toBe(0);
+    expect(settle({ deposit: 14000, outstanding: 0, advance: 0, refunded: 5000 }).refund).toBe(9000);
+    expect(settle({ deposit: 14000, outstanding: 14000, advance: 0, refunded: 0 })).toMatchObject({ refund: 0, owes: 0 });
+  });
 });

@@ -19,6 +19,7 @@ function createClient() {
       complaint: { photo: true, video: true },
       carePhoto: { data: true },
       pendingCare: { image: true },
+      refundProof: { data: true },
     },
   });
 }

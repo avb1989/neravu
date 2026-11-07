@@ -221,9 +221,9 @@ export function TileLabel({ icon, title, hint }: { icon: ReactNode; title: React
 export const TILE_CLASS = "card flex min-h-28 w-full flex-col justify-between gap-2 p-4 text-left transition hover:bg-brand-50 active:scale-[0.99]";
 
 /** A labelled panel that groups related numbers on the dashboard. */
-export function Section({ title, action, children, className = "" }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Section({ title, action, children, className = "", testid }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string; testid?: string }) {
   return (
-    <section className={`rounded-2xl border border-line bg-white p-3 shadow-xs sm:p-4 ${className}`}>
+    <section data-testid={testid} className={`rounded-2xl border border-line bg-white p-3 shadow-xs sm:p-4 ${className}`}>
       <div className="mb-2.5 flex items-center justify-between gap-2">
         <h2 className="text-xs font-bold uppercase tracking-wide text-muted">{title}</h2>
         {action}

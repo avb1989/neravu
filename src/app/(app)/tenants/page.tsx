@@ -1,3 +1,4 @@
+import { settle } from "@/lib/settlement";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
@@ -41,12 +42,20 @@ export default async function TenantsPage({
     }),
     tenantBalances(owner.id),
   ]);
+  // A tenant who has left and has nothing left to settle (no dues, no deposit to give back) drops off the
+  // list by itself. Searching still finds them, so their history is never lost.
+  const settledAway = (t: (typeof tenants)[number]) => {
+    if (t.status !== "MOVED_OUT" || q) return false;
+    const b = balances.get(t.id);
+    return !!b && b.outstanding === 0 && settle({ deposit: t.deposit, outstanding: b.outstanding, advance: b.advance, refunded: b.refunded }).refund === 0;
+  };
+  const listed = tenants.filter((t) => !settledAway(t));
   const rows =
     active.key === "dues"
-      ? tenants
+      ? listed
           .filter((t) => (balances.get(t.id)?.outstanding ?? 0) > 0)
           .sort((a, b) => balances.get(b.id)!.outstanding - balances.get(a.id)!.outstanding)
-      : tenants;
+      : listed;
 
   return (
     <>
@@ -160,9 +169,9 @@ export default async function TenantsPage({
               {rows.map((tn) => {
                 const b = balances.get(tn.id);
                 return (
-                  <tr key={tn.id} className="hover:bg-canvas/60">
+                  <tr key={tn.id} className="row-click">
                     <td>
-                      <Link href={`/tenants/${tn.id}`} className="font-medium text-brand-900 hover:underline">
+                      <Link href={`/tenants/${tn.id}`} className="row-link font-medium text-brand-900 hover:underline">
                         {tn.name}
                       </Link>
                       <div className="flex items-center gap-2 text-xs text-muted">

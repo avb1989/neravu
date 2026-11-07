@@ -47,7 +47,7 @@ export async function cashPosition(ownerId: string, upTo: Date, baselineBefore: 
 
 // ---------- Cash held by caretakers ----------
 
-export type HeldRow = { id: number; tenant: string; paidOn: Date; amount: number; days: number };
+export type HeldRow = { id: number; tenantId: string; tenant: string; paidOn: Date; amount: number; days: number };
 export type HeldBy = { staffId: string; name: string; amount: number; oldestDays: number; rows: HeldRow[] };
 
 /** Cash payments a caretaker took that the owner has not yet confirmed receiving, with how old each is. */
@@ -66,7 +66,7 @@ export async function caretakerCash(ownerId: string, asOf: Date): Promise<HeldBy
     if (!name) continue;
     const g = by.get(p.recordedByStaffId!) ?? { staffId: p.recordedByStaffId!, name, amount: 0, oldestDays: 0, rows: [] };
     const days = ageDays(p.paidOn, asOf);
-    g.rows.push({ id: p.id, tenant: p.tenant.name, paidOn: p.paidOn, amount: p.amount, days });
+    g.rows.push({ id: p.id, tenantId: p.tenantId, tenant: p.tenant.name, paidOn: p.paidOn, amount: p.amount, days });
     g.amount += p.amount;
     g.oldestDays = Math.max(g.oldestDays, days);
     by.set(p.recordedByStaffId!, g);
@@ -229,7 +229,7 @@ export async function leakageView(ownerId: string, asOf: Date) {
   const discounts: DiscountRow[] = [];
   for (const t of tenants) {
     const where = `${t.property.name}${t.bed ? ` · ${t.bed.room.number}${t.bed.label}` : ""}`;
-    const paid = t.payments.reduce((s, p) => s + p.amount, 0);
+    const paid = t.payments.reduce((s, p) => s + Math.max(0, p.amount), 0);
     for (const u of unpaidByCharge(t.charges, paid)) {
       const kind: LeakKind = u.charge.type === "RENT" ? "RENT" : u.charge.type === "DEPOSIT" ? "DEPOSIT" : "OTHER";
       rows.push({ key: u.charge.id, left: t.status === "MOVED_OUT", tenantId: t.id, name: t.name, where, kind, label: u.charge.description, since: u.charge.dueDate, amount: u.unpaid });
@@ -289,27 +289,6 @@ export async function profitView(ownerId: string, asOf: Date): Promise<{ propert
   return { properties, collected, cost, profit: collected - cost };
 }
 
-// ---------- Collection autopilot: what Neravu did for you this month ----------
-
-export type AutoRow = { id: string; name: string; at: Date; detail: string };
-export async function autopilotView(ownerId: string, asOf: Date) {
-  const range = monthRange(periodKey(asOf))!;
-  const [logs, pays, balances] = await Promise.all([
-    db.reminderLog.findMany({ where: { ownerId, sentAt: { gte: range.start, lt: range.end } }, include: { tenant: { select: { name: true } } }, orderBy: { sentAt: "desc" } }),
-    db.payment.findMany({ where: { tenant: { ownerId }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } }, include: { tenant: { select: { id: true, name: true } } }, orderBy: { paidOn: "desc" } }),
-    tenantBalances(ownerId),
-  ]);
-  const remSent = logs.filter((l) => l.status === "SENT").map((l): AutoRow => ({ id: l.id, name: l.tenant?.name ?? "-", at: l.sentAt, detail: l.kind }));
-  const remFailed = logs.filter((l) => l.status !== "SENT").map((l): AutoRow => ({ id: l.id, name: l.tenant?.name ?? "-", at: l.sentAt, detail: l.detail ?? l.kind }));
-  const rcSent = pays.filter((p) => p.receiptStatus === "SENT").map((p): AutoRow => ({ id: String(p.id), name: p.tenant.name, at: p.paidOn, detail: String(p.amount) }));
-  const rcFailed = pays.filter((p) => p.receiptStatus && p.receiptStatus !== "SENT").map((p): AutoRow => ({ id: String(p.id), name: p.tenant.name, at: p.paidOn, detail: p.receiptStatus! }));
-  // Paid something this month but still owe: partial payers.
-  const paidThisMonth = new Map<string, { name: string; paid: number }>();
-  for (const p of pays) paidThisMonth.set(p.tenant.id, { name: p.tenant.name, paid: (paidThisMonth.get(p.tenant.id)?.paid ?? 0) + p.amount });
-  const partial = [...paidThisMonth].filter(([id]) => (balances.get(id)?.outstanding ?? 0) > 0).map(([id, v]) => ({ id, name: v.name, paid: v.paid, owes: balances.get(id)!.outstanding }));
-  return { remSent, remFailed, rcSent, rcFailed, partial };
-}
-
 // ---------- The owner's morning briefing ----------
 
 export async function briefingView(ownerId: string, asOf: Date) {
@@ -338,7 +317,7 @@ export async function unmatchedView(ownerId: string): Promise<{ rows: UnmatchedR
 
 export async function moneyOverview(ownerId: string, asOf: Date) {
   const range = monthRange(periodKey(asOf))!;
-  const [depParts, cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose, leak, profits, unmatched, auto, brief] = await Promise.all([
+  const [depParts, cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose, leak, profits, unmatched, brief] = await Promise.all([
     depositParts(ownerId, range.start, range.end),
     cashPosition(ownerId, asOf),
     caretakerCash(ownerId, asOf),
@@ -352,7 +331,6 @@ export async function moneyOverview(ownerId: string, asOf: Date) {
     leakageView(ownerId, asOf),
     profitView(ownerId, asOf),
     unmatchedView(ownerId),
-    autopilotView(ownerId, asOf),
     briefingView(ownerId, asOf),
   ]);
   const depositIn = [...depParts.values()].reduce((s, v) => s + v, 0);
@@ -377,10 +355,9 @@ export async function moneyOverview(ownerId: string, asOf: Date) {
     leak,
     profits,
     unmatched,
-    auto,
     brief,
   };
 }
 
-export type MoneyKind = "leakage" | "autopilot" | "profitability" | "unmatched" | "dues" | "cash" | "caretaker" | "vacancy" | "profit" | "food" | "deposits" | "collected" | "expenses" | "occupancy";
-export const MONEY_KINDS: MoneyKind[] = ["leakage", "autopilot", "profitability", "unmatched", "dues", "cash", "caretaker", "vacancy", "profit", "food", "deposits", "collected", "expenses", "occupancy"];
+export type MoneyKind = "leakage" | "depositin" | "profitability" | "unmatched" | "dues" | "cash" | "caretaker" | "vacancy" | "profit" | "food" | "deposits" | "collected" | "expenses" | "occupancy";
+export const MONEY_KINDS: MoneyKind[] = ["leakage", "depositin", "profitability", "unmatched", "dues", "cash", "caretaker", "vacancy", "profit", "food", "deposits", "collected", "expenses", "occupancy"];

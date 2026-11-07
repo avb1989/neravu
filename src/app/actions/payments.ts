@@ -56,28 +56,6 @@ export async function deletePayment(id: number, _: FormState): Promise<FormState
   return { ok: tr("paymentDeleted"), at: Date.now() };
 }
 
-/** Record money returned to the tenant (e.g. deposit refund at move-out). */
-export async function recordRefund(tenantId: string, _: FormState, fd: FormData): Promise<FormState> {
-  const { t: tr } = await getT();
-  const owner = await requireOwner();
-  const tenant = await db.tenant.findFirst({ where: { id: tenantId, ownerId: owner.id } });
-  if (!tenant) return { error: tr("errTenantNotFound") };
-  const amount = int(fd, "amount");
-  if (!amount || amount <= 0) return { error: tr("errAmountRefunded") };
-  const paidOn = parseDateInput(str(fd, "paidOn")) ?? today();
-  await db.payment.create({
-    data: {
-      tenantId,
-      amount: -amount,
-      paidOn,
-      method: "REFUND",
-      note: optStr(fd, "note") ?? "Deposit refund",
-    },
-  });
-  revalidatePath("/", "layout");
-  return { ok: tr("refundRecorded", { amt: rupees(amount) }), at: Date.now() };
-}
-
 /** One tap: record the tenant's whole pending amount as received today (cash or UPI). */
 export async function collectFull(tenantId: string, method: string): Promise<{ error?: string; ok?: string }> {
   const { t: tr } = await getT();

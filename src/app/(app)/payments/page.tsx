@@ -84,9 +84,9 @@ export default async function PaymentsPage({
             <>
             <ul className="space-y-2 md:hidden">
               {payments.map((p) => (
-                <li key={p.id} className="card flex items-center justify-between gap-3 p-3.5">
+                <li key={p.id} className="card row-click flex items-center justify-between gap-3 p-3.5">
                   <div className="min-w-0">
-                    <Link href={`/tenants/${p.tenantId}`} className="block truncate text-base font-semibold text-brand-900">
+                    <Link href={`/tenants/${p.tenantId}`} className="row-link block truncate text-base font-semibold text-brand-900">
                       {p.tenant.name}
                     </Link>
                     <p className="text-sm text-muted">
@@ -116,10 +116,10 @@ export default async function PaymentsPage({
                 </thead>
                 <tbody>
                   {payments.map((p) => (
-                    <tr key={p.id}>
+                    <tr key={p.id} className="row-click">
                       <td className="text-sm whitespace-nowrap text-muted">{fmtDate(p.paidOn, lang)}</td>
                       <td>
-                        <Link href={`/tenants/${p.tenantId}`} className="font-medium hover:underline">
+                        <Link href={`/tenants/${p.tenantId}`} className="row-link font-medium hover:underline">
                           {p.tenant.name}
                         </Link>
                         <div className="text-xs text-muted">{p.tenant.property.name}</div>

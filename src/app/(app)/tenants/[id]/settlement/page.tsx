@@ -1,36 +1,41 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireActor } from "@/lib/auth";
 import { summarizeLedger } from "@/lib/billing";
 import { today } from "@/lib/dates";
-import { chargeText, fmtDate, fmtPeriod, rupees, whatsappNumber } from "@/lib/format";
+import { chargeText, fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/format";
 import { syncRentCharges } from "@/lib/ledger";
 import { DEDUCTION_REASONS, openCharges, settle } from "@/lib/settlement";
 import { asLang, makeT, type MsgKey } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
-import { addDeduction, payRefund } from "@/app/actions/settlement";
+import { addDeduction } from "@/app/actions/settlement";
+import { RefundForm } from "@/components/refund-form";
 import { deleteCharge } from "@/app/actions/tenants";
 import { ActionForm } from "@/components/action-form";
 import { PrintButton } from "@/components/print-button";
 import { Card, Field, PageHeader } from "@/components/ui";
+import Link from "next/link";
 
 export const metadata = { title: "Move-out settlement" };
 
 export default async function SettlementPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const owner = await requireOwner();
+  const { owner, role } = await requireActor();
+  const isOwner = role === "OWNER";
   const { t, lang } = await getT();
   await syncRentCharges(owner.id, id);
   const tn = await db.tenant.findFirst({
     where: { id, ownerId: owner.id },
-    include: { property: true, bed: { include: { room: true } }, charges: true, payments: { select: { amount: true } } },
+    include: { property: true, bed: { include: { room: true } }, charges: true, payments: { select: { id: true, amount: true, paidOn: true, method: true, reference: true, recordedByName: true, refundProof: { select: { paymentId: true } } } } },
   });
   if (!tn) notFound();
   const asOf = today();
   const ledger = summarizeLedger(tn.charges, tn.payments, asOf);
-  const s = settle({ deposit: tn.deposit, outstanding: ledger.outstanding, advance: ledger.advance });
-  const paid = tn.payments.reduce((n, p) => n + p.amount, 0);
+  const refunded = tn.payments.reduce((n, p) => n + Math.max(0, -p.amount), 0);
+  const s = settle({ deposit: tn.deposit, outstanding: ledger.outstanding, advance: ledger.advance, refunded });
+  const paid = tn.payments.reduce((n, p) => n + Math.max(0, p.amount), 0);
   const open = openCharges(tn.charges, paid, asOf);
+  const refunds = tn.payments.filter((p) => p.method === "REFUND").sort((a, b) => b.paidOn.getTime() - a.paidOn.getTime());
   const deductions = tn.charges.filter((c) => c.type === "DEDUCTION");
   const pg = owner.businessName ?? tn.property.name;
   const label = (c: { type: string; period: string | null; description: string }) =>
@@ -100,7 +105,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="font-semibold">{rupees(c.open)}</span>
-                  {c.type === "DEDUCTION" && (
+                  {isOwner && c.type === "DEDUCTION" && (
                     <span className="no-print">
                       <ActionForm action={deleteCharge.bind(null, c.id)} submitLabel={t("remove")} submitClassName="min-h-9 text-sm text-muted hover:text-red-700 hover:underline" className="inline" />
                     </span>
@@ -119,6 +124,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
       </Card>
 
       <div className="no-print mt-4 space-y-4">
+        {isOwner && (
         <Card title={t("setDeductTitle")}>
           <ActionForm action={addDeduction.bind(null, tn.id)} submitLabel={t("setAddDeduction")} submitClassName="btn-secondary" resetOnSuccess>
             <div className="grid grid-cols-2 gap-3">
@@ -141,24 +147,29 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
           </ActionForm>
           {deductions.length > 0 && <p className="mt-2 text-xs text-muted">{deductions.length} × {t("charge_DEDUCTION")}</p>}
         </Card>
+        )}
+        {refunds.length > 0 && (
+          <Card title={t("setRefundsPaid")}>
+            <ul className="divide-y divide-line text-sm" data-testid="refunds-paid">
+              {refunds.map((r) => (
+                <li key={r.id} className="relative flex items-center justify-between gap-3 py-2.5">
+                  <span>
+                    <span className="font-semibold">{rupees(-r.amount)}</span>
+                    <span className="block text-xs text-muted">{fmtDate(r.paidOn, lang)} · {methodText(t, r.reference ?? "CASH")}{r.recordedByName ? ` · ${r.recordedByName}` : ""}</span>
+                  </span>
+                  {r.refundProof ? (
+                    <a href={`/payments/${r.id}/proof`} target="_blank" rel="noreferrer" className="row-link font-semibold text-brand-600 underline">{t("setViewProof")}</a>
+                  ) : (
+                    <span className="text-xs text-muted">{t("setNoProof")}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
 
         <div className="flex flex-wrap items-start gap-3">
-          {s.refund > 0 && (
-            <ActionForm
-              action={payRefund.bind(null, tn.id)}
-              submitLabel={t("setPayRefund", { amt: rupees(s.refund) })}
-              confirm={t("setPayRefundConfirm", { name: tn.name.split(" ")[0], amt: rupees(s.refund) })}
-              className="flex flex-wrap items-end gap-3"
-            >
-              <Field label={t("setRefundHow")}>
-                <select name="how" className="input" defaultValue="CASH">
-                  <option value="CASH">{t("method_CASH")}</option>
-                  <option value="UPI">{t("method_UPI")}</option>
-                  <option value="BANK">{t("method_BANK")}</option>
-                </select>
-              </Field>
-            </ActionForm>
-          )}
+          {s.refund > 0 && <RefundForm tenantId={tn.id} name={tn.name.split(" ")[0]} amount={rupees(s.refund)} />}
           <a className="btn-accent" target="_blank" rel="noreferrer" href={`https://wa.me/${whatsappNumber(tn.phone)}?text=${encodeURIComponent(waText)}`}>
             {t("setSendWa")}
           </a>

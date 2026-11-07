@@ -101,12 +101,12 @@ export default async function ExpensesPage({
             <>
             <ul className="space-y-2 md:hidden">
               {expenses.map((e) => (
-                <li key={e.id} className="card p-3.5">
+                <li key={e.id} className="card row-click p-3.5">
                   <div className="flex items-start justify-between gap-3">
                     {e.receipt && <PhotoThumb src={`/expenses/${e.id}/bill`} alt={t("billPhoto")} className="h-14 w-14" />}
                     <div className="min-w-0 flex-1">
                       <p className="text-base font-semibold text-brand-900">
-                        <Link href={`/expenses/${e.id}`} className="hover:underline">{categoryText(t, e.category)}</Link>{" "}
+                        <Link href={`/expenses/${e.id}`} className="row-link hover:underline">{categoryText(t, e.category)}</Link>{" "}
                         {e.mayBeDuplicate && <Badge tone="amber">{t("dupBadge")}</Badge>}{" "}
                         {e.source === "SCAN" && <Badge tone="green">{t("scannedBadge")}</Badge>}
                         {e.source === "WHATSAPP" && <Badge tone="green">{t("waBadge")}</Badge>}
@@ -164,11 +164,11 @@ export default async function ExpensesPage({
                 </thead>
                 <tbody>
                   {expenses.map((e) => (
-                    <tr key={e.id}>
+                    <tr key={e.id} className="row-click">
                       <td>{e.receipt ? <PhotoThumb src={`/expenses/${e.id}/bill`} alt={t("billPhoto")} className="h-14 w-14" /> : <span className="text-xs text-muted">—</span>}</td>
                       <td className="text-sm whitespace-nowrap text-muted">{fmtDate(e.spentOn, lang)}</td>
                       <td className="text-sm">
-                        <Link href={`/expenses/${e.id}`} className="font-medium text-brand-900 hover:underline">{categoryText(t, e.category)}</Link>{" "}
+                        <Link href={`/expenses/${e.id}`} className="row-link font-medium text-brand-900 hover:underline">{categoryText(t, e.category)}</Link>{" "}
                         {e.mayBeDuplicate && <Badge tone="amber">{t("dupBadge")}</Badge>}{" "}
                         {e.source === "SCAN" && <Badge tone="green">{t("scannedBadge")}</Badge>}
                         {e.source === "WHATSAPP" && <Badge tone="green">{t("waBadge")}</Badge>}

@@ -43,7 +43,7 @@ import {
   moveOut,
   updateTenant,
 } from "@/app/actions/tenants";
-import { deletePayment, recordRefund } from "@/app/actions/payments";
+import { deletePayment } from "@/app/actions/payments";
 
 // Reading an ID photo can take a few seconds.
 export const maxDuration = 60;
@@ -545,26 +545,10 @@ export default async function TenantPage({
             </SheetButton>
           )}
 
-          {isOwner && t.status !== "ACTIVE" && (
-            <SheetButton label={tr("refundToTenant")} title={tr("refundToTenant")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50">
-              <ActionForm action={recordRefund.bind(null, t.id)} submitLabel={tr("recordRefund")} submitClassName="btn-secondary" resetOnSuccess>
-                <p className="text-sm text-muted">
-                  {s.advance > 0
-                    ? tr("owedBack", { amt: rupees(s.advance), name: t.name.split(" ")[0] })
-                    : s.outstanding > 0
-                      ? tr("stillOwes", { name: t.name.split(" ")[0], amt: rupees(s.outstanding) })
-                      : tr("accountSettled")}
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label={tr("amount")}>
-                    <input className="input" name="amount" inputMode="numeric" defaultValue={s.advance || undefined} required />
-                  </Field>
-                  <Field label={tr("date")}>
-                    <input className="input" type="date" name="paidOn" defaultValue={toDateInput(asOf)} />
-                  </Field>
-                </div>
-              </ActionForm>
-            </SheetButton>
+          {t.status !== "ACTIVE" && (
+            <Link href={`/tenants/${t.id}/settlement`} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50" data-testid="refund-deposit">
+              {tr("refundToTenant")}
+            </Link>
           )}
 
           {isOwner && t.status !== "MOVED_OUT" && beds.length > 0 && (
