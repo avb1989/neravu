@@ -110,7 +110,7 @@ export default async function NewTenantPage({
                   />
                 </Field>
                 <Field label={t("rentDueDayShort")} hint={t("rentDueDayHint")}>
-                  <input className="input" name="rentDueDay" inputMode="numeric" placeholder="e.g. 5" />
+                  <input className="input" name="rentDueDay" inputMode="numeric" placeholder={t("phDueDay")} />
                 </Field>
                 <Field label={t("depositRs")}>
                   <input className="input" name="deposit" inputMode="numeric" placeholder="0" />

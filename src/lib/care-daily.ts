@@ -8,6 +8,7 @@ import { ASSET_REMIND_DAYS, BILL_ASKS, LATE_ALERT_DAYS, MISSED_ALERT_DAYS, clock
 import { careTemplates, sendButtons, sendTemplate, sendText, type SendResult } from "./whatsapp";
 import { waNumber } from "./whatsapp-utils";
 import { alertOwner, inWindow, pendingThanks } from "./wa-care";
+import { cashPosition, caretakerCash, earnedIn } from "./money";
 
 // The daily care messages: the morning list of jobs (caretakers), one 6 PM reminder for what is left
 // (caretakers), the 8 PM care report (owner), and alerts when a job slips (owner). Each goes at most once
@@ -284,12 +285,43 @@ export async function reportLines(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Pr
   return { head, lines: news ? lines : [], staffWorked: names.length > 0, noBill: noBill.length };
 }
 
+/** The money lines of the 8 PM message: today's takings and spending, cash in hand, who holds cash, month profit. */
+export async function moneyLines(owner: OwnerRow, asOf: Date, t: T): Promise<string[]> {
+  const to = addDays(asOf, 1);
+  const monthStart = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), 1));
+  const [pos, held, inToday, outToday, closed, monthIn, monthOut] = await Promise.all([
+    cashPosition(owner.id, asOf),
+    caretakerCash(owner.id, asOf),
+    earnedIn(owner.id, asOf, to),
+    db.expense.aggregate({ where: { ownerId: owner.id, spentOn: { gte: asOf, lt: to } }, _sum: { amount: true } }),
+    db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }),
+    earnedIn(owner.id, monthStart, to),
+    db.expense.aggregate({ where: { ownerId: owner.id, spentOn: { gte: monthStart, lt: to } }, _sum: { amount: true } }),
+  ]);
+  const tIn = inToday.earned;
+  const tOut = outToday._sum.amount ?? 0;
+  const heldTotal = held.reduce((n, h) => n + h.amount, 0);
+  if (!tIn && !tOut && !heldTotal && !pos.lines.length) return [];
+  const lines: string[] = [];
+  if (tIn || tOut) lines.push(t("mnWaToday", { inAmt: rupees(tIn), out: rupees(tOut) }));
+  lines.push(t("mnWaCash", { amt: rupees(pos.expected) }));
+  for (const h of held.slice(0, 2)) lines.push(t(h.oldestDays >= 3 ? "mnWaHeldOld" : "mnWaHeld", { name: first(h.name), amt: rupees(h.amount), n: h.oldestDays }));
+  if (!closed && (pos.cashIn || pos.cashOut)) lines.push(t("mnWaNotClosed"));
+  lines.push(t("mnWaProfit", { amt: rupees(monthIn.earned - (monthOut._sum.amount ?? 0)) }));
+  return lines;
+}
+
 /** 8 PM: the owner's care report, skipped on quiet days. */
 async function report(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number> {
   if (!owner.careReport || !owner.phone) return 0;
   const key = `report:${owner.id}:${asOf.toISOString().slice(0, 10)}`;
   if (!(await once(key))) return 0;
   const r = await reportLines(owner, asOf, c, t);
+  // Money first: it is what the owner opens the message for.
+  const money = await moneyLines(owner, asOf, t);
+  if (money.length) {
+    r.lines = [...money, ...r.lines];
+  }
   if (!r.lines.length) return 0;
   const buttons = [
     ...(r.staffWorked ? [{ id: "cthank", title: t("wcBtnThank") }] : []),
@@ -322,7 +354,8 @@ export async function runCare(slot: Slot, now = new Date()): Promise<{ owners: n
   for (const o of owners) {
     try {
       const c = await load(o, asOf);
-      if (!c.jobs.length && !c.checklists.length && !c.assets.length) continue;
+      // The 8 PM message also carries the money lines, so it goes out even when there is no care to report.
+      if (slot !== "report" && !c.jobs.length && !c.checklists.length && !c.assets.length) continue;
       const t = makeT(asLang(o.language));
       if (slot === "morning") sent += (await morning(o, asOf, c, t)) + (await alerts(o, asOf, c, t));
       else if (slot === "evening") sent += await evening(o, asOf, c, t);

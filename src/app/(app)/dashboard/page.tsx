@@ -11,10 +11,11 @@ import { payLinksOn } from "@/lib/pay-mode";
 import { appOrigin } from "@/lib/url";
 import { getT } from "@/lib/i18n/server";
 import { asLang } from "@/lib/i18n";
+import { moneyOverview, bedsView } from "@/lib/money";
 import { QuickCollect } from "@/components/quick-collect";
 import { Icon } from "@/components/nav";
 import { navIcon } from "@/lib/nav-items";
-import { Badge, Card, EmptyState, PageHeader, Tile } from "@/components/ui";
+import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components/ui";
 
 export const metadata = { title: "Dashboard" };
 
@@ -32,7 +33,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     db.property.findMany({
       where: { ownerId: owner.id },
       orderBy: { createdAt: "asc" },
-      include: { rooms: { select: { beds: { select: { id: true } } } } },
+      select: { id: true },
     }),
     db.tenant.findMany({
       where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } },
@@ -49,10 +50,24 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     }),
   ]);
 
-  const totalBeds = properties.reduce((s, p) => s + p.rooms.reduce((x, r) => x + r.beds.length, 0), 0);
-  const occupied = tenants.length;
-  const occupancy = totalBeds ? Math.round((occupied / totalBeds) * 100) : 0;
-  const collected = monthPayments._sum.amount ?? 0;
+  // Every money number comes from lib/money, so the page behind each tile adds up to it.
+  const m = isOwner ? await moneyOverview(owner.id, asOf) : null;
+  const beds = m?.beds ?? (await bedsView(owner.id));
+  // The few things the owner should do first today, each one a link to where to do it.
+  const prios: { href: string; text: string }[] = [];
+  if (m) {
+    if (m.brief.overdue) prios.push({ href: "/money/dues", text: t("mnPrioDues", { n: m.brief.overdue, amt: rupees(m.brief.overdueAmount) }) });
+    if (m.brief.moveOuts.length) prios.push({ href: "/tenants", text: t("mnPrioMoveOut", { n: m.brief.moveOuts.length }) });
+    if (m.brief.stale.length) prios.push({ href: "/complaints", text: t("mnPrioStale", { n: m.brief.stale.length }) });
+    if (m.brief.newLeads) prios.push({ href: "/leads", text: t("mnPrioLeads", { n: m.brief.newLeads }) });
+    const old = m.held.find((h) => h.oldestDays >= 3);
+    if (old) prios.push({ href: "/money/caretaker", text: t("mnPrioCash", { name: old.name.split(" ")[0], amt: rupees(old.amount), n: old.oldestDays }) });
+  }
+  const todayClose = isOwner ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
+  const totalBeds = beds.total;
+  const occupied = beds.occupied;
+  const occupancy = beds.occupancy;
+    const collected = monthPayments._sum.amount ?? 0;
   const expected = tenants.reduce((n, x) => n + x.monthlyRent, 0);
   const recent = isOwner
     ? await db.payment.findMany({
@@ -124,32 +139,133 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
       />
-      {/* The month at a glance: four numbers, each a link to its page. */}
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-6 lg:grid-cols-4" data-testid="kpis">
-        {isOwner && (
-          <Tile
-            href="/payments"
-            tone="brand"
-            label={t("collectedIn", { month: fmtPeriod(month, lang).split(" ")[0] })}
-            value={rupees(collected)}
-            progress={expected ? Math.round((collected / expected) * 100) : 0}
-            hint={t("ofExpected", { amt: rupees(expected) })}
-          />
-        )}
-        <Tile
-          href="/tenants?tab=dues"
-          tone={totalDues ? "warn" : "good"}
-          label={t("pendingDues")}
-          value={rupees(totalDues)}
-          hint={dues.length === 1 ? t("tenantOne") : t("tenantsN", { n: dues.length })}
-        />
-        <Tile href="/properties" label={t("occupancy")} value={`${occupancy}%`} progress={occupancy} hint={t("bedsFilled", { occ: occupied, beds: totalBeds })} />
-        {isOwner && <Tile href="/expenses" label={t("expensesMonth")} value={rupees(spent)} hint={t("netAmt", { amt: rupees(collected - spent) })} />}
-      </div>
+      {/* Every number is a link to the rows behind it; tiles carry numbers only, the unit is in the label. */}
+      {m ? (
+        <div className="mb-4 space-y-3 sm:mb-6" data-testid="kpis">
+          <Section title={t("mnBriefTitle")}>
+            <div className="grid gap-3 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:col-span-2 lg:grid-cols-5" data-testid="briefing-tiles">
+                <Tile dense tone={m.brief.overdue ? "warn" : "good"} href="/money/dues" label={t("mnBOverdue")} value={`${m.brief.overdue}`} />
+                <Tile dense tone={m.brief.newLeads ? "warn" : "plain"} href="/leads" label={t("mnBLeads")} value={`${m.brief.newLeads}`} />
+                <Tile dense tone={m.brief.moveOuts.length ? "warn" : "plain"} href="/tenants" label={t("mnBMoveOuts")} value={`${m.brief.moveOuts.length}`} />
+                <Tile dense tone="plain" href="/complaints" label={t("mnBComplaints")} value={`${m.brief.complaints}`} />
+                <Tile dense tone={m.brief.stale.length ? "red" : "plain"} href="/complaints" label={t("mnBStale")} value={`${m.brief.stale.length}`} />
+              </div>
+              <div data-testid="priorities">
+                <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{t("mnPrioTitle")}</p>
+                {prios.length === 0 ? (
+                  <p className="text-sm font-semibold text-brand-700">{t("mnPrioNone")}</p>
+                ) : (
+                  <ol className="list-decimal space-y-1 pl-5 text-sm">
+                    {prios.slice(0, 5).map((x) => (
+                      <li key={x.href + x.text}>
+                        <Link href={x.href} className="font-medium text-brand-900 hover:underline">{x.text}</Link>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+            </div>
+          </Section>
+          <div className="grid gap-3 lg:grid-cols-3">
+            <Section title={t("mnSecCollections")} className="lg:col-span-2">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="collections-tiles">
+                <Tile dense tone="plain" href="/money/collected" label={t("mnTExpected")} value={rupees(m.expected)} />
+                <Tile dense tone="brand" href="/money/collected" label={t("mnTReceived")} value={rupees(m.collected)} progress={m.expected ? Math.round((m.collected / m.expected) * 100) : 0} />
+                <Tile dense tone={totalDues ? "warn" : "good"} href="/money/dues" label={t("pendingDues")} value={rupees(totalDues)} />
+                <Tile dense tone={m.unmatched.total ? "warn" : "plain"} href="/money/unmatched" label={t("mnUnmatched")} value={rupees(m.unmatched.total)} />
+                <Tile dense tone="plain" href="/money/expenses" label={t("expensesMonth")} value={rupees(m.spent)} />
+                <Tile dense tone={m.profit < 0 ? "red" : "good"} href="/money/profit" label={t("mnProfit")} value={rupees(m.profit)} />
+              </div>
+            </Section>
+            <Section title={t("mnSecCash")}>
+              <div className="grid grid-cols-2 gap-2" data-testid="money-tiles">
+                <Tile dense tone="good" href="/money/cash" label={t("mnCash")} value={rupees(m.cash.expected)} />
+                <Tile dense tone={m.heldTotal && m.oldestHeldDays >= 7 ? "red" : m.heldTotal ? "warn" : "plain"} href="/money/caretaker" label={t("mnCaretaker")} value={rupees(m.heldTotal)} />
+                <Tile dense tone="plain" href="/money/deposits" label={t("mnDeposits")} value={rupees(m.deposits.total)} />
+                <Link href="/cashbook" data-testid="close-strip" className={`flex flex-col justify-center rounded-xl border p-2.5 text-xs font-semibold sm:p-3 ${todayClose ? "border-brand-100 bg-brand-50 text-brand-700" : "border-marigold-400/50 bg-marigold-100/70 text-marigold-700"}`}>
+                  <span>{todayClose ? `✓ ${t("mnDayClosed")}` : t("mnDayNotClosed")}</span>
+                  <span className="mt-1 underline">{todayClose ? t("cbTitle") : t("cbCloseBtn")}</span>
+                </Link>
+              </div>
+            </Section>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-3">
+            <Section title={t("mnSecBeds")}>
+              <div className="grid grid-cols-3 gap-2">
+                <Tile dense tone="plain" href="/money/occupancy" label={t("mnTOccupancy")} value={`${occupancy}`} progress={occupancy} />
+                <Tile dense tone="plain" href="/money/occupancy" label={t("mnTOccupied")} value={`${occupied}`} />
+                <Tile dense tone={beds.vacant ? "warn" : "good"} href="/money/vacancy" label={t("mnTVacant")} value={`${beds.vacant}`} />
+                <Tile dense tone={beds.vacant ? "warn" : "plain"} href="/money/vacancy" label={t("mnTVacCost")} value={rupees(beds.vacantRent)} />
+                <Tile dense tone="plain" href="/money/vacancy" label={t("mnTAvgVac")} value={`${beds.avgVacantDays}`} />
+                <Tile dense tone="plain" href="/money/food" label={t("mnTFood")} value={rupees(m.food.perHead)} />
+              </div>
+            </Section>
+            <Section title={t("mnTLeak")} action={<Link href="/money/leakage" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
+              <Link href="/money/leakage" className="block">
+                <p className="text-2xl font-bold tracking-tight text-marigold-700" data-testid="leak-total">{rupees(m.leak.total)}</p>
+              </Link>
+              <ul className="mt-2 divide-y divide-line text-sm" data-testid="leak-lines">
+                {[
+                  [t("mnLeakRent"), m.leak.rent],
+                  [t("mnLeakDeposit"), m.leak.deposit],
+                  [t("mnLeakOther"), m.leak.other],
+                  [t("mnTLeft"), m.leak.left],
+                  [t("mnTBelow"), m.leak.discountTotal],
+                ].map(([label, amt]) => (
+                  <li key={String(label)} className="flex justify-between gap-2 py-1.5">
+                    <span className="text-muted">{label}</span>
+                    <span className="font-semibold">{rupees(Number(amt))}</span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+            <Section title={t("mnSecProperties")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
+              <table className="w-full text-sm" data-testid="property-profit">
+                <thead>
+                  <tr className="text-left text-xs text-muted">
+                    <th className="pb-1 font-medium">{t("mnColProperty")}</th>
+                    <th className="pb-1 text-right font-medium">{t("mnTOccupancy")}</th>
+                    <th className="pb-1 text-right font-medium">{t("mnColProfit")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {[...m.profits.properties].sort((a, b) => b.profit - a.profit).map((p) => (
+                    <tr key={p.id}>
+                      <td className="max-w-0 truncate py-1.5 pr-2">
+                        <Link href={`/properties/${p.id}`} className="hover:underline">{p.name}</Link>
+                      </td>
+                      <td className="py-1.5 text-right text-muted">{p.beds ? Math.round((p.occupied / p.beds) * 100) : 0}</td>
+                      <td className={`py-1.5 text-right font-semibold ${p.profit < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.profit)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Section>
+          </div>
+          <Section title={t("mnSecAutopilot")} action={<Link href="/money/autopilot" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="autopilot-tiles">
+              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTRemSent")} value={`${m.auto.remSent.length}`} />
+              <Tile dense tone={m.auto.remFailed.length ? "warn" : "plain"} href="/money/autopilot" label={t("mnTRemFailed")} value={`${m.auto.remFailed.length}`} />
+              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTRcSent")} value={`${m.auto.rcSent.length}`} />
+              <Tile dense tone={m.auto.rcFailed.length ? "warn" : "plain"} href="/money/autopilot" label={t("mnTRcFailed")} value={`${m.auto.rcFailed.length}`} />
+              <Tile dense tone="plain" href="/money/autopilot" label={t("mnTPartial")} value={`${m.auto.partial.length}`} />
+            </div>
+          </Section>
+        </div>
+      ) : (
+        <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6" data-testid="kpis">
+          <Tile dense href="/tenants?tab=dues" tone={totalDues ? "warn" : "good"} label={t("pendingDues")} value={rupees(totalDues)} />
+          <Tile dense href="/properties" label={t("mnTOccupancy")} value={`${occupancy}`} progress={occupancy} />
+        </div>
+      )}
 
-      <TodayList ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
-
-      <div className="mb-4 grid grid-cols-3 gap-2 sm:mb-6 sm:grid-cols-6 sm:gap-3">
+      <div className="mb-4 grid gap-3 sm:mb-6 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <TodayList ownerId={owner.id} isOwner={isOwner} staffId={staff?.id ?? null} autoReminders={owner.autoReminders} />
+        </div>
+        <Section title={t("mnQuick")} className="h-full">
+      <div className="grid grid-cols-4 gap-2 lg:grid-cols-3" data-testid="quick-actions">
         {[
           { href: "/payments", label: t("qaCollect"), icon: navIcon("/payments"), tone: "bg-brand-600 text-white" },
           ...(isOwner
@@ -159,14 +275,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               ]
             : []),
           { href: "/reminders", label: t("qaRemind"), icon: "M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0", tone: "bg-marigold-100" },
+          ...(isOwner ? [{ href: "/cashbook", label: t("cbTitle"), icon: navIcon("/expenses"), tone: "bg-white" }] : []),
           { href: "/maintenance", label: t("navUpkeep"), icon: navIcon("/maintenance"), tone: "bg-white" },
           { href: "/complaints", label: t("qaComplaints"), icon: navIcon("/complaints"), tone: "bg-white" },
         ].map((q) => (
-          <Link key={q.href} href={q.href} className={`card flex flex-col items-center gap-1 px-1 py-3 text-center text-sm font-semibold hover:shadow-sm ${q.tone}`}>
-            <Icon d={q.icon} className="h-7 w-7" />
+          <Link key={q.href} href={q.href} className={`flex flex-col items-center gap-1 rounded-xl border border-line px-1 py-2.5 text-center text-xs font-semibold transition hover:shadow-sm ${q.tone}`}>
+            <Icon d={q.icon} className="h-6 w-6" />
             <span className="leading-tight">{q.label}</span>
           </Link>
         ))}
+      </div>
+        </Section>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
@@ -301,18 +420,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
-      {/* One tile per PG: how full it is. */}
-      <section className="mt-6" aria-label={t("occByProperty")}>
-        <h2 className="mb-2 text-base font-semibold text-brand-900 sm:text-sm">{t("occByProperty")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="pg-tiles">
-          {properties.map((p) => {
-            const beds = p.rooms.reduce((n, r) => n + r.beds.length, 0);
-            const occ = tenants.filter((x) => x.propertyId === p.id).length;
-            const pct = beds ? Math.round((occ / beds) * 100) : 0;
-            return <Tile key={p.id} href={`/properties/${p.id}`} label={p.name} value={`${occ}/${beds}`} progress={pct} hint={t("vacantN", { n: Math.max(0, beds - occ) })} />;
-          })}
-        </div>
-      </section>
     </>
   );
 }

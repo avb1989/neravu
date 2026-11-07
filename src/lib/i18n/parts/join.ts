@@ -31,8 +31,8 @@ export const join = {
   joinQrSub: { en: "Fill your details · The manager will confirm", kn: "ನಿಮ್ಮ ವಿವರ ತುಂಬಿ · ಮ್ಯಾನೇಜರ್ ಖಚಿತಪಡಿಸುತ್ತಾರೆ", te: "మీ వివరాలు నింపండి · మేనేజర్ ఖరారు చేస్తారు", hi: "अपनी जानकारी भरें · मैनेजर पक्का करेंगे" },
   joinQrHelp: {
     en: "Stick this at the reception. People who fill it show under New joiners. No rent until you approve.",
-    kn: "ಇದನ್ನು ರಿಸೆಪ್ಷನ್‌ನಲ್ಲಿ ಅಂಟಿಸಿ. ತುಂಬಿದವರು 'ಹೊಸ ಸೇರುವವರು' ಅಲ್ಲಿ ಕಾಣುತ್ತಾರೆ. ನೀವು ಒಪ್ಪುವವರೆಗೆ ಬಾಡಿಗೆ ಇಲ್ಲ.",
-    te: "దీన్ని రిసెప్షన్‌లో అతికించండి. నింపినవారు 'కొత్తగా చేరేవారు'లో కనిపిస్తారు. మీరు ఒప్పుకునే వరకు అద్దె లేదు.", hi: "इसे रिसेप्शन पर चिपकाएं। भरने वाले 'नए आने वाले' में दिखेंगे। आपकी मंज़ूरी तक किराया नहीं।",
+    kn: "ಇದನ್ನು ರಿಸೆಪ್ಷನ್‌ನಲ್ಲಿ ಅಂಟಿಸಿ. ತುಂಬಿದವರು 'ಹೊಸ ಸೇರುವವರು' ಅಲ್ಲಿ ಕಾಣುತ್ತಾರೆ. ನೀವು ಒಪ್ಪುವವರೆಗೆ Rent ಇಲ್ಲ.",
+    te: "దీన్ని రిసెప్షన్‌లో అతికించండి. నింపినవారు 'కొత్తగా చేరేవారు'లో కనిపిస్తారు. మీరు ఒప్పుకునే వరకు Rent లేదు.", hi: "इसे रिसेप्शन पर चिपकाएं। भरने वाले 'नए आने वाले' में दिखेंगे। आपकी मंज़ूरी तक Rent नहीं।",
   },
   joinSendWa: { en: "Send Join link on WhatsApp", kn: "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಸೇರುವ ಲಿಂಕ್ ಕಳುಹಿಸಿ", te: "వాట్సాప్‌లో చేరే లింక్ పంపండి", hi: "जुड़ने का लिंक WhatsApp पर भेजें" },
   joinWaMsg: {
@@ -44,8 +44,8 @@ export const join = {
   joiningTitle: { en: "New joiners", kn: "ಹೊಸ ಸೇರ್ಪಡೆ", te: "కొత్తగా చేరేవారు", hi: "नए आने वाले" },
   joiningSub: {
     en: "People who filled the Join form. Check their ID, then add them. No rent until you do.",
-    kn: "ಸೇರುವ ಫಾರ್ಮ್ ತುಂಬಿದವರು. ಐಡಿ ನೋಡಿ, ನಂತರ ಸೇರಿಸಿ. ಅಲ್ಲಿಯವರೆಗೆ ಬಾಡಿಗೆ ಇಲ್ಲ.",
-    te: "చేరే ఫారం నింపినవారు. ఐడి చూసి, చేర్చండి. అప్పటివరకు అద్దె లేదు.", hi: "जिन्होंने जुड़ने का फ़ॉर्म भरा। ID जांचें, फिर जोड़ें। तब तक किराया नहीं।",
+    kn: "ಸೇರುವ ಫಾರ್ಮ್ ತುಂಬಿದವರು. ಐಡಿ ನೋಡಿ, ನಂತರ ಸೇರಿಸಿ. ಅಲ್ಲಿಯವರೆಗೆ Rent ಇಲ್ಲ.",
+    te: "చేరే ఫారం నింపినవారు. ఐడి చూసి, చేర్చండి. అప్పటివరకు Rent లేదు.", hi: "जिन्होंने जुड़ने का फ़ॉर्म भरा। ID जांचें, फिर जोड़ें। तब तक Rent नहीं।",
   },
   joiningBanner: { en: "{n} new joiner(s) waiting. Check and confirm.", kn: "{n} ಹೊಸ ಸೇರ್ಪಡೆ ಕಾಯುತ್ತಿದೆ. ನೋಡಿ ಖಚಿತಪಡಿಸಿ.", te: "{n} కొత్తగా చేరేవారు వేచి ఉన్నారు. చూసి ఖరారు చేయండి.", hi: "{n} नए लोग इंतज़ार में। जांचें और पक्का करें।" },
   joiningNone: { en: "Nobody is waiting", kn: "ಯಾರೂ ಕಾಯುತ್ತಿಲ್ಲ", te: "ఎవరూ వేచి ఉండలేదు", hi: "कोई इंतज़ार में नहीं" },
@@ -54,15 +54,15 @@ export const join = {
     kn: "ಸೇರುವ ಫಾರ್ಮ್ ತುಂಬಿದವರು ಇಲ್ಲಿ ಕಾಣುತ್ತಾರೆ.",
     te: "చేరే ఫారం నింపినవారు ఇక్కడ కనిపిస్తారు.", hi: "जुड़ने का फ़ॉर्म भरने वाले यहाँ दिखेंगे।",
   },
-  joiningApprove: { en: "Check and add as tenant", kn: "ನೋಡಿ ಬಾಡಿಗೆದಾರರಾಗಿ ಸೇರಿಸಿ", te: "చూసి అద్దెదారుగా జోడించండి", hi: "जांचें और किरायेदार जोड़ें" },
+  joiningApprove: { en: "Check and add as tenant", kn: "ನೋಡಿ Tenants ಆಗಿ ಸೇರಿಸಿ", te: "చూసి Tenant గా జోడించండి", hi: "जांचें और Tenant जोड़ें" },
   joiningReject: { en: "Not now", kn: "ಈಗ ಬೇಡ", te: "ఇప్పుడు వద్దు", hi: "अभी नहीं" },
   joiningRejectConfirm: { en: "Remove this request? Nothing else changes.", kn: "ಈ ಕೋರಿಕೆಯನ್ನು ತೆಗೆದುಹಾಕಬೇಕೇ? ಬೇರೇನೂ ಬದಲಾಗುವುದಿಲ್ಲ.", te: "ఈ అభ్యర్థనను తొలగించాలా? ఇంకేమీ మారదు.", hi: "यह अनुरोध हटाएं? और कुछ नहीं बदलेगा।" },
   joiningFilledOn: { en: "Filled on {date}", kn: "{date} ರಂದು ತುಂಬಿದ್ದು", te: "{date} న నింపారు", hi: "{date} को भरा" },
   joiningLink: { en: "New joiners", kn: "ಹೊಸ ಸೇರ್ಪಡೆ", te: "కొత్తగా చేరేవారు", hi: "नए आने वाले" },
   joinPrefilled: {
     en: "{name} filled this. Choose the bed, rent and move-in date, then add.",
-    kn: "{name} ಇದನ್ನು ತುಂಬಿದ್ದಾರೆ. ಹಾಸಿಗೆ, ಬಾಡಿಗೆ, ಬರುವ ದಿನಾಂಕ ಆರಿಸಿ, ನಂತರ ಸೇರಿಸಿ.",
-    te: "{name} ఇది నింపారు. బెడ్, అద్దె, చేరే తేదీ ఎంచుకుని, చేర్చండి.", hi: "{name} ने यह भरा। बेड, किराया और आने की तारीख चुनें, फिर जोड़ें।",
+    kn: "{name} ಇದನ್ನು ತುಂಬಿದ್ದಾರೆ. ಹಾಸಿಗೆ, Rent, ಬರುವ ದಿನಾಂಕ ಆರಿಸಿ, ನಂತರ ಸೇರಿಸಿ.",
+    te: "{name} ఇది నింపారు. బెడ్, Rent, చేరే తేదీ ఎంచుకుని, చేర్చండి.", hi: "{name} ने यह भरा। बेड, Rent और आने की तारीख चुनें, फिर जोड़ें।",
   },
   // QR enquiry page: availability + what the visitor wants
   availTitle: { en: "Beds available now", kn: "ಈಗ ಲಭ್ಯವಿರುವ ಹಾಸಿಗೆಗಳು", te: "ఇప్పుడు అందుబాటులో ఉన్న బెడ్‌లు", hi: "अभी खाली बेड" },
@@ -77,7 +77,7 @@ export const join = {
   call: { en: "Call", kn: "ಕರೆ", te: "కాల్", hi: "फ़ोन करें" },
   leadMoveIn: { en: "Move in", kn: "ಸೇರಿಸಿ", te: "చేర్చండి", hi: "रहने आए" },
   leadSendJoin: { en: "Send Join link", kn: "ಸೇರುವ ಲಿಂಕ್ ಕಳುಹಿಸಿ", te: "చేరే లింక్ పంపండి", hi: "जुड़ने का लिंक भेजें" },
-  houseRulesLabel: { en: "House rules and info for new tenants", kn: "ಹೊಸ ಬಾಡಿಗೆದಾರರಿಗೆ ಮನೆ ನಿಯಮ ಮತ್ತು ಮಾಹಿತಿ", te: "కొత్త అద్దెదారులకు ఇంటి నియమాలు మరియు సమాచారం", hi: "नए किरायेदारों के लिए घर के नियम और जानकारी" },
+  houseRulesLabel: { en: "House rules and info for new tenants", kn: "ಹೊಸ Tenants ಗೆ ಮನೆ ನಿಯಮ ಮತ್ತು ಮಾಹಿತಿ", te: "కొత్త Tenants కి ఇంటి నియమాలు మరియు సమాచారం", hi: "नए Tenants के लिए घर के नियम और जानकारी" },
   houseRulesHint: {
     en: "Wi-Fi password, meal times, gate closing time. Goes in the welcome message.",
     kn: "ವೈ-ಫೈ ಪಾಸ್‌ವರ್ಡ್, ಊಟದ ಸಮಯ, ಗೇಟ್ ಮುಚ್ಚುವ ಸಮಯ. ಸ್ವಾಗತ ಸಂದೇಶದಲ್ಲಿ ಹೋಗುತ್ತದೆ.",
@@ -90,7 +90,7 @@ export const join = {
     kn: "{pg} ಗೆ ಸ್ವಾಗತ, {name}! ನಿಮ್ಮನ್ನು ಸ್ವಾಗತಿಸಲು ಸಂತೋಷ.",
     te: "{pg} కు స్వాగతం, {name}! మిమ్మల్ని స్వాగతించడం సంతోషంగా ఉంది.", hi: "{pg} में स्वागत है, {name}! आपके आने से हमें खुशी है।",
   },
-  welPay: { en: " Your page for rent, receipts and complaints: {url}", kn: " ಬಾಡಿಗೆ, ರಸೀದಿ ಮತ್ತು ದೂರುಗಳಿಗೆ ನಿಮ್ಮ ಪುಟ: {url}", te: " అద్దె, రసీదులు, ఫిర్యాదుల కోసం మీ పేజీ: {url}", hi: " किराया, रसीद और शिकायत के लिए आपका पेज: {url}" },
+  welPay: { en: " Your page for rent, receipts and complaints: {url}", kn: " Rent, Receipt ಮತ್ತು ದೂರುಗಳಿಗೆ ನಿಮ್ಮ ಪುಟ: {url}", te: " Rent, Receipts, ఫిర్యాదుల కోసం మీ పేజీ: {url}", hi: " Rent, Receipt और शिकायत के लिए आपका पेज: {url}" },
   welCall: { en: " For any help, call the manager: {phone}.", kn: " ಸಹಾಯಕ್ಕಾಗಿ ಮ್ಯಾನೇಜರ್‌ಗೆ ಕರೆ ಮಾಡಿ: {phone}.", te: " సహాయం కోసం మేనేజర్‌కు కాల్ చేయండి: {phone}.", hi: " किसी भी मदद के लिए मैनेजर को फ़ोन करें: {phone}।" },
   welRules: { en: "\n\nHouse rules:\n{rules}", kn: "\n\nಮನೆ ನಿಯಮಗಳು:\n{rules}", te: "\n\nఇంటి నియమాలు:\n{rules}", hi: "\n\nघर के नियम:\n{rules}" },
 } satisfies Part;

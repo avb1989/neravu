@@ -3,7 +3,7 @@ import type { Part } from "./types";
 export const misc = {
   // Complaints
   complaintsTitle: { en: "Complaints", kn: "ದೂರುಗಳು", te: "ఫిర్యాదులు", hi: "शिकायतें" },
-  complaintsSub: { en: "Note tenant problems. Mark them fixed.", kn: "ಬಾಡಿಗೆದಾರರ ತೊಂದರೆ ಬರೆಯಿರಿ. ಸರಿಯಾದಾಗ ಗುರುತಿಸಿ.", te: "అద్దెదారుల సమస్యలు రాయండి. సరైనప్పుడు గుర్తించండి.", hi: "किरायेदारों की समस्याएं लिखें। ठीक होने पर निशान लगाएं।" },
+  complaintsSub: { en: "Note tenant problems. Mark them fixed.", kn: "Tenants ತೊಂದರೆ ಬರೆಯಿರಿ. ಸರಿಯಾದಾಗ ಗುರುತಿಸಿ.", te: "Tenants సమస్యలు రాయండి. సరైనప్పుడు గుర్తించండి.", hi: "Tenants की समस्याएं लिखें। ठीक होने पर निशान लगाएं।" },
   noComplaints: { en: "No complaints. Nice!", kn: "ದೂರುಗಳಿಲ್ಲ. ಒಳ್ಳೆಯದು!", te: "ఫిర్యాదులు లేవు. బాగుంది!", hi: "कोई शिकायत नहीं। बढ़िया!" },
   logComplaint: { en: "Log a complaint", kn: "ದೂರು ದಾಖಲಿಸಿ", te: "ఫిర్యాదు నమోదు చేయండి", hi: "शिकायत लिखें" },
   complaintTitleLabel: { en: "What is the problem?", kn: "ಸಮಸ್ಯೆ ಏನು?", te: "సమస్య ఏమిటి?", hi: "समस्या क्या है?" },
@@ -22,12 +22,12 @@ export const misc = {
   // Help
   helpTitle: { en: "How to use Neravu", kn: "ನೆರವು ಬಳಸುವುದು ಹೇಗೆ", te: "నేరవు ఎలా వాడాలి", hi: "नेरवु कैसे इस्तेमाल करें" },
   helpSub: { en: "Short steps for the things you do most.", kn: "ನೀವು ಹೆಚ್ಚು ಮಾಡುವ ಕೆಲಸಗಳ ಸಣ್ಣ ಹಂತಗಳು.", te: "మీరు ఎక్కువగా చేసే పనుల చిన్న దశలు.", hi: "जो काम सबसे ज़्यादा करते हैं, उनके छोटे कदम।" },
-  help1Title: { en: "Collect rent", kn: "ಬಾಡಿಗೆ ಪಡೆಯುವುದು", te: "అద్దె వసూలు చేయడం", hi: "किराया लें" },
-  help1Body: { en: "Home → Dues to collect → tap “Paid cash” or “Paid UPI”. The receipt is made.", kn: "ಮುಖಪುಟ → ವಸೂಲಿ ಮಾಡಬೇಕಾದ ಬಾಕಿ → “ನಗದು ಪಡೆದೆ” ಅಥವಾ “UPI ಬಂತು” ಒತ್ತಿ. ರಸೀದಿ ಆಗುತ್ತದೆ.", te: "హోమ్ → వసూలు చేయాల్సిన బకాయిలు → “నగదు వచ్చింది” లేదా “UPI వచ్చింది” నొక్కండి. రసీదు తయారవుతుంది.", hi: "होम → बकाया वसूलना है → “नकद मिला” या “UPI मिला” दबाएं। रसीद बन जाती है।" },
-  help2Title: { en: "Remind someone who has not paid", kn: "ಪಾವತಿಸದವರಿಗೆ ನೆನಪಿಸುವುದು", te: "చెల్లించని వారికి గుర్తు చేయడం", hi: "जिसने नहीं दिया उसे याद दिलाएं" },
-  help2Body: { en: "More → Remind overdue → tap WhatsApp → press send.", kn: "ಇನ್ನಷ್ಟು → ಬಾಕಿ ನೆನಪಿಸಿ → ವಾಟ್ಸಾಪ್ ಒತ್ತಿ → ಕಳುಹಿಸಿ.", te: "మరిన్ని → బకాయిలు గుర్తు చేయండి → వాట్సాప్ నొక్కండి → పంపండి.", hi: "और → बकाया याद दिलाएं → WhatsApp दबाएं → भेजें।" },
-  help3Title: { en: "Add a new tenant", kn: "ಹೊಸ ಬಾಡಿಗೆದಾರರನ್ನು ಸೇರಿಸುವುದು", te: "కొత్త అద్దెదారుని చేర్చడం", hi: "नया किरायेदार जोड़ें" },
-  help3Body: { en: "Tenants → Add tenant → pick an empty bed → name and phone → Save.", kn: "ಬಾಡಿಗೆದಾರರು → ಬಾಡಿಗೆದಾರರನ್ನು ಸೇರಿಸಿ → ಖಾಲಿ ಹಾಸಿಗೆ ಆರಿಸಿ → ಹೆಸರು, ಫೋನ್ → ಉಳಿಸಿ.", te: "అద్దెదారులు → అద్దెదారును చేర్చండి → ఖాళీ బెడ్ ఎంచుకోండి → పేరు, ఫోన్ → సేవ్.", hi: "किरायेदार → किरायेदार जोड़ें → खाली बेड चुनें → नाम और फ़ोन → सेव।" },
+  help1Title: { en: "Collect rent", kn: "Rent ಪಡೆಯುವುದು", te: "Rent వసూలు చేయడం", hi: "Rent लें" },
+  help1Body: { en: "Home → Dues to collect → tap “Paid cash” or “Paid UPI”. The receipt is made.", kn: "ಮುಖಪುಟ → ವಸೂಲಿ ಮಾಡಬೇಕಾದ ಬಾಕಿ → “Cash ಪಡೆದೆ” ಅಥವಾ “UPI ಬಂತು” ಒತ್ತಿ. Receipt ಆಗುತ್ತದೆ.", te: "హోమ్ → వసూలు చేయాల్సిన pending → “Cash వచ్చింది” లేదా “UPI వచ్చింది” నొక్కండి. Receipt తయారవుతుంది.", hi: "होम → बाकी वसूलना है → “Cash मिला” या “UPI मिला” दबाएं। Receipt बन जाती है।" },
+  help2Title: { en: "Remind someone who has not paid", kn: "Pay ಮಾಡದವರಿಗೆ ನೆನಪಿಸುವುದು", te: "చెల్లించని వారికి గుర్తు చేయడం", hi: "जिसने नहीं दिया उसे याद दिलाएं" },
+  help2Body: { en: "More → Remind overdue → tap WhatsApp → press send.", kn: "ಇನ್ನಷ್ಟು → ಬಾಕಿ ನೆನಪಿಸಿ → ವಾಟ್ಸಾಪ್ ಒತ್ತಿ → ಕಳುಹಿಸಿ.", te: "మరిన్ని → pending గుర్తు చేయండి → వాట్సాప్ నొక్కండి → పంపండి.", hi: "और → बाकी याद दिलाएं → WhatsApp दबाएं → भेजें।" },
+  help3Title: { en: "Add a new tenant", kn: "ಹೊಸ Tenants ಅನ್ನು ಸೇರಿಸುವುದು", te: "కొత్త Tenant ని చేర్చడం", hi: "नया Tenant जोड़ें" },
+  help3Body: { en: "Tenants → Add tenant → pick an empty bed → name and phone → Save.", kn: "Tenants → Tenants ಅನ್ನು ಸೇರಿಸಿ → ಖಾಲಿ ಹಾಸಿಗೆ ಆರಿಸಿ → ಹೆಸರು, ಫೋನ್ → ಉಳಿಸಿ.", te: "Tenants → Tenant ని చేర్చండి → ఖాళీ బెడ్ ఎంచుకోండి → పేరు, ఫోన్ → సేవ్.", hi: "Tenant → Tenant जोड़ें → खाली बेड चुनें → नाम और फ़ोन → सेव।" },
   help4Title: { en: "Write down an expense", kn: "ಖರ್ಚು ಬರೆಯುವುದು", te: "ఖర్చు రాయడం", hi: "खर्च लिखें" },
   help4Body: { en: "Expenses → photo of the bill → check → Save. Or type it in.", kn: "ಖರ್ಚು → ಬಿಲ್ ಫೋಟೋ → ನೋಡಿ → ಉಳಿಸಿ. ಅಥವಾ ಬರೆಯಿರಿ.", te: "ఖర్చులు → బిల్లు ఫోటో → చూడండి → సేవ్. లేదా రాయండి.", hi: "खर्च → बिल की फ़ोटो → जांचें → सेव। या खुद लिखें।" },
   help5Title: { en: "Change the language", kn: "ಭಾಷೆ ಬದಲಿಸುವುದು", te: "భాష మార్చడం", hi: "भाषा बदलें" },

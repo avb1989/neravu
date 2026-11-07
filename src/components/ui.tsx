@@ -157,20 +157,24 @@ export function Tile({
   tone = "default",
   progress,
   icon,
+  dense = false,
   className = "",
 }: {
   label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
   href?: string;
-  tone?: "default" | "warn" | "good" | "brand" | "red";
+  tone?: "default" | "plain" | "warn" | "good" | "brand" | "red";
   /** 0 to 100 */
   progress?: number;
   icon?: ReactNode;
+  /** Smaller, for packing many numbers into one section */
+  dense?: boolean;
   className?: string;
 }) {
   const tones = {
     default: "bg-white border-line",
+    plain: "bg-canvas border-transparent",
     warn: "bg-marigold-100/70 border-marigold-400/50",
     good: "bg-brand-50 border-brand-100",
     brand: "bg-brand-600 border-brand-600 text-white",
@@ -179,11 +183,11 @@ export function Tile({
   const sub = tone === "brand" ? "text-brand-100" : "text-muted";
   const body = (
     <>
-      <p className={`flex items-center gap-1.5 text-sm font-medium ${sub}`}>
+      <p className={`flex items-start gap-1.5 font-medium ${dense ? "text-xs" : "text-sm"} ${sub}`}>
         {icon}
-        <span className="truncate">{label}</span>
+        <span className={dense ? "line-clamp-2 leading-tight" : "truncate"}>{label}</span>
       </p>
-      <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
+      <p className={`font-bold tracking-tight ${dense ? "mt-0.5 text-xl" : "mt-1 text-2xl"}`}>{value}</p>
       {progress !== undefined && (
         <div className={`mt-2 h-1.5 overflow-hidden rounded-full ${tone === "brand" ? "bg-white/25" : "bg-canvas"}`} aria-hidden>
           <div className={`h-full rounded-full ${tone === "brand" ? "bg-white" : "bg-brand-500"}`} style={{ width: `${Math.max(0, Math.min(100, progress))}%` }} />
@@ -192,7 +196,7 @@ export function Tile({
       {hint && <p className={`mt-1.5 text-xs ${sub}`}>{hint}</p>}
     </>
   );
-  const cls = `block rounded-2xl border p-3.5 shadow-xs sm:p-4 ${tones[tone]} ${href ? "transition hover:shadow-sm active:scale-[0.99]" : ""} ${className}`;
+  const cls = `block border ${dense ? "rounded-xl p-2.5 sm:p-3" : "rounded-2xl p-3.5 shadow-xs sm:p-4"} ${tones[tone]} ${href ? "transition hover:shadow-sm active:scale-[0.99]" : ""} ${className}`;
   return href ? (
     <Link href={href} className={cls}>
       {body}
@@ -215,3 +219,16 @@ export function TileLabel({ icon, title, hint }: { icon: ReactNode; title: React
 
 /** Class for a tile that is a button or a link. */
 export const TILE_CLASS = "card flex min-h-28 w-full flex-col justify-between gap-2 p-4 text-left transition hover:bg-brand-50 active:scale-[0.99]";
+
+/** A labelled panel that groups related numbers on the dashboard. */
+export function Section({ title, action, children, className = "" }: { title: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-2xl border border-line bg-white p-3 shadow-xs sm:p-4 ${className}`}>
+      <div className="mb-2.5 flex items-center justify-between gap-2">
+        <h2 className="text-xs font-bold uppercase tracking-wide text-muted">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}

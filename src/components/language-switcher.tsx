@@ -11,11 +11,11 @@ import { SheetButton, useSheet } from "@/components/sheet";
  * rows, for narrow places like the sidebar.
  */
 export function LanguageSwitcher({ className = "", grid = false }: { className?: string; grid?: boolean }) {
-  const { lang } = useI18n();
+  const { lang, t } = useI18n();
   const [pending, start] = useTransition();
   const sheet = useSheet();
   return (
-    <div className={`${grid ? "grid grid-cols-2 gap-1" : "inline-flex"} rounded-xl bg-white p-1 ring-1 ring-line ${className}`} role="group" aria-label="Language">
+    <div className={`${grid ? "grid grid-cols-2 gap-1" : "inline-flex"} rounded-xl bg-white p-1 ring-1 ring-line ${className}`} role="group" aria-label={t("language")}>
       {LANGS.map((l) => (
         <button
           key={l.code}

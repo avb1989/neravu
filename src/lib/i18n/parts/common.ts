@@ -25,7 +25,7 @@ export const common = {
   status: { en: "Status", kn: "ಸ್ಥಿತಿ", te: "స్థితి", hi: "स्थिति" },
   total: { en: "Total", kn: "ಒಟ್ಟು", te: "మొత్తం", hi: "कुल" },
   today: { en: "Today", kn: "ಇಂದು", te: "ఈ రోజు", hi: "आज" },
-  cash: { en: "Cash", kn: "ನಗದು", te: "నగదు", hi: "नकद" },
+  cash: { en: "Cash", kn: "Cash", te: "Cash", hi: "Cash" },
   upi: { en: "UPI", kn: "UPI", te: "UPI", hi: "UPI" },
   yes: { en: "Yes", kn: "ಹೌದು", te: "అవును", hi: "हाँ" },
   no: { en: "No", kn: "ಇಲ್ಲ", te: "కాదు", hi: "नहीं" },

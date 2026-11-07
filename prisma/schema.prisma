@@ -25,6 +25,8 @@ model Owner {
   // WhatsApp morning list of jobs to caretakers, and the 8 PM care report to the owner
   careMorning              Boolean           @default(true)
   careReport               Boolean           @default(true)
+  // A WhatsApp message to the owner as soon as a caretaker records an expense or takes cash
+  liveAlerts               Boolean           @default(true)
   // Shown on tenant messages and pay pages; optional
   businessName             String?
   // Shown to new tenants in the welcome WhatsApp message (wifi, timings, rules)
@@ -240,6 +242,8 @@ model Expense {
   note           String?
   // Shop or supplier name, usually read from a bill photo
   vendor         String?
+  // CASH (paid from the cash in hand) | OTHER (UPI, bank, card: not from the cash drawer)
+  paidBy         String          @default("CASH")
   // MANUAL | SCAN | WHATSAPP
   source         String          @default("MANUAL")
   // Who added it when it was not the owner (caretaker name; kept if the caretaker is removed)

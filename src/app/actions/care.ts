@@ -116,7 +116,7 @@ export async function addBillToEntry(id: string, base64: string): Promise<{ ok?:
 export async function setCarePrefs(_: FormState, fd: FormData): Promise<FormState> {
   const owner = await requireOwner();
   const { t } = await getT();
-  await db.owner.update({ where: { id: owner.id }, data: { careMorning: fd.get("careMorning") === "on", careReport: fd.get("careReport") === "on" } });
+  await db.owner.update({ where: { id: owner.id }, data: { careMorning: fd.get("careMorning") === "on", careReport: fd.get("careReport") === "on", liveAlerts: fd.get("liveAlerts") === "on" } });
   done();
   return { ok: t("clPrefsSaved"), at: Date.now() };
 }

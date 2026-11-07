@@ -29,13 +29,13 @@ export default async function PropertiesPage() {
           <SheetButton label={"+ " + t("addProperty")} title={t("addProperty")} className="btn-primary">
           <ActionForm action={createProperty} submitLabel={t("addPropertyBtn")} cols>
             <Field label={t("propertyName")}>
-              <input className="input" name="name" placeholder="e.g. Sunrise Men's PG" required />
+              <input className="input" name="name" placeholder={t("phPropName")} required />
             </Field>
             <Field label={t("address")}>
-              <input className="input" name="address" placeholder="Street, area" />
+              <input className="input" name="address" placeholder={t("phAddress")} />
             </Field>
             <Field label={t("city")}>
-              <input className="input" name="city" placeholder="Bengaluru" />
+              <input className="input" name="city" placeholder={t("phCity")} />
             </Field>
           </ActionForm>
         </SheetButton>

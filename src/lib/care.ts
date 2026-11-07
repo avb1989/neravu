@@ -7,6 +7,9 @@ import { SIMILAR_BITS, hamming } from "./image-hash";
 import { expenseCategoryFor, periodFor } from "./upkeep";
 import { billStateFor, proofFor, type CareKind } from "./care-rules";
 
+// Loaded when needed: it sends WhatsApp, which itself uses this file.
+const tellOwner = async (ownerId: string, who: string, amount: number, what: string) => (await import("./money-alerts")).tellExpense(ownerId, who, amount, what, "CASH");
+
 // The care log: one place for everything done to look after the PG, whether it came from a WhatsApp
 // photo, a WhatsApp message or the portal. Saving an entry also makes the records it implies (the
 // expense, the service history and next date, the equipment date, the complaint) and remembers them,
@@ -244,6 +247,7 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
       });
     });
     await movePhotos(entry.id);
+    if (addExpense && actor.staffId) await tellOwner(ownerId, actor.byName, amount!, j.title);
     return { entryId: entry.id, kind: "SERVICE", title: j.title, at, amount, expenseAdded: addExpense, billNeeded: billState === "NEEDED", nextDue, complaintId: null, reused };
   }
 
@@ -274,6 +278,7 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
       });
     });
     await movePhotos(entry.id);
+    if (actor.staffId) await tellOwner(ownerId, actor.byName, amount, entry.title);
     return { entryId: entry.id, kind: "EXPENSE", title: entry.title, at, amount, expenseAdded: true, billNeeded: billState === "NEEDED", nextDue: null, complaintId: null, reused };
   }
 
