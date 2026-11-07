@@ -6,7 +6,7 @@ import { today } from "@/lib/dates";
 import { categoryText, fmtDate, methodText, rupees } from "@/lib/format";
 import { tenantBalances } from "@/lib/ledger";
 import { cashWithStaff } from "@/lib/cash";
-import { MONEY_KINDS, moneyOverview, monthMoney, type MoneyKind } from "@/lib/money";
+import { MONEY_KINDS, moneyOverview, monthMoney, type MoneyKind, type LeakKind } from "@/lib/money";
 import { getT } from "@/lib/i18n/server";
 import { AddsUp, MHero, MRow, MTotal } from "@/components/money-bits";
 import { Card, PageHeader } from "@/components/ui";
@@ -139,7 +139,7 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
       <div className="mx-auto max-w-3xl">
         {sourceLine}
         <PageHeader title={t("mnVacancy")} subtitle={t("mnVacancySub")} />
-        <MHero value={t("mnPerMonth", { amt: rupees(o.beds.vacantRent) })} tone={o.beds.vacant ? "warn" : undefined} hint={t("mnVacancyHint", { day: rupees(o.beds.vacantPerDay), n: o.beds.vacant })} />
+        <MHero value={rupees(o.beds.vacantRent)} tone={o.beds.vacant ? "warn" : undefined} hint={t("mnVacancyHint", { day: rupees(o.beds.vacantPerDay), n: o.beds.vacant })} />
         <div className="space-y-4">
           {vacant.length === 0 ? (
             <Card>
@@ -309,7 +309,7 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
       <div className="mx-auto max-w-3xl">
         {sourceLine}
         <PageHeader title={t("mnFood")} subtitle={t("mnFoodSub")} />
-        <MHero value={t("mnPerPersonDay", { amt: rupees(f.perHead) })} hint={t("mnFoodFormula", { total: rupees(f.total), days: f.bedDays, per: rupees(f.perHead) })} />
+        <MHero value={rupees(f.perHead)} hint={t("mnFoodFormula", { total: rupees(f.total), days: f.bedDays, per: rupees(f.perHead) })} />
         <div className="space-y-4">
           <Card title={t("mnFoodSpent")}>
             {f.rows.length === 0 ? (
@@ -333,6 +333,121 @@ export default async function MoneyDetailPage({ params }: { params: Promise<{ ki
           </Card>
           <AddsUp rows={per} tile={f.perHead} okText={t("mnFoodAddsUp", { total: rupees(rowsTotal), days, per: rupees(per) })} badText={bad(per, f.perHead)} />
           <p className="text-xs text-muted">{t("mnFoodNote")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Revenue leakage ----
+  if (kind === "leakage") {
+    const L = o.leak;
+    const kinds: { k: LeakKind; title: string; total: number }[] = [
+      { k: "RENT", title: t("mnLeakRent"), total: L.rent },
+      { k: "DEPOSIT", title: t("mnLeakDeposit"), total: L.deposit },
+      { k: "OTHER", title: t("mnLeakOther"), total: L.other },
+    ];
+    const rowsSum = sum(L.rows.map((r) => r.amount));
+    const balances = await tenantBalances(owner.id);
+    const duesTile = sum([...balances.values()].map((b) => b.outstanding));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnLeak")} subtitle={t("mnLeakSub")} />
+        <MHero value={rupees(L.total)} tone={L.total ? "warn" : "good"} hint={kinds.map((x) => `${x.title} ${rupees(x.total)}`).join(" · ")} />
+        <div className="space-y-4">
+          {kinds.map((x) => (
+            <Card key={x.k} title={`${x.title} · ${rupees(x.total)}`}>
+              {L.rows.filter((r) => r.kind === x.k).length === 0 ? (
+                <p className="text-sm font-semibold text-brand-700">✓</p>
+              ) : (
+                <ul className="divide-y divide-line" data-testid={`leak-${x.k}`}>
+                  {L.rows.filter((r) => r.kind === x.k).map((r) => (
+                    <MRow key={r.key} label={r.name} sub={`${r.where} · ${r.label} · ${t("mnSince", { date: d(r.since) })}`} amount={rupees(r.amount)} tone="out" href={`/tenants/${r.tenantId}`} />
+                  ))}
+                </ul>
+              )}
+            </Card>
+          ))}
+          <AddsUp rows={rowsSum} tile={duesTile} okText={t("mnLeakTie", { amt: rupees(duesTile) })} badText={bad(rowsSum, duesTile)} />
+          <Card title={`${t("mnLeakBelow")} · ${t("mnPerMonth", { amt: rupees(L.discountTotal) })}`}>
+            {L.discounts.length === 0 ? (
+              <p className="text-sm font-semibold text-brand-700">✓</p>
+            ) : (
+              <ul className="divide-y divide-line" data-testid="leak-below">
+                {L.discounts.map((x) => (
+                  <MRow key={x.tenantId} label={x.name} sub={`${x.where} · ${t("mnRoomRate", { room: rupees(x.roomRent), agreed: rupees(x.agreed) })}`} amount={rupees(x.amount)} tone="out" href={`/tenants/${x.tenantId}`} />
+                ))}
+                <MTotal label={t("mnTotal")} amount={rupees(sum(L.discounts.map((x) => x.amount)))} />
+              </ul>
+            )}
+            <p className="mt-2 text-xs text-muted">{t("mnLeakBelowNote")}</p>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Profit by property and room ----
+  if (kind === "profitability") {
+    const P = o.profits;
+    const rowsProfit = sum(P.properties.map((p) => p.collected - p.cost));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnProfitability")} subtitle={t("mnProfitabilitySub")} />
+        <MHero value={rupees(o.profit)} tone={o.profit < 0 ? "red" : undefined} hint={t("mnProfitHint", { inAmt: rupees(P.collected), out: rupees(P.cost) })} />
+        <div className="space-y-4">
+          {[...P.properties].sort((a, b) => b.profit - a.profit).map((p) => (
+            <Card key={p.id} title={`${p.name} · ${rupees(p.profit)}`} action={<span className="text-xs text-muted">{t("bedsFilled", { occ: p.occupied, beds: p.beds })}</span>}>
+              <ul className="divide-y divide-line" data-testid={`pp-${p.id}`}>
+                <MRow label={t("mnCollectedShort")} amount={rupees(p.collected)} tone="in" />
+                <MRow label={t("mnOwnCost")} amount={rupees(p.own)} tone="out" />
+                <MRow label={t("mnSharedCost")} amount={rupees(p.shared)} tone="out" />
+                <MTotal label={t("mnProfit")} amount={rupees(p.collected - p.own - p.shared)} />
+              </ul>
+              <p className="mb-1 mt-4 text-sm font-semibold text-brand-900">{t("mnRooms")}</p>
+              <ul className="divide-y divide-line">
+                {[...p.rooms].sort((a, b) => a.profit - b.profit).map((r) => (
+                  <MRow key={r.id} label={`${r.number} · ${r.occupied}/${r.beds}`} sub={`${t("mnCollectedShort")} ${rupees(r.collected)} · ${t("mnCost")} ${rupees(r.cost)}`} amount={rupees(r.profit)} tone={r.profit < 0 ? "out" : "in"} />
+                ))}
+                {p.otherCollected !== 0 && <MRow label={t("mnNotOnRoom")} sub={t("mnNotOnRoomHint")} amount={rupees(p.otherCollected)} tone="in" />}
+                {p.cost - sum(p.rooms.map((r) => r.cost)) !== 0 && <MRow label={t("mnNoOneStaying")} amount={rupees(-(p.cost - sum(p.rooms.map((r) => r.cost))))} tone="out" />}
+              </ul>
+            </Card>
+          ))}
+          <AddsUp rows={rowsProfit} tile={o.profit} okText={ok(o.profit)} badText={bad(rowsProfit, o.profit)} />
+          <p className="text-xs text-muted">{t("mnProfitabilityNote")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Unmatched bank credits ----
+  if (kind === "unmatched") {
+    const U = o.unmatched;
+    const rowsSum = sum(U.rows.map((r) => r.amount));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("mnUnmatched")} subtitle={t("mnUnmatchedSub")} />
+        <MHero value={rupees(U.total)} tone={U.total ? "warn" : "good"} hint={t("mnUnmatchedHint", { n: U.rows.length })} />
+        <div className="space-y-4">
+          <Card title={t("mnUnmatched")}>
+            {U.rows.length === 0 ? (
+              <p className="text-sm font-semibold text-brand-700">✓</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {U.rows.map((r) => (
+                  <MRow key={r.id} label={r.payer ?? "?"} sub={`${d(r.at)}${r.bank ? ` · ${r.bank}` : ""}${r.utr ? ` · ${r.utr}` : ""}`} amount={rupees(r.amount)} tone="in" />
+                ))}
+                <MTotal label={t("mnTotal")} amount={rupees(rowsSum)} />
+              </ul>
+            )}
+          </Card>
+          <AddsUp rows={rowsSum} tile={U.total} okText={ok(U.total)} badText={bad(rowsSum, U.total)} />
+          <Link href="/dashboard" className="btn-primary w-full text-center">
+            {t("mnMatchThem")}
+          </Link>
         </div>
       </div>
     );

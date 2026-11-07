@@ -137,6 +137,8 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
   const ids: Record<Kind, string> = {} as Record<Kind, string>;
   for (const [i, p] of people.entries()) {
     const room = p.room >= 0 ? rooms[p.room] : rooms[3];
+    // Arun was given a discount: he pays ₹1,000 less than the room rate.
+    const rent = p.kind === "asksNotice" ? room.rent - 1000 : room.rent;
     const moveIn = addDays(now, -p.days);
     const dueDay = Math.min(moveIn.getUTCDate(), 28);
     const deposit = room.rent * 2;
@@ -155,7 +157,7 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
         permanentAddress: "Test Street, Mysuru",
         emergencyName: "Parent",
         emergencyPhone: "9000000000",
-        monthlyRent: room.rent,
+        monthlyRent: rent,
         deposit,
         rentDueDay: dueDay,
         moveInDate: moveIn,
@@ -169,9 +171,9 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
     await db.charge.create({ data: { tenantId: tenant.id, type: "DEPOSIT", description: "Security deposit", amount: deposit, dueDate: moveIn } });
     const periods = duePeriods({ moveIn, dueDay, asOf: movedOutOn ?? now });
     await db.charge.createMany({
-      data: periods.map((pd) => ({ tenantId: tenant.id, type: "RENT", period: pd.period, description: `Rent for ${fmtPeriod(pd.period)}`, amount: room.rent, dueDate: pd.dueDate })),
+      data: periods.map((pd) => ({ tenantId: tenant.id, type: "RENT", period: pd.period, description: `Rent for ${fmtPeriod(pd.period)}`, amount: rent, dueDate: pd.dueDate })),
     });
-    await db.payment.create({ data: { tenantId: tenant.id, amount: deposit + room.rent, paidOn: moveIn, method: "UPI", reference: `TESTUPI${1000 + i}` } });
+    await db.payment.create({ data: { tenantId: tenant.id, amount: deposit + rent, paidOn: moveIn, method: "UPI", reference: `TESTUPI${1000 + i}` } });
     const later = periods.slice(1);
     const payCount = p.kind === "late" ? Math.max(0, later.length - 2) : p.kind === "partial" ? Math.max(0, later.length - 1) : later.length;
     for (let k = 0; k < payCount; k++) {
@@ -184,7 +186,7 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
       await db.payment.create({
         data: {
           tenantId: tenant.id,
-          amount: room.rent,
+          amount: rent,
           paidOn,
           method: cash ? "CASH" : "UPI",
           reference: cash ? null : `TESTUPI${2000 + i * 10 + k}`,
@@ -198,7 +200,7 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
     if (p.kind === "partial" && later.length) {
       // Half paid in cash to the caretaker, not yet handed over to the owner.
       await db.payment.create({
-        data: { tenantId: tenant.id, amount: Math.round(room.rent / 2), paidOn: now, method: "CASH", note: "Part payment", recordedByStaffId: staff.id, recordedByName: staff.name },
+        data: { tenantId: tenant.id, amount: Math.round(rent / 2), paidOn: now, method: "CASH", note: "Part payment", recordedByStaffId: staff.id, recordedByName: staff.name },
       });
     }
     if (p.kind === "movedOut") {

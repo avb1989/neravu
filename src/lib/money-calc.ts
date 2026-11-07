@@ -33,3 +33,28 @@ export const costPerHead = (foodTotal: number, bedDayCount: number) => (bedDayCo
 
 /** "3 days" style age for cash lying with someone: whole days from the payment date to today. */
 export const ageDays = (paidOn: Date, asOf: Date) => Math.max(0, diffDays(asOf, paidOn));
+
+/**
+ * Which charges are still unpaid. Payments are applied to the oldest charges first (the same rule as the
+ * ledger), so the unpaid amounts always add up to what the tenant owes.
+ */
+export function unpaidByCharge<T extends { amount: number; dueDate: Date }>(charges: T[], paid: number): { charge: T; unpaid: number }[] {
+  let pool = paid;
+  const out: { charge: T; unpaid: number }[] = [];
+  for (const c of [...charges].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())) {
+    const used = Math.min(Math.max(pool, 0), c.amount);
+    pool -= used;
+    if (c.amount - used > 0) out.push({ charge: c, unpaid: c.amount - used });
+  }
+  return out;
+}
+
+/** Split an amount over weights so the parts add up exactly (the remainder goes to the first part). */
+export function splitByWeight(amount: number, weights: number[]): number[] {
+  const total = weights.reduce((s, w) => s + w, 0);
+  if (!total) return weights.map(() => 0);
+  const parts = weights.map((w) => Math.floor((amount * w) / total));
+  const first = weights.findIndex((w) => w > 0);
+  parts[first] += amount - parts.reduce((s, p) => s + p, 0);
+  return parts;
+}

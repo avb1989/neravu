@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "./db";
 import { addDays, monthRange, periodKey } from "./dates";
 import { canonicalCategory } from "./format";
-import { ageDays, bedDays, costPerHead, expectedCash, FOOD_CATEGORIES, isCashRefund, perDay, vacancyCost } from "./money-calc";
+import { ageDays, bedDays, costPerHead, expectedCash, FOOD_CATEGORIES, isCashRefund, perDay, splitByWeight, unpaidByCharge, vacancyCost } from "./money-calc";
 
 /**
  * The single source of every money number in Neravu. A tile on the dashboard and the page behind it
@@ -161,11 +161,107 @@ export async function depositsView(ownerId: string): Promise<{ rows: DepositRow[
   return { rows, total: rows.reduce((s, r) => s + r.deposit, 0) };
 }
 
+// ---------- Revenue leakage ----------
+
+export type LeakKind = "RENT" | "DEPOSIT" | "OTHER";
+export type LeakRow = { key: string; tenantId: string; name: string; where: string; kind: LeakKind; label: string; since: Date; amount: number };
+export type DiscountRow = { tenantId: string; name: string; where: string; roomRent: number; agreed: number; amount: number };
+
+/**
+ * Where money is slipping away, with every rupee tied to a tenant and a charge: rent not paid, deposit not
+ * collected, other charges not paid (they add up to the dues), and rent agreed below the room's rate.
+ */
+export async function leakageView(ownerId: string, asOf: Date) {
+  const tenants = await db.tenant.findMany({
+    where: { ownerId },
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      monthlyRent: true,
+      property: { select: { name: true } },
+      bed: { select: { label: true, room: { select: { number: true, rent: true } } } },
+      charges: { where: { dueDate: { lte: asOf } }, select: { id: true, type: true, description: true, amount: true, dueDate: true } },
+      payments: { select: { amount: true } },
+    },
+    orderBy: { name: "asc" },
+  });
+  const rows: LeakRow[] = [];
+  const discounts: DiscountRow[] = [];
+  for (const t of tenants) {
+    const where = `${t.property.name}${t.bed ? ` · ${t.bed.room.number}${t.bed.label}` : ""}`;
+    const paid = t.payments.reduce((s, p) => s + p.amount, 0);
+    for (const u of unpaidByCharge(t.charges, paid)) {
+      const kind: LeakKind = u.charge.type === "RENT" ? "RENT" : u.charge.type === "DEPOSIT" ? "DEPOSIT" : "OTHER";
+      rows.push({ key: u.charge.id, tenantId: t.id, name: t.name, where, kind, label: u.charge.description, since: u.charge.dueDate, amount: u.unpaid });
+    }
+    if (t.status !== "MOVED_OUT" && t.bed && t.bed.room.rent > t.monthlyRent) {
+      discounts.push({ tenantId: t.id, name: t.name, where, roomRent: t.bed.room.rent, agreed: t.monthlyRent, amount: t.bed.room.rent - t.monthlyRent });
+    }
+  }
+  const sum = (k: LeakKind) => rows.filter((r) => r.kind === k).reduce((s, r) => s + r.amount, 0);
+  const rent = sum("RENT"), deposit = sum("DEPOSIT"), other = sum("OTHER");
+  return { rows, discounts, rent, deposit, other, total: rent + deposit + other, discountTotal: discounts.reduce((s, d) => s + d.amount, 0) };
+}
+
+// ---------- Which property (and room) makes money ----------
+
+export type RoomProfit = { id: string; number: string; beds: number; occupied: number; collected: number; cost: number; profit: number };
+export type PropertyProfit = { id: string; name: string; beds: number; occupied: number; collected: number; otherCollected: number; own: number; shared: number; cost: number; profit: number; rooms: RoomProfit[] };
+
+/**
+ * This month, per property and room: money collected from the people in it, and the costs it carries (its own
+ * expenses plus a share of shared ones, split by beds; a property's cost is split over its rooms by occupied beds).
+ */
+export async function profitView(ownerId: string, asOf: Date): Promise<{ properties: PropertyProfit[]; collected: number; cost: number; profit: number }> {
+  const range = monthRange(periodKey(asOf))!;
+  const [props, pays, spends] = await Promise.all([
+    db.property.findMany({
+      where: { ownerId },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, name: true, rooms: { orderBy: { number: "asc" }, select: { id: true, number: true, beds: { select: { id: true, tenants: { where: { status: { in: LIVE } }, select: { id: true }, take: 1 } } } } } },
+    }),
+    db.payment.findMany({ where: { tenant: { ownerId }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } }, select: { amount: true, tenant: { select: { propertyId: true, bedId: true } } } }),
+    db.expense.findMany({ where: { ownerId, spentOn: { gte: range.start, lt: range.end } }, select: { amount: true, propertyId: true } }),
+  ]);
+  const bedRoom = new Map<string, string>();
+  for (const p of props) for (const r of p.rooms) for (const b of r.beds) bedRoom.set(b.id, r.id);
+  const bedCounts = props.map((p) => p.rooms.reduce((n, r) => n + r.beds.length, 0));
+  const sharedTotal = spends.filter((e) => !e.propertyId || !props.some((p) => p.id === e.propertyId)).reduce((s, e) => s + e.amount, 0);
+  const sharedParts = splitByWeight(sharedTotal, bedCounts);
+  const properties = props.map((p, i): PropertyProfit => {
+    const own = spends.filter((e) => e.propertyId === p.id).reduce((s, e) => s + e.amount, 0);
+    const cost = own + sharedParts[i];
+    const roomsRaw = p.rooms.map((r) => ({ r, occupied: r.beds.filter((b) => b.tenants.length).length }));
+    const costParts = splitByWeight(cost, roomsRaw.map((x) => x.occupied));
+    const mine = pays.filter((x) => x.tenant.propertyId === p.id);
+    const rooms = roomsRaw.map((x, k): RoomProfit => {
+      const collected = mine.filter((y) => y.tenant.bedId && bedRoom.get(y.tenant.bedId) === x.r.id).reduce((s, y) => s + y.amount, 0);
+      return { id: x.r.id, number: x.r.number, beds: x.r.beds.length, occupied: x.occupied, collected, cost: costParts[k], profit: collected - costParts[k] };
+    });
+    const collected = mine.reduce((s, y) => s + y.amount, 0);
+    return { id: p.id, name: p.name, beds: bedCounts[i], occupied: roomsRaw.reduce((n, x) => n + x.occupied, 0), collected, otherCollected: collected - rooms.reduce((s, x) => s + x.collected, 0), own, shared: sharedParts[i], cost, profit: collected - cost, rooms };
+  });
+  const collected = properties.reduce((s, p) => s + p.collected, 0);
+  const cost = properties.reduce((s, p) => s + p.cost, 0);
+  return { properties, collected, cost, profit: collected - cost };
+}
+
+// ---------- Bank credits nobody matched ----------
+
+export type UnmatchedRow = { id: string; payer: string | null; bank: string | null; utr: string | null; at: Date; amount: number };
+
+export async function unmatchedView(ownerId: string): Promise<{ rows: UnmatchedRow[]; total: number }> {
+  const rows = await db.bankCredit.findMany({ where: { ownerId, status: "UNMATCHED" }, orderBy: { createdAt: "desc" } });
+  const mapped = rows.map((r): UnmatchedRow => ({ id: r.id, payer: r.payer, bank: r.bank, utr: r.utr, at: r.createdAt, amount: Math.round(r.amountPaise / 100) }));
+  return { rows: mapped, total: mapped.reduce((s, r) => s + r.amount, 0) };
+}
+
 // ---------- Everything the dashboard tiles show ----------
 
 export async function moneyOverview(ownerId: string, asOf: Date) {
   const range = monthRange(periodKey(asOf))!;
-  const [cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose] = await Promise.all([
+  const [cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose, leak, profits, unmatched] = await Promise.all([
     cashPosition(ownerId, asOf),
     caretakerCash(ownerId, asOf),
     bedsView(ownerId),
@@ -175,6 +271,9 @@ export async function moneyOverview(ownerId: string, asOf: Date) {
     db.expense.aggregate({ where: { ownerId, spentOn: { gte: range.start, lt: range.end } }, _sum: { amount: true } }),
     db.tenant.aggregate({ where: { ownerId, status: { in: LIVE } }, _sum: { monthlyRent: true } }),
     db.dayClose.findFirst({ where: { ownerId, cashCounted: { not: null } }, orderBy: { day: "desc" } }),
+    leakageView(ownerId, asOf),
+    profitView(ownerId, asOf),
+    unmatchedView(ownerId),
   ]);
   const collected = collectedAgg._sum.amount ?? 0;
   const spent = spentAgg._sum.amount ?? 0;
@@ -193,8 +292,11 @@ export async function moneyOverview(ownerId: string, asOf: Date) {
     beds,
     food,
     deposits: dep,
+    leak,
+    profits,
+    unmatched,
   };
 }
 
-export type MoneyKind = "dues" | "cash" | "caretaker" | "vacancy" | "profit" | "food" | "deposits" | "collected" | "expenses" | "occupancy";
-export const MONEY_KINDS: MoneyKind[] = ["dues", "cash", "caretaker", "vacancy", "profit", "food", "deposits", "collected", "expenses", "occupancy"];
+export type MoneyKind = "leakage" | "profitability" | "unmatched" | "dues" | "cash" | "caretaker" | "vacancy" | "profit" | "food" | "deposits" | "collected" | "expenses" | "occupancy";
+export const MONEY_KINDS: MoneyKind[] = ["leakage", "profitability", "unmatched", "dues", "cash", "caretaker", "vacancy", "profit", "food", "deposits", "collected", "expenses", "occupancy"];

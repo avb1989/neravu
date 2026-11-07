@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageDays, bedDays, cashDifference, costPerHead, expectedCash, isCashRefund, perDay, vacancyCost } from "./money-calc";
+import { splitByWeight, unpaidByCharge, ageDays, bedDays, cashDifference, costPerHead, expectedCash, isCashRefund, perDay, vacancyCost } from "./money-calc";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 
@@ -40,5 +40,21 @@ describe("money-calc", () => {
   it("age in days never goes negative", () => {
     expect(ageDays(d("2026-11-01"), d("2026-11-07"))).toBe(6);
     expect(ageDays(d("2026-11-09"), d("2026-11-07"))).toBe(0);
+  });
+  it("unpaid charges: oldest first, and they add up to what is owed", () => {
+    const ch = [
+      { amount: 8000, dueDate: d("2026-09-05") },
+      { amount: 8000, dueDate: d("2026-10-05") },
+      { amount: 16000, dueDate: d("2026-08-01") },
+    ];
+    const u = unpaidByCharge(ch, 20000);
+    expect(u.map((x) => x.unpaid)).toEqual([4000, 8000]);
+    expect(u.reduce((s, x) => s + x.unpaid, 0)).toBe(32000 - 20000);
+    expect(unpaidByCharge(ch, 99999)).toEqual([]);
+  });
+  it("splits money by weight with nothing lost", () => {
+    expect(splitByWeight(1000, [1, 1, 1])).toEqual([334, 333, 333]);
+    expect(splitByWeight(500, [0, 2, 3]).reduce((s, x) => s + x, 0)).toBe(500);
+    expect(splitByWeight(500, [0, 0])).toEqual([0, 0]);
   });
 });
