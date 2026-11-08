@@ -72,11 +72,12 @@ export function judge(i: JudgeInput): Judgement {
   if (i.duplicateImage) hard("SAME_IMAGE");
   if (i.duplicateUtr) hard("SAME_UTR");
   if (i.read.status === "failed") hard("FAILED_PAYMENT");
-  if (i.read.likelihood >= 80) hard("LOOKS_GENERATED");
+  if (i.read.likelihood >= 80) add("LOOKS_GENERATED", 60);
   else if (i.read.likelihood >= 40) add("MAYBE_GENERATED", 40);
   for (let k = 0; k < Math.min(3, i.read.signs.length); k++) add("TAMPER_SIGN", 25);
   if (i.meta.editedBy) add("EDITOR_METADATA", 40);
-  if (i.meta.flags.includes("ODD_SHAPE")) add("ODD_SHAPE", 10);
+  // A cropped screenshot is common and honest: the shape is shown to the owner but does not count against it.
+  if (i.meta.flags.includes("ODD_SHAPE")) reasons.push("ODD_SHAPE");
   if (i.read.status === "pending" || i.read.status === "unknown") add("NOT_SUCCESS", 40);
   if (!i.codeOk) add("CODE_MISMATCH", 40);
   if (!i.read.utr || !/^[A-Za-z0-9]{8,24}$/.test(i.read.utr)) add("NO_UTR", 30);
@@ -93,7 +94,7 @@ export function judge(i: JudgeInput): Judgement {
     reasons.push("BANK_CONFIRMED");
   }
   score = Math.min(100, score);
-  const hardReject = reasons.some((r) => ["NOT_PAYMENT", "AI_METADATA", "SAME_IMAGE", "SAME_UTR", "FAILED_PAYMENT", "LOOKS_GENERATED"].includes(r));
+  const hardReject = reasons.some((r) => ["NOT_PAYMENT", "AI_METADATA", "SAME_IMAGE", "SAME_UTR", "FAILED_PAYMENT"].includes(r));
   const verdict: Verdict = hardReject ? "REJECT" : score >= 25 ? "REVIEW" : "PASS";
   return { verdict, score, reasons: [...new Set(reasons)] };
 }

@@ -62,13 +62,12 @@ export async function handleInbound(m: Inbound): Promise<void> {
   const sender = await findSender(m.from);
   console.log(`WhatsApp inbound: ${m.kind} from ...${m.from.slice(-4)} -> ${typeof sender === "string" ? sender : "known sender"}`);
   if (sender === "unknown" || sender === "ambiguous") {
-    // Not an owner or caretaker: maybe a tenant sending their payment screenshot.
-    if (sender === "unknown") {
-      const tenants = await tenantsByPhone(m.from);
-      if (tenants.length) {
-        await handleTenantInbound(m, tenants);
-        return;
-      }
+    // Not an owner or caretaker: any such number is a tenant paying rent (the exact amount says who).
+    const tenants = sender === "unknown" ? await tenantsByPhone(m.from) : [];
+    const picture = m.kind === "image" || (m.kind === "document" && !!m.mime?.startsWith("image/"));
+    if (sender === "unknown" && (picture || tenants.length)) {
+      await handleTenantInbound(m, tenants);
+      return;
     }
     await step(m.id, `sender ${sender}`);
     if (m.kind !== "other") await sendText(m.from, makeT("en")(sender === "unknown" ? "waUnknown" : "waAmbiguous"));
@@ -77,27 +76,11 @@ export async function handleInbound(m: Inbound): Promise<void> {
   const t = makeT(sender.lang);
   await step(m.id, "known sender");
 
-  // The owner or caretaker may also be a tenant here (the owner often lives in one of the rooms): a payment
-  // screenshot from that number is rent being paid, not a bill. Anything else carries on as before.
-  const isPicture = m.kind === "image" || (m.kind === "document" && !!m.mime?.startsWith("image/"));
-  if (isPicture) {
-    const asTenant = (await tenantsByPhone(m.from)).filter((x) => x.ownerId === sender.ownerId);
-    if (asTenant.length && (await handleTenantInbound(m, asTenant, { onlyIfPayment: true }))) return;
-  }
   if (m.kind === "image") return onPhoto(m, sender, t);
   if (m.kind === "document") {
     if (m.mime?.startsWith("image/")) return onPhoto(m, sender, t);
     await sendText(m.from, t("waBillPhotoOnly"));
     return;
-  }
-  // The two buttons asked of an owner or caretaker who is also a tenant: "Rent I paid" or "A bill / expense".
-  const pick = /^(wrent|wbill)_([A-Za-z0-9_-]{1,128})$/.exec(m.buttonId ?? "");
-  if (pick) {
-    const again = { ...m, kind: "image" as const, mediaId: pick[2], buttonId: undefined };
-    if (pick[1] === "wbill") return onPhoto(again, sender, t);
-    const asTenant = (await tenantsByPhone(m.from)).filter((x) => x.ownerId === sender.ownerId);
-    if (asTenant.length && (await handleTenantInbound(again, asTenant, { onlyIfPayment: true, forceRent: true }))) return;
-    return onPhoto(again, sender, t);
   }
   const button = parseButton(m.buttonId);
   if (button) return onAnswer(m.from, sender, t, button.answer, button.pendingId);

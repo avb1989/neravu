@@ -23,7 +23,7 @@ describe("payment screenshot checks", () => {
     expect(judge(input({ meta: scanMetadata(Buffer.from("trainedAlgorithmicMedia")) })).verdict).toBe("REJECT");
     expect(judge(input({ duplicateImage: true })).reasons).toContain("SAME_IMAGE");
     expect(judge(input({ duplicateUtr: true })).verdict).toBe("REJECT");
-    expect(judge(input({ read: read({ likelihood: 90 }) })).reasons).toContain("LOOKS_GENERATED");
+    expect(judge(input({ read: read({ likelihood: 90 }) })).verdict).toBe("REVIEW");
     expect(judge(input({ read: read({ isPayment: false }) })).verdict).toBe("REJECT");
     expect(judge(input({ read: read({ status: "failed" }) })).verdict).toBe("REJECT");
   });
