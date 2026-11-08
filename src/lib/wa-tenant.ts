@@ -104,7 +104,8 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
     await sendText(m.from, t("wtFailed"));
     return true;
   }
-  await step(m.id, read.isPayment ? `read ${read.amount}` : "not a payment");
+  await step(m.id, read.isPayment ? `read ${read.amount}` : `not a payment (${read.status}, amount ${read.amount})`);
+  console.log(`Payment screenshot read: payment=${read.isPayment} status=${read.status} amount=${read.amount} utr=${read.utr ? "yes" : "no"} app=${read.app ?? "?"} likelihood=${read.likelihood}`);
   if (!read.isPayment || read.amount === null) {
     // A bill or a photo of work from an owner who also pays rent: not ours, hand it back.
     await sendText(m.from, t("wtNotPayment"));
