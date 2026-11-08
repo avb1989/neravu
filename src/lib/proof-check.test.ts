@@ -34,7 +34,7 @@ describe("payment screenshot checks", () => {
     expect(judge(input({ codeOk: false })).verdict).toBe("REVIEW");
     expect(judge(input({ read: read({ date: "2026-10-20" }) })).reasons).toContain("OLD_OR_FUTURE");
     expect(judge(input({ read: read({ utr: null }) })).reasons).toContain("NO_UTR");
-    expect(judge(input({ read: read({ signs: ["uneven font around the amount"] }) })).verdict).toBe("REVIEW");
+    expect(judge(input({ read: read({ signs: ["uneven font around the amount"], likelihood: 30 }) })).verdict).toBe("REVIEW");
     expect(judge(input({ meta: scanMetadata(Buffer.from("Canva"), 1080, 2400) })).reasons).toContain("EDITOR_METADATA");
   });
   it("a bank alert for the same transaction settles a small doubt but never a hard fact", () => {
@@ -53,5 +53,14 @@ describe("samePayee", () => {
   it("does not match a different id", () => {
     expect(samePayee("pg@okbank", "other@okbank")).toBe(false);
     expect(samePayee("ajinkya5931@oksbi", "••••••1234@upi")).toBe(false);
+  });
+});
+
+describe("tamper signs", () => {
+  it("a sign alone on a picture the model thinks is genuine does not hold the payment", () => {
+    expect(judge(input({ read: read({ signs: ["font looks different"], likelihood: 10 }) })).verdict).toBe("PASS");
+  });
+  it("signs together with doubt do", () => {
+    expect(judge(input({ read: read({ signs: ["font looks different"], likelihood: 30 }) })).verdict).toBe("REVIEW");
   });
 });
