@@ -20,6 +20,7 @@ function createClient() {
       carePhoto: { data: true },
       pendingCare: { image: true },
       refundProof: { data: true },
+      paymentProof: { data: true },
     },
   });
 }

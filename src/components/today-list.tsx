@@ -13,6 +13,7 @@ import { assignCredit, ignoreCredit } from "@/app/actions/pay-confirm";
 import { acceptLeave, dismissRequest } from "@/app/actions/requests";
 import { ActionButton, AssignCredit } from "@/components/today-actions";
 import { SheetButton } from "@/components/sheet";
+import { ScreenshotLink } from "@/components/screenshot-link";
 
 type Props = { ownerId: string; isOwner: boolean; staffId: string | null; autoReminders: boolean; /** Inside another card: no frame or heading of its own */ bare?: boolean };
 
@@ -37,6 +38,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
     billCandidates(ownerId),
     isOwner ? db.tenant.findMany({ where: { ownerId, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, name: true }, orderBy: { name: "asc" } }) : [],
   ]);
+  const claimProofs = claims.length ? await db.paymentProof.findMany({ where: { claimId: { in: claims.map((c) => c.id) } }, select: { id: true, claimId: true, verdict: true, bankChecked: true, reasons: true } }) : [];
   // Maintenance: one line, with what needs attention there (the page itself has the detail).
   const mParts = [
     m.problems.length ? t("tdProblems", { n: m.problems.length }) : null,
@@ -109,6 +111,12 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
                     {fmtDate(c.createdAt, lang)}
                     {c.utr ? ` · UTR ${c.utr}` : ""} · {t("todayClaimHint")}
                   </span>
+                  {claimProofs.filter((p) => p.claimId === c.id).map((p) => (
+                    <span key={p.id} className="mt-1 block text-sm">
+                      <ScreenshotLink proof={p} />
+                      <span className="block text-xs text-marigold-700">{(p.reasons as string[]).map((r) => t(`pfr_${r}` as Parameters<typeof t>[0])).join(", ")}</span>
+                    </span>
+                  ))}
                 </span>
                 <span className="flex gap-2">
                   <ActionButton action={confirmClaim.bind(null, c.id)} label={t("todayReceived")} className="btn-primary btn-sm" />

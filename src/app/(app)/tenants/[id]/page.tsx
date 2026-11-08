@@ -1,3 +1,4 @@
+import { ScreenshotLink } from "@/components/screenshot-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -67,7 +68,7 @@ export default async function TenantPage({
       property: true,
       bed: { include: { room: true } },
       charges: { orderBy: { dueDate: "asc" } },
-      payments: { orderBy: { paidOn: "asc" } },
+      payments: { orderBy: { paidOn: "asc" }, include: { screenshot: { select: { id: true, verdict: true, bankChecked: true } } } },
     },
   });
   if (!t) notFound();
@@ -104,8 +105,8 @@ export default async function TenantPage({
 
   // Merge charges and payments into one statement with a running balance.
   type Row =
-    | { kind: "charge"; date: Date; id: string; label: string; type: string; amount: number; future: boolean }
-    | { kind: "payment"; date: Date; id: number; label: string; amount: number; method: string; receiptStatus: string | null };
+    | { kind: "charge"; date: Date; id: string; label: string; type: string; amount: number; future: boolean; shot: null }
+    | { kind: "payment"; date: Date; id: number; label: string; amount: number; method: string; receiptStatus: string | null; shot: { id: string; verdict: string; bankChecked: boolean } | null };
   const rows: Row[] = [
     ...t.charges.map((c) => ({
       kind: "charge" as const,
@@ -115,6 +116,7 @@ export default async function TenantPage({
       type: c.type,
       amount: c.amount,
       future: c.dueDate > asOf,
+      shot: null,
     })),
     ...t.payments.map((p) => ({
       kind: "payment" as const,
@@ -127,6 +129,7 @@ export default async function TenantPage({
       amount: p.amount,
       method: p.method,
       receiptStatus: p.receiptStatus,
+      shot: p.screenshot,
     })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime() || (a.kind === "charge" ? -1 : 1));
   let running = 0;
@@ -295,6 +298,7 @@ export default async function TenantPage({
                             {r.receiptStatus === "SENT" ? tr("receiptBadgeSent") : tr("receiptBadgeFailed")}
                           </Link>
                         )}
+                        <ScreenshotLink proof={r.shot} />
                         <Link href={`/payments/${r.id}/receipt`} className="text-sm text-brand-600 underline">
                           {tr("receipt")}
                         </Link>
@@ -345,6 +349,7 @@ export default async function TenantPage({
                         <td className="text-sm whitespace-nowrap text-muted">{fmtDate(r.date, lang)}</td>
                         <td className="text-sm">
                           {r.label}
+                          {r.kind === "payment" && <div><ScreenshotLink proof={r.shot} /></div>}
                           {r.kind === "payment" && r.receiptStatus && r.amount > 0 && (
                             <Link href={`/payments/${r.id}/receipt`} className={`mt-1 block w-fit rounded-full px-2 py-0.5 text-xs font-semibold ${r.receiptStatus === "SENT" ? "bg-brand-50 text-brand-700" : "bg-red-50 text-red-700"}`} data-testid="receipt-badge">
                               {r.receiptStatus === "SENT" ? tr("receiptBadgeSent") : tr("receiptBadgeFailed")}

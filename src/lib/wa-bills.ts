@@ -11,6 +11,7 @@ import { parseReceipt, type ReceiptData } from "./receipt";
 import { billAmount, parseButton, replyIntent, type Inbound } from "./wa-inbound";
 import { fetchMedia, sendButtons, sendText } from "./whatsapp";
 import { tellExpense } from "./money-alerts";
+import { handleTenantInbound, tenantsByPhone } from "./wa-tenant";
 import { findDuplicate } from "./duplicates";
 import { SIMILAR_BITS, hamming, normalizeBill } from "./image-hash";
 
@@ -61,6 +62,11 @@ export async function handleInbound(m: Inbound): Promise<void> {
   const sender = await findSender(m.from);
   console.log(`WhatsApp inbound: ${m.kind} from ...${m.from.slice(-4)} -> ${typeof sender === "string" ? sender : "known sender"}`);
   if (sender === "unknown" || sender === "ambiguous") {
+    // Not an owner or caretaker: maybe a tenant sending their payment screenshot.
+    if (sender === "unknown") {
+      const tenants = await tenantsByPhone(m.from);
+      if (tenants.length) return handleTenantInbound(m, tenants);
+    }
     await step(m.id, `sender ${sender}`);
     if (m.kind !== "other") await sendText(m.from, makeT("en")(sender === "unknown" ? "waUnknown" : "waAmbiguous"));
     return;

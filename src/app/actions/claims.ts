@@ -25,6 +25,8 @@ export async function confirmClaim(id: string): Promise<{ ok?: string; error?: s
       note: "Tenant paid by UPI, checked by owner",
     },
   });
+  // The screenshot the tenant sent belongs to this payment now.
+  await db.paymentProof.updateMany({ where: { claimId: id, paymentId: null }, data: { paymentId: payment.id } });
   await closePendingClaims(c.tenantId, payment.id, "owner");
   await sendPaymentReceipt(payment.id);
   revalidatePath("/", "layout");
