@@ -1,6 +1,6 @@
 import { waBillNumber } from "@/lib/whatsapp";
 import { notFound } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { db } from "@/lib/db";
 import { summarizeLedger } from "@/lib/billing";
 import { syncRentCharges } from "@/lib/ledger";
@@ -12,7 +12,7 @@ import { issueAmount } from "@/lib/payamount-db";
 import { fmtAmount, payItems } from "@/lib/payamount";
 import { taggedRupees } from "@/lib/paycode";
 import { qrDataUrl } from "@/lib/qr";
-import { upiLink } from "@/lib/upi";
+import { isIos, upiAppLinks, upiLink } from "@/lib/upi";
 import { claimPayment } from "@/app/actions/paylink";
 import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
 import { ComplaintMedia } from "@/components/complaint-media";
@@ -89,7 +89,11 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const exact = issued ? issued.amountPaise : null;
   const all = issuedItems.length > 1 ? issuedItems[1] : null;
   const allLink = all?.issued && upiId ? upiLink({ upiId, name: payee, amount: fmtAmount(all.issued.amountPaise), note: `Rent ${first}` }) : "";
+  const ios = isIos((await headers()).get("user-agent"));
   const link = upiId ? upiLink({ upiId, name: payee, amount: exact ? fmtAmount(exact) : String(s.outstanding), note: `Rent ${first}` }) : "";
+  const appNote = `Rent ${first}`;
+  const mainApps = upiId ? upiAppLinks({ upiId, name: payee, amount: exact ? fmtAmount(exact) : String(s.outstanding), note: appNote }) : [];
+  const allApps = all?.issued && upiId ? upiAppLinks({ upiId, name: payee, amount: fmtAmount(all.issued.amountPaise), note: appNote }) : [];
   const qr = link ? await qrDataUrl(link, 320) : "";
   const label = (c: { type: string; period: string | null; description: string }) => {
     const e = parseElectricityDescription(c.description);
@@ -136,9 +140,23 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                 </div>
               ) : upiId ? (
                 <>
-                  <a href={link} className="btn-primary mt-4 w-full justify-center">
-                    {t("payWithUpi")}
-                  </a>
+                  {ios ? (
+                    // On an iPhone, upi:// is claimed by WhatsApp and others, so each UPI app has its own button.
+                    <div className="mt-4" data-testid="upi-apps">
+                      <p className="mb-2 text-sm font-semibold text-brand-900">{t("mpPickApp")}</p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {mainApps.map((a) => (
+                          <a key={a.key} href={a.href} className="btn-primary justify-center" data-testid={`app-${a.key}`}>
+                            {a.name}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <a href={link} className="btn-primary mt-4 w-full justify-center">
+                      {t("payWithUpi")}
+                    </a>
+                  )}
                   {exact && <p className="mt-2 text-xs text-muted">{t("mpExact", { amt: taggedRupees(Math.floor(exact / 100), exact % 100) })}</p>}
                   {exact && <p className="mt-1 text-xs text-muted">{t("mpCodeNote")}</p>}
                   {exact && (
@@ -150,14 +168,27 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                     <div className="mt-3 rounded-xl border border-line p-3 text-left" data-testid="pay-all">
                       <p className="text-sm text-muted">{t("mpPayAll")}</p>
                       <p className="text-2xl font-bold text-brand-900">{taggedRupees(Math.floor(all.issued.amountPaise / 100), all.issued.amountPaise % 100)}</p>
-                      <a href={allLink} className="btn-secondary mt-2 w-full justify-center">
-                        {t("mpPayAllBtn")}
-                      </a>
+                      {ios ? (
+                        <div className="mt-2 grid grid-cols-2 gap-2">
+                          {allApps.map((a) => (
+                            <a key={a.key} href={a.href} className="btn-secondary justify-center">
+                              {a.name}
+                            </a>
+                          ))}
+                        </div>
+                      ) : (
+                        <a href={allLink} className="btn-secondary mt-2 w-full justify-center">
+                          {t("mpPayAllBtn")}
+                        </a>
+                      )}
                     </div>
                   )}
                   {exact && (
                     <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700" data-testid="send-screenshot">
                       📷 {waNum ? t("mpSendShot", { num: waNum }) : t("mpSendShotNoNum")}
+                      <span className="mt-2 block rounded-lg bg-white px-3 py-2 text-marigold-700" data-testid="utr-note">
+                        ⚠ {t("mpUtrVisible")}
+                      </span>
                       {waNum && (
                         <a className="btn-accent btn-sm mt-2 w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
                           {t("mpOpenWa")}
