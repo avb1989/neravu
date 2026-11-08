@@ -55,6 +55,22 @@ export type JudgeInput = {
 
 const cleanVpa = (s: string | null) => (s ?? "").toLowerCase().replace(/\s/g, "");
 
+/**
+ * Is the UPI id on the screenshot the owner's? Apps often hide the start of it ("••••5931@upi"): then only the
+ * visible end of the name can be compared (the handle after the @ may be a different one of the same account),
+ * and a match on that is enough. A fully visible id must match exactly.
+ */
+export function samePayee(owner: string, shown: string): boolean {
+  const o = cleanVpa(owner);
+  const p = cleanVpa(shown);
+  if (o === p) return true;
+  const pName = p.split("@")[0] ?? "";
+  const oName = o.split("@")[0] ?? "";
+  if (!/[•*·…]|^x{2,}/i.test(pName)) return false; // fully visible and different
+  const tail = pName.replace(/^[•*·….x]+/i, "");
+  return tail.length >= 3 && oName.endsWith(tail);
+}
+
 /** Put every signal together. Hard facts reject; doubts add points; a bank alert takes points off. */
 export function judge(i: JudgeInput): Judgement {
   const reasons: string[] = [];
@@ -81,8 +97,7 @@ export function judge(i: JudgeInput): Judgement {
   if (i.read.status === "pending" || i.read.status === "unknown") add("NOT_SUCCESS", 40);
   if (!i.codeOk) add("CODE_MISMATCH", 40);
   if (!i.read.utr || !/^[A-Za-z0-9]{8,24}$/.test(i.read.utr)) add("NO_UTR", 30);
-  const payee = cleanVpa(i.read.payeeUpi);
-  if (i.ownerUpi && payee && cleanVpa(i.ownerUpi) !== payee) add("WRONG_PAYEE", 40);
+  if (i.ownerUpi && i.read.payeeUpi && !samePayee(i.ownerUpi, i.read.payeeUpi)) add("WRONG_PAYEE", 40);
   if (i.read.date) {
     const d = new Date(`${i.read.date}T00:00:00Z`).getTime();
     const age = (i.today.getTime() - d) / 86_400_000;

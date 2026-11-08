@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { judge, scanMetadata, type JudgeInput, type PaymentRead } from "./proof-check";
+import { judge, samePayee, scanMetadata, type JudgeInput, type PaymentRead } from "./proof-check";
 
 const read = (o: Partial<PaymentRead> = {}): PaymentRead => ({ isPayment: true, status: "success", amount: 7000.09, utr: "412345678901", date: "2026-11-08", payeeUpi: "pg@okbank", payeeName: "Sunrise PG", payerName: "Ravi", app: "PhonePe", signs: [], likelihood: 5, ...o });
 const input = (o: Partial<JudgeInput> = {}): JudgeInput => ({ meta: scanMetadata(Buffer.from("plain png"), 1080, 2340), read: read(), ownerUpi: "pg@okbank", today: new Date("2026-11-08T00:00:00Z"), duplicateImage: false, duplicateUtr: false, bankSeen: false, codeOk: true, ...o });
@@ -41,5 +41,17 @@ describe("payment screenshot checks", () => {
     expect(judge(input({ read: read({ payeeUpi: "x@y" }), bankSeen: true })).verdict).toBe("PASS");
     expect(judge(input({ duplicateUtr: true, bankSeen: true })).verdict).toBe("REJECT");
     expect(judge(input({ meta: scanMetadata(Buffer.from("trainedAlgorithmicMedia")), bankSeen: true })).verdict).toBe("REJECT");
+  });
+});
+
+describe("samePayee", () => {
+  it("matches a masked id by its visible end, whatever the handle", () => {
+    expect(samePayee("ajinkya5931@oksbi", "••••••5931@upi")).toBe(true);
+    expect(samePayee("9845011122@ybl", "••••1122@ybl")).toBe(true);
+    expect(samePayee("pg@okbank", "pg@okbank")).toBe(true);
+  });
+  it("does not match a different id", () => {
+    expect(samePayee("pg@okbank", "other@okbank")).toBe(false);
+    expect(samePayee("ajinkya5931@oksbi", "••••••1234@upi")).toBe(false);
   });
 });
