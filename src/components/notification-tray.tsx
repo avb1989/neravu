@@ -7,6 +7,8 @@ import { useI18n } from "@/lib/i18n/client";
 import type { MsgKey } from "@/lib/i18n";
 import type { Note } from "@/lib/notifications";
 
+/** Languages the ▶ button speaks. */
+const SPOKEN = ["en", "hi"];
 const SPEECH_LANG: Record<string, string> = { en: "en-IN", kn: "kn-IN", te: "te-IN", hi: "hi-IN" };
 
 /** A voice for this language, if the phone or computer has one. */
@@ -81,6 +83,9 @@ function TrayBody({ notes }: { notes: Note[] }) {
     speechSynthesis.speak(u);
   };
 
+  // Spoken instructions are offered in English and Hindi only for now; in Kannada and Telugu the written instruction is shown.
+  const canPlay = SPOKEN.includes(lang);
+
   return (
     <div data-testid="tray">
       {notes.length === 0 ? (
@@ -89,6 +94,7 @@ function TrayBody({ notes }: { notes: Note[] }) {
         <ul className="divide-y divide-line">
           {notes.map((n) => (
             <li key={n.id} className="flex items-start gap-3 py-3" data-testid="note" data-kind={n.kind}>
+              {canPlay && (
               <button
                 type="button"
                 onClick={() => play(n)}
@@ -98,6 +104,7 @@ function TrayBody({ notes }: { notes: Note[] }) {
               >
                 {playing === n.id ? "■" : "▶"}
               </button>
+              )}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold text-brand-900">{t(`ntTitle_${n.kind}` as MsgKey, n.params)}</p>
                 <p className="mt-0.5 text-xs text-muted" data-testid="note-say">{t(`ntSay_${n.kind}` as MsgKey, n.params)}</p>
