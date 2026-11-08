@@ -6,8 +6,7 @@ import { asLang, makeT } from "./i18n";
 import { rupees } from "./format";
 import { parseDateInput, today } from "./dates";
 import { phoneKey } from "./join";
-import { paiseOf } from "./paycode";
-import { rotatePayCodes } from "./paycode-db";
+import { findIssued, markPaid, settlesFor } from "./payamount-db";
 import { closePendingClaims } from "./claims";
 import { sendPaymentReceipt } from "./payment-receipt";
 import { normalizeBill } from "./image-hash";
@@ -26,14 +25,13 @@ import type { Inbound } from "./wa-inbound";
  */
 
 const PER_DAY = 8;
-const GRACE_DAYS = 7;
 
 type Candidate = Awaited<ReturnType<typeof candidatesFor>>[number];
 
 async function candidatesFor(key: string) {
   const rows = await db.tenant.findMany({
     where: { status: { in: ["ACTIVE", "NOTICE"] }, phone: { contains: key.slice(-6) } },
-    select: { id: true, name: true, phone: true, language: true, ownerId: true, payCode: true, prevPayCode: true, owner: { select: { name: true, businessName: true, language: true, upiId: true } } },
+    select: { id: true, name: true, phone: true, language: true, ownerId: true, owner: { select: { name: true, businessName: true, language: true, upiId: true } } },
   });
   return rows.filter((t) => phoneKey(t.phone) === key);
 }
@@ -74,15 +72,13 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
   await step(m.id, read.isPayment ? `read ${read.amount}` : "not a payment");
   if (!read.isPayment || read.amount === null) return void (await sendText(m.from, t("wtNotPayment")));
 
-  // Who is it? Their number, plus this month's code in the paise.
-  const paise = paiseOf(read.amount);
-  for (const o of new Set(tenants.map((x) => x.ownerId))) await rotatePayCodes(o);
-  const fresh = await candidatesFor(phoneKey(m.from));
-  const grace = today().getUTCDate() <= GRACE_DAYS;
-  const byCode = fresh.filter((x) => paise > 0 && (x.payCode === paise || (grace && x.prevPayCode === paise)));
-  const tenant = byCode.length === 1 ? byCode[0] : fresh.length === 1 ? fresh[0] : null;
+  // Who is it? Their number, and the exact amount: it was shown to one tenant only (rupees and paise together).
+  const paidPaise = Math.round(read.amount * 100);
+  const issued = await findIssued(first.ownerId, paidPaise, tenants.map((x) => x.id));
+  const byAmount = issued ? tenants.find((x) => x.id === issued.tenantId) ?? null : null;
+  const tenant = byAmount ?? (tenants.length === 1 ? tenants[0] : null);
   if (!tenant) return void (await sendText(m.from, t("wtWho")));
-  const codeOk = byCode.length === 1;
+  const codeOk = !!byAmount;
   const lang = tenant.language ?? tenant.owner.language;
   const tt = makeT(asLang(lang));
   const ownerT = makeT(asLang(tenant.owner.language));
@@ -108,7 +104,9 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
   const j: Judgement = judge({ meta, read, ownerUpi: tenant.owner.upiId, today: today(), duplicateImage: !!sameImage, duplicateUtr: usedUtr, bankSeen: !!bank, codeOk });
   await step(m.id, `${j.verdict} ${j.score}`);
 
-  const rupeesPaid = Math.floor(read.amount);
+  // A tagged amount settles what it was asked for (7998.52 against 8,000); the small difference stays on the payment.
+  const settles = await settlesFor(tenant.ownerId, tenant.id, paidPaise);
+  const rupeesPaid = settles.rupees;
   const proofBase = { ownerId, tenantId: tenant.id, mime: img.mime, data: Uint8Array.from(img.data), sha256: img.sha256, phash: img.phash, utr, amountPaise: Math.round(read.amount * 100), verdict: j.verdict, score: j.score, reasons: j.reasons, bankChecked: !!bank };
   const name = tenant.name.split(" ")[0];
 
@@ -118,6 +116,7 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
         data: {
           tenantId: tenant.id,
           amount: rupeesPaid,
+          roundingPaise: settles.roundingPaise,
           paidOn: (read.date && parseDateInput(read.date)) || today(),
           method: "UPI",
           reference: utr,
@@ -126,6 +125,7 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
           screenshot: { create: proofBase },
         },
       });
+      if (settles.rowId) await markPaid(settles.rowId, pay.id);
       if (bank) await db.bankCredit.update({ where: { id: bank.id }, data: { status: "MATCHED", tenantId: tenant.id, paymentId: pay.id } });
       await closePendingClaims(tenant.id, pay.id, "WhatsApp screenshot");
       await sendPaymentReceipt(pay.id);
@@ -137,7 +137,7 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
   }
 
   if (j.verdict === "REVIEW") {
-    const claim = await db.paymentClaim.create({ data: { ownerId, tenantId: tenant.id, amount: rupeesPaid, paise, utr } });
+    const claim = await db.paymentClaim.create({ data: { ownerId, tenantId: tenant.id, amount: Math.floor(paidPaise / 100), paise: paidPaise % 100, utr } });
     await db.tenant.update({ where: { id: tenant.id }, data: { payClaimedAt: new Date() } });
     await db.paymentProof.create({ data: { ...proofBase, claimId: claim.id } });
     await sendText(m.from, tt("wtReview"));

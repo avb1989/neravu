@@ -7,7 +7,7 @@ import { requireOwner } from "@/lib/auth";
 import { str } from "@/lib/forms";
 import { handleBankEmailFor, recordBankCredit, type InboxResult } from "@/lib/bank-inbox";
 import { isDemoOwner } from "@/lib/demo";
-import { ensurePayCode } from "@/lib/paycode-db";
+import { issueAmount } from "@/lib/payamount-db";
 import { summarizeLedger } from "@/lib/billing";
 import { today } from "@/lib/dates";
 import { tooMany } from "@/lib/throttle";
@@ -100,11 +100,11 @@ export async function simulateBankAlert(): Promise<{ ok?: string; error?: string
     .filter((x) => x.due > 0)
     .sort((a, b) => b.due - a.due)[0];
   if (!owing) return { error: t("simNobody") };
-  const code = (await ensurePayCode(owner.id, owing.id)) ?? 0;
+  const issued = await issueAmount(owner.id, owing.id, owing.due);
   const credit = await db.bankCredit.create({
     data: {
       ownerId: owner.id,
-      amountPaise: owing.due * 100 + code,
+      amountPaise: issued?.amountPaise ?? owing.due * 100,
       utr: `DEMO${Date.now().toString().slice(-8)}`,
       payer: "demo@upi",
       bank: "demo",

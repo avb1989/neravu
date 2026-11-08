@@ -1,8 +1,8 @@
-import { rotatePayCodes } from "./paycode-db";
+import { findIssued, markPaid, settlesFor } from "./payamount-db";
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
-import { matchCredit, readCreditAlert, readGmailForwarding } from "./bank-alert";
+import { readCreditAlert, readGmailForwarding } from "./bank-alert";
 import { checkEmail, isGenuineBankEmail, isGoogleEmail } from "./bank-email";
 import { closePendingClaims } from "./claims";
 import { today } from "./dates";
@@ -61,11 +61,10 @@ export async function handleBankEmailFor(
 
   // Auto-record only when the account is confirmed (last 4 digits match) and exactly one tenant has this paise tag.
   const accountOk = !!owner.bankLast4 && alert.last4 === owner.bankLast4;
-  await rotatePayCodes(owner.id);
-  const tenants = await db.tenant.findMany({ where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, payCode: true, prevPayCode: true } });
-  const tenant = accountOk ? matchCredit(alert.amountPaise, tenants, { graceDays: today().getUTCDate() <= 7 }) : null;
-  if (!tenant) return { result: "unmatched" };
-  const paymentId = await recordBankCredit(credit.id, tenant.id, "bank email");
+  // The exact amount (rupees and paise) belongs to one tenant: that is how it is matched, with no phone number needed.
+  const issued = accountOk ? await findIssued(owner.id, alert.amountPaise) : null;
+  if (!issued) return { result: "unmatched" };
+  const paymentId = await recordBankCredit(credit.id, issued.tenantId, "bank email");
   return paymentId ? { result: "matched", paymentId } : { result: "duplicate" };
 }
 
@@ -73,7 +72,9 @@ export async function handleBankEmailFor(
 export async function recordBankCredit(creditId: string, tenantId: string, by: string): Promise<number | null> {
   const c = await db.bankCredit.findUnique({ where: { id: creditId } });
   if (!c || c.status !== "UNMATCHED") return null;
-  const rupees = Math.floor(c.amountPaise / 100);
+  // A tagged amount (7998.52 against 8,000) settles what it was asked for; the small difference is kept on the payment.
+  const settles = await settlesFor(c.ownerId, tenantId, c.amountPaise);
+  const rupees = settles.rupees;
   let paymentId: number;
   try {
     const p = await db.payment.create({
@@ -83,6 +84,7 @@ export async function recordBankCredit(creditId: string, tenantId: string, by: s
         paidOn: today(c.createdAt),
         method: "UPI",
         reference: c.utr,
+        roundingPaise: settles.roundingPaise,
         note: `Confirmed by ${c.bank ?? "bank"} alert`,
         // One payment per bank transaction, even if the alert arrives twice.
         externalId: `bank:${c.utr ?? c.msgHash}`,
@@ -96,6 +98,7 @@ export async function recordBankCredit(creditId: string, tenantId: string, by: s
     }
     throw e;
   }
+  if (settles.rowId) await markPaid(settles.rowId, paymentId);
   await db.bankCredit.update({ where: { id: c.id }, data: { status: "MATCHED", tenantId, paymentId } });
   await closePendingClaims(tenantId, paymentId, by);
   await sendPaymentReceipt(paymentId);
