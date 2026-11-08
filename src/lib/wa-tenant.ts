@@ -1,5 +1,6 @@
 import "server-only";
 import sharp from "sharp";
+import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { asLang, makeT } from "./i18n";
@@ -175,6 +176,8 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
       if (bank) await db.bankCredit.update({ where: { id: bank.id }, data: { status: "MATCHED", tenantId: tenant.id, paymentId: pay.id } });
       await closePendingClaims(tenant.id, pay.id, "WhatsApp screenshot");
       await sendPaymentReceipt(pay.id);
+      // The owner's pages (dues, tenant statement, Today) must show it at once, like a payment entered by hand.
+      revalidatePath("/", "layout");
       { await sendText(m.from, tt("wtGot", { amt: rupees(rupeesPaid), name })); return true; }
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") { await sendText(m.from, tt("wtDup")); return true; }
@@ -186,6 +189,7 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
     const claim = await db.paymentClaim.create({ data: { ownerId, tenantId: tenant.id, amount: Math.floor(paidPaise / 100), paise: paidPaise % 100, utr } });
     await db.tenant.update({ where: { id: tenant.id }, data: { payClaimedAt: new Date() } });
     await db.paymentProof.create({ data: { ...proofBase, claimId: claim.id } });
+    revalidatePath("/", "layout");
     await sendText(m.from, tt("wtReview"));
     await alertOwner(ownerId, ownerT("wtOwnerReview", { name: tenant.name, amt: rupees(rupeesPaid), why: reasonText(tenant.owner.language, j.reasons) }));
     return true;
