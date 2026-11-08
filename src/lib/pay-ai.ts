@@ -11,6 +11,7 @@ const TOOL = {
       is_payment: { type: "boolean", description: "True only for a screenshot of a payment confirmation screen from a UPI app or a bank app." },
       status: { type: "string", enum: ["success", "failed", "pending", "unknown"], description: "The payment status shown on the screen." },
       amount: { type: ["number", "null"], description: "Amount paid in rupees INCLUDING paise exactly as printed, e.g. 7000.09. Null if not readable." },
+      amount_text: { type: ["string", "null"], description: "The amount exactly as printed on the screen, with the currency sign and commas, e.g. \"₹6,999.77\". Null if none." },
       utr: { type: ["string", "null"], description: "UPI transaction ID / UTR / reference number as printed (letters and digits only)." },
       date: { type: ["string", "null"], description: "Payment date as YYYY-MM-DD, or null." },
       payee_upi: { type: ["string", "null"], description: "The UPI ID the money was sent TO, if shown." },
@@ -24,7 +25,7 @@ const TOOL = {
       },
       generated_likelihood: { type: "integer", minimum: 0, maximum: 100, description: "How likely this image is AI-generated, edited or fabricated rather than a genuine screenshot (0 = certainly genuine, 100 = certainly fake)." },
     },
-    required: ["is_payment", "status", "tampering_signs", "generated_likelihood"],
+    required: ["is_payment", "status", "amount", "amount_text", "utr", "tampering_signs", "generated_likelihood"],
   },
 } as const;
 
@@ -47,12 +48,15 @@ export async function readPaymentScreenshot(base64: string, mediaType: string): 
     throw new Error("no answer");
   }
   const r = raw;
-  const num = typeof r.amount === "string" ? Number(r.amount.replace(/[₹,\s]/g, "")) : r.amount;
-  const amount = typeof num === "number" && Number.isFinite(num) && num > 0 && num < 10_000_000 ? Math.round(num * 100) / 100 : null;
+  // The printed text is the most reliable: read it ourselves when the number field is missing or looks wrong.
+  const fromText = typeof r.amount_text === "string" ? Number(r.amount_text.replace(/[^0-9.]/g, "")) : NaN;
+  const raw1 = typeof r.amount === "string" ? Number(String(r.amount).replace(/[^0-9.]/g, "")) : r.amount;
+  const pick = typeof raw1 === "number" && Number.isFinite(raw1) && raw1 > 0 ? raw1 : fromText;
+  const amount = typeof pick === "number" && Number.isFinite(pick) && pick > 0 && pick < 10_000_000 ? Math.round(pick * 100) / 100 : null;
   const status = ["success", "failed", "pending", "unknown"].includes(String(r.status)) ? (r.status as PaymentRead["status"]) : "unknown";
   const likelihood = typeof r.generated_likelihood === "number" ? Math.max(0, Math.min(100, Math.round(r.generated_likelihood))) : 50;
   return {
-    isPayment: r.is_payment === true && amount !== null,
+    isPayment: r.is_payment === true,
     status,
     amount,
     utr: str(r.utr, 30)?.replace(/[^A-Za-z0-9]/g, "") || null,
