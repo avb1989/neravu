@@ -14,7 +14,7 @@ import { scanEnabled } from "./receipt-ai";
 import { readPaymentScreenshot } from "./pay-ai";
 import { judge, scanMetadata, type Judgement, type PaymentRead } from "./proof-check";
 import { alertOwner } from "./wa-care";
-import { fetchMedia, sendButtons, sendText } from "./whatsapp";
+import { fetchMedia, sendText } from "./whatsapp";
 import { step } from "./wa-sender";
 import type { Inbound } from "./wa-inbound";
 
@@ -49,7 +49,7 @@ const reasonText = (lang: string, reasons: string[]) => reasons.map((r) => makeT
  * Returns true when the message was dealt with. With `onlyIfPayment` (the sender is an owner or caretaker who also pays rent
  * as a tenant) a picture that is not a payment screenshot is left alone, so it can go on to the bill and care flows.
  */
-export async function handleTenantInbound(m: Inbound, tenants: Candidate[], opts: { onlyIfPayment?: boolean; forceRent?: boolean } = {}): Promise<boolean> {
+export async function handleTenantInbound(m: Inbound, tenants: Candidate[], opts: { onlyIfPayment?: boolean } = {}): Promise<boolean> {
   const first = tenants[0];
   const t = tr(first);
   if (m.kind !== "image" && !(m.kind === "document" && m.mime?.startsWith("image/"))) {
@@ -101,15 +101,6 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[], opts
   const paidPaise = Math.round(read.amount * 100);
   const issued = await findIssued(first.ownerId, paidPaise, tenants.map((x) => x.id));
   const byAmount = issued ? tenants.find((x) => x.id === issued.tenantId) ?? null : null;
-  // An owner or caretaker who is also a tenant sends a payment screen whose amount is not one we asked for: it may be rent paid
-  // another way, or the PG paying a supplier. Ask once, with two buttons. The picture is fetched again from WhatsApp on the tap.
-  if (opts.onlyIfPayment && !opts.forceRent && !byAmount && m.mediaId) {
-    await sendButtons(m.from, t("wtAskKind"), [
-      { id: `wrent_${m.mediaId}`, title: t("wtBtnRent") },
-      { id: `wbill_${m.mediaId}`, title: t("wtBtnBill") },
-    ]);
-    return true;
-  }
   const tenant = byAmount ?? (tenants.length === 1 ? tenants[0] : null);
   if (!tenant) { await sendText(m.from, t("wtWho")); return true; }
   const codeOk = !!byAmount;
