@@ -10,6 +10,7 @@ import { tooMany } from "@/lib/throttle";
 import { getT } from "@/lib/i18n/server";
 import { appOrigin } from "@/lib/url";
 import { createPaymentLink } from "@/lib/razorpay";
+import { createPaymentLink as createCashfreeLink } from "@/lib/cashfree";
 import { cleanUtr } from "@/lib/claims";
 import { decryptSecret } from "@/lib/secrets";
 import type { FormState } from "@/components/action-form";
@@ -49,8 +50,8 @@ export async function claimPayment(token: string, _: FormState, fd: FormData): P
   return { ok: tr("payClaimedOk"), at: Date.now() };
 }
 
-/** Public: a tenant taps "Pay online". Creates a Razorpay payment link on the OWNER's Razorpay account. */
-export async function startRazorpayPayment(token: string): Promise<{ url?: string; error?: string }> {
+/** Public: a tenant taps "Pay online". Creates a payment link on the OWNER's own Razorpay or Cashfree account. */
+export async function startOnlinePayment(token: string): Promise<{ url?: string; error?: string }> {
   const { t } = await getT();
   if (!/^[a-f0-9]{32}$/.test(token)) return { error: t("payRzpError") };
   if (await tooMany("rzp-pay", 10, 15 * 60 * 1000)) return { error: t("tryAgainLater") };
@@ -61,12 +62,14 @@ export async function startRazorpayPayment(token: string): Promise<{ url?: strin
       ownerId: true,
       name: true,
       phone: true,
-      owner: { select: { paymentMode: true, razorpayEnabled: true, razorpayKeyId: true, razorpayKeySecretEnc: true, businessName: true } },
+      owner: { select: { paymentMode: true, razorpayEnabled: true, razorpayKeyId: true, razorpayKeySecretEnc: true, cashfreeEnabled: true, cashfreeAppId: true, cashfreeSecretEnc: true, cashfreeEnv: true, businessName: true } },
     },
   });
   const o = tenant?.owner;
-  if (!tenant || !o || o.paymentMode !== "RAZORPAY" || !o.razorpayEnabled || !o.razorpayKeyId) return { error: t("payRzpError") };
-  const keySecret = decryptSecret(o.razorpayKeySecretEnc);
+  const useCf = o?.paymentMode === "CASHFREE" && o.cashfreeEnabled && !!o.cashfreeAppId;
+  const useRzp = o?.paymentMode === "RAZORPAY" && o.razorpayEnabled && !!o.razorpayKeyId;
+  if (!tenant || !o || (!useCf && !useRzp)) return { error: t("payRzpError") };
+  const keySecret = decryptSecret(useCf ? o.cashfreeSecretEnc : o.razorpayKeySecretEnc);
   if (!keySecret) return { error: t("payRzpError") };
 
   await syncRentCharges(tenant.ownerId, tenant.id);
@@ -77,8 +80,23 @@ export async function startRazorpayPayment(token: string): Promise<{ url?: strin
   const s = summarizeLedger(full?.charges ?? [], full?.payments ?? [], today());
   if (s.outstanding <= 0) return { error: t("payNothingPending", { pg: o.businessName ?? "" }) };
   try {
+    if (useCf) {
+      const { url } = await createCashfreeLink(
+        { appId: o.cashfreeAppId!, secret: keySecret, env: o.cashfreeEnv === "PROD" ? "PROD" : "TEST" },
+        {
+          amountRupees: s.outstanding,
+          tenantId: tenant.id,
+          name: tenant.name,
+          phone: tenant.phone,
+          description: `Rent – ${tenant.name}`,
+          returnUrl: `${await appOrigin()}/pay/${token}`,
+          notifyUrl: `${await appOrigin()}/api/webhooks/cashfree/${tenant.ownerId}`,
+        },
+      );
+      return { url };
+    }
     const { url } = await createPaymentLink(
-      { keyId: o.razorpayKeyId, keySecret },
+      { keyId: o.razorpayKeyId!, keySecret },
       {
         amountRupees: s.outstanding,
         tenantId: tenant.id,
