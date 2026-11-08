@@ -7,7 +7,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Neravu · PG management", template: "%s · Neravu" },
   description: "Run your PG without the spreadsheets: beds, tenants, rent and dues in one place.",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Neravu", statusBarStyle: "default" },
 };

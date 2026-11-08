@@ -18,12 +18,22 @@ import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actio
 import { ComplaintMedia } from "@/components/complaint-media";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
+import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
 
-export const metadata = { title: "My PG", robots: { index: false, follow: false } };
+/** Each tenant's page is its own home-screen app: its own manifest (so it opens on this page) and the Neravu icon. */
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  return {
+    title: "My PG",
+    robots: { index: false, follow: false },
+    manifest: /^[a-f0-9]{32}$/.test(token) ? `/pay/${token}/manifest.webmanifest` : undefined,
+    appleWebApp: { capable: true, title: "My PG", statusBarStyle: "default" },
+  };
+}
 
 /** The tenant's own private page, opened from WhatsApp. No login: the link itself is the key. */
 export default async function MyPgPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ online?: string }> }) {
@@ -217,6 +227,14 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             </ul>
           </Card>
         )}
+
+        <Card title={t("mpAddHome")}>
+          <p className="text-sm text-muted">{t("mpAddHomeBody")}</p>
+          <ul className="mt-2 space-y-1 text-sm" data-testid="add-home">
+            <li>📱 {t("mpAddAndroid")}</li>
+            <li>🍎 {t("mpAddIphone")}</li>
+          </ul>
+        </Card>
 
         {tenant.status !== "MOVED_OUT" && (
           <Card title={t("mpProblem")}>
