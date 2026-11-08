@@ -18,6 +18,7 @@ import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actio
 import { ComplaintMedia } from "@/components/complaint-media";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
@@ -25,8 +26,9 @@ import { I18nProvider } from "@/lib/i18n/client";
 export const metadata = { title: "My PG", robots: { index: false, follow: false } };
 
 /** The tenant's own private page, opened from WhatsApp. No login: the link itself is the key. */
-export default async function MyPgPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function MyPgPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ online?: string }> }) {
   const { token } = await params;
+  const { online } = await searchParams;
   if (!/^[a-f0-9]{32}$/.test(token)) notFound();
   const tenant = await db.tenant.findUnique({
     where: { payToken: token },
@@ -62,6 +64,8 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
   const o = tenant.owner;
   const payee = o.businessName ?? tenant.property.name;
   const first = tenant.name.split(" ")[0];
+  // A payment recorded in the last 15 minutes: the tenant has just paid, show it and the receipt at once.
+  const justPaid = receipts.find((p) => p.amount > 0 && Date.now() - p.createdAt.getTime() < 15 * 60_000) ?? null;
   const rzp = (o.paymentMode === "RAZORPAY" && o.razorpayEnabled) || (o.paymentMode === "CASHFREE" && o.cashfreeEnabled);
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
   const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
@@ -88,6 +92,21 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
   return (
     <I18nProvider lang={lang}>
       <div className="space-y-4">
+        {justPaid ? (
+          <Card>
+            <div data-testid="just-paid">
+              <p className="text-base font-semibold text-brand-700">✓ {t("mpJustPaid", { amt: rupees(justPaid.amount), name: first })}</p>
+              <a href={`/pay/${token}/receipt/${justPaid.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 w-full justify-center" data-testid="open-receipt">
+                {t("mpReceiptOpen")}
+              </a>
+            </div>
+          </Card>
+        ) : online === "1" ? (
+          <Card>
+            <p className="text-sm font-semibold text-brand-700" data-testid="confirming">{t("mpConfirming")}</p>
+            <AutoRefresh />
+          </Card>
+        ) : null}
         <Card>
           <p className="text-sm text-muted">{payee}</p>
           <h1 className="text-lg font-semibold text-brand-900">{t("payHi", { name: first })}</h1>
@@ -185,7 +204,14 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
                     {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)}
                     <span className="block text-xs text-muted">#{p.id}{p.reference ? ` · ${p.reference}` : ""}</span>
                   </span>
-                  <span className={`font-semibold ${p.amount < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.amount)}</span>
+                  <span className="text-right">
+                    <span className={`block font-semibold ${p.amount < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.amount)}</span>
+                    {p.amount > 0 && (
+                      <a href={`/pay/${token}/receipt/${p.id}`} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline" data-testid="receipt-link">
+                        {t("mpReceiptOpen")}
+                      </a>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
