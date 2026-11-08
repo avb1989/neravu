@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBankDomain, matchCredit, readCreditAlert, readGmailForwarding } from "./bank-alert";
+import { isBankDomain, readCreditAlert, readGmailForwarding } from "./bank-alert";
 
 describe("readCreditAlert", () => {
   it("reads typical UPI credit alerts", () => {
@@ -32,14 +32,6 @@ describe("bank domains", () => {
   });
 });
 
-describe("matchCredit", () => {
-  const ts = [{ id: "a", payCode: 37 }, { id: "b", payCode: 52 }, { id: "c", payCode: 52 }];
-  it("matches only one clear paise tag", () => {
-    expect(matchCredit(850037, ts)?.id).toBe("a");
-    expect(matchCredit(700052, ts)).toBeNull(); // two tenants share 52
-    expect(matchCredit(850000, ts)).toBeNull(); // round amount: owner decides
-  });
-});
 
 describe("Gmail forwarding confirmation", () => {
   it("finds the link", () => {

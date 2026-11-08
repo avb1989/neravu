@@ -64,20 +64,3 @@ export function readGmailForwarding(subject: string, text: string): string | nul
   const code = /confirmation code:\s*([0-9]{6,12})/i.exec(text)?.[1];
   return link ?? (code ? `Code: ${code}` : null);
 }
-
-/**
- * Which tenant does a credit belong to? Only an unambiguous paise tag counts. A tag is new every month, so in the
- * first week of a month last month's tag still counts (someone paying with the old amount), but only when no one
- * has that number as their current tag.
- */
-export function matchCredit<T extends { id: string; payCode: number | null; prevPayCode?: number | null }>(amountPaise: number, tenants: T[], opts: { graceDays?: boolean } = {}): T | null {
-  const paise = amountPaise % 100;
-  if (paise === 0) return null;
-  const hits = tenants.filter((t) => t.payCode === paise);
-  if (hits.length === 1) return hits[0];
-  if (hits.length === 0 && opts.graceDays) {
-    const old = tenants.filter((t) => t.prevPayCode === paise);
-    return old.length === 1 ? old[0] : null;
-  }
-  return null;
-}

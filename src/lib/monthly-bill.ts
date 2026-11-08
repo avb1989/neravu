@@ -7,7 +7,7 @@ import { asLang, makeT, type Lang } from "./i18n";
 import { parseElectricityDescription } from "./electricity";
 import { openCharges } from "./settlement";
 import { payTokens } from "./paylink";
-import { ensurePayCode } from "./paycode-db";
+import { issueAmount } from "./payamount-db";
 import { taggedRupees } from "./paycode";
 import { appOrigin } from "./url";
 
@@ -61,12 +61,12 @@ export async function billMessage(ownerId: string, tenantId: string, fallbackLan
     .join(", ");
   const token = (await payTokens(ownerId, [tn.id])).get(tn.id);
   const upi = tn.owner.paymentMode === "UPI";
-  const code = upi ? await ensurePayCode(ownerId, tn.id) : null;
+  const issued = upi ? await issueAmount(ownerId, tn.id, s.outstanding) : null;
   const text = t("billMsg", {
     name: tn.name.split(" ")[0],
     pg: tn.owner.businessName ?? tn.property.name,
     lines,
-    amt: code ? taggedRupees(s.outstanding, code) : rupees(s.outstanding),
+    amt: issued ? taggedRupees(Math.floor(issued.amountPaise / 100), issued.amountPaise % 100) : rupees(s.outstanding),
     url: token ? `${await appOrigin()}/pay/${token}` : "",
   });
   return { url: `https://wa.me/${whatsappNumber(tn.phone)}?text=${encodeURIComponent(text)}`, amount: s.outstanding };

@@ -1,5 +1,6 @@
 "use server";
 
+import { issueAmount } from "@/lib/payamount-db";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { syncRentCharges } from "@/lib/ledger";
@@ -23,7 +24,7 @@ export async function claimPayment(token: string, _: FormState, fd: FormData): P
   if (await tooMany("claim", 10, 60 * 60 * 1000)) return { error: tr("tryAgainLater") };
   const t = await db.tenant.findUnique({
     where: { payToken: token },
-    select: { id: true, ownerId: true, payCode: true, owner: { select: { payConfirm: true, paymentMode: true } } },
+    select: { id: true, ownerId: true, owner: { select: { payConfirm: true, paymentMode: true } } },
   });
   if (!t) return { error: tr("errBadLink") };
   // With bank-email confirmation (Option C) payments show up by themselves: there is nothing to claim.
@@ -40,7 +41,8 @@ export async function claimPayment(token: string, _: FormState, fd: FormData): P
   if (pending) {
     await db.paymentClaim.update({ where: { id: pending.id }, data: { utr: utr ?? pending.utr, amount: s.outstanding } });
   } else {
-    await db.paymentClaim.create({ data: { ownerId: t.ownerId, tenantId: t.id, amount: s.outstanding, paise: t.payCode ?? 0, utr } });
+    const issued = await issueAmount(t.ownerId, t.id, s.outstanding);
+    await db.paymentClaim.create({ data: { ownerId: t.ownerId, tenantId: t.id, amount: issued ? Math.floor(issued.amountPaise / 100) : s.outstanding, paise: issued ? issued.amountPaise % 100 : 0, utr } });
   }
   await db.tenant.update({ where: { id: t.id }, data: { payClaimedAt: new Date() } });
   revalidatePath("/", "layout");

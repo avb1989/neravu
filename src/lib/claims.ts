@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { closeStaleAmounts } from "./payamount-db";
 
 /** A payment was recorded for this tenant: any "I've paid" waiting for the owner is settled by it. */
 export async function closePendingClaims(tenantId: string, paymentId: number | null, by: string) {
@@ -8,6 +9,7 @@ export async function closePendingClaims(tenantId: string, paymentId: number | n
     data: { status: "CONFIRMED", paymentId, resolvedBy: by, resolvedAt: new Date() },
   });
   await db.tenant.update({ where: { id: tenantId }, data: { payClaimedAt: null } });
+  await closeStaleAmounts(tenantId);
 }
 
 /** UTRs are 12 digits; accept what people type (spaces, dashes) and keep only a sane value. */

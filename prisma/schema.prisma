@@ -29,6 +29,7 @@ model Owner {
   liveAlerts               Boolean           @default(true)
   dayTasks                 DayTask[]
   paymentProofs            PaymentProof[]
+  payAmounts               PayAmount[]
   // Shown on tenant messages and pay pages; optional
   businessName             String?
   // Shown to new tenants in the welcome WhatsApp message (wifi, timings, rules)
@@ -178,6 +179,7 @@ model Tenant {
   language             String?
   complaints           Complaint[]
   paymentProofs        PaymentProof[]
+  payAmounts           PayAmount[]
   reminderLogs         ReminderLog[]
   payClaims            PaymentClaim[]
   requests             TenantRequest[]
@@ -236,6 +238,8 @@ model Payment {
   refundProof       RefundProof?
   // The payment screenshot the tenant sent to the WhatsApp number
   screenshot        PaymentProof?
+  // Paid amount minus what it settled, in paise (the tag in the exact amount: 7998.52 against 8,000 rent is -148)
+  roundingPaise     Int       @default(0)
 
   @@index([tenantId, paidOn])
 }
@@ -857,4 +861,30 @@ model PaymentProof {
   @@index([ownerId, sha256])
   @@index([ownerId, utr])
   @@index([ownerId, createdAt])
+}
+
+// Every exact amount (rupees and paise) shown to a tenant to pay. Within a rupee and a half of what they owe, so the
+// same amount is never shown to two people who could still pay it, nor to the same tenant twice. Kept 10 years.
+model PayAmount {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // YYYY-MM it was issued in, what the tenant owed (rupees) and the exact amount shown, in paise
+  period      String
+  baseRupees  Int
+  amountPaise Int
+  offsetPaise Int
+  // What it is for: a month ("2026-11", the oldest unpaid) or "ALL" (everything owed)
+  label       String   @default("ALL")
+  // OPEN (can still be paid) | PAID | CLOSED (no longer owed)
+  status      String   @default("OPEN")
+  paymentId   Int?
+  issuedAt    DateTime @default(now())
+  paidAt      DateTime?
+
+  @@unique([tenantId, amountPaise])
+  @@index([ownerId, amountPaise])
+  @@index([ownerId, status])
 }

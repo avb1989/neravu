@@ -6,6 +6,7 @@ import { requireOwner } from "@/lib/auth";
 import { today } from "@/lib/dates";
 import { rupees } from "@/lib/format";
 import { closePendingClaims } from "@/lib/claims";
+import { markPaid, settlesFor } from "@/lib/payamount-db";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { getT } from "@/lib/i18n/server";
 
@@ -15,10 +16,13 @@ export async function confirmClaim(id: string): Promise<{ ok?: string; error?: s
   const { t } = await getT();
   const c = await db.paymentClaim.findFirst({ where: { id, ownerId: owner.id, status: "PENDING" }, include: { tenant: { select: { name: true } } } });
   if (!c) return { error: t("claimGone") };
+  // The amount may carry a small tag (7998.52 against 8,000 rent): it settles what it was asked for.
+  const settles = await settlesFor(owner.id, c.tenantId, c.amount * 100 + c.paise);
   const payment = await db.payment.create({
     data: {
       tenantId: c.tenantId,
-      amount: c.amount,
+      amount: settles.rupees,
+      roundingPaise: settles.roundingPaise,
       paidOn: today(c.createdAt),
       method: "UPI",
       reference: c.utr,
@@ -27,6 +31,7 @@ export async function confirmClaim(id: string): Promise<{ ok?: string; error?: s
   });
   // The screenshot the tenant sent belongs to this payment now.
   await db.paymentProof.updateMany({ where: { claimId: id, paymentId: null }, data: { paymentId: payment.id } });
+  if (settles.rowId) await markPaid(settles.rowId, payment.id);
   await closePendingClaims(c.tenantId, payment.id, "owner");
   await sendPaymentReceipt(payment.id);
   revalidatePath("/", "layout");
