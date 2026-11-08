@@ -37,7 +37,7 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
       status: true,
       moveOutDate: true,
       language: true,
-      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, payConfirm: true, houseRules: true } },
+      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, cashfreeEnabled: true, payConfirm: true, houseRules: true } },
       property: { select: { name: true } },
     },
   });
@@ -62,7 +62,7 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
   const o = tenant.owner;
   const payee = o.businessName ?? tenant.property.name;
   const first = tenant.name.split(" ")[0];
-  const rzp = o.paymentMode === "RAZORPAY" && o.razorpayEnabled;
+  const rzp = (o.paymentMode === "RAZORPAY" && o.razorpayEnabled) || (o.paymentMode === "CASHFREE" && o.cashfreeEnabled);
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
   const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
   const bankMode = o.payConfirm === "BANK";

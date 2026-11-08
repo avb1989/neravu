@@ -39,7 +39,14 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   const from = parseDateInput(str(fd, "from")) ?? new Date(0);
   const to = parseDateInput(str(fd, "to")) ?? today();
   const payments = await db.payment.findMany({
-    where: { tenant: { ownerId: owner.id }, method: "UPI", amount: { gt: 0 }, paidOn: { gte: from, lte: to }, OR: [{ bankStatus: null }, { bankStatus: "AMOUNT_UNREAD" }, { bankStatus: "NO_UTR" }] },
+    where: {
+      tenant: { ownerId: owner.id },
+      method: "UPI",
+      amount: { gt: 0 },
+      paidOn: { gte: from, lte: to },
+      // Payments that came through a gateway (Razorpay, Cashfree) settle in bulk and are not listed one by one in the statement.
+      AND: [{ OR: [{ externalId: null }, { externalId: { startsWith: "wa:" } }] }, { OR: [{ bankStatus: null }, { bankStatus: "AMOUNT_UNREAD" }, { bankStatus: "NO_UTR" }] }],
+    },
     include: { tenant: { select: { id: true, name: true } } },
     orderBy: [{ paidOn: "asc" }, { id: "asc" }],
   });

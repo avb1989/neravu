@@ -61,7 +61,7 @@ const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "
 
 /** Actions anyone may call without signing in (they protect themselves another way). */
 const PUBLIC_ACTIONS = new Set([
-  "signup", "login", "logout", "claimPayment", "startRazorpayPayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave", "requestDeposit",
+  "signup", "login", "logout", "claimPayment", "startOnlinePayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave", "requestDeposit",
   "requestPasswordReset", "resetPassword", "resendVerification", "verifyEmailToken", "sendVerificationEmail",
   "setLanguage", "setTextSize",
 ]);

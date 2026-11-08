@@ -50,7 +50,7 @@ model Owner {
   // en | kn | te: the language the app opens in
   language                 String            @default("en")
   emailVerifiedAt          DateTime?
-  // How tenants pay: NONE (collect yourself) | UPI (direct to your UPI ID) | RAZORPAY (your own Razorpay account)
+  // How tenants pay: NONE (collect yourself) | UPI (direct to your UPI ID) | RAZORPAY (your own Razorpay account) | CASHFREE (your own Cashfree account)
   paymentMode              String            @default("UPI")
   razorpayKeyId            String?
   // AES-256-GCM encrypted; never shown again after saving
@@ -58,6 +58,11 @@ model Owner {
   razorpayWebhookSecretEnc String?
   // True once the keys were saved and passed a live check
   razorpayEnabled          Boolean           @default(false)
+  // Cashfree (the owner's own account): app id, encrypted secret key, TEST (sandbox) or PROD, and whether it passed a live check
+  cashfreeAppId            String?
+  cashfreeSecretEnc        String?
+  cashfreeEnv              String            @default("TEST")
+  cashfreeEnabled          Boolean           @default(false)
   // Automatic WhatsApp reminders (needs WhatsApp to be connected by whoever runs Neravu)
   autoReminders            Boolean           @default(false)
   // Days before the due date to send a heads-up (0 = never)

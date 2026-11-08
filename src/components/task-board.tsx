@@ -16,7 +16,7 @@ const ICON: Record<string, string> = { REMIND: "💰", CLEAN: "🧹", SERVICE: "
 type P = Record<string, string | number | boolean>;
 const time = (d: Date, lang: Lang) => d.toLocaleTimeString(lang === "en" ? "en-IN" : `${lang}-IN`, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
-type Owner = { id: string; businessName: string | null; name: string; paymentMode: string; upiId: string | null; razorpayEnabled: boolean };
+type Owner = { id: string; businessName: string | null; name: string; paymentMode: string; upiId: string | null; razorpayEnabled: boolean; cashfreeEnabled?: boolean };
 
 /**
  * The first thing on the dashboard: today's jobs, in the order to do them. Neravu makes the list, and closes each

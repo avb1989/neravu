@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { startRazorpayPayment } from "@/app/actions/paylink";
+import { startOnlinePayment } from "@/app/actions/paylink";
 import { useT } from "@/lib/i18n/client";
 
 export function PayOnlineButton({ token, amount }: { token: string; amount: string }) {
@@ -18,7 +18,7 @@ export function PayOnlineButton({ token, amount }: { token: string; amount: stri
         onClick={() =>
           start(async () => {
             setError("");
-            const res = await startRazorpayPayment(token);
+            const res = await startOnlinePayment(token);
             if (res.url) {
               setRedirecting(true);
               window.location.href = res.url;
