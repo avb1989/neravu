@@ -10,11 +10,14 @@ import { emailEnabled } from "@/lib/email";
 import { VerifyBanner } from "@/components/verify-banner";
 import { getT } from "@/lib/i18n/server";
 import { logout } from "@/app/actions/auth";
+import { NotificationTray } from "@/components/notification-tray";
+import { buildNotifications } from "@/lib/notifications";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { owner, role, staff } = await requireActor();
   const isOwner = role === "OWNER";
-  const { t } = await getT();
+  const { t, lang } = await getT();
+  const notes = await buildNotifications({ ownerId: owner.id, isOwner, staffId: staff?.id, lang });
   const large = (await cookies()).get("neravu_text")?.value === "lg";
   return (
     <div className="min-h-screen lg:pl-60">
@@ -48,10 +51,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/dashboard">
           <Logo />
         </Link>
-        <LanguageButton />
+        <div className="flex items-center gap-1">
+          <NotificationTray notes={notes} />
+          <LanguageButton />
+        </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 pt-4 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:pt-10 lg:pb-12">
-        <div className="no-print mb-4 hidden justify-end lg:flex">
+        <div className="no-print mb-4 hidden items-center justify-end gap-3 lg:flex">
+          <NotificationTray notes={notes} />
           <TextSizeToggle large={large} />
         </div>
         {isOwner && !owner.phoneKey && (

@@ -36,6 +36,7 @@ import { coverage } from "./parts/coverage";
 import { command } from "./parts/command";
 import { tasks } from "./parts/tasks";
 import { bankcheck } from "./parts/bankcheck";
+import { notifications } from "./parts/notifications";
 
 export const messages = {
   ...common,
@@ -49,6 +50,7 @@ export const messages = {
   ...command,
   ...tasks,
   ...bankcheck,
+  ...notifications,
   ...nav,
   ...auth,
   ...properties,
