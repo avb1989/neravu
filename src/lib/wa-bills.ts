@@ -90,6 +90,15 @@ export async function handleInbound(m: Inbound): Promise<void> {
     await sendText(m.from, t("waBillPhotoOnly"));
     return;
   }
+  // The two buttons asked of an owner or caretaker who is also a tenant: "Rent I paid" or "A bill / expense".
+  const pick = /^(wrent|wbill)_([A-Za-z0-9_-]{1,128})$/.exec(m.buttonId ?? "");
+  if (pick) {
+    const again = { ...m, kind: "image" as const, mediaId: pick[2], buttonId: undefined };
+    if (pick[1] === "wbill") return onPhoto(again, sender, t);
+    const asTenant = (await tenantsByPhone(m.from)).filter((x) => x.ownerId === sender.ownerId);
+    if (asTenant.length && (await handleTenantInbound(again, asTenant, { onlyIfPayment: true, forceRent: true }))) return;
+    return onPhoto(again, sender, t);
+  }
   const button = parseButton(m.buttonId);
   if (button) return onAnswer(m.from, sender, t, button.answer, button.pendingId);
   if (m.kind === "button" && (await careButton(m, sender, t))) return;
