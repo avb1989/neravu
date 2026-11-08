@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAPACITY, OFFSETS, fmtAmount, matchAmount, pickOffset } from "./payamount";
+import { CAPACITY, OFFSETS, fmtAmount, matchAmount, payItems, pickOffset } from "./payamount";
 
 const none = () => ({ open: new Set<number>(), recent: new Set<number>(), mine: new Set<number>() });
 const at = (d: string) => new Date(`${d}T00:00:00Z`);
@@ -51,5 +51,15 @@ describe("pay amounts", () => {
     expect(matchAmount(rows, 800011)?.tenantId).toBe("b"); // the open one wins over an old paid one
     expect(matchAmount(rows, 800099)).toBeNull();
     expect(matchAmount([...rows, { tenantId: "d", amountPaise: 799852, status: "OPEN", issuedAt: at("2026-11-02") }], 799852)).toBeNull(); // two people: the owner decides
+  });
+
+  it("one month owed: one amount. Several: the oldest month first, then everything", () => {
+    const d = (s: string) => new Date(`${s}T00:00:00Z`);
+    expect(payItems([], 0)).toEqual([]);
+    expect(payItems([{ dueDate: d("2026-11-05"), open: 8000 }], 8000)).toEqual([{ label: "ALL", rupees: 8000 }]);
+    const two = [{ dueDate: d("2026-11-05"), open: 8000 }, { dueDate: d("2026-11-20"), open: 630 }, { dueDate: d("2026-12-05"), open: 8000 }];
+    expect(payItems(two, 16630)).toEqual([{ label: "2026-11", rupees: 8630 }, { label: "ALL", rupees: 16630 }]);
+    // figures that do not add up (a discount charge): just one amount for what is owed
+    expect(payItems(two, 15000)).toEqual([{ label: "ALL", rupees: 15000 }]);
   });
 });

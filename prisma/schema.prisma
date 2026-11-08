@@ -876,6 +876,8 @@ model PayAmount {
   baseRupees  Int
   amountPaise Int
   offsetPaise Int
+  // What it is for: a month ("2026-11", the oldest unpaid) or "ALL" (everything owed)
+  label       String   @default("ALL")
   // OPEN (can still be paid) | PAID | CLOSED (no longer owed)
   status      String   @default("OPEN")
   paymentId   Int?

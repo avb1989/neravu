@@ -120,7 +120,7 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
           paidOn: (read.date && parseDateInput(read.date)) || today(),
           method: "UPI",
           reference: utr,
-          note: "Screenshot sent on WhatsApp",
+          note: `Screenshot sent on WhatsApp${settles.label && settles.label !== "ALL" ? ` (for ${settles.label})` : ""}`,
           externalId: utr ? `wa:${tenant.ownerId}:${utr}` : null,
           screenshot: { create: proofBase },
         },

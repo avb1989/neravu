@@ -46,3 +46,21 @@ export function matchAmount<T extends Issued>(rows: T[], amountPaise: number): T
   if (tenants.size !== 1) return null;
   return [...pool].sort((a, b) => b.issuedAt.getTime() - a.issuedAt.getTime())[0];
 }
+
+export type PayItem = { label: string; rupees: number };
+
+/**
+ * What a tenant can pay now, each with its own exact amount: the oldest unpaid month first, and (when more than one
+ * month is owed) everything. A payment of an amount settles exactly what it was shown for, so a late payment is
+ * always tied to the month it was for. `open` are the unpaid charges, oldest first.
+ */
+export function payItems(open: { dueDate: Date; open: number }[], outstanding: number): PayItem[] {
+  if (outstanding <= 0) return [];
+  const month = (d: Date) => d.toISOString().slice(0, 7);
+  const first = open[0] ? month(open[0].dueDate) : null;
+  const firstTotal = first ? open.filter((c) => month(c.dueDate) === first).reduce((s, c) => s + c.open, 0) : 0;
+  const sum = open.reduce((s, c) => s + c.open, 0);
+  // Several months owed and the figures add up: the oldest month, then everything. Otherwise one amount for everything.
+  if (first && sum === outstanding && firstTotal > 0 && firstTotal < outstanding) return [{ label: first, rupees: firstTotal }, { label: "ALL", rupees: outstanding }];
+  return [{ label: "ALL", rupees: outstanding }];
+}

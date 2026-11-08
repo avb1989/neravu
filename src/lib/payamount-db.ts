@@ -7,15 +7,15 @@ import { KEEP, matchAmount, pickOffset } from "./payamount";
 
 const DAY = 86_400_000;
 
-export type IssuedAmount = { id: string; tenantId: string; baseRupees: number; amountPaise: number; offsetPaise: number; status: string; issuedAt: Date };
+export type IssuedAmount = { id: string; tenantId: string; label: string; baseRupees: number; amountPaise: number; offsetPaise: number; status: string; issuedAt: Date };
 
 /**
  * The exact amount to show this tenant for what they owe now. The same amount is shown again as long as what they owe
  * has not changed; a new amount is made when it has (a part payment, a new charge). The register keeps every one.
  */
-export async function issueAmount(ownerId: string, tenantId: string, base: number): Promise<IssuedAmount | null> {
+export async function issueAmount(ownerId: string, tenantId: string, base: number, label = "ALL"): Promise<IssuedAmount | null> {
   if (base < 2) return null;
-  const existing = await db.payAmount.findFirst({ where: { tenantId, baseRupees: base, status: "OPEN" }, orderBy: { issuedAt: "desc" } });
+  const existing = await db.payAmount.findFirst({ where: { tenantId, baseRupees: base, label, status: "OPEN" }, orderBy: { issuedAt: "desc" } });
   if (existing) return existing;
   const now = Date.now();
   const around = { gte: base * 100 - 160, lte: base * 100 + 160 };
@@ -29,7 +29,7 @@ export async function issueAmount(ownerId: string, tenantId: string, base: numbe
     const d = pickOffset(base, { open: set(open), recent: set(recent), mine: set(mine) });
     if (d === null) return null;
     try {
-      return await db.payAmount.create({ data: { ownerId, tenantId, period: periodKey(today()), baseRupees: base, amountPaise: base * 100 + d, offsetPaise: d } });
+      return await db.payAmount.create({ data: { ownerId, tenantId, period: periodKey(today()), baseRupees: base, label, amountPaise: base * 100 + d, offsetPaise: d } });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") continue; // taken in the meantime: choose again
       throw e;
@@ -47,10 +47,10 @@ export async function findIssued(ownerId: string, amountPaise: number, tenantIds
 }
 
 /** What an amount that was paid settles, and the small difference to keep on the payment. Plain amounts settle themselves. */
-export async function settlesFor(ownerId: string, tenantId: string, paidPaise: number): Promise<{ rupees: number; roundingPaise: number; rowId: string | null }> {
+export async function settlesFor(ownerId: string, tenantId: string, paidPaise: number): Promise<{ rupees: number; roundingPaise: number; rowId: string | null; label: string | null }> {
   const row = await db.payAmount.findFirst({ where: { ownerId, tenantId, amountPaise: paidPaise } });
-  if (!row) return { rupees: Math.floor(paidPaise / 100), roundingPaise: paidPaise % 100, rowId: null };
-  return { rupees: row.baseRupees, roundingPaise: paidPaise - row.baseRupees * 100, rowId: row.id };
+  if (!row) return { rupees: Math.floor(paidPaise / 100), roundingPaise: paidPaise % 100, rowId: null, label: null };
+  return { rupees: row.baseRupees, roundingPaise: paidPaise - row.baseRupees * 100, rowId: row.id, label: row.label };
 }
 
 export async function markPaid(rowId: string, paymentId: number): Promise<void> {

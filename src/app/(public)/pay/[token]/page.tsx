@@ -9,7 +9,7 @@ import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/fo
 import { parseElectricityDescription } from "@/lib/electricity";
 import { openCharges } from "@/lib/settlement";
 import { issueAmount } from "@/lib/payamount-db";
-import { fmtAmount } from "@/lib/payamount";
+import { fmtAmount, payItems } from "@/lib/payamount";
 import { taggedRupees } from "@/lib/paycode";
 import { qrDataUrl } from "@/lib/qr";
 import { upiLink } from "@/lib/upi";
@@ -68,8 +68,13 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
   const bankMode = o.payConfirm === "BANK";
   const waNum = waBillNumber();
   // The exact amount to pay: what is owed, moved by a small tag that makes it theirs alone (see payamount.ts).
-  const issued = upiId && s.outstanding > 0 ? await issueAmount(tenant.ownerId, tenant.id, s.outstanding) : null;
+  // Several months owed: the oldest month has its own amount, and so does paying everything.
+  const items = upiId ? payItems(open, s.outstanding) : [];
+  const issuedItems = await Promise.all(items.map(async (x) => ({ ...x, issued: await issueAmount(tenant.ownerId, tenant.id, x.rupees, x.label) })));
+  const issued = issuedItems[0]?.issued ?? null;
   const exact = issued ? issued.amountPaise : null;
+  const all = issuedItems.length > 1 ? issuedItems[1] : null;
+  const allLink = all?.issued && upiId ? upiLink({ upiId, name: payee, amount: fmtAmount(all.issued.amountPaise), note: `Rent ${first}` }) : "";
   const link = upiId ? upiLink({ upiId, name: payee, amount: exact ? fmtAmount(exact) : String(s.outstanding), note: `Rent ${first}` }) : "";
   const qr = link ? await qrDataUrl(link, 320) : "";
   const label = (c: { type: string; period: string | null; description: string }) => {
@@ -91,6 +96,7 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
           ) : (
             <div className="mt-2 text-center">
               <p className="text-4xl font-bold tracking-tight text-brand-900">{exact ? taggedRupees(Math.floor(exact / 100), exact % 100) : rupees(s.outstanding)}</p>
+              {issuedItems[0] && issuedItems[0].label !== "ALL" && <p className="text-sm font-semibold text-brand-700">{t("mpPayMonth", { month: fmtPeriod(issuedItems[0].label, lang) })}</p>}
               {s.oldestUnpaid && <p className="text-xs text-muted">{t("paySince", { date: fmtDate(s.oldestUnpaid, lang) })}</p>}
               {claim && !bankMode ? (
                 <p className="mt-4 rounded-xl bg-marigold-100 px-4 py-3 text-sm text-marigold-700">{t("mpWaiting", { amt: rupees(claim.amount), date: fmtDate(claim.createdAt, lang), pg: payee })}</p>
@@ -106,6 +112,20 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
                   </a>
                   {exact && <p className="mt-2 text-xs text-muted">{t("mpExact", { amt: taggedRupees(Math.floor(exact / 100), exact % 100) })}</p>}
                   {exact && <p className="mt-1 text-xs text-muted">{t("mpCodeNote")}</p>}
+                  {exact && (
+                    <p className="mt-2 rounded-xl bg-marigold-100 px-4 py-2 text-sm font-semibold text-marigold-700" data-testid="dont-change">
+                      ⚠ {t("mpDontChange")}
+                    </p>
+                  )}
+                  {all?.issued && (
+                    <div className="mt-3 rounded-xl border border-line p-3 text-left" data-testid="pay-all">
+                      <p className="text-sm text-muted">{t("mpPayAll")}</p>
+                      <p className="text-2xl font-bold text-brand-900">{taggedRupees(Math.floor(all.issued.amountPaise / 100), all.issued.amountPaise % 100)}</p>
+                      <a href={allLink} className="btn-secondary mt-2 w-full justify-center">
+                        {t("mpPayAllBtn")}
+                      </a>
+                    </div>
+                  )}
                   {exact && (
                     <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700" data-testid="send-screenshot">
                       📷 {waNum ? t("mpSendShot", { num: waNum }) : t("mpSendShotNoNum")}
