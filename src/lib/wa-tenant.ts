@@ -6,7 +6,7 @@ import { asLang, makeT } from "./i18n";
 import { rupees } from "./format";
 import { parseDateInput, today } from "./dates";
 import { phoneKey } from "./join";
-import { findIssued, markPaid, settlesFor } from "./payamount-db";
+import { findIssuedAny, markPaid, settlesFor } from "./payamount-db";
 import { closePendingClaims } from "./claims";
 import { sendPaymentReceipt } from "./payment-receipt";
 import { normalizeBill } from "./image-hash";
@@ -42,32 +42,49 @@ export async function tenantsByPhone(from: string): Promise<Candidate[]> {
   return key.length >= 10 ? candidatesFor(key) : [];
 }
 
+/** A tenant by id, in the shape the flow needs. */
+async function candidateById(id: string): Promise<Candidate | null> {
+  return db.tenant.findUnique({
+    where: { id },
+    select: { id: true, name: true, phone: true, language: true, ownerId: true, owner: { select: { name: true, businessName: true, language: true, upiId: true } } },
+  });
+}
+
+// Strangers' numbers are not tied to a tenant, so each number gets a few reads a day (kept in memory; a restart resets it).
+const strangerReads = new Map<string, { day: string; n: number }>();
+function strangerOk(from: string): boolean {
+  const day = new Date().toISOString().slice(0, 10);
+  const e = strangerReads.get(from);
+  if (!e || e.day !== day) { strangerReads.set(from, { day, n: 1 }); return true; }
+  e.n += 1;
+  return e.n <= PER_DAY;
+}
+
 const tr = (c: Candidate) => makeT(asLang(c.language ?? c.owner.language));
 const reasonText = (lang: string, reasons: string[]) => reasons.map((r) => makeT(asLang(lang))(`pfr_${r}` as Parameters<ReturnType<typeof makeT>>[0])).join(", ");
 
 /**
- * Returns true when the message was dealt with. With `onlyIfPayment` (the sender is an owner or caretaker who also pays rent
- * as a tenant) a picture that is not a payment screenshot is left alone, so it can go on to the bill and care flows.
+ * Returns true when the message was dealt with.
  */
-export async function handleTenantInbound(m: Inbound, tenants: Candidate[], opts: { onlyIfPayment?: boolean } = {}): Promise<boolean> {
-  const first = tenants[0];
-  const t = tr(first);
+export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Promise<boolean> {
+  const first: Candidate | undefined = tenants[0];
+  const t = first ? tr(first) : makeT("en");
   if (m.kind !== "image" && !(m.kind === "document" && m.mime?.startsWith("image/"))) {
-    if (opts.onlyIfPayment) return false;
-    await sendText(m.from, t("wtHelp", { name: first.name.split(" ")[0], pg: first.owner.businessName ?? first.owner.name }));
+    await sendText(m.from, t("wtHelp", { name: first?.name.split(" ")[0] ?? "", pg: first ? first.owner.businessName ?? first.owner.name : "the PG" }));
     return true;
   }
   await step(m.id, "tenant screenshot");
   if (!scanEnabled()) {
-    if (opts.onlyIfPayment) return false;
     await sendText(m.from, t("wtOff"));
     return true;
   }
   const since = new Date(Date.now() - 86_400_000);
-  if ((await db.paymentProof.count({ where: { tenantId: { in: tenants.map((x) => x.id) }, createdAt: { gte: since } } })) >= PER_DAY) { await sendText(m.from, t("wtLimit")); return true; }
+  const overLimit = tenants.length
+    ? (await db.paymentProof.count({ where: { tenantId: { in: tenants.map((x) => x.id) }, createdAt: { gte: since } } })) >= PER_DAY
+    : !strangerOk(m.from);
+  if (overLimit) { await sendText(m.from, t("wtLimit")); return true; }
   const media = m.mediaId ? await fetchMedia(m.mediaId) : null;
   if (!media || !media.mime.startsWith("image/")) {
-    if (opts.onlyIfPayment) return false;
     await sendText(m.from, t("wtFailed"));
     return true;
   }
@@ -77,7 +94,6 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[], opts
   const meta = scanMetadata(media.bytes, size?.width ?? 0, size?.height ?? 0);
   const img = await normalizeBill(media.bytes);
   if (!img) {
-    if (opts.onlyIfPayment) return false;
     await sendText(m.from, t("wtFailed"));
     return true;
   }
@@ -85,22 +101,21 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[], opts
   try {
     read = await readPaymentScreenshot(img.data.toString("base64"), img.mime);
   } catch {
-    if (opts.onlyIfPayment) return false;
     await sendText(m.from, t("wtFailed"));
     return true;
   }
   await step(m.id, read.isPayment ? `read ${read.amount}` : "not a payment");
   if (!read.isPayment || read.amount === null) {
     // A bill or a photo of work from an owner who also pays rent: not ours, hand it back.
-    if (opts.onlyIfPayment) return false;
     await sendText(m.from, t("wtNotPayment"));
     return true;
   }
 
   // Who is it? Their number, and the exact amount: it was shown to one tenant only (rupees and paise together).
   const paidPaise = Math.round(read.amount * 100);
-  const issued = await findIssued(first.ownerId, paidPaise, tenants.map((x) => x.id));
-  const byAmount = issued ? tenants.find((x) => x.id === issued.tenantId) ?? null : null;
+  // Any number may pay: the exact amount says who it is, even from a friend's phone. Failing that, a number that is one tenant's.
+  const issued = await findIssuedAny(paidPaise);
+  const byAmount = issued ? tenants.find((x) => x.id === issued.tenantId) ?? (await candidateById(issued.tenantId)) : null;
   const tenant = byAmount ?? (tenants.length === 1 ? tenants[0] : null);
   if (!tenant) { await sendText(m.from, t("wtWho")); return true; }
   const codeOk = !!byAmount;

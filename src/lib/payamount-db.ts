@@ -46,6 +46,12 @@ export async function findIssued(ownerId: string, amountPaise: number, tenantIds
   return matchAmount(rows, amountPaise);
 }
 
+/** The tenant (any PG) an exact amount was shown to, when it was shown to one tenant only. Used when the sender's number says nothing. */
+export async function findIssuedAny(amountPaise: number): Promise<IssuedAmount | null> {
+  const rows = await db.payAmount.findMany({ where: { amountPaise, issuedAt: { gte: new Date(Date.now() - KEEP.openDays * DAY) } } });
+  return matchAmount(rows, amountPaise);
+}
+
 /** What an amount that was paid settles, and the small difference to keep on the payment. Plain amounts settle themselves. */
 export async function settlesFor(ownerId: string, tenantId: string, paidPaise: number): Promise<{ rupees: number; roundingPaise: number; rowId: string | null; label: string | null }> {
   const row = await db.payAmount.findFirst({ where: { ownerId, tenantId, amountPaise: paidPaise } });
