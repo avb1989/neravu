@@ -2,7 +2,6 @@ import { ScreenshotLink } from "@/components/screenshot-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { fmtAmount } from "@/lib/payamount";
 import { requireActor } from "@/lib/auth";
 import { nextDueDate, summarizeLedger } from "@/lib/billing";
 import { vacantBeds } from "@/lib/beds";
@@ -18,6 +17,7 @@ import {
   welcomeLink,
   receiptLink,
   rupees,
+  rupeesExact,
 } from "@/lib/format";
 import { syncRentCharges } from "@/lib/ledger";
 import { payTokens } from "@/lib/paylink";
@@ -126,7 +126,7 @@ export default async function TenantPage({
       label:
         p.amount < 0
           ? `${tr("refundLabel")}${p.note ? ` · ${p.note}` : ""}`
-          : `${tr("paymentLabel")} · ${methodText(tr, p.method)}${p.reference ? ` · ${p.reference}` : ""}${p.roundingPaise !== 0 ? ` · ${tr("bcExactShort", { amt: `₹${fmtAmount(p.amount * 100 + p.roundingPaise)}` })}` : ""}`,
+          : `${tr("paymentLabel")} · ${methodText(tr, p.method)}${p.reference ? ` · ${p.reference}` : ""}${p.roundingPaise !== 0 ? ` · ${tr("bcExactShort", { amt: rupeesExact(p.amount * 100 + p.roundingPaise) })}` : ""}`,
       amount: p.amount,
       method: p.method,
       receiptStatus: p.receiptStatus,

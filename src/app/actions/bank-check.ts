@@ -6,14 +6,16 @@ import { requireOwner } from "@/lib/auth";
 import { today, parseDateInput } from "@/lib/dates";
 import { str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
-import { compareWithStatement, parseStatement, type CheckStatus } from "@/lib/bank-statement";
+import { compareWithStatement, type CheckStatus } from "@/lib/bank-statement";
+import { readStatementFile } from "@/lib/bank-file";
 import { fmtAmount } from "@/lib/payamount";
+import { rupeesExact } from "@/lib/format";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 
 export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
 export type BankCheckState = { error?: string; at?: number; checked?: number; matched?: number; added?: number; rows?: BankRow[] } | undefined;
 
-const MAX_BYTES = 3_000_000;
+const MAX_BYTES = 8_000_000;
 
 /**
  * Compare the owner's UPI payments with a bank statement (CSV) by UTR and exact amount. A payment that is not in the statement,
@@ -25,10 +27,13 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   const file = fd.get("statement");
   if (!(file instanceof File) || file.size === 0) return { error: t("bcErrFile") };
   if (file.size > MAX_BYTES) return { error: t("bcErrBig") };
-  const head = Buffer.from(await file.slice(0, 8).arrayBuffer()).toString("latin1");
-  if (head.startsWith("%PDF") || head.startsWith("PK")) return { error: t("bcErrFormat") };
-  const text = await file.text();
-  const st = parseStatement(text);
+  let st;
+  try {
+    st = (await readStatementFile(Buffer.from(await file.arrayBuffer()))).statement;
+  } catch (e) {
+    console.error("Bank statement could not be read:", (e as Error).message);
+    return { error: t("bcErrFormat") };
+  }
   if (st.rows.length === 0) return { error: t("bcErrEmpty") };
 
   const from = parseDateInput(str(fd, "from")) ?? new Date(0);
@@ -59,10 +64,12 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
       }
     });
     added += r.addRupees;
-    rows.push({ id: p.id, tenant: p.tenant.name, tenantId: p.tenantId, utr: p.reference, exact: fmtAmount(p.amount * 100 + p.roundingPaise), bank: r.bankPaise === null ? null : fmtAmount(r.bankPaise), status: r.status, added: r.addRupees });
+    rows.push({ id: p.id, tenant: p.tenant.name, tenantId: p.tenantId, utr: p.reference, exact: rupeesExact(p.amount * 100 + p.roundingPaise), bank: r.bankPaise === null ? null : rupeesExact(r.bankPaise), status: r.status, added: r.addRupees });
   }
+  const matched = rows.filter((r) => r.status === "MATCHED").length;
+  await db.bankCheckRun.create({ data: { ownerId: owner.id, periodFrom: from, periodTo: to, fileName: file.name.slice(0, 120), checked: rows.length, matched, addedRupees: added } });
   revalidatePath("/", "layout");
-  return { at: Date.now(), checked: rows.length, matched: rows.filter((r) => r.status === "MATCHED").length, added, rows };
+  return { at: Date.now(), checked: rows.length, matched, added, rows };
 }
 
 /** After a check: send the WhatsApp receipt (picture with a text caption) to every tenant whose payment the bank confirmed. */

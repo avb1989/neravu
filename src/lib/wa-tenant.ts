@@ -12,7 +12,7 @@ import { normalizeBill } from "./image-hash";
 import { scanEnabled } from "./receipt-ai";
 import { readPaymentScreenshot } from "./pay-ai";
 import type { PaymentRead } from "./proof-check";
-import { fetchMedia, sendText } from "./whatsapp";
+import { fetchMedia, sendText as sendRaw } from "./whatsapp";
 import { step } from "./wa-sender";
 import type { Inbound } from "./wa-inbound";
 
@@ -23,6 +23,13 @@ import type { Inbound } from "./wa-inbound";
  */
 
 const PER_DAY = 8;
+
+/** Reply to a tenant, and say in the log when WhatsApp refused it (a test number only reaches the numbers on its allowed list). */
+async function sendText(to: string, text: string) {
+  const r = await sendRaw(to, text);
+  if (!r.ok) console.error(`Reply to ...${to.slice(-4)} was not delivered: ${r.detail}`);
+  return r;
+}
 
 type Candidate = Awaited<ReturnType<typeof candidatesFor>>[number];
 

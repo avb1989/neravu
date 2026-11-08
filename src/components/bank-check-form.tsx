@@ -7,17 +7,16 @@ import { rupees } from "@/lib/format";
 import type { MsgKey } from "@/lib/i18n";
 import { runBankCheck, sendCheckedReceipts, type BankCheckState } from "@/app/actions/bank-check";
 
-/** Upload the bank statement, see what agrees, what does not (and who owes it back), and send the receipts. */
-export function BankCheckForm({ from, to }: { from: string; to: string }) {
+/** Upload the bank statement, see what agrees and what does not (and who owes it back), and send receipts for what the bank confirmed. */
+export function BankCheckForm({ from, to, pending }: { from: string; to: string; pending: number }) {
   const t = useT();
-  const [state, dispatch, pending] = useActionState<BankCheckState, FormData>(runBankCheck, undefined);
+  const [state, dispatch, busy] = useActionState<BankCheckState, FormData>(runBankCheck, undefined);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
   const [sending, start] = useTransition();
   const bad = state?.rows?.filter((r) => r.status !== "MATCHED") ?? [];
 
   return (
-    <div className="card space-y-3 p-4" data-testid="bank-check">
-      <h2 className="text-lg font-bold text-brand-900">{t("bcUploadTitle")}</h2>
+    <div className="space-y-3" data-testid="bank-check">
       <p className="text-sm text-muted">{t("bcUploadHelp")}</p>
       <form action={dispatch} className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
@@ -30,9 +29,9 @@ export function BankCheckForm({ from, to }: { from: string; to: string }) {
         </label>
         <label className="text-sm">
           <span className="mb-1 block text-xs text-muted">{t("bcFile")}</span>
-          <input type="file" name="statement" accept=".csv,text/csv,text/plain" className="input" required />
+          <input type="file" name="statement" accept=".csv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="input" required />
         </label>
-        <button className="btn-primary" disabled={pending} data-testid="bank-run">{t("bcRun")}</button>
+        <button className="btn-primary" disabled={busy} data-testid="bank-run">{t("bcRun")}</button>
       </form>
       {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="bank-error">{state.error}</p>}
       {state?.rows && (
@@ -61,8 +60,8 @@ export function BankCheckForm({ from, to }: { from: string; to: string }) {
                       <tr key={r.id} data-testid="bank-bad-row">
                         <td><Link href={`/tenants/${r.tenantId}`} className="font-medium hover:underline">{r.tenant}</Link></td>
                         <td className="font-mono text-xs">{r.utr ?? "-"}</td>
-                        <td className="text-right">₹{r.exact}</td>
-                        <td className="text-right">{r.bank ? `₹${r.bank}` : "-"}</td>
+                        <td className="text-right">{r.exact}</td>
+                        <td className="text-right">{r.bank ?? "-"}</td>
                         <td>{t(`bcStatus_${r.status}` as MsgKey)}</td>
                         <td className="text-right font-semibold">{r.added ? rupees(r.added) : "-"}</td>
                       </tr>
@@ -72,21 +71,16 @@ export function BankCheckForm({ from, to }: { from: string; to: string }) {
               </div>
             </>
           )}
-          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-            <button
-              className="btn-accent"
-              disabled={sending}
-              data-testid="send-receipts"
-              onClick={() => start(async () => setMsg(await sendCheckedReceipts()))}
-            >
-              {t("bcSendReceipts")}
-            </button>
-            <p className="text-xs text-muted">{t("bcSendReceiptsNote")}</p>
-          </div>
-          {msg?.ok && <p className="text-sm font-semibold text-brand-700" data-testid="receipts-ok">{msg.ok}</p>}
-          {msg?.error && <p className="text-sm font-semibold text-red-700" data-testid="receipts-err">{msg.error}</p>}
         </div>
       )}
+      <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
+        <button className="btn-accent" disabled={sending || pending === 0} data-testid="send-receipts" onClick={() => start(async () => setMsg(await sendCheckedReceipts()))}>
+          {t("bcSendReceipts", { n: String(pending) })}
+        </button>
+        <p className="text-xs text-muted">{t("bcSendReceiptsNote")}</p>
+      </div>
+      {msg?.ok && <p className="text-sm font-semibold text-brand-700" data-testid="receipts-ok">{msg.ok}</p>}
+      {msg?.error && <p className="text-sm font-semibold text-red-700" data-testid="receipts-err">{msg.error}</p>}
     </div>
   );
 }

@@ -40,9 +40,14 @@ export function toPaise(cell: string): number | null {
 export type StatementRow = { text: string; credit: number | null; numbers: number[] };
 export type Statement = { rows: StatementRow[]; creditColumn: boolean };
 
-/** Read a statement: the text of every line (to find a UTR in), and its credit / deposit amount when there is such a column. */
-export function parseStatement(csv: string): Statement {
-  const all = parseCsv(csv);
+/** Read a CSV statement. */
+export const parseStatement = (csv: string): Statement => statementFromRows(parseCsv(csv));
+
+/** A PDF statement: only lines of text, no columns, so amounts are matched by the exact amount appearing on the line. */
+export const statementFromLines = (lines: string[]): Statement => statementFromRows(lines.filter((l) => l.trim()).map((l) => [l.trim()]));
+
+/** Read a statement already split into cells (CSV or a spreadsheet): the text of every line (to find a UTR in), and its credit / deposit amount when there is such a column. */
+export function statementFromRows(all: string[][]): Statement {
   let creditCol = -1;
   let headerAt = -1;
   for (let i = 0; i < Math.min(all.length, 60); i++) {
@@ -52,7 +57,7 @@ export function parseStatement(csv: string): Statement {
   const rows = all.slice(headerAt + 1).map((cells) => ({
     text: cells.join(" "),
     credit: creditCol >= 0 ? toPaise(cells[creditCol] ?? "") : null,
-    numbers: cells.map(toPaise).filter((n): n is number => n !== null),
+    numbers: cells.flatMap((c) => (cells.length === 1 ? c.split(/\s+/) : [c])).map(toPaise).filter((n): n is number => n !== null),
   }));
   return { rows, creditColumn: creditCol >= 0 };
 }

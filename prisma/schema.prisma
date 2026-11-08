@@ -29,6 +29,7 @@ model Owner {
   liveAlerts               Boolean           @default(true)
   dayTasks                 DayTask[]
   paymentProofs            PaymentProof[]
+  bankCheckRuns            BankCheckRun[]
   payAmounts               PayAmount[]
   // Shown on tenant messages and pay pages; optional
   businessName             String?
@@ -893,4 +894,22 @@ model PayAmount {
   @@unique([tenantId, amountPaise])
   @@index([ownerId, amountPaise])
   @@index([ownerId, status])
+}
+
+// One comparison of the UPI payments with a bank statement: which period was checked, so the owner knows where to carry on.
+model BankCheckRun {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  // The period of payments that was checked (dates only)
+  periodFrom  DateTime
+  periodTo    DateTime
+  fileName    String
+  checked     Int
+  matched     Int
+  // Rupees put back on tenants' dues by this check
+  addedRupees Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([ownerId, createdAt])
 }
