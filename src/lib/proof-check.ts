@@ -90,7 +90,8 @@ export function judge(i: JudgeInput): Judgement {
   if (i.read.status === "failed") hard("FAILED_PAYMENT");
   if (i.read.likelihood >= 80) add("LOOKS_GENERATED", 60);
   else if (i.read.likelihood >= 40) add("MAYBE_GENERATED", 40);
-  for (let k = 0; k < Math.min(3, i.read.signs.length); k++) add("TAMPER_SIGN", 25);
+  // The model lists "signs" even on genuine screenshots. They count only when it also thinks the picture is not genuine.
+  if (i.read.likelihood >= 25) for (let k = 0; k < Math.min(3, i.read.signs.length); k++) add("TAMPER_SIGN", 25);
   if (i.meta.editedBy) add("EDITOR_METADATA", 40);
   // A cropped screenshot is common and honest: the shape is shown to the owner but does not count against it.
   if (i.meta.flags.includes("ODD_SHAPE")) reasons.push("ODD_SHAPE");
