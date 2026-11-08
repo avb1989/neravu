@@ -4,7 +4,7 @@ import sharp from "sharp";
 import { fmtDate, rupees } from "./format";
 import { makeT, type MsgKey } from "./i18n";
 import { jpegsToPdf } from "./pdf";
-import { cleanPitchInputs, computePitch, customPainText, isCustomPain, type PitchInputs } from "./pitch";
+import { PITCH_SHARES, cleanPitchInputs, computePitch, customPainText, isCustomPain, type PitchInputs } from "./pitch";
 
 // The PDF is in English: the drawing library cannot join Kannada / Telugu / Hindi letters correctly.
 const t = makeT("en");
@@ -54,28 +54,34 @@ function page1(p: PitchRecord, by: { name: string; phone: string | null }) {
       </div>
       <div style={{ display: "flex", padding: "44px 80px 0", gap: 28 }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, background: C.soft, borderRadius: 24, padding: "28px 32px" }}>
-          <div style={{ display: "flex", fontSize: 24, color: C.muted }}>Every month</div>
-          <div style={{ display: "flex", fontSize: 68, color: C.brand }}>{rupees(r.perMonth)}</div>
+          <div style={{ display: "flex", fontSize: 24, color: C.muted }}>Money recovered a month (illustrative)</div>
+          <div style={{ display: "flex", fontSize: 68, color: C.brand }}>{rupees(r.money)}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, background: C.goldSoft, borderRadius: 24, padding: "28px 32px" }}>
-          <div style={{ display: "flex", fontSize: 24, color: C.muted }}>Every year</div>
+          <div style={{ display: "flex", fontSize: 24, color: C.muted }}>Over a year</div>
           <div style={{ display: "flex", fontSize: 68, color: "#8a5a0c" }}>{rupees(r.perYear)}</div>
         </div>
       </div>
-      <div style={{ display: "flex", padding: "20px 80px 0", fontSize: 26, color: C.ink, gap: 40 }}>
-        <div style={{ display: "flex" }}>{`Time saved: ${r.hours} hours a month (worth ${rupees(r.timeValue)})`}</div>
-        <div style={{ display: "flex" }}>{`Money recovered: ${rupees(r.money)} a month`}</div>
+      <div style={{ display: "flex", padding: "20px 80px 0", fontSize: 26, color: C.ink }}>
+        {`Time saved: ${r.hours} hours a month${r.timeValue !== null ? ` (valued at ${rupees(r.timeValue)} on your hourly cost)` : ""}`}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", padding: "28px 80px 0" }}>
-        <div style={{ display: "flex", fontSize: 30, color: C.ink, marginBottom: 6 }}>How it is worked out</div>
-        {r.lines.map((l) => (
-          <Row key={l.key} label={t(`line_${l.key}` as MsgKey)} how={safe(t(`how_${l.key}` as MsgKey))} value={l.hours ? `${l.hours} h` : rupees(l.rupees)} />
+      <div style={{ display: "flex", flexDirection: "column", padding: "24px 80px 0" }}>
+        <div style={{ display: "flex", fontSize: 30, color: C.ink, marginBottom: 6 }}>Money: how it is worked out</div>
+        {r.moneyLines.filter((l) => l.base > 0).map((l) => (
+          <Row key={l.key} label={t(`line_${l.key}` as MsgKey)} how={safe(t(`how_${l.key}` as MsgKey, { base: rupees(l.base), pct: l.pct }))} value={rupees(l.rupees)} />
+        ))}
+        <div style={{ display: "flex", fontSize: 30, color: C.ink, margin: "18px 0 6px" }}>Time</div>
+        {r.hourLines.filter((l) => l.hours > 0).map((l) => (
+          <Row key={l.key} label={t(`line_${l.key}` as MsgKey)} how={safe(t(`how_${l.key}` as MsgKey, { base: l.base, pct: l.pct }))} value={`${l.hours} h`} />
         ))}
       </div>
       <div style={{ display: "flex", flex: 1 }} />
       <div style={{ display: "flex", flexDirection: "column", padding: "0 80px 48px", fontSize: 22, color: C.muted }}>
         <div style={{ display: "flex" }}>
-          {`Based on your numbers: ${i.beds} beds, ${rupees(i.rent)} rent, ${i.occupancy}% filled, ${i.chaseHours} h chasing rent, ${i.bills} bills, ${i.rooms} rooms for electricity, ${i.leavers} tenants leaving a month, your hour = ${rupees(i.hourValue)}.`}
+          {`Your numbers: ${i.beds} beds, ${i.occupied} occupied, ${rupees(i.rent)} average rent, ${rupees(i.pendingRent)} usually pending, ${rupees(i.elecLost)} electricity not recovered${i.leavers ? `, ${i.leavers} tenants leave a month` : ""}${i.cashPct ? `, ${i.cashPct}% of rent in cash` : ""}.`}
+        </div>
+        <div style={{ display: "flex", marginTop: 10 }}>
+          {safe(t("pitchDisclaimer", { rent: Math.round(PITCH_SHARES.pendingRecovered * 100), elec: Math.round(PITCH_SHARES.elecRecovered * 100) }))}
         </div>
         <div style={{ display: "flex", marginTop: 10 }}>{`Prepared by ${safe(by.name)}${by.phone ? ` · ${by.phone}` : ""}`}</div>
       </div>
