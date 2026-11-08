@@ -1,0 +1,96 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { requireOwner } from "@/lib/auth";
+import { today, parseDateInput } from "@/lib/dates";
+import { str } from "@/lib/forms";
+import { getT } from "@/lib/i18n/server";
+import { compareWithStatement, type CheckStatus } from "@/lib/bank-statement";
+import { readStatementFile } from "@/lib/bank-file";
+import { fmtAmount } from "@/lib/payamount";
+import { rupeesExact } from "@/lib/format";
+import { sendPaymentReceipt } from "@/lib/payment-receipt";
+
+export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
+export type BankCheckState = { error?: string; at?: number; checked?: number; matched?: number; added?: number; rows?: BankRow[] } | undefined;
+
+const MAX_BYTES = 8_000_000;
+
+/**
+ * Compare the owner's UPI payments with a bank statement (CSV) by UTR and exact amount. A payment that is not in the statement,
+ * or that the bank received less for, puts that much back on the tenant's dues (and so on the total dues) at once.
+ */
+export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<BankCheckState> {
+  const owner = await requireOwner();
+  const { t } = await getT();
+  const file = fd.get("statement");
+  if (!(file instanceof File) || file.size === 0) return { error: t("bcErrFile") };
+  if (file.size > MAX_BYTES) return { error: t("bcErrBig") };
+  let st;
+  try {
+    st = (await readStatementFile(Buffer.from(await file.arrayBuffer()))).statement;
+  } catch (e) {
+    console.error("Bank statement could not be read:", (e as Error).message);
+    return { error: t("bcErrFormat") };
+  }
+  if (st.rows.length === 0) return { error: t("bcErrEmpty") };
+
+  const from = parseDateInput(str(fd, "from")) ?? new Date(0);
+  const to = parseDateInput(str(fd, "to")) ?? today();
+  const payments = await db.payment.findMany({
+    where: { tenant: { ownerId: owner.id }, method: "UPI", amount: { gt: 0 }, paidOn: { gte: from, lte: to }, OR: [{ bankStatus: null }, { bankStatus: "AMOUNT_UNREAD" }, { bankStatus: "NO_UTR" }] },
+    include: { tenant: { select: { id: true, name: true } } },
+    orderBy: [{ paidOn: "asc" }, { id: "asc" }],
+  });
+  if (payments.length === 0) return { error: t("bcErrNone") };
+
+  const results = compareWithStatement(
+    payments.map((p) => ({ id: p.id, utr: p.reference ? p.reference.replace(/\s/g, "") : null, exactPaise: p.amount * 100 + p.roundingPaise, creditedRupees: p.amount })),
+    st,
+  );
+  const byId = new Map(payments.map((p) => [p.id, p]));
+  const now = new Date();
+  const day = today();
+  const rows: BankRow[] = [];
+  let added = 0;
+  for (const r of results) {
+    const p = byId.get(r.id)!;
+    await db.$transaction(async (tx) => {
+      await tx.payment.update({ where: { id: p.id }, data: { bankStatus: r.status, bankAmountPaise: r.bankPaise, bankCheckedAt: now } });
+      if (r.addRupees > 0) {
+        const why = r.status === "MISSING" ? t("bcChargeMissing", { id: String(p.id), utr: p.reference ?? "" }) : t("bcChargeShort", { id: String(p.id), utr: p.reference ?? "", bank: fmtAmount(r.bankPaise ?? 0) });
+        await tx.charge.create({ data: { tenantId: p.tenantId, type: "OTHER", description: why.slice(0, 200), amount: r.addRupees, dueDate: day } });
+      }
+    });
+    added += r.addRupees;
+    rows.push({ id: p.id, tenant: p.tenant.name, tenantId: p.tenantId, utr: p.reference, exact: rupeesExact(p.amount * 100 + p.roundingPaise), bank: r.bankPaise === null ? null : rupeesExact(r.bankPaise), status: r.status, added: r.addRupees });
+  }
+  const matched = rows.filter((r) => r.status === "MATCHED").length;
+  await db.bankCheckRun.create({ data: { ownerId: owner.id, periodFrom: from, periodTo: to, fileName: file.name.slice(0, 120), checked: rows.length, matched, addedRupees: added } });
+  revalidatePath("/", "layout");
+  return { at: Date.now(), checked: rows.length, matched, added, rows };
+}
+
+/** After a check: send the WhatsApp receipt (picture with a text caption) to every tenant whose payment the bank confirmed. */
+export async function sendCheckedReceipts(): Promise<{ ok?: string; error?: string }> {
+  const owner = await requireOwner();
+  const { t } = await getT();
+  const todo = await db.payment.findMany({
+    where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, bankStatus: { in: ["MATCHED", "MORE"] }, receiptAt: null },
+    select: { id: true },
+    orderBy: { id: "asc" },
+    take: 100,
+  });
+  if (todo.length === 0) return { error: t("bcNoReceipts") };
+  let sent = 0;
+  let failed = 0;
+  for (const p of todo) {
+    const r = await sendPaymentReceipt(p.id, { force: true });
+    if (r?.ok) sent++;
+    else failed++;
+  }
+  revalidatePath("/", "layout");
+  if (sent === 0) return { error: t("bcReceiptsFailed", { n: String(failed) }) };
+  return { ok: t("bcReceiptsSent", { n: String(sent), f: String(failed) }) };
+}

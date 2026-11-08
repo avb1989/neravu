@@ -11,6 +11,12 @@ export function rupees(n: number): string {
   return inr.format(n);
 }
 
+const inrExact = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** An exact amount in paise as shown everywhere in the portal and in the Excel export: ₹6,999.77 */
+export function rupeesExact(paise: number): string {
+  return inrExact.format(paise / 100);
+}
+
 const dateFmts = new Map<Lang, Intl.DateTimeFormat>();
 const monthFmts = new Map<Lang, Intl.DateTimeFormat>();
 const fmtFor = (cache: Map<Lang, Intl.DateTimeFormat>, lang: Lang, opts: Intl.DateTimeFormatOptions) => {

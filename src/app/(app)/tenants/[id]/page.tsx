@@ -17,6 +17,7 @@ import {
   welcomeLink,
   receiptLink,
   rupees,
+  rupeesExact,
 } from "@/lib/format";
 import { syncRentCharges } from "@/lib/ledger";
 import { payTokens } from "@/lib/paylink";
@@ -125,7 +126,7 @@ export default async function TenantPage({
       label:
         p.amount < 0
           ? `${tr("refundLabel")}${p.note ? ` · ${p.note}` : ""}`
-          : `${tr("paymentLabel")} · ${methodText(tr, p.method)}${p.reference ? ` · ${p.reference}` : ""}`,
+          : `${tr("paymentLabel")} · ${methodText(tr, p.method)}${p.reference ? ` · ${p.reference}` : ""}${p.roundingPaise !== 0 ? ` · ${tr("bcExactShort", { amt: rupeesExact(p.amount * 100 + p.roundingPaise) })}` : ""}`,
       amount: p.amount,
       method: p.method,
       receiptStatus: p.receiptStatus,

@@ -4,6 +4,10 @@ import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, methodText, rupees } from "@/lib/format";
+import { BankCheckForm } from "@/components/bank-check-form";
+import { rupeesExact } from "@/lib/format";
+import { parseDateInput, toDateInput } from "@/lib/dates";
+import type { MsgKey } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { MonthPicker } from "@/components/month-picker";
 import { PaymentForm } from "@/components/payment-form";
@@ -18,7 +22,7 @@ export default async function PaymentsPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const sp = await searchParams;
-  const { owner } = await requireActor();
+  const { owner, staff } = await requireActor();
   const { t, lang } = await getT();
   const month = sp.month && monthRange(sp.month) ? sp.month : periodKey(today());
   const range = monthRange(month)!;
@@ -34,6 +38,15 @@ export default async function PaymentsPage({
       orderBy: { name: "asc" },
     }),
   ]);
+  const isOwner = !staff;
+  const [runs, pending] = isOwner
+    ? await Promise.all([
+        db.bankCheckRun.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "desc" }, take: 6 }),
+        db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, bankStatus: { in: ["MATCHED", "MORE"] }, receiptAt: null } }),
+      ])
+    : [[], 0];
+  const last = runs[0];
+  const nextFrom = last ? new Date(last.periodTo.getTime() + 86_400_000) : null;
   const total = payments.reduce((s, p) => s + p.amount, 0);
   const byMethod = new Map<string, number>();
   for (const p of payments) byMethod.set(p.method, (byMethod.get(p.method) ?? 0) + p.amount);
@@ -58,6 +71,7 @@ export default async function PaymentsPage({
                 <p className="text-sm text-muted">{t("addTenantsFirst")}</p>
               )}
             </SheetButton>
+            {isOwner && <a href={`/payments/export?month=${month}`} className="btn-secondary" data-testid="export-xlsx">{t("bcExport")}</a>}
             <Link href="/reminders" className="btn-secondary">
               {t("remindOverdue")}
             </Link>
@@ -67,6 +81,28 @@ export default async function PaymentsPage({
       />
       <div className="space-y-4">
         <div className="space-y-4">
+          {isOwner && (
+            <Card title={t("bcTitle")}>
+              <div className="mb-3 space-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm" data-testid="bank-log">
+                {last ? (
+                  <>
+                    <p className="font-semibold text-brand-900">
+                      {t("bcLogTitle")}: {t("bcLogLine", { from: fmtDate(last.periodFrom, lang), to: fmtDate(last.periodTo, lang), on: fmtDate(last.createdAt, lang), n: String(last.checked), res: last.checked === last.matched ? t("bcLogOk") : t("bcLogBad", { n: String(last.checked - last.matched), amt: rupees(last.addedRupees) }) })}
+                    </p>
+                    <p className="text-brand-800">{t("bcNext", { date: fmtDate(nextFrom!, lang) })}</p>
+                    {runs.length > 1 && (
+                      <p className="text-xs text-muted">
+                        {t("bcEarlier")}: {runs.slice(1).map((r) => `${fmtDate(r.periodFrom, lang)} – ${fmtDate(r.periodTo, lang)}`).join(" · ")}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="font-semibold text-brand-900">{t("bcNever")}</p>
+                )}
+              </div>
+              <BankCheckForm from={toDateInput(nextFrom && nextFrom <= today() ? nextFrom : (last ? today() : new Date(Date.UTC(today().getUTCFullYear(), today().getUTCMonth(), 1))))} to={toDateInput(today())} pending={pending} />
+            </Card>
+          )}
           <div className="card flex flex-wrap items-center gap-x-8 gap-y-2 p-4">
             <div>
               <p className="text-xs text-muted uppercase">{t("netReceived")}</p>
@@ -98,6 +134,7 @@ export default async function PaymentsPage({
                   </div>
                   <div className="shrink-0 text-right">
                     <p className={`text-base font-bold ${p.amount < 0 ? "text-red-700" : "text-brand-900"}`}>{rupees(p.amount)}</p>
+                    {p.roundingPaise !== 0 && <p className="text-xs text-muted">{t("bcExactShort", { amt: rupeesExact(p.amount * 100 + p.roundingPaise) })}</p>}
                     <Link href={`/payments/${p.id}/receipt`} className="text-sm text-brand-600 underline">
                       {t("receipt")}
                     </Link>
@@ -106,42 +143,57 @@ export default async function PaymentsPage({
               ))}
             </ul>
             <div className="card hidden overflow-x-auto md:block">
-              <table className="table">
+              <table className="table" data-testid="payments-table">
                 <thead>
                   <tr>
-                    <th>{t("date")}</th>
-                    <th>{t("colTenant")}</th>
+                    <th>{t("bcColDate")}</th>
+                    <th>{t("bcColTenant")}</th>
+                    <th>{t("bcColProperty")}</th>
+                    <th>{t("bcColFor")}</th>
                     <th>{t("colMethod")}</th>
-                    <th className="text-right">{t("colAmount")}</th>
+                    <th>{t("bcColUtr")}</th>
+                    <th className="text-right">{t("bcColRounded")}</th>
+                    <th className="text-right">{t("bcColExact")}</th>
+                    <th className="text-right">{t("bcColDiff")}</th>
+                    <th className="text-right">{t("bcColBank")}</th>
+                    <th>{t("bcColStatus")}</th>
+                    <th>{t("bcColReceipt")}</th>
                     <th />
                   </tr>
                 </thead>
                 <tbody>
-                  {payments.map((p) => (
-                    <tr key={p.id} className="row-click">
-                      <td className="text-sm whitespace-nowrap text-muted">{fmtDate(p.paidOn, lang)}</td>
-                      <td>
-                        <Link href={`/tenants/${p.tenantId}`} className="row-link font-medium hover:underline">
-                          {p.tenant.name}
-                        </Link>
-                        <div className="text-xs text-muted">{p.tenant.property.name}</div>
-                      </td>
-                      <td className="text-sm">
-                        {methodText(t, p.method)}
-                        {p.reference && <div className="text-xs text-muted">{p.reference}</div>}
-                        {p.recordedByName && <div className="text-xs text-muted">{t("recordedByName", { name: p.recordedByName })}</div>}
-                        <ScreenshotLink proof={p.screenshot} />
-                      </td>
-                      <td className={`text-right font-semibold ${p.amount < 0 ? "text-red-700" : ""}`}>
-                        {rupees(p.amount)}
-                      </td>
-                      <td className="text-right">
-                        <Link href={`/payments/${p.id}/receipt`} className="text-xs text-brand-600 hover:underline">
-                          {t("receipt")}
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
+                  {payments.map((p) => {
+                    const upi = p.amount > 0 && !!p.reference;
+                    return (
+                      <tr key={p.id} className="row-click">
+                        <td className="text-sm whitespace-nowrap text-muted">{fmtDate(p.paidOn, lang)}</td>
+                        <td>
+                          <Link href={`/tenants/${p.tenantId}`} className="row-link font-medium hover:underline">
+                            {p.tenant.name}
+                          </Link>
+                          {p.recordedByName && <div className="text-xs text-muted">{t("recordedByName", { name: p.recordedByName })}</div>}
+                        </td>
+                        <td className="text-sm">{p.tenant.property.name}</td>
+                        <td className="text-sm">{p.forLabel ?? "-"}</td>
+                        <td className="text-sm">
+                          {methodText(t, p.method)}
+                          <ScreenshotLink proof={p.screenshot} />
+                        </td>
+                        <td className="font-mono text-xs">{p.reference ?? "-"}</td>
+                        <td className={`text-right font-semibold ${p.amount < 0 ? "text-red-700" : ""}`}>{rupees(p.amount)}</td>
+                        <td className="text-right">{upi ? rupeesExact(p.amount * 100 + p.roundingPaise) : "-"}</td>
+                        <td className="text-right text-sm text-muted">{!upi || p.roundingPaise === 0 ? "-" : `${p.roundingPaise > 0 ? "+" : "-"}${rupeesExact(Math.abs(p.roundingPaise))}`}</td>
+                        <td className="text-right text-sm">{p.bankAmountPaise === null ? "-" : rupeesExact(p.bankAmountPaise)}</td>
+                        <td className="text-sm">{p.bankStatus ? t(`bcStatus_${p.bankStatus}` as MsgKey) : p.method === "UPI" ? t("bcNotChecked") : "-"}</td>
+                        <td className="text-sm">{p.receiptStatus === "SENT" ? t("bcSent") : t("bcNotSent")}</td>
+                        <td className="text-right">
+                          <Link href={`/payments/${p.id}/receipt`} className="text-xs text-brand-600 hover:underline">
+                            {t("receipt")}
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
