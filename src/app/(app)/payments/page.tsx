@@ -1,3 +1,4 @@
+import { ScreenshotLink } from "@/components/screenshot-link";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
@@ -24,7 +25,7 @@ export default async function PaymentsPage({
   const [payments, tenants] = await Promise.all([
     db.payment.findMany({
       where: { tenant: { ownerId: owner.id }, paidOn: { gte: range.start, lt: range.end } },
-      include: { tenant: { include: { property: true } } },
+      include: { tenant: { include: { property: true } }, screenshot: { select: { id: true, verdict: true, bankChecked: true } } },
       orderBy: [{ paidOn: "desc" }, { id: "desc" }],
     }),
     db.tenant.findMany({
@@ -93,6 +94,7 @@ export default async function PaymentsPage({
                       {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)}
                     </p>
                     {p.reference && <p className="truncate text-xs text-muted">{p.reference}</p>}
+                    <ScreenshotLink proof={p.screenshot} />
                   </div>
                   <div className="shrink-0 text-right">
                     <p className={`text-base font-bold ${p.amount < 0 ? "text-red-700" : "text-brand-900"}`}>{rupees(p.amount)}</p>
@@ -128,6 +130,7 @@ export default async function PaymentsPage({
                         {methodText(t, p.method)}
                         {p.reference && <div className="text-xs text-muted">{p.reference}</div>}
                         {p.recordedByName && <div className="text-xs text-muted">{t("recordedByName", { name: p.recordedByName })}</div>}
+                        <ScreenshotLink proof={p.screenshot} />
                       </td>
                       <td className={`text-right font-semibold ${p.amount < 0 ? "text-red-700" : ""}`}>
                         {rupees(p.amount)}

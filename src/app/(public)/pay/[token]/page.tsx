@@ -1,3 +1,4 @@
+import { waBillNumber } from "@/lib/whatsapp";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
@@ -64,6 +65,7 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
   const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
   const bankMode = o.payConfirm === "BANK";
+  const waNum = waBillNumber();
   const code = upiId && s.outstanding > 0 ? await ensurePayCode(tenant.ownerId, tenant.id) : null;
   const link = upiId ? upiLink({ upiId, name: payee, amount: taggedAmount(s.outstanding, code), note: `Rent ${first}` }) : "";
   const qr = link ? await qrDataUrl(link, 320) : "";
@@ -100,6 +102,17 @@ export default async function MyPgPage({ params }: { params: Promise<{ token: st
                     {t("payWithUpi")}
                   </a>
                   {code && <p className="mt-2 text-xs text-muted">{t("mpExact", { amt: taggedRupees(s.outstanding, code) })}</p>}
+                  {code && <p className="mt-1 text-xs text-muted">{t("mpCodeNote")}</p>}
+                  {code && (
+                    <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700" data-testid="send-screenshot">
+                      📷 {waNum ? t("mpSendShot", { num: waNum }) : t("mpSendShotNoNum")}
+                      {waNum && (
+                        <a className="btn-accent btn-sm mt-2 w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
+                          {t("mpOpenWa")}
+                        </a>
+                      )}
+                    </p>
+                  )}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={qr} alt={t("qrAlt")} className="mx-auto mt-3 h-44 w-44" />
                   <p className="text-xs text-muted">

@@ -1,0 +1,99 @@
+// Is this payment screenshot real? No tool can be sure, so Neravu uses layers and only records a payment by itself when
+// every layer is calm: (1) hidden marks inside the file, (2) what a vision model sees, (3) whether the numbers agree
+// with Neravu's own records (this month's code, the owner's UPI id, a transaction id never used before), and
+// (4) a bank alert for the same transaction, which settles it. Anything doubtful goes to a person with the reasons.
+
+export type MetaScan = { aiMarked: boolean; editedBy: string | null; flags: string[]; width: number; height: number };
+
+/** Marks that AI tools and editors leave in image files. Scans the raw bytes, so it works on any format. */
+export function scanMetadata(bytes: Buffer, width = 0, height = 0): MetaScan {
+  const text = bytes.toString("latin1");
+  const flags: string[] = [];
+  // The industry markers for AI-made images: IPTC "trainedAlgorithmicMedia" and C2PA / Content Credentials.
+  const aiMarked = /trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia|algorithmicMedia/i.test(text) || (/c2pa/i.test(text) && /jumb/i.test(text)) || /\b(?:midjourney|dall[-· ]?e|stable diffusion|firefly|gpt-image|imagen|made with google ai|chatgpt|openai)\b/i.test(text) || /\bSteps: \d+, Sampler:/.test(text);
+  if (aiMarked) flags.push("AI_METADATA");
+  const edit = /\b(photoshop|adobe|canva|gimp|pixlr|picsart|snapseed|lightroom|affinity|figma|sketch)\b/i.exec(text)?.[1] ?? null;
+  if (edit) flags.push("EDITOR_METADATA");
+  const ratio = width > 0 ? height / width : 0;
+  // A phone screenshot is tall and narrow. A square or wide picture of a "payment" is not one.
+  if (width > 0 && (ratio < 1.5 || ratio > 2.8)) flags.push("ODD_SHAPE");
+  return { aiMarked, editedBy: edit, flags, width, height };
+}
+
+export type PaymentRead = {
+  isPayment: boolean;
+  status: "success" | "failed" | "pending" | "unknown";
+  amount: number | null;
+  utr: string | null;
+  date: string | null;
+  payeeUpi: string | null;
+  payeeName: string | null;
+  payerName: string | null;
+  app: string | null;
+  signs: string[];
+  likelihood: number;
+};
+
+export type Verdict = "PASS" | "REVIEW" | "REJECT";
+export type Judgement = { verdict: Verdict; score: number; reasons: string[] };
+
+export type JudgeInput = {
+  meta: MetaScan;
+  read: PaymentRead;
+  /** The owner's UPI id, if saved. */
+  ownerUpi: string | null;
+  today: Date;
+  /** This exact picture, or a near copy, was sent before. */
+  duplicateImage: boolean;
+  /** This transaction id was already used for another payment or claim. */
+  duplicateUtr: boolean;
+  /** A bank alert for the same transaction was seen. */
+  bankSeen: boolean;
+  /** The amount's paise is this tenant's code for this month. */
+  codeOk: boolean;
+};
+
+const cleanVpa = (s: string | null) => (s ?? "").toLowerCase().replace(/\s/g, "");
+
+/** Put every signal together. Hard facts reject; doubts add points; a bank alert takes points off. */
+export function judge(i: JudgeInput): Judgement {
+  const reasons: string[] = [];
+  let score = 0;
+  const hard = (r: string) => {
+    reasons.push(r);
+    score = 100;
+  };
+  const add = (r: string, pts: number) => {
+    reasons.push(r);
+    score += pts;
+  };
+  if (!i.read.isPayment) hard("NOT_PAYMENT");
+  if (i.meta.aiMarked) hard("AI_METADATA");
+  if (i.duplicateImage) hard("SAME_IMAGE");
+  if (i.duplicateUtr) hard("SAME_UTR");
+  if (i.read.status === "failed") hard("FAILED_PAYMENT");
+  if (i.read.likelihood >= 80) hard("LOOKS_GENERATED");
+  else if (i.read.likelihood >= 40) add("MAYBE_GENERATED", 40);
+  for (let k = 0; k < Math.min(3, i.read.signs.length); k++) add("TAMPER_SIGN", 25);
+  if (i.meta.editedBy) add("EDITOR_METADATA", 40);
+  if (i.meta.flags.includes("ODD_SHAPE")) add("ODD_SHAPE", 10);
+  if (i.read.status === "pending" || i.read.status === "unknown") add("NOT_SUCCESS", 40);
+  if (!i.codeOk) add("CODE_MISMATCH", 40);
+  if (!i.read.utr || !/^[A-Za-z0-9]{8,24}$/.test(i.read.utr)) add("NO_UTR", 30);
+  const payee = cleanVpa(i.read.payeeUpi);
+  if (i.ownerUpi && payee && cleanVpa(i.ownerUpi) !== payee) add("WRONG_PAYEE", 40);
+  if (i.read.date) {
+    const d = new Date(`${i.read.date}T00:00:00Z`).getTime();
+    const age = (i.today.getTime() - d) / 86_400_000;
+    if (Number.isNaN(d) || age > 3 || age < -1) add("OLD_OR_FUTURE", 30);
+  } else add("NO_DATE", 15);
+  if (i.bankSeen && !i.meta.aiMarked && !i.duplicateImage && !i.duplicateUtr && i.read.isPayment) {
+    // The bank itself saw this transaction: the picture matters much less.
+    score = Math.max(0, score - 60);
+    reasons.push("BANK_CONFIRMED");
+  }
+  score = Math.min(100, score);
+  const hardReject = reasons.some((r) => ["NOT_PAYMENT", "AI_METADATA", "SAME_IMAGE", "SAME_UTR", "FAILED_PAYMENT", "LOOKS_GENERATED"].includes(r));
+  const verdict: Verdict = hardReject ? "REJECT" : score >= 25 ? "REVIEW" : "PASS";
+  return { verdict, score, reasons: [...new Set(reasons)] };
+}

@@ -1,3 +1,4 @@
+import { rotatePayCodes } from "./paycode-db";
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
@@ -60,8 +61,9 @@ export async function handleBankEmailFor(
 
   // Auto-record only when the account is confirmed (last 4 digits match) and exactly one tenant has this paise tag.
   const accountOk = !!owner.bankLast4 && alert.last4 === owner.bankLast4;
-  const tenants = await db.tenant.findMany({ where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, payCode: true } });
-  const tenant = accountOk ? matchCredit(alert.amountPaise, tenants) : null;
+  await rotatePayCodes(owner.id);
+  const tenants = await db.tenant.findMany({ where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, payCode: true, prevPayCode: true } });
+  const tenant = accountOk ? matchCredit(alert.amountPaise, tenants, { graceDays: today().getUTCDate() <= 7 }) : null;
   if (!tenant) return { result: "unmatched" };
   const paymentId = await recordBankCredit(credit.id, tenant.id, "bank email");
   return paymentId ? { result: "matched", paymentId } : { result: "duplicate" };

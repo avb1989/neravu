@@ -28,6 +28,7 @@ model Owner {
   // A WhatsApp message to the owner as soon as a caretaker records an expense or takes cash
   liveAlerts               Boolean           @default(true)
   dayTasks                 DayTask[]
+  paymentProofs            PaymentProof[]
   // Shown on tenant messages and pay pages; optional
   businessName             String?
   // Shown to new tenants in the welcome WhatsApp message (wifi, timings, rules)
@@ -158,6 +159,9 @@ model Tenant {
   billFrom             DateTime?
   // 1-99: the paise added to this tenant's UPI amount (e.g. Rs 8500.37) so a payment can be matched to them
   payCode              Int?
+  // The month (YYYY-MM) the code above is for, and last month's code: a new code every month, same one never reused for two people
+  payCodePeriod        String?
+  prevPayCode          Int?
   // No reminders (automatic or in the Today list) until this date
   remindersPausedUntil DateTime?
   noticeDate           DateTime?
@@ -173,6 +177,7 @@ model Tenant {
   // en | kn | te: language of messages and the pay page for this tenant
   language             String?
   complaints           Complaint[]
+  paymentProofs        PaymentProof[]
   reminderLogs         ReminderLog[]
   payClaims            PaymentClaim[]
   requests             TenantRequest[]
@@ -229,6 +234,8 @@ model Payment {
   createdAt         DateTime  @default(now())
   // The screenshot or photo that proves a deposit refund was paid (required for refunds)
   refundProof       RefundProof?
+  // The payment screenshot the tenant sent to the WhatsApp number
+  screenshot        PaymentProof?
 
   @@index([tenantId, paidOn])
 }
@@ -819,4 +826,35 @@ model DayTask {
 
   @@unique([ownerId, day, key])
   @@index([ownerId, day])
+}
+
+// The payment screenshot a tenant sent on WhatsApp, kept so the owner or caretaker can look at it later, with what
+// Neravu found when it checked it. It belongs to a payment (recorded straight away) or, when it needs a person to look, to a claim.
+model PaymentProof {
+  id          String   @id @default(cuid())
+  ownerId     String
+  owner       Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  paymentId   Int?     @unique
+  payment     Payment? @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  claimId     String?
+  mime        String
+  data        Bytes
+  sha256      String
+  phash       String
+  // UTR / transaction id read from the screenshot, and the amount as printed (paise)
+  utr         String?
+  amountPaise Int?
+  // PASS | REVIEW | REJECT, a risk score 0-100, and the reasons (codes)
+  verdict     String
+  score       Int
+  reasons     Json     @default("[]")
+  // A bank alert for the same transaction was seen: money really arrived
+  bankChecked Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([ownerId, sha256])
+  @@index([ownerId, utr])
+  @@index([ownerId, createdAt])
 }
