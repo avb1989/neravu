@@ -65,7 +65,10 @@ export async function handleInbound(m: Inbound): Promise<void> {
     // Not an owner or caretaker: maybe a tenant sending their payment screenshot.
     if (sender === "unknown") {
       const tenants = await tenantsByPhone(m.from);
-      if (tenants.length) return handleTenantInbound(m, tenants);
+      if (tenants.length) {
+        await handleTenantInbound(m, tenants);
+        return;
+      }
     }
     await step(m.id, `sender ${sender}`);
     if (m.kind !== "other") await sendText(m.from, makeT("en")(sender === "unknown" ? "waUnknown" : "waAmbiguous"));
@@ -74,6 +77,13 @@ export async function handleInbound(m: Inbound): Promise<void> {
   const t = makeT(sender.lang);
   await step(m.id, "known sender");
 
+  // The owner or caretaker may also be a tenant here (the owner often lives in one of the rooms): a payment
+  // screenshot from that number is rent being paid, not a bill. Anything else carries on as before.
+  const isPicture = m.kind === "image" || (m.kind === "document" && !!m.mime?.startsWith("image/"));
+  if (isPicture) {
+    const asTenant = (await tenantsByPhone(m.from)).filter((x) => x.ownerId === sender.ownerId);
+    if (asTenant.length && (await handleTenantInbound(m, asTenant, { onlyIfPayment: true }))) return;
+  }
   if (m.kind === "image") return onPhoto(m, sender, t);
   if (m.kind === "document") {
     if (m.mime?.startsWith("image/")) return onPhoto(m, sender, t);
