@@ -1,5 +1,4 @@
 import "server-only";
-import sharp from "sharp";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
@@ -9,12 +8,10 @@ import { parseDateInput, today } from "./dates";
 import { phoneKey } from "./join";
 import { findIssuedAny, markPaid, settlesFor } from "./payamount-db";
 import { closePendingClaims } from "./claims";
-import { sendPaymentReceipt } from "./payment-receipt";
 import { normalizeBill } from "./image-hash";
 import { scanEnabled } from "./receipt-ai";
 import { readPaymentScreenshot } from "./pay-ai";
-import { judge, scanMetadata, type Judgement, type PaymentRead } from "./proof-check";
-import { alertOwner } from "./wa-care";
+import type { PaymentRead } from "./proof-check";
 import { fetchMedia, sendText } from "./whatsapp";
 import { step } from "./wa-sender";
 import type { Inbound } from "./wa-inbound";
@@ -90,9 +87,6 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
     return true;
   }
 
-  // The hidden marks live in the original file; reading and storing use the shrunk copy.
-  const size = await sharp(media.bytes).metadata().catch(() => null);
-  const meta = scanMetadata(media.bytes, size?.width ?? 0, size?.height ?? 0);
   const img = await normalizeBill(media.bytes);
   if (!img) {
     await sendText(m.from, t("wtFailed"));
@@ -125,78 +119,53 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
   const byAmount = issued ? tenants.find((x) => x.id === issued.tenantId) ?? (await candidateById(issued.tenantId)) : null;
   const tenant = byAmount ?? (tenants.length === 1 ? tenants[0] : null);
   if (!tenant) { await sendText(m.from, t("wtWho")); return true; }
-  const codeOk = !!byAmount;
   const lang = tenant.language ?? tenant.owner.language;
   const tt = makeT(asLang(lang));
-  const ownerT = makeT(asLang(tenant.owner.language));
   const ownerId = tenant.ownerId;
 
-  // Seen before? The same picture, or the same transaction id, never pays twice.
+  // No checking of the picture: what the tenant sends is recorded. The only guard is double-counting: the same picture or the same
+  // transaction id never pays twice. The owner compares the list with the bank statement later (Payments → Bank check).
   const utr = read.utr;
-  const [sameImage, usedUtr, bank] = await Promise.all([
-    db.paymentProof.findFirst({ where: { ownerId, sha256: img.sha256, verdict: { not: "REJECT" } }, select: { id: true } }),
-    utr
-      ? Promise.all([
-          db.payment.findFirst({ where: { reference: utr, tenant: { ownerId } }, select: { id: true } }),
-          db.paymentClaim.findFirst({ where: { ownerId, utr, status: { not: "REJECTED" } }, select: { id: true } }),
-          db.paymentProof.findFirst({ where: { ownerId, utr, verdict: { not: "REJECT" } }, select: { id: true } }),
-          db.bankCredit.findFirst({ where: { ownerId, utr, status: "MATCHED" }, select: { id: true } }),
-        ]).then((r) => r.some(Boolean))
-      : Promise.resolve(false),
-    db.bankCredit.findFirst({
-      where: { ownerId, status: "UNMATCHED", OR: [...(utr ? [{ utr }] : []), { amountPaise: Math.round(read.amount * 100), createdAt: { gte: new Date(Date.now() - 3 * 86_400_000) } }] },
-      select: { id: true },
-    }),
+  const [sameImage, usedUtr] = await Promise.all([
+    db.paymentProof.findFirst({ where: { ownerId, sha256: img.sha256 }, select: { id: true } }),
+    utr ? db.payment.findFirst({ where: { reference: utr, tenant: { ownerId } }, select: { id: true } }) : Promise.resolve(null),
   ]);
-  const j: Judgement = judge({ meta, read, ownerUpi: tenant.owner.upiId, today: today(), duplicateImage: !!sameImage, duplicateUtr: usedUtr, bankSeen: !!bank, codeOk });
-  await step(m.id, `${j.verdict} ${j.score}`);
+  if (sameImage || usedUtr) { await sendText(m.from, tt("wtDup")); return true; }
 
   // A tagged amount settles what it was asked for (7998.52 against 8,000); the small difference stays on the payment.
   const settles = await settlesFor(tenant.ownerId, tenant.id, paidPaise);
   const rupeesPaid = settles.rupees;
-  const proofBase = { ownerId, tenantId: tenant.id, mime: img.mime, data: Uint8Array.from(img.data), sha256: img.sha256, phash: img.phash, utr, amountPaise: Math.round(read.amount * 100), verdict: j.verdict, score: j.score, reasons: j.reasons, bankChecked: !!bank };
+  const proof = { ownerId, tenantId: tenant.id, mime: img.mime, data: Uint8Array.from(img.data), sha256: img.sha256, phash: img.phash, utr, amountPaise: paidPaise, verdict: "PASS", score: 0, reasons: [] as string[], bankChecked: false };
   const name = tenant.name.split(" ")[0];
+  // The date on the screenshot, unless it is in the future or very old.
+  const shown = read.date ? parseDateInput(read.date) : null;
+  const day = today();
+  const paidOn = shown && shown <= day && day.getTime() - shown.getTime() < 45 * 86_400_000 ? shown : day;
 
-  if (j.verdict === "PASS") {
-    try {
-      const pay = await db.payment.create({
-        data: {
-          tenantId: tenant.id,
-          amount: rupeesPaid,
-          roundingPaise: settles.roundingPaise,
-          paidOn: (read.date && parseDateInput(read.date)) || today(),
-          method: "UPI",
-          reference: utr,
-          note: `Screenshot sent on WhatsApp${settles.label && settles.label !== "ALL" ? ` (for ${settles.label})` : ""}`,
-          externalId: utr ? `wa:${tenant.ownerId}:${utr}` : null,
-          screenshot: { create: proofBase },
-        },
-      });
-      if (settles.rowId) await markPaid(settles.rowId, pay.id);
-      if (bank) await db.bankCredit.update({ where: { id: bank.id }, data: { status: "MATCHED", tenantId: tenant.id, paymentId: pay.id } });
-      await closePendingClaims(tenant.id, pay.id, "WhatsApp screenshot");
-      await sendPaymentReceipt(pay.id);
-      // The owner's pages (dues, tenant statement, Today) must show it at once, like a payment entered by hand.
-      revalidatePath("/", "layout");
-      { await sendText(m.from, tt("wtGot", { amt: rupees(rupeesPaid), name })); return true; }
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") { await sendText(m.from, tt("wtDup")); return true; }
-      throw e;
-    }
-  }
-
-  if (j.verdict === "REVIEW") {
-    const claim = await db.paymentClaim.create({ data: { ownerId, tenantId: tenant.id, amount: Math.floor(paidPaise / 100), paise: paidPaise % 100, utr } });
-    await db.tenant.update({ where: { id: tenant.id }, data: { payClaimedAt: new Date() } });
-    await db.paymentProof.create({ data: { ...proofBase, claimId: claim.id } });
+  try {
+    const pay = await db.payment.create({
+      data: {
+        tenantId: tenant.id,
+        amount: rupeesPaid,
+        roundingPaise: settles.roundingPaise,
+        forLabel: settles.label,
+        paidOn,
+        method: "UPI",
+        reference: utr,
+        note: `Screenshot sent on WhatsApp${settles.label && settles.label !== "ALL" ? ` (for ${settles.label})` : ""}`,
+        externalId: utr ? `wa:${tenant.ownerId}:${utr}` : null,
+        screenshot: { create: proof },
+      },
+    });
+    if (settles.rowId) await markPaid(settles.rowId, pay.id);
+    await closePendingClaims(tenant.id, pay.id, "WhatsApp screenshot");
+    // The tenant is told at once. The receipt goes after the owner has compared the list with the bank statement (Payments → Bank check).
+    await sendText(m.from, tt("wtGot", { amt: rupees(rupeesPaid), name }));
+    // The owner's pages (dues, tenant statement, Payments) must show it at once, like a payment entered by hand.
     revalidatePath("/", "layout");
-    await sendText(m.from, tt("wtReview"));
-    await alertOwner(ownerId, ownerT("wtOwnerReview", { name: tenant.name, amt: rupees(rupeesPaid), why: reasonText(tenant.owner.language, j.reasons) }));
     return true;
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") { await sendText(m.from, tt("wtDup")); return true; }
+    throw e;
   }
-
-  await db.paymentProof.create({ data: proofBase });
-  await sendText(m.from, tt("wtReject"));
-  await alertOwner(ownerId, ownerT("wtOwnerReject", { name: tenant.name, amt: rupees(rupeesPaid), why: reasonText(tenant.owner.language, j.reasons) }));
-  return true;
 }

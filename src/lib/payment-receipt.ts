@@ -62,12 +62,12 @@ export function explainSendError(detail: string): string {
  * outcome is saved on the payment, so the owner can see it (and send the receipt by hand if it failed).
  * Awaited by every caller: background work after the response is not reliable on Vercel.
  */
-export async function sendPaymentReceipt(paymentId: number): Promise<{ ok: boolean; status: string } | null> {
+export async function sendPaymentReceipt(paymentId: number, opts: { force?: boolean } = {}): Promise<{ ok: boolean; status: string } | null> {
   if (!whatsappConfigured()) return null;
   let status: string;
   try {
     let r = await receiptParams(paymentId);
-    if (!r || !r.auto) return null;
+    if (!r || (!r.auto && !opts.force)) return null;
     const tpl = receiptTemplate();
     // If the template has a picture on top, the receipt goes as a picture with the text as its caption.
     const picture = async (): Promise<{ id?: string; error?: string }> => {

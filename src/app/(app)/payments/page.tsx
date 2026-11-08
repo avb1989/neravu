@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, methodText, rupees } from "@/lib/format";
+import { fmtAmount } from "@/lib/payamount";
 import { getT } from "@/lib/i18n/server";
 import { MonthPicker } from "@/components/month-picker";
 import { PaymentForm } from "@/components/payment-form";
@@ -18,7 +19,7 @@ export default async function PaymentsPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const sp = await searchParams;
-  const { owner } = await requireActor();
+  const { owner, staff } = await requireActor();
   const { t, lang } = await getT();
   const month = sp.month && monthRange(sp.month) ? sp.month : periodKey(today());
   const range = monthRange(month)!;
@@ -58,6 +59,7 @@ export default async function PaymentsPage({
                 <p className="text-sm text-muted">{t("addTenantsFirst")}</p>
               )}
             </SheetButton>
+            {!staff && <Link href="/payments/bank-check" className="btn-secondary" data-testid="bank-check-link">{t("bcOpen")}</Link>}
             <Link href="/reminders" className="btn-secondary">
               {t("remindOverdue")}
             </Link>
@@ -98,6 +100,7 @@ export default async function PaymentsPage({
                   </div>
                   <div className="shrink-0 text-right">
                     <p className={`text-base font-bold ${p.amount < 0 ? "text-red-700" : "text-brand-900"}`}>{rupees(p.amount)}</p>
+                    {p.roundingPaise !== 0 && <p className="text-xs text-muted">{t("bcExactShort", { amt: `₹${fmtAmount(p.amount * 100 + p.roundingPaise)}` })}</p>}
                     <Link href={`/payments/${p.id}/receipt`} className="text-sm text-brand-600 underline">
                       {t("receipt")}
                     </Link>
@@ -134,6 +137,7 @@ export default async function PaymentsPage({
                       </td>
                       <td className={`text-right font-semibold ${p.amount < 0 ? "text-red-700" : ""}`}>
                         {rupees(p.amount)}
+                        {p.roundingPaise !== 0 && <div className="text-xs font-normal text-muted">{t("bcExactShort", { amt: `₹${fmtAmount(p.amount * 100 + p.roundingPaise)}` })}</div>}
                       </td>
                       <td className="text-right">
                         <Link href={`/payments/${p.id}/receipt`} className="text-xs text-brand-600 hover:underline">

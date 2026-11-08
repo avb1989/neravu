@@ -240,6 +240,12 @@ model Payment {
   screenshot        PaymentProof?
   // Paid amount minus what it settled, in paise (the tag in the exact amount: 7998.52 against 8,000 rent is -148)
   roundingPaise     Int       @default(0)
+  // What a payment from an exact amount was for: "2026-10" (a month) or "ALL"
+  forLabel          String?
+  // The bank-statement check: MATCHED | MISSING (UTR not in the statement) | SHORT (bank got less) | MORE (bank got more) | AMOUNT_UNREAD
+  bankStatus        String?
+  bankAmountPaise   Int?
+  bankCheckedAt     DateTime?
 
   @@index([tenantId, paidOn])
 }

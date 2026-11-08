@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { toCsv, type Cell } from "@/lib/csv";
+import { parseDateInput } from "@/lib/dates";
 import { parseElectricityDescription } from "@/lib/electricity";
 
 const stamp = () => new Date().toISOString().slice(0, 10);
@@ -22,7 +23,7 @@ function chargeText(c: { type: string; period: string | null; description: strin
 }
 
 /** Owner-only downloads of the owner's own records. Nothing here ever includes passwords or payment keys. */
-export async function GET(_req: Request, { params }: { params: Promise<{ kind: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ kind: string }> }) {
   const owner = await requireOwner();
   const { kind } = await params;
   const where = { ownerId: owner.id };
@@ -49,6 +50,25 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
         toCsv(
           ["Receipt no", "Date", "Tenant", "Property", "Amount", "Method", "Reference", "Note", "Recorded by"],
           rows.map((p): Cell[] => [String(p.id).padStart(5, "0"), p.paidOn, p.tenant.name, p.tenant.property.name, p.amount, p.amount < 0 ? "REFUND" : p.method, p.reference, p.note, p.recordedByName]),
+        ),
+      );
+    }
+    case "upi-payments": {
+      // The list the bank statement is compared with: every column separate, the UTR and both amounts.
+      const q = new URL(req.url).searchParams;
+      const from = parseDateInput(q.get("from")) ?? new Date(0);
+      const to = parseDateInput(q.get("to")) ?? new Date(8.64e15);
+      const rows = await db.payment.findMany({
+        where: { tenant: where, method: "UPI", amount: { gt: 0 }, paidOn: { gte: from, lte: to } },
+        include: { tenant: { include: { property: true } } },
+        orderBy: [{ paidOn: "asc" }, { id: "asc" }],
+      });
+      const paise = (n: number) => `${Math.floor(n / 100)}.${String(n % 100).padStart(2, "0")}`;
+      return csv(
+        "upi-payments",
+        toCsv(
+          ["Receipt no", "Date", "Tenant", "Phone", "Property", "For", "Rounded amount", "Exact amount", "Difference", "UTR", "Bank amount", "Bank check", "Receipt sent"],
+          rows.map((p): Cell[] => [String(p.id).padStart(5, "0"), p.paidOn, p.tenant.name, p.tenant.phone, p.tenant.property.name, p.forLabel, p.amount, paise(p.amount * 100 + p.roundingPaise), (p.roundingPaise / 100).toFixed(2), p.reference, p.bankAmountPaise === null ? "" : paise(p.bankAmountPaise), p.bankStatus ?? "NOT CHECKED", p.receiptStatus === "SENT" ? "YES" : "NO"]),
         ),
       );
     }

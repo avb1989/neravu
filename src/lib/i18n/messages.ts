@@ -35,6 +35,7 @@ import { money } from "./parts/money";
 import { coverage } from "./parts/coverage";
 import { command } from "./parts/command";
 import { tasks } from "./parts/tasks";
+import { bankcheck } from "./parts/bankcheck";
 
 export const messages = {
   ...common,
@@ -47,6 +48,7 @@ export const messages = {
   ...coverage,
   ...command,
   ...tasks,
+  ...bankcheck,
   ...nav,
   ...auth,
   ...properties,
