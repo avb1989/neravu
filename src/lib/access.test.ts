@@ -119,6 +119,11 @@ describe("caretaker access", () => {
       const src = read(p);
       const f = rel(p);
       if (f.startsWith("api/webhooks/") || f.startsWith("api/cron/") || f.startsWith("api/inbound/")) continue; // signature / secret protected
+      // A tenant's own page: the secret link (payToken) is the key, and the query must be tied to it.
+      if (f.startsWith("(public)/pay/[token]/")) {
+        expect(/payToken: token/.test(src), f).toBe(true);
+        continue;
+      }
       // Reading a bill photo returns only what is on the photo, so caretakers may use it.
       if (CARETAKER_ROUTES.has(f)) {
         expect(/currentActor\(/.test(src), f).toBe(true);

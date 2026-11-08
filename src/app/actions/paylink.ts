@@ -89,7 +89,7 @@ export async function startOnlinePayment(token: string): Promise<{ url?: string;
           name: tenant.name,
           phone: tenant.phone,
           description: `Rent – ${tenant.name}`,
-          returnUrl: `${await appOrigin()}/pay/${token}`,
+          returnUrl: `${await appOrigin()}/pay/${token}?online=1`,
           notifyUrl: `${await appOrigin()}/api/webhooks/cashfree/${tenant.ownerId}`,
         },
       );
@@ -103,7 +103,7 @@ export async function startOnlinePayment(token: string): Promise<{ url?: string;
         name: tenant.name,
         phone: tenant.phone,
         description: `Rent – ${tenant.name}`,
-        callbackUrl: `${await appOrigin()}/pay/${token}`,
+        callbackUrl: `${await appOrigin()}/pay/${token}?online=1`,
       },
     );
     return { url };
