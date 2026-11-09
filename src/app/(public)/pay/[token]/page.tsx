@@ -14,6 +14,7 @@ import { taggedRupees } from "@/lib/paycode";
 import { qrDataUrl } from "@/lib/qr";
 import { upiLink } from "@/lib/upi";
 import { claimPayment } from "@/app/actions/paylink";
+import { tenantConfirmMaintenance, setTenantMaintenancePreference } from "@/app/actions/complaints";
 import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
 import { ComplaintMedia } from "@/components/complaint-media";
 import { ActionForm } from "@/components/action-form";
@@ -55,12 +56,18 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   });
   if (!tenant) notFound();
   await syncRentCharges(tenant.ownerId, tenant.id);
-  const [ledger, claim, leave, depositAsked, receipts] = await Promise.all([
+  const [ledger, claim, leave, depositAsked, receipts, maintenanceTickets] = await Promise.all([
     db.tenant.findUnique({ where: { id: tenant.id }, select: { charges: true, payments: { select: { amount: true } } } }),
     db.paymentClaim.findFirst({ where: { tenantId: tenant.id, status: "PENDING" }, orderBy: { createdAt: "desc" } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "NOTICE", status: "PENDING" } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "DEPOSIT", status: "PENDING" } }),
     db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 12 }),
+    db.complaint.findMany({
+      where: { tenantId: tenant.id },
+      select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true,
+        updates: { where: { tenantVisible: true }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, message: true, status: true, createdAt: true } } },
+      orderBy: { createdAt: "desc" }, take: 20,
+    }),
   ]);
   const asOf = today();
   const s = summarizeLedger(ledger?.charges ?? [], ledger?.payments ?? [], asOf);
@@ -235,6 +242,41 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             <li>🍎 {t("mpAddIphone")}</li>
           </ul>
         </Card>
+
+        {maintenanceTickets.length > 0 && (
+          <Card title="Maintenance requests">
+            <div className="space-y-4">
+              {maintenanceTickets.map((ticket) => (
+                <div key={ticket.id} className="rounded-xl border border-line p-3" data-testid="maintenance-ticket">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold">{ticket.title}</p>
+                    <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold">{ticket.status.replaceAll("_", " ")}</span>
+                  </div>
+                  {ticket.details && <p className="mt-1 text-sm text-muted">{ticket.details}</p>}
+                  <p className="mt-1 text-xs text-muted">Reported {fmtDate(ticket.createdAt, lang)}{ticket.scheduledAt ? " · Visit " + fmtDate(ticket.scheduledAt, lang) : ""}{ticket.assignedVendorName ? " · " + ticket.assignedVendorName : ""}</p>
+                  {ticket.updates.length > 0 && <div className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
+                    {ticket.updates.map(update => <div key={update.id}>
+                      <p className="text-sm">{update.message}</p>
+                      <p className="text-xs text-muted">{update.status?.replaceAll("_", " ") ?? "Update"} · {fmtDate(update.createdAt, lang)}</p>
+                    </div>)}
+                  </div>}
+                  {ticket.status === "COMPLETED" && <div className="mt-3 rounded-lg bg-brand-50 p-3">
+                    <p className="text-sm font-semibold">Work marked completed</p>
+                    {ticket.completionNote && <p className="mt-1 text-sm">{ticket.completionNote}</p>}
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <form action={tenantConfirmMaintenance.bind(null, token, ticket.id, true)}><button className="btn-primary btn-sm" type="submit">Yes, fixed</button></form>
+                      <form action={tenantConfirmMaintenance.bind(null, token, ticket.id, false)}><button className="btn-secondary btn-sm" type="submit">Still not fixed</button></form>
+                    </div>
+                  </div>}
+                  {ticket.status === "RESOLVED" && <p className="mt-2 text-sm font-semibold text-brand-700">Resolved · Thank you for confirming.</p>}
+                  <form action={setTenantMaintenancePreference.bind(null, token, ticket.id, ticket.notificationPreference === "ALL_UPDATES" ? "RESOLUTION_ONLY" : "ALL_UPDATES")} className="mt-2">
+                    <button type="submit" className="text-xs text-brand-700 underline">{ticket.notificationPreference === "ALL_UPDATES" ? "Only show me the final resolution" : "Show me all progress updates"}</button>
+                  </form>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
 
         {tenant.status !== "MOVED_OUT" && (
           <Card title={t("mpProblem")}>
