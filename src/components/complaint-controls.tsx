@@ -5,7 +5,7 @@ import { deleteComplaint, setComplaintStatus } from "@/app/actions/complaints";
 import { useT } from "@/lib/i18n/client";
 import type { MsgKey } from "@/lib/i18n";
 
-const STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED"] as const;
+const STATUSES = ["OPEN", "ACKNOWLEDGED", "ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "RESOLVED", "REOPENED"] as const;
 
 export function ComplaintControls({ id, status, canDelete = true }: { id: string; status: string; canDelete?: boolean }) {
   const t = useT();
@@ -21,7 +21,7 @@ export function ComplaintControls({ id, status, canDelete = true }: { id: string
       >
         {STATUSES.map((s) => (
           <option key={s} value={s}>
-            {t(`cmp_${s}` as MsgKey)}
+            {(["OPEN", "IN_PROGRESS", "RESOLVED"] as string[]).includes(s) ? t(`cmp_${s}` as MsgKey) : s.replaceAll("_", " ")}
           </option>
         ))}
       </select>
