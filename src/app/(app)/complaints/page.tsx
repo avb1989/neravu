@@ -130,7 +130,7 @@ export default async function ComplaintsPage() {
                       </div>)}
                     </div>}
                     <p className="mt-1 flex flex-wrap items-center gap-3 text-sm">
-                      {c.source === "TENANT" && <Badge tone="green">{t("cmpFromTenant")}</Badge>}{c.source === "CARETAKER" && <Badge tone="blue">Caretaker reported</Badge>}{c.source === "OWNER" && <Badge>Owner reported</Badge>}
+                      {c.source === "TENANT" && <Badge tone="green">{t("cmpFromTenant")}</Badge>}{c.source === "CARETAKER" && <Badge tone="amber">Caretaker reported</Badge>}{c.source === "OWNER" && <Badge>Owner reported</Badge>}
                       {c.photoMime && <PhotoThumb src={`/complaints/${c.id}/photo`} alt={t("cmpPhoto")} className="h-14 w-14" />}
                       {c.videoMime && (
                         <video src={`/complaints/${c.id}/video`} controls playsInline preload="metadata" className="h-32 max-w-56 rounded-lg bg-black" aria-label={t("cmpVideo")} data-testid="complaint-video" />
