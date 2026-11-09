@@ -26,7 +26,7 @@ export const NAV: NavItem[] = [
   { href: "/dashboard", key: "navDashboard", icon: I.home },
   { href: "/properties", key: "navProperties", icon: I.building },
   { href: "/tenants", key: "navTenants", icon: I.people },
-  { href: key: "navWhatsApp", icon: I.message },
+  { href: "/announce", key: "navWhatsApp", icon: I.message },
   { href: "/payments", key: "navPayments", icon: I.card },
   { href: "/expenses", key: "navExpenses", icon: I.rupee },
   { href: "/electricity", key: "navElectricity", icon: I.bolt },
@@ -41,8 +41,8 @@ export const NAV: NavItem[] = [
 export const BOTTOM: NavItem[] = [
   NAV[0],
   NAV[2],
-  NAV[3],
   NAV[4],
+  NAV[5],
   { href: "/more", key: "navMore", icon: I.grid },
 ];
 
@@ -64,4 +64,4 @@ const pick = (hrefs: string[]) => hrefs.map((h) => MORE.find((n) => n.href === h
 /** What a caretaker sees in the sidebar, on the phone bottom bar, and on the More screen. */
 export const STAFF_NAV: NavItem[] = pick(["/dashboard", "/tenants", "/payments", "/expenses", "/complaints", "/maintenance", "/leads"]);
 export const STAFF_BOTTOM: NavItem[] = [...pick(["/dashboard", "/tenants", "/payments", "/expenses"]), { href: "/more", key: "navMore", icon: I.grid }];
-export const STAFF_MORE: NavItem[] = pick(["/dashboard", "/tenants", "/payments", "/expenses", "/complaints", "/leads", "/announce", "/maintenance", "/reminders", "/help"]);
+export const STAFF_MORE: NavItem[] = pick(["/dashboard", "/tenants", "/payments", "/expenses", "/complaints", "/leads", "/maintenance", "/reminders", "/help"]);
