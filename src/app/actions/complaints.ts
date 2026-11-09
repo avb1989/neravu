@@ -172,3 +172,22 @@ export async function setTenantMaintenancePreference(token: string, ticketId: st
   await db.complaint.updateMany({ where: { id: ticketId, tenantId: tenant.id }, data: { notificationPreference: preference } });
   revalidatePath("/", "layout");
 }
+
+
+/** External fixer portal: bearer token is random, unguessable, scoped to one ticket. */
+export async function externalFixerUpdate(token: string, _: FormState, fd: FormData): Promise<FormState> {
+  if (!/^[a-f0-9]{48}$/.test(token)) return { error: "This work-order link is invalid." };
+  const ticket = await db.complaint.findFirst({ where: { fixerAccessToken: token }, select: { id: true, ownerId: true, assignedVendorName: true, status: true } });
+  if (!ticket) return { error: "This work-order link has expired." };
+  const message = clean(fd.get("message"), 1000);
+  const status = clean(fd.get("status"), 30);
+  if (!message) return { error: "Add a progress note." };
+  const allowed = ["ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "COMPLETED"];
+  if (!allowed.includes(status)) return { error: "Choose a valid work status." };
+  await db.$transaction([
+    db.maintenanceUpdate.create({ data: { complaintId: ticket.id, authorName: ticket.assignedVendorName ?? "Fixer", authorRole: "FIXER", message, status, tenantVisible: true } }),
+    db.complaint.update({ where: { id: ticket.id }, data: { status, ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}) } }),
+  ]);
+  revalidatePath("/", "layout");
+  return { ok: "Progress sent to the PG caretaker.", at: Date.now() };
+}
