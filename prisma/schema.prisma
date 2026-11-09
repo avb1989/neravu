@@ -440,7 +440,12 @@ model Staff {
   owner             Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name              String
   // Last 10 digits of the mobile number; unique so a number signs in to exactly one PG
+  // Calling / staff login number (last 10 digits)
   phone             String    @unique
+  // WhatsApp number used for operational messages; may differ from calling number
+  whatsappPhone     String?
+  // en | kn | te | hi: language for staff WhatsApp communication
+  language          String    @default("en")
   passwordHash      String
   // Switching this off signs them out immediately
   active            Boolean   @default(true)
