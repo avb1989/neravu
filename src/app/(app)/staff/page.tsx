@@ -10,7 +10,7 @@ import { StaffControls } from "@/components/staff-controls";
 import { Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 
-export const metadata = { title: "Caretakers" };
+export const metadata = { title: "Staff" };
 
 export default async function StaffPage() {
   const owner = await requireOwner();
@@ -22,7 +22,7 @@ export default async function StaffPage() {
   const seenAt = new Date().toISOString();
   return (
     <>
-      <PageHeader title={t("staffTitle")} subtitle={t("staffSub")} />
+      <PageHeader title="Staff" subtitle={t("staffSub")} />
       <p className="mb-6 max-w-3xl rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700">{t("staffCan")}</p>
       <div className="space-y-4">
         {people.length > 0 && (
@@ -89,7 +89,7 @@ export default async function StaffPage() {
                     </p>
                     <p className="text-sm text-muted">Calling: {s.phone}</p>
                     <p className="text-sm text-muted">WhatsApp: {s.whatsappPhone || s.phone}</p>
-                    <p className="text-xs text-muted">Language: {{ en: "English", kn: "Kannada", te: "Telugu", hi: "Hindi" }[s.language] ?? "English"}</p>
+                    <p className="text-xs text-muted">Language: {({ en: "English", kn: "Kannada", te: "Telugu", hi: "Hindi" } as Record<string, string>)[s.language] ?? "English"}</p>
                     <p className="text-xs text-muted">{s.lastLoginAt ? t("staffLast", { date: fmtDate(s.lastLoginAt, lang) }) : t("staffNever")}</p>
                     {s.active && <p className="mt-1 text-xs text-muted">{t("staffSwitchOffNote")}</p>}
                   </div>
