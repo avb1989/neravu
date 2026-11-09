@@ -139,15 +139,13 @@ export async function addMaintenanceUpdate(id: string, _: FormState, fd: FormDat
   if (status && !STATUSES.includes(status)) return { error: "Invalid ticket status." };
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id }, select: { id: true } });
   if (!ticket) return { error: "Ticket not found." };
-  await db.$transaction([
-    db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message, status, tenantVisible } }),
-    ...(status ? [db.complaint.update({ where: { id }, data: {
-      status,
-      ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}),
-      ...(status === "RESOLVED" ? { resolvedAt: new Date() } : {}),
-      ...(status === "REOPENED" ? { resolvedAt: null } : {}),
-    }})] : []),
-  ]);
+  await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message, status, tenantVisible } });
+  if (status) await db.complaint.update({ where: { id }, data: {
+    status,
+    ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}),
+    ...(status === "RESOLVED" ? { resolvedAt: new Date() } : {}),
+    ...(status === "REOPENED" ? { resolvedAt: null } : {}),
+  }});
   revalidatePath("/", "layout");
   return { ok: "Update recorded.", at: Date.now() };
 }
@@ -201,10 +199,8 @@ export async function externalFixerUpdate(token: string, _: FormState, fd: FormD
   if (!message) return { error: "Add a progress note." };
   const allowed = ["ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "COMPLETED"];
   if (!allowed.includes(status)) return { error: "Choose a valid work status." };
-  await db.$transaction([
-    db.maintenanceUpdate.create({ data: { complaintId: ticket.id, authorName: ticket.assignedVendorName ?? "Fixer", authorRole: "FIXER", message, status, tenantVisible: true } }),
-    db.complaint.update({ where: { id: ticket.id }, data: { status, ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}) } }),
-  ]);
+  await db.maintenanceUpdate.create({ data: { complaintId: ticket.id, authorName: ticket.assignedVendorName ?? "Fixer", authorRole: "FIXER", message, status, tenantVisible: true } });
+  await db.complaint.update({ where: { id: ticket.id }, data: { status, ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}) } });
   revalidatePath("/", "layout");
   return { ok: "Progress sent to the PG caretaker.", at: Date.now() };
 }
