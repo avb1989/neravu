@@ -179,9 +179,9 @@ export async function verifyMaintenanceCompletion(id: string, _: FormState, fd: 
   if (actualCost !== null && (!Number.isInteger(actualCost) || actualCost < 0)) return { error: "Enter a valid actual cost." };
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id, status: "COMPLETED" }, select: { id: true } });
   if (!ticket) return { error: "Only completed work can be verified." };
-  await db.complaint.update({ where: { id }, data: { status: "RESOLVED", resolvedAt: new Date(), actualCost, completionNote: note } });
-  await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message: `Verified by caretaker: ${note}${actualCost === null ? "" : ` · Actual cost ₹${actualCost}`}`, status: "RESOLVED", tenantVisible: true } });
-  await notifyMaintenanceTenant(id, "The PG caretaker verified the repair and marked your maintenance request resolved.", true);
+  await db.complaint.update({ where: { id }, data: { status: "COMPLETED", verifiedAt: new Date(), actualCost, completionNote: note } });
+  await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message: `Caretaker verified the completed work: ${note}${actualCost === null ? "" : ` · Actual cost ₹${actualCost}`}`, status: "COMPLETED", tenantVisible: true } });
+  await notifyMaintenanceTenant(id, "The PG caretaker verified the repair. Please confirm whether the issue is fixed in My PG.", true);
   revalidatePath("/", "layout");
   return { ok: "Work verified and ticket resolved.", at: Date.now() };
 }
@@ -191,7 +191,7 @@ export async function tenantConfirmMaintenance(token: string, ticketId: string, 
   if (!/^[a-f0-9]{32}$/.test(token)) return;
   const tenant = await db.tenant.findUnique({ where: { payToken: token }, select: { id: true, name: true } });
   if (!tenant) return;
-  const ticket = await db.complaint.findFirst({ where: { id: ticketId, tenantId: tenant.id, status: { in: ["COMPLETED", "RESOLVED"] } }, select: { id: true } });
+  const ticket = await db.complaint.findFirst({ where: { id: ticketId, tenantId: tenant.id, status: "COMPLETED", verifiedAt: { not: null } }, select: { id: true } });
   if (!ticket) return;
   const status = fixed ? "RESOLVED" : "REOPENED";
   await db.complaint.update({ where: { id: ticketId }, data: { status, resolvedAt: fixed ? new Date() : null } });
