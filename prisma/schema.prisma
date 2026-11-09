@@ -305,6 +305,7 @@ model Lead {
   // CALLBACK | INFO: what the visitor asked for on the QR enquiry page
   want       String?
   createdAt  DateTime  @default(now())
+  updates MaintenanceUpdate[]
 
   @@index([ownerId, status])
 }
