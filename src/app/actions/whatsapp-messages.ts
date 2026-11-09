@@ -67,7 +67,7 @@ export async function sendBulkAnnouncement(input: {
         phone: tenant.phone,
         template,
         language: lang,
-        params: [tenant.name.split(" ")[0], tenant.property.name || owner.businessName || owner.name, message],
+        params: [tenant.name.split(" ")[0], `${tenant.property.name || owner.businessName || owner.name}: ${message}`],
       });
       await db.reminderLog.create({
         data: {
