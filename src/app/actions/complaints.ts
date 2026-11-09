@@ -115,7 +115,7 @@ export async function assignMaintenance(id: string, _: FormState, fd: FormData):
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id }, select: { id: true, title: true, approvalStatus: true } });
   if (!ticket) return { error: "Ticket not found." };
   const needsApproval = role === "STAFF" && estimatedCost !== null && estimatedCost > owner.maintenanceApprovalLimit;
-  const token = randomBytes(24).toString("hex");
+  const token = vendorName ? randomBytes(24).toString("hex") : null;
   await db.complaint.update({ where: { id }, data: {
     assignedStaffId: staffId,
     assignedVendorName: vendorName,
