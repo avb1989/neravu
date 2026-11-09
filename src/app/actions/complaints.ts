@@ -33,7 +33,9 @@ export async function createComplaint(_: FormState, fd: FormData): Promise<FormS
   if (audioFile instanceof File && audioFile.size > 0) {
     const allowed = ["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac"];
     if (audioFile.size > 6 * 1024 * 1024 || !allowed.includes(audioFile.type)) return { error: "Attach an audio note under 6 MB in a supported audio format." };
-    audio = { data: new Uint8Array(await audioFile.arrayBuffer()), mime: audioFile.type };
+    const bytes = new Uint8Array(new ArrayBuffer(audioFile.size));
+    bytes.set(new Uint8Array(await audioFile.arrayBuffer()));
+    audio = { data: bytes, mime: audioFile.type };
   }
   const transcript = optStr(fd, "transcript")?.slice(0, 3000) ?? null;
   const translatedTranscript = optStr(fd, "translatedTranscript")?.slice(0, 3000) ?? null;
