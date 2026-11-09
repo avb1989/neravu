@@ -72,7 +72,6 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
     bytes.set(new Uint8Array(await af.arrayBuffer()));
     audio = { data: bytes, mime: af.type };
   }
-  const transcript = optStr(fd, "transcript")?.slice(0, 3000) ?? null;
   await db.complaint.create({
     data: {
       ownerId: tn.ownerId,
@@ -85,9 +84,8 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
       photoMime: photo?.mime,
       video: video?.data,
       videoMime: video?.mime,
-      audio: audio?.data,
+      audio: audio?.data ? Buffer.from(audio.data) : undefined,
       audioMime: audio?.mime,
-      transcript,
     },
   });
   revalidatePath("/", "layout");
