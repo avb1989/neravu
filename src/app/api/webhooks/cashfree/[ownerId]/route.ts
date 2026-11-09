@@ -50,7 +50,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ ownerId
       },
     });
     await closePendingClaims(tenant.id, created.id, "cashfree");
-    await sendPaymentReceipt(created.id);
+    // The gateway has confirmed the money, so the receipt goes at once, whatever the owner's "auto receipts" setting says.
+    await sendPaymentReceipt(created.id, { force: true });
   } catch (e) {
     // A replayed webhook hits the unique externalId: that is fine, it was already recorded.
     if ((e as { code?: string }).code !== "P2002") throw e;
