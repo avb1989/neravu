@@ -128,10 +128,10 @@ Owners can open **WhatsApp** in the portal, choose a ready announcement (water, 
 Before enabling this feature, create and get a message template approved in Meta WhatsApp Manager. Suggested template name: `pg_announcement`; category should follow Meta's classification for the actual content (operational notices may qualify as utility, promotional content must not be disguised as utility). Suggested body:
 
 ```
-Hi {{1}}, an update from {{2}}: {{3}}
+Hello {{1}}, please note this update:\n{{2}}\n\nThank you for your cooperation.
 ```
 
-The three variables are tenant first name, property name and the complete announcement text. Create the template in every language you want to support. If a tenant's language version is not approved or unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Template messages are subject to Meta's template and pricing rules; a successful API response means Meta accepted the send request, not that the message was delivered.
+The two variables are tenant first name and the complete update text, including the property name. Neravu combines the property name and announcement into the second variable. Create the template in every language you want to support. If a tenant's language version is not approved or unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Template messages are subject to Meta's template and pricing rules; a successful API response means Meta accepted the send request, not that the message was delivered.
 
 ### Scripts
 
@@ -199,13 +199,13 @@ Setting up C (once, by whoever runs Neravu):
 
 Owners can open **WhatsApp** in the portal, choose a ready announcement (water, power, pest control, tank cleaning, general notice or custom message), select all properties or one property, preview it and send to up to 200 active tenants in one action. Messages go through the existing Meta WhatsApp Cloud API; the owner does not need to open WhatsApp. Each attempt is recorded in the recent message history on **Automatic reminders**.
 
-Before enabling this feature, create and get a message template approved in Meta WhatsApp Manager. Suggested template name: `pg_announcement`; create it with three body variables in this order:
+Before enabling this feature, create and get a message template approved in Meta WhatsApp Manager. Suggested template name: `pg_announcement`; create it with two body variables in this order:
 
 ```
 Hi {{1}}, an update from {{2}}: {{3}}
 ```
 
-The variables are tenant first name, property name and the complete announcement text. Create the template in each language you want to support. If a tenant's language version is unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Use Meta's correct template category for the actual message; do not classify promotional content as utility. A successful API response means Meta accepted the send request, not that the message was delivered.
+The variables are tenant first name and the complete update text, including the property name. Neravu combines the property name and announcement into the second variable. Create the template in each language you want to support. If a tenant's language version is unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Use Meta's correct template category for the actual message; do not classify promotional content as utility. A successful API response means Meta accepted the send request, not that the message was delivered.
 
 ## Bills over WhatsApp
 
