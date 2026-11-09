@@ -8,6 +8,7 @@ export const whatsappConfigured = () => !!process.env.WHATSAPP_TOKEN && !!proces
 export const templateNames = () => ({
   dueSoon: process.env.WHATSAPP_TEMPLATE_DUE ?? "rent_due_soon",
   overdue: process.env.WHATSAPP_TEMPLATE_OVERDUE ?? "rent_overdue",
+  announcement: process.env.WHATSAPP_TEMPLATE_ANNOUNCEMENT ?? "pg_announcement",
 });
 
 export type SendResult = { ok: true } | { ok: false; reason: "auth" | "rejected" | "number" | "network" | "off"; detail: string };

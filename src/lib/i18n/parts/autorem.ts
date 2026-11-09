@@ -25,6 +25,7 @@ export const autorem = {
   logSent: { en: "Sent", kn: "ಕಳುಹಿಸಲಾಗಿದೆ", te: "పంపబడింది", hi: "भेजा" },
   logFailed: { en: "Failed", kn: "ವಿಫಲ", te: "విఫలం", hi: "नहीं गया" },
   logTest: { en: "Test", kn: "ಪರೀಕ್ಷೆ", te: "టెస్ట్", hi: "टेस्ट" },
+  logAnnouncement: { en: "Announcement", kn: "ಪ್ರಕಟಣೆ", te: "ప్రకటన", hi: "घोषणा" },
   autoSendNow: { en: "Send today's reminders now", kn: "ಇಂದಿನ ನೆನಪೋಲೆ ಈಗ ಕಳುಹಿಸಿ", te: "నేటి Reminders ఇప్పుడే పంపండి", hi: "आज की याद अभी भेजें" },
   autoSendNowConfirm: { en: "Send {n} WhatsApp messages now?", kn: "{n} ವಾಟ್ಸಾಪ್ ಸಂದೇಶ ಈಗ ಕಳುಹಿಸಬೇಕೇ?", te: "{n} వాట్సాప్ సందేశాలు ఇప్పుడే పంపాలా?", hi: "{n} WhatsApp मैसेज अभी भेजें?" },
   autoSentResult: { en: "Sent {sent}, failed {failed}.", kn: "{sent} ಕಳುಹಿಸಲಾಗಿದೆ, {failed} ವಿಫಲ.", te: "{sent} పంపబడ్డాయి, {failed} విఫలం.", hi: "भेजे {sent}, नहीं गए {failed}।" },

@@ -1,60 +1,80 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useI18n } from "@/lib/i18n/client";
 import { ANNOUNCEMENTS, announcementText, type Announcement } from "@/lib/announce";
 import { asLang, type MsgKey } from "@/lib/i18n";
 import { CopyButton } from "@/components/copy-button";
+import { sendBulkAnnouncement } from "@/app/actions/whatsapp-messages";
 
 type T = { id: string; name: string; phone: string; language: string | null; propertyId: string };
 
 const ICON: Record<Announcement, string> = { WATER: "🚱", POWER: "⚡", PEST: "🪳", TANK: "🪣", NOTICE: "📌", OWN: "✍️" };
-const wa = (phone: string) => {
-  const d = phone.replace(/\D/g, "");
-  return d.length === 10 ? `91${d}` : d;
-};
 
-/**
- * Write once, tell everyone: pick a ready message, add when, and either copy it for the PG's WhatsApp
- * group or send it to each tenant with one tap, in that tenant's own language.
- */
-export function AnnounceComposer({ properties, tenants, pgName }: { properties: { id: string; name: string }[]; tenants: T[]; pgName: string }) {
+/** Compose once and send directly through Neravu's WhatsApp Cloud API to every selected tenant. */
+export function AnnounceComposer({
+  properties,
+  tenants,
+  pgName,
+  connected,
+}: {
+  properties: { id: string; name: string }[];
+  tenants: T[];
+  pgName: string;
+  connected: boolean;
+}) {
   const { t, lang } = useI18n();
   const [kind, setKind] = useState<Announcement>("WATER");
   const [when, setWhen] = useState("");
   const [note, setNote] = useState("");
   const [prop, setProp] = useState("ALL");
-  const [sent, setSent] = useState<Set<string>>(new Set());
+  const [result, setResult] = useState<{ ok?: string; error?: string; sent?: number; failed?: number } | null>(null);
+  const [pending, startTransition] = useTransition();
   const pgOf = (id: string) => (properties.length > 1 ? properties.find((p) => p.id === id)?.name ?? pgName : pgName);
   const groupPg = prop === "ALL" ? pgName : pgOf(prop);
   const text = useMemo(() => announcementText(kind, lang, { pg: groupPg, when, note }), [kind, lang, groupPg, when, note]);
   const people = tenants.filter((x) => prop === "ALL" || x.propertyId === prop);
   const needsWhen = kind !== "NOTICE" && kind !== "OWN";
+  const needsNote = kind === "NOTICE" || kind === "OWN";
   const chip = (on: boolean) => `rounded-xl px-3 py-2 text-sm font-semibold ${on ? "bg-brand-600 text-white" : "bg-white text-ink ring-1 ring-line"}`;
+  const canSend = connected && people.length > 0 && people.length <= 200 && (!needsWhen || !!when.trim()) && (!needsNote || !!note.trim()) && !pending;
+
+  function send() {
+    if (!canSend) return;
+    const confirmed = window.confirm(`Send this WhatsApp message to ${people.length} tenants in ${prop === "ALL" ? "all properties" : pgOf(prop)}? This will send immediately from Neravu's business number.`);
+    if (!confirmed) return;
+    setResult(null);
+    startTransition(async () => {
+      const r = await sendBulkAnnouncement({ kind, propertyId: prop, when, note });
+      setResult(r);
+    });
+  }
 
   return (
     <div className="space-y-4">
       <div className="card space-y-4 p-4 sm:p-5">
-        <div>
-          <p className="label">{t("annWhat")}</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {ANNOUNCEMENTS.map((k) => (
-              <button key={k} type="button" className={chip(kind === k)} onClick={() => setKind(k)} aria-pressed={kind === k}>
-                {ICON[k]} {t(`annK_${k}` as MsgKey)}
-              </button>
-            ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="label">Message type</p>
+            <p className="text-xs text-muted">Choose what you need to tell tenants.</p>
           </div>
+          <span className={connected ? "rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700" : "rounded-full bg-marigold-100 px-3 py-1 text-xs font-semibold text-marigold-700"}>
+            {connected ? "WhatsApp connected" : "WhatsApp not connected"}
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {ANNOUNCEMENTS.map((k) => (
+            <button key={k} type="button" className={chip(kind === k)} onClick={() => { setKind(k); setResult(null); }} aria-pressed={kind === k}>
+              {ICON[k]} {t(`annK_${k}` as MsgKey)}
+            </button>
+          ))}
         </div>
         {properties.length > 1 && (
           <label className="block">
-            <span className="label">{t("annWho")}</span>
-            <select className="input sm:max-w-sm" value={prop} onChange={(e) => setProp(e.target.value)}>
-              <option value="ALL">{t("annAllPgs")}</option>
-              {properties.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
+            <span className="label">Send to</span>
+            <select className="input sm:max-w-sm" value={prop} onChange={(e) => { setProp(e.target.value); setResult(null); }}>
+              <option value="ALL">All my properties</option>
+              {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
         )}
@@ -65,49 +85,40 @@ export function AnnounceComposer({ properties, tenants, pgName }: { properties: 
           </label>
         )}
         <label className="block">
-          <span className="label">{kind === "NOTICE" || kind === "OWN" ? t("annMessage") : t("annNote")}</span>
-          <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+          <span className="label">{needsNote ? t("annMessage") : t("annNote")}</span>
+          <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={needsNote ? "Write your message..." : "Add any extra details (optional)"} />
         </label>
       </div>
 
       <div className="card p-4 sm:p-5">
-        <p className="label">{t("annForGroup")}</p>
-        <pre className="rounded-xl bg-canvas p-3 font-sans text-sm whitespace-pre-wrap" data-testid="ann-text">
-          {text}
-        </pre>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <a className="btn-accent" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text)}`}>
-            {t("vacSendWa")}
-          </a>
+        <p className="label">Message preview</p>
+        <pre className="rounded-xl bg-canvas p-3 font-sans text-sm whitespace-pre-wrap" data-testid="ann-text">{text}</pre>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-sm text-muted">
+            <strong className="text-brand-900">{people.length}</strong> active tenants selected
+            {people.length > 200 ? " · Select one property at a time (max 200 per send)" : ""}
+          </div>
           <CopyButton text={text} />
         </div>
+        <button type="button" className="btn-primary mt-4 w-full sm:w-auto" disabled={!canSend} onClick={send}>
+          {pending ? "Sending messages…" : `Send to ${people.length} tenants on WhatsApp`}
+        </button>
+        {result?.ok && <p role="status" className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{result.ok}</p>}
+        {result?.error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{result.error}</p>}
+        <p className="mt-3 text-xs text-muted">
+          Messages are sent directly by Neravu. You do not need to open WhatsApp. Sending requires the approved <code>pg_announcement</code> template in Meta for the tenant's language (English is used if a language version is unavailable). Meta may charge per delivered template message.
+        </p>
       </div>
 
       <div className="card p-4 sm:p-5">
-        <p className="label">
-          {t("annEach")} ({sent.size}/{people.length})
-        </p>
+        <p className="label">Recipients</p>
         <ul className="divide-y divide-line">
-          {people.map((p) => {
-            const own = announcementText(kind, asLang(p.language ?? lang), { pg: pgOf(p.propertyId), when, note });
-            return (
-              <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0 truncate text-base">
-                  {sent.has(p.id) ? "✓ " : ""}
-                  {p.name}
-                </span>
-                <a
-                  className={sent.has(p.id) ? "btn-secondary btn-sm" : "btn-accent btn-sm"}
-                  target="_blank"
-                  rel="noreferrer"
-                  href={`https://wa.me/${wa(p.phone)}?text=${encodeURIComponent(own)}`}
-                  onClick={() => setSent((s) => new Set(s).add(p.id))}
-                >
-                  {t("whatsapp")}
-                </a>
-              </li>
-            );
-          })}
+          {people.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 py-2">
+              <span className="min-w-0 truncate text-sm font-medium">{p.name}</span>
+              <span className="shrink-0 text-xs text-muted">{p.phone} · {asLang(p.language ?? lang).toUpperCase()}</span>
+            </li>
+          ))}
         </ul>
       </div>
     </div>

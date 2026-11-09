@@ -121,6 +121,18 @@ or create your own owner account.
 | `APP_URL` | Optional. Public address used in links sent to tenants, e.g. `https://neravu.example.com`. Detected from the request when unset. |
 | `APP_TIMEZONE` | Optional. Timezone used for "today" when billing rent. Defaults to `Asia/Kolkata`. |
 
+### Sending bulk WhatsApp announcements
+
+Owners can open **WhatsApp** in the portal, choose a ready announcement (water, power, pest control, tank cleaning, general notice or custom message), select all properties or one property, preview it and send to up to 200 active tenants in one action. Messages go through the existing Meta WhatsApp Cloud API; the owner does not need to open WhatsApp. Each attempt is recorded in the WhatsApp message history.
+
+Before enabling this feature, create and get a message template approved in Meta WhatsApp Manager. Suggested template name: `pg_announcement`; category should follow Meta's classification for the actual content (operational notices may qualify as utility, promotional content must not be disguised as utility). Suggested body:
+
+```
+Hi {{1}}, an update from {{2}}: {{3}}
+```
+
+The three variables are tenant first name, property name and the complete announcement text. Create the template in every language you want to support. If a tenant's language version is not approved or unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Template messages are subject to Meta's template and pricing rules; a successful API response means Meta accepted the send request, not that the message was delivered.
+
 ### Scripts
 
 | Command | What it does |
@@ -182,6 +194,18 @@ Setting up C (once, by whoever runs Neravu):
 2. Create an **Email Worker** from `docs/bank-email-worker.js`, set its variables `NERAVU_URL` and `INBOUND_EMAIL_SECRET`, and route `pay-*@<domain>` (or catch-all) to it.
 3. In Vercel set `INBOUND_EMAIL_DOMAIN=<domain>` and the same `INBOUND_EMAIL_SECRET`, then redeploy.
 4. Each owner then sees their own `pay-<code>@<domain>` address and the Gmail steps in Settings. Gmail's forwarding confirmation link shows up on that page automatically.
+
+## Bulk WhatsApp messages
+
+Owners can open **WhatsApp** in the portal, choose a ready announcement (water, power, pest control, tank cleaning, general notice or custom message), select all properties or one property, preview it and send to up to 200 active tenants in one action. Messages go through the existing Meta WhatsApp Cloud API; the owner does not need to open WhatsApp. Each attempt is recorded in the recent message history on **Automatic reminders**.
+
+Before enabling this feature, create and get a message template approved in Meta WhatsApp Manager. Suggested template name: `pg_announcement`; create it with three body variables in this order:
+
+```
+Hi {{1}}, an update from {{2}}: {{3}}
+```
+
+The variables are tenant first name, property name and the complete announcement text. Create the template in each language you want to support. If a tenant's language version is unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Use Meta's correct template category for the actual message; do not classify promotional content as utility. A successful API response means Meta accepted the send request, not that the message was delivered.
 
 ## Bills over WhatsApp
 

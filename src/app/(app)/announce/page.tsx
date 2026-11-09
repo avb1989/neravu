@@ -1,14 +1,15 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireActor } from "@/lib/auth";
-import { getT } from "@/lib/i18n/server";
+import { requireOwner } from "@/lib/auth";
 import { AnnounceComposer } from "@/components/announce-composer";
 import { PageHeader } from "@/components/ui";
+import { whatsappConfigured } from "@/lib/whatsapp";
 
-export const metadata = { title: "Message everyone" };
+export const metadata = { title: "WhatsApp messages" };
+export const maxDuration = 60;
 
 export default async function AnnouncePage() {
-  const { owner } = await requireActor();
-  const { t } = await getT();
+  const owner = await requireOwner();
   const [properties, tenants] = await Promise.all([
     db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.tenant.findMany({
@@ -19,8 +20,8 @@ export default async function AnnouncePage() {
   ]);
   return (
     <>
-      <PageHeader title={t("annTitle")} subtitle={t("annSub")} />
-      <AnnounceComposer properties={properties} tenants={tenants} pgName={owner.businessName ?? properties[0]?.name ?? owner.name} />
+      <PageHeader title="WhatsApp messages" subtitle="Send announcements to tenants directly from Neravu. No need to open WhatsApp." actions={<><Link href="/auto-reminders" className="btn-secondary">Rent reminders &amp; history</Link><Link href="/reminders" className="btn-secondary">Dues list</Link></>} />
+      <AnnounceComposer properties={properties} tenants={tenants} pgName={owner.businessName ?? properties[0]?.name ?? owner.name} connected={whatsappConfigured()} />
     </>
   );
 }
