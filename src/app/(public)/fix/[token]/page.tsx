@@ -13,7 +13,7 @@ export default async function FixerWorkOrder({ params }: { params: Promise<{ tok
   if (!/^[a-f0-9]{48}$/.test(token)) notFound();
   const ticket = await db.complaint.findFirst({
     where: { fixerAccessToken: token },
-    select: { title: true, details: true, status: true, createdAt: true, scheduledAt: true, property: { select: { name: true, address: true } }, tenant: { select: { name: true } }, updates: { where: { authorRole: "FIXER" }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, message: true, status: true, createdAt: true } } },
+    select: { title: true, details: true, status: true, createdAt: true, scheduledAt: true, audioMime: true, property: { select: { name: true, address: true } }, tenant: { select: { name: true } }, updates: { where: { authorRole: "FIXER" }, orderBy: { createdAt: "desc" }, take: 8, select: { id: true, message: true, status: true, createdAt: true } } },
   });
   if (!ticket) notFound();
   return <main className="mx-auto min-h-screen max-w-xl space-y-4 bg-page px-4 py-8">
@@ -22,6 +22,7 @@ export default async function FixerWorkOrder({ params }: { params: Promise<{ tok
       <p className="text-sm text-muted">Property</p><p className="font-semibold">{ticket.property?.name ?? "PG property"}</p>
       {ticket.property?.address && <p className="text-sm text-muted">{ticket.property.address}</p>}
       {ticket.details && <p className="mt-3 whitespace-pre-wrap text-sm">{ticket.details}</p>}
+      {ticket.audioMime && <div className="mt-3"><p className="mb-1 text-sm font-semibold">Voice note from reporter</p><audio src={"/fix/" + token + "/audio"} controls preload="none" className="max-w-full" /></div>}
       {ticket.tenant && <p className="mt-2 text-sm text-muted">Tenant: {ticket.tenant.name}</p>}
       {ticket.scheduledAt && <p className="mt-2 text-sm font-semibold">Visit: {fmtDate(ticket.scheduledAt)}</p>}
       <p className="mt-2 text-xs text-muted">Current status: {ticket.status.replaceAll("_"," ")}</p>
