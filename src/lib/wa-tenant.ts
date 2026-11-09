@@ -119,6 +119,12 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
     return true;
   }
 
+  // No transaction id on the screenshot: it cannot be compared with the bank statement later, so ask for the right one.
+  if (!read.utr || !/^[A-Za-z0-9]{8,24}$/.test(read.utr)) {
+    await sendText(m.from, t("wtNoUtr"));
+    return true;
+  }
+
   // Who is it? Their number, and the exact amount: it was shown to one tenant only (rupees and paise together).
   const paidPaise = Math.round(read.amount * 100);
   // Any number may pay: the exact amount says who it is, even from a friend's phone. Failing that, a number that is one tenant's.
