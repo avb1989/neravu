@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { requireActor } from "@/lib/auth";
+import { requireOwner } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { AnnounceComposer } from "@/components/announce-composer";
 import { PageHeader } from "@/components/ui";
@@ -8,7 +8,7 @@ import { whatsappConfigured } from "@/lib/whatsapp";
 export const metadata = { title: "Message everyone" };
 
 export default async function AnnouncePage() {
-  const { owner, role } = await requireActor();
+  const owner = await requireOwner();
   const { t } = await getT();
   const [properties, tenants] = await Promise.all([
     db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
