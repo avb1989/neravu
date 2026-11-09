@@ -286,7 +286,6 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   </div>
                   {ticket.details && <p className="mt-1 text-sm text-muted">{ticket.details}</p>}
                   {ticket.audioMime && <audio src={"/pay/" + token + "/complaints/" + ticket.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
-                  {ticket.transcript && <p className="mt-2 text-sm">{ticket.transcript}</p>}
                   <p className="mt-1 text-xs text-muted">Reported {fmtDate(ticket.createdAt, lang)}{ticket.scheduledAt ? " · Visit " + fmtDate(ticket.scheduledAt, lang) : ""}{ticket.assignedVendorName ? " · " + ticket.assignedVendorName : ""}</p>
                   {ticket.updates.filter(update => ticket.notificationPreference === "ALL_UPDATES" || ["COMPLETED", "RESOLVED"].includes(update.status ?? "")).length > 0 && <div className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
                     {ticket.updates.filter(update => ticket.notificationPreference === "ALL_UPDATES" || ["COMPLETED", "RESOLVED"].includes(update.status ?? "")).map(update => <div key={update.id}>
