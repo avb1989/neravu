@@ -4,6 +4,7 @@ export const nav = {
   navDashboard: { en: "Home", kn: "ಮುಖಪುಟ", te: "హోమ్", hi: "होम" },
   navProperties: { en: "Properties", kn: "ಆಸ್ತಿಗಳು", te: "ఆస్తులు", hi: "प्रॉपर्टी" },
   navTenants: { en: "Tenants", kn: "Tenants", te: "Tenants", hi: "Tenant" },
+  navWhatsApp: { en: "WhatsApp", kn: "WhatsApp", te: "WhatsApp", hi: "WhatsApp" },
   navLeads: { en: "Leads", kn: "ವಿಚಾರಣೆಗಳು", te: "విచారణలు", hi: "पूछताछ" },
   navPayments: { en: "Payments", kn: "Payments", te: "Payments", hi: "Payment" },
   navExpenses: { en: "Expenses", kn: "ಖರ್ಚುಗಳು", te: "ఖర్చులు", hi: "खर्च" },
