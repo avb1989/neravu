@@ -9,6 +9,7 @@ import { ActionForm } from "@/components/action-form";
 import { ComplaintControls } from "@/components/complaint-controls";
 import { PhotoThumb } from "@/components/photo-lightbox";
 import { VoiceInput } from "@/components/voice-input";
+import { AudioNote } from "@/components/audio-note";
 import { Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { MaintenanceTicketActions } from "@/components/maintenance-ticket-actions";
@@ -78,6 +79,8 @@ export default async function ComplaintsPage() {
                 {properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}
               </select>
             </Field>
+            <Field label="Voice note (optional)"><AudioNote /></Field>
+            <Field label="Transcript (optional)"><textarea name="transcript" className="input min-h-20" maxLength={3000} /></Field>
             <Field label={t("whichTenant")}>
               <select name="tenantId" className="input" defaultValue="">
                 <option value="">{t("anyone")} — proactive / common-area issue</option>
