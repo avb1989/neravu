@@ -376,6 +376,7 @@ model Complaint {
   actualCost Int?
   completionNote String?
   completedAt DateTime?
+  verifiedAt DateTime?
   resolvedAt DateTime?
   reportedByStaffId String?
   reportedByName String?
