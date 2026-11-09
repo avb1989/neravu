@@ -352,6 +352,8 @@ model Complaint {
   status     String    @default("OPEN")
   // OWNER | CARETAKER | TENANT
   source     String    @default("OWNER")
+  // NOT_REQUIRED | PENDING | APPROVED
+  approvalStatus String @default("NOT_REQUIRED")
   // ALL_UPDATES | RESOLUTION_ONLY; tenant updates are shown only in My PG.
   notificationPreference String @default("ALL_UPDATES")
   photoMime  String?
