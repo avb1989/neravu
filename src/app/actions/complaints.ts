@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireActor, requireOwner } from "@/lib/auth";
 import { optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
+import { sendTemplate, templateNames } from "@/lib/whatsapp";
 import type { FormState } from "@/components/action-form";
 
 const STATUSES = ["OPEN", "ACKNOWLEDGED", "ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "RESOLVED", "REOPENED"];
@@ -75,6 +76,22 @@ export async function deleteComplaint(id: string): Promise<void> {
 }
 
 
+
+async function notifyMaintenanceTenant(complaintId: string, message: string, resolution = false) {
+  const ticket = await db.complaint.findUnique({
+    where: { id: complaintId },
+    select: { notificationPreference: true, tenant: { select: { name: true, phone: true, language: true } } },
+  });
+  if (!ticket?.tenant?.phone) return;
+  if (ticket.notificationPreference === "RESOLUTION_ONLY" && !resolution) return;
+  await sendTemplate({
+    phone: ticket.tenant.phone,
+    template: templateNames().maintenanceUpdate,
+    language: ticket.tenant.language ?? "en",
+    params: [ticket.tenant.name.split(" ")[0], message.slice(0, 900)],
+  });
+}
+
 function clean(value: FormDataEntryValue | null, max = 500): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -115,6 +132,7 @@ export async function assignMaintenance(id: string, _: FormState, fd: FormData):
     status: needsApproval ? "ACKNOWLEDGED" : (scheduledRaw ? "SCHEDULED" : "ASSIGNED"),
     tenantVisible: true,
   }});
+  await notifyMaintenanceTenant(id, needsApproval ? "Your maintenance request is being reviewed by the PG owner." : "A fixer has been assigned to your maintenance request.");
   revalidatePath("/", "layout");
   return { ok: needsApproval ? "Assignment saved. Owner approval is required before work starts." : "Fixer assigned and work order created.", at: Date.now() };
 }
@@ -146,6 +164,7 @@ export async function addMaintenanceUpdate(id: string, _: FormState, fd: FormDat
     ...(status === "RESOLVED" ? { resolvedAt: new Date() } : {}),
     ...(status === "REOPENED" ? { resolvedAt: null } : {}),
   }});
+  if (tenantVisible || status === "COMPLETED" || status === "RESOLVED") await notifyMaintenanceTenant(id, message, status === "COMPLETED" || status === "RESOLVED");
   revalidatePath("/", "layout");
   return { ok: "Update recorded.", at: Date.now() };
 }
@@ -162,6 +181,7 @@ export async function verifyMaintenanceCompletion(id: string, _: FormState, fd: 
   if (!ticket) return { error: "Only completed work can be verified." };
   await db.complaint.update({ where: { id }, data: { status: "RESOLVED", resolvedAt: new Date(), actualCost, completionNote: note } });
   await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message: `Verified by caretaker: ${note}${actualCost === null ? "" : ` · Actual cost ₹${actualCost}`}`, status: "RESOLVED", tenantVisible: true } });
+  await notifyMaintenanceTenant(id, "The PG caretaker verified the repair and marked your maintenance request resolved.", true);
   revalidatePath("/", "layout");
   return { ok: "Work verified and ticket resolved.", at: Date.now() };
 }
@@ -201,6 +221,7 @@ export async function externalFixerUpdate(token: string, _: FormState, fd: FormD
   if (!allowed.includes(status)) return { error: "Choose a valid work status." };
   await db.maintenanceUpdate.create({ data: { complaintId: ticket.id, authorName: ticket.assignedVendorName ?? "Fixer", authorRole: "FIXER", message, status, tenantVisible: true } });
   await db.complaint.update({ where: { id: ticket.id }, data: { status, ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}) } });
+  await notifyMaintenanceTenant(ticket.id, message, status === "COMPLETED");
   revalidatePath("/", "layout");
   return { ok: "Progress sent to the PG caretaker.", at: Date.now() };
 }
