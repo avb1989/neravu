@@ -64,7 +64,7 @@ export async function createComplaint(_: FormState, fd: FormData): Promise<FormS
 
 export async function setComplaintStatus(id: string, status: string): Promise<void> {
   const { owner } = await requireActor();
-  if (!STATUSES.includes(status)) return;
+  if (!STATUSES.includes(status) || ["COMPLETED", "RESOLVED"].includes(status)) return;
   await db.complaint.updateMany({ where: { id, ownerId: owner.id }, data: { status, ...(status === "COMPLETED" ? { completedAt: new Date() } : {}), ...(status === "RESOLVED" ? { resolvedAt: new Date(), completedAt: new Date() } : {}), ...(status === "REOPENED" ? { resolvedAt: null } : {}) } });
   revalidatePath("/", "layout");
 }
