@@ -195,6 +195,18 @@ Setting up C (once, by whoever runs Neravu):
 3. In Vercel set `INBOUND_EMAIL_DOMAIN=<domain>` and the same `INBOUND_EMAIL_SECRET`, then redeploy.
 4. Each owner then sees their own `pay-<code>@<domain>` address and the Gmail steps in Settings. Gmail's forwarding confirmation link shows up on that page automatically.
 
+## Bulk WhatsApp messages
+
+Owners can open **WhatsApp** in the portal, choose a ready announcement (water, power, pest control, tank cleaning, general notice or custom message), select all properties or one property, preview it and send to up to 200 active tenants in one action. Messages go through the existing Meta WhatsApp Cloud API; the owner does not need to open WhatsApp. Each attempt is recorded in the recent message history on **Automatic reminders**.
+
+Before enabling this feature, create and get a message template approved in Meta WhatsApp Manager. Suggested template name: `pg_announcement`; create it with three body variables in this order:
+
+```
+Hi {{1}}, an update from {{2}}: {{3}}
+```
+
+The variables are tenant first name, property name and the complete announcement text. Create the template in each language you want to support. If a tenant's language version is unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Use Meta's correct template category for the actual message; do not classify promotional content as utility. A successful API response means Meta accepted the send request, not that the message was delivered.
+
 ## Bills over WhatsApp
 
 A caretaker (or the owner) sends a photo of a bill to the business number. (Photos of work, service bills, tags and broken things go to the care log instead; see *Maintenance and the care log*.) Neravu reads it and replies *"Is this an expense? ₹1,200 · Groceries · Sri Ganesh Stores"* with **Yes / No** buttons. On *Yes* the expense, its items and the bill photo are saved under Expenses. Nothing else is needed in the app.
