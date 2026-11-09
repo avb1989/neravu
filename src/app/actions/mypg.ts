@@ -63,6 +63,16 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
     if (!mime) return { error: t("mpBadVideo") };
     video = { data: bytes, mime };
   }
+  const af = fd.get("audio");
+  let audio: { data: Uint8Array<ArrayBuffer>; mime: string } | null = null;
+  if (af instanceof File && af.size > 0) {
+    const allowed = ["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac"];
+    if (af.size > 6 * 1024 * 1024 || !allowed.includes(af.type)) return { error: "Attach an audio note under 6 MB in a supported format." };
+    const bytes = new Uint8Array(new ArrayBuffer(af.size));
+    bytes.set(new Uint8Array(await af.arrayBuffer()));
+    audio = { data: bytes, mime: af.type };
+  }
+  const transcript = optStr(fd, "transcript")?.slice(0, 3000) ?? null;
   await db.complaint.create({
     data: {
       ownerId: tn.ownerId,
@@ -75,6 +85,9 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
       photoMime: photo?.mime,
       video: video?.data,
       videoMime: video?.mime,
+      audio: audio?.data,
+      audioMime: audio?.mime,
+      transcript,
     },
   });
   revalidatePath("/", "layout");

@@ -8,6 +8,10 @@ import { spawnSync } from "node:child_process";
 const run = (args) => spawnSync("npx", args, { stdio: "inherit", shell: process.platform === "win32" }).status ?? 1;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Generate the client from this branch’s schema before any application code is typechecked.
+const generateCode = run(["prisma", "generate"]);
+if (generateCode !== 0) process.exit(generateCode);
+
 if (process.env.VERCEL_ENV === "preview") {
   console.log("Preview build: skipping database migrations (they only run for production deploys).");
 } else {

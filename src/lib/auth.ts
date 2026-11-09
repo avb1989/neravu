@@ -55,6 +55,7 @@ async function readSession(): Promise<{ ownerId: string; staffId: string | null;
 const OWNER_FIELDS = {
   id: true,
   name: true,
+  maintenanceApprovalLimit: true,
   email: true,
   phone: true,
   phoneKey: true,

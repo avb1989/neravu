@@ -5,7 +5,7 @@ import { deleteComplaint, setComplaintStatus } from "@/app/actions/complaints";
 import { useT } from "@/lib/i18n/client";
 import type { MsgKey } from "@/lib/i18n";
 
-const STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED"] as const;
+const STATUSES = ["OPEN", "ACKNOWLEDGED", "ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "REOPENED"] as const;
 
 export function ComplaintControls({ id, status, canDelete = true }: { id: string; status: string; canDelete?: boolean }) {
   const t = useT();
@@ -16,12 +16,12 @@ export function ComplaintControls({ id, status, canDelete = true }: { id: string
         className="input !w-auto"
         aria-label={t("statusLabel")}
         defaultValue={status}
-        disabled={pending}
+        disabled={pending || status === "COMPLETED" || status === "RESOLVED"}
         onChange={(e) => start(() => setComplaintStatus(id, e.target.value))}
       >
         {STATUSES.map((s) => (
           <option key={s} value={s}>
-            {t(`cmp_${s}` as MsgKey)}
+            {(["OPEN", "IN_PROGRESS", "RESOLVED"] as string[]).includes(s) ? t(`cmp_${s}` as MsgKey) : s.replaceAll("_", " ")}
           </option>
         ))}
       </select>

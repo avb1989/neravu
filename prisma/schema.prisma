@@ -22,6 +22,7 @@ model Owner {
   checklists               Checklist[]
   assets                   Asset[]
   careEntries              CareEntry[]
+  maintenanceApprovalLimit Int               @default(5000)
   // WhatsApp morning list of jobs to caretakers, and the 8 PM care report to the owner
   careMorning              Boolean           @default(true)
   careReport               Boolean           @default(true)
@@ -347,18 +348,63 @@ model Complaint {
   property   Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
   title      String
   details    String?
-  // OPEN | IN_PROGRESS | RESOLVED
+  // OPEN | ACKNOWLEDGED | ASSIGNED | SCHEDULED | IN_PROGRESS | ON_HOLD | COMPLETED | RESOLVED | REOPENED
   status     String    @default("OPEN")
-  // OWNER (typed in the app) | TENANT (sent from the tenant's My PG link)
+  // OWNER | CARETAKER | TENANT
   source     String    @default("OWNER")
+  // NOT_REQUIRED | PENDING | APPROVED
+  approvalStatus String @default("NOT_REQUIRED")
+  // ALL_UPDATES | RESOLUTION_ONLY; tenant updates are shown only in My PG.
+  notificationPreference String @default("ALL_UPDATES")
   photoMime  String?
   photo      Bytes?
-  // A short video the tenant recorded or uploaded (kept under ~3.5 MB)
+  // A short video the tenant recorded or uploaded (kept under ~3.5 MB).
   videoMime  String?
   video      Bytes?
+  // Original audio and transcript are retained; translated text is stored separately.
+  audioMime  String?
+  audio      Bytes?
+  transcript String?
+  translatedTranscript String?
+  transcriptLanguage String?
+  translatedLanguage String?
+  // Caretaker-coordinated assignment; fixers do not need a Neravu account.
+  fixerAccessToken String? @unique
+  assignedStaffId String?
+  assignedVendorName String?
+  assignedVendorPhone String?
+  scheduledAt DateTime?
+  estimatedCost Int?
+  actualCost Int?
+  completionNote String?
+  completedAt DateTime?
+  verifiedAt DateTime?
+  resolvedAt DateTime?
+  reportedByStaffId String?
+  reportedByName String?
+  updatedAt DateTime @updatedAt
   createdAt  DateTime  @default(now())
+  updates MaintenanceUpdate[]
 
   @@index([ownerId, status])
+  @@index([ownerId, source, createdAt])
+  @@index([assignedStaffId, status])
+}
+
+
+// Immutable maintenance activity history. Publicly visible entries are shown on the tenant's My PG page.
+model MaintenanceUpdate {
+  id          String    @id @default(cuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  authorName  String
+  authorRole  String
+  message     String
+  status      String?
+  tenantVisible Boolean @default(true)
+  createdAt   DateTime  @default(now())
+
+  @@index([complaintId, createdAt])
 }
 
 // One-time links emailed to owners: password reset and email verification. Only a hash is stored.
