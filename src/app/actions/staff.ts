@@ -17,12 +17,17 @@ export async function addStaff(_: FormState, fd: FormData): Promise<FormState> {
   const { t } = await getT();
   const name = str(fd, "name").slice(0, 80);
   const phone = normPhone(str(fd, "phone"));
+  const whatsappPhoneInput = str(fd, "whatsappPhone");
+  const whatsappPhone = whatsappPhoneInput ? normPhone(whatsappPhoneInput) : null;
+  const languageInput = str(fd, "language");
+  const language = ["en", "kn", "te", "hi"].includes(languageInput) ? languageInput : "en";
   const password = String(fd.get("password") ?? "");
   if (name.length < 2) return { error: t("errStaffName") };
   if (!phone) return { error: t("errStaffPhone") };
+  if (whatsappPhoneInput && !whatsappPhone) return { error: "Enter a valid WhatsApp number." };
   if (password.length < MIN_PW) return { error: t("errStaffPassword") };
   if (await phoneTaken(phone, {}, "staff")) return { error: t("errStaffPhoneTaken") };
-  await db.staff.create({ data: { ownerId: owner.id, name, phone, passwordHash: await bcrypt.hash(password, 10) } });
+  await db.staff.create({ data: { ownerId: owner.id, name, phone, whatsappPhone, language, passwordHash: await bcrypt.hash(password, 10) } });
   revalidatePath("/staff");
   return { ok: t("staffAdded"), at: Date.now() };
 }
