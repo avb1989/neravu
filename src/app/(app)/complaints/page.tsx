@@ -17,7 +17,7 @@ export const metadata = { title: "Complaints" };
 export default async function ComplaintsPage() {
   const { owner, role } = await requireActor();
   const { t, lang } = await getT();
-  const [complaints, tenants] = await Promise.all([
+  const [complaints, tenants, properties] = await Promise.all([
     db.complaint.findMany({
       where: { ownerId: owner.id },
       // Not the photo itself: that is loaded only when someone opens it.
@@ -37,9 +37,10 @@ export default async function ComplaintsPage() {
     }),
     db.tenant.findMany({
       where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } },
-      select: { id: true, name: true },
+      select: { id: true, name: true, propertyId: true },
       orderBy: { name: "asc" },
     }),
+    db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
   ]);
   const open = (c: { status: string }) => c.status !== "RESOLVED";
   const sorted = [...complaints.filter(open), ...complaints.filter((c) => !open(c))];
@@ -57,9 +58,15 @@ export default async function ComplaintsPage() {
             <Field label={t("complaintDetails")}>
               <VoiceInput name="details" maxLength={1000} />
             </Field>
+            <Field label="Property">
+              <select name="propertyId" className="input" defaultValue="">
+                <option value="">Select property (optional)</option>
+                {properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}
+              </select>
+            </Field>
             <Field label={t("whichTenant")}>
               <select name="tenantId" className="input" defaultValue="">
-                <option value="">{t("anyone")}</option>
+                <option value="">{t("anyone")} — proactive / common-area issue</option>
                 {tenants.map((tn) => (
                   <option key={tn.id} value={tn.id}>
                     {tn.name}
@@ -89,7 +96,7 @@ export default async function ComplaintsPage() {
                     </p>
                     {c.details && <p className="mt-1 text-sm">{c.details}</p>}
                     <p className="mt-1 flex flex-wrap items-center gap-3 text-sm">
-                      {c.source === "TENANT" && <Badge tone="green">{t("cmpFromTenant")}</Badge>}
+                      {c.source === "TENANT" && <Badge tone="green">{t("cmpFromTenant")}</Badge>}{c.source === "CARETAKER" && <Badge tone="blue">Caretaker reported</Badge>}{c.source === "OWNER" && <Badge>Owner reported</Badge>}
                       {c.photoMime && <PhotoThumb src={`/complaints/${c.id}/photo`} alt={t("cmpPhoto")} className="h-14 w-14" />}
                       {c.videoMime && (
                         <video src={`/complaints/${c.id}/video`} controls playsInline preload="metadata" className="h-32 max-w-56 rounded-lg bg-black" aria-label={t("cmpVideo")} data-testid="complaint-video" />
