@@ -269,3 +269,15 @@ Ideas for the next iterations:
 - Electricity meter readings split per room
 - Staff accounts with roles, complaints and maintenance tickets
 - Food menu and attendance
+
+
+## Maintenance ticket WhatsApp template
+
+For automatic tenant updates, create and get Meta approval for a WhatsApp Utility template named `maintenance_update` (or set `WHATSAPP_TEMPLATE_MAINTENANCE_UPDATE` to the approved name). It must have exactly two body variables:
+
+    Hello {{1}}, maintenance update for your PG:
+    {{2}}
+
+The app sends the tenant's first name as variable 1 and the update text as variable 2. Create the template in each tenant language you want to support; if Meta does not have that language version, the existing WhatsApp sender falls back to English.
+
+If the template is not approved/configured, the ticket workflow still records every update and displays it in My PG; the WhatsApp send result is not treated as successful.
