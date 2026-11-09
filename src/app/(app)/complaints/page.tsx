@@ -155,7 +155,7 @@ export default async function ComplaintsPage() {
                   <div className="w-full">
                     <ComplaintControls id={c.id} status={c.status} canDelete={role === "OWNER"} />
                     <MaintenanceTicketActions id={c.id} status={c.status} staff={staff} role={role} approvalStatus={c.approvalStatus} approvalLimit={owner.maintenanceApprovalLimit} />
-                    {c.fixerAccessToken && <FixerShareLink token={c.fixerAccessToken} phone={c.assignedVendorPhone} />}
+                    {c.fixerAccessToken && c.approvalStatus !== "PENDING" && <FixerShareLink token={c.fixerAccessToken} phone={c.assignedVendorPhone} />}
                   </div>
                 </div>
               </Card>
