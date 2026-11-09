@@ -65,7 +65,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
     db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 12 }),
     db.complaint.findMany({
       where: { tenantId: tenant.id },
-      select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true, audioMime: true, transcript: true,
+      select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true, audioMime: true, transcript: true, verifiedAt: true,
         updates: { where: { tenantVisible: true }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, message: true, status: true, createdAt: true } } },
       orderBy: { createdAt: "desc" }, take: 20,
     }),
@@ -263,7 +263,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                       <p className="text-xs text-muted">{update.status?.replaceAll("_", " ") ?? "Update"} · {fmtDate(update.createdAt, lang)}</p>
                     </div>)}
                   </div>}
-                  {ticket.status === "COMPLETED" && <div className="mt-3 rounded-lg bg-brand-50 p-3">
+                  {ticket.status === "COMPLETED" && ticket.verifiedAt && <div className="mt-3 rounded-lg bg-brand-50 p-3">
                     <p className="text-sm font-semibold">Work marked completed</p>
                     {ticket.completionNote && <p className="mt-1 text-sm">{ticket.completionNote}</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
