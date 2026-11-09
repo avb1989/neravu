@@ -1,0 +1,3 @@
+ALTER TABLE "Staff"
+ADD COLUMN "whatsappPhone" TEXT,
+ADD COLUMN "language" TEXT NOT NULL DEFAULT 'en';
