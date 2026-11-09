@@ -366,6 +366,7 @@ model Complaint {
   transcriptLanguage String?
   translatedLanguage String?
   // Caretaker-coordinated assignment; fixers do not need a Neravu account.
+  fixerAccessToken String? @unique
   assignedStaffId String?
   assignedVendorName String?
   assignedVendorPhone String?
@@ -383,6 +384,22 @@ model Complaint {
   @@index([ownerId, status])
   @@index([ownerId, source, createdAt])
   @@index([assignedStaffId, status])
+}
+
+
+// Immutable maintenance activity history. Publicly visible entries are shown on the tenant's My PG page.
+model MaintenanceUpdate {
+  id          String    @id @default(cuid())
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  authorName  String
+  authorRole  String
+  message     String
+  status      String?
+  tenantVisible Boolean @default(true)
+  createdAt   DateTime  @default(now())
+
+  @@index([complaintId, createdAt])
 }
 
 // One-time links emailed to owners: password reset and email verification. Only a hash is stored.
