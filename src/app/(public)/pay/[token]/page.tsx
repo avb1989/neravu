@@ -65,7 +65,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
     db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 12 }),
     db.complaint.findMany({
       where: { tenantId: tenant.id },
-      select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true, audioMime: true, transcript: true, verifiedAt: true,
+      select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true, audioMime: true, verifiedAt: true,
         updates: { where: { tenantVisible: true }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, message: true, status: true, createdAt: true } } },
       orderBy: { createdAt: "desc" }, take: 20,
     }),
