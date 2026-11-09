@@ -32,6 +32,9 @@ export default async function ComplaintsPage() {
         source: true,
         photoMime: true,
         videoMime: true,
+        audioMime: true,
+        transcript: true,
+        translatedTranscript: true,
         scheduledAt: true,
         assignedStaffId: true,
         assignedVendorName: true,
@@ -132,6 +135,9 @@ export default async function ComplaintsPage() {
                       {c.videoMime && (
                         <video src={`/complaints/${c.id}/video`} controls playsInline preload="metadata" className="h-32 max-w-56 rounded-lg bg-black" aria-label={t("cmpVideo")} data-testid="complaint-video" />
                       )}
+                      {c.audioMime && <audio src={"/complaints/" + c.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
+                      {c.transcript && <p className="mt-2 text-sm"><strong>Transcript:</strong> {c.transcript}</p>}
+                      {c.translatedTranscript && <p className="mt-1 text-sm"><strong>Translation:</strong> {c.translatedTranscript}</p>}
                       {c.status === "RESOLVED" && c.tenant?.phone && (
                         <a
                           className="text-brand-600 underline"
