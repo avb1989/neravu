@@ -17,6 +17,7 @@ import { claimPayment } from "@/app/actions/paylink";
 import { tenantConfirmMaintenance, setTenantMaintenancePreference } from "@/app/actions/complaints";
 import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
 import { ComplaintMedia } from "@/components/complaint-media";
+import { AudioNote } from "@/components/audio-note";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
 import type { Metadata } from "next";
@@ -291,6 +292,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               <div>
                 <span className="label">{t("mpPhoto")}</span>
                 <ComplaintMedia />
+                <div className="mt-3"><p className="label">Voice note (optional)</p><AudioNote /></div>
+                <Field label="Transcript (optional)"><textarea name="transcript" className="input min-h-20" maxLength={3000} /></Field>
               </div>
             </ActionForm>
           </Card>
