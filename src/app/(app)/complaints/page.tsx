@@ -12,6 +12,7 @@ import { VoiceInput } from "@/components/voice-input";
 import { Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { MaintenanceTicketActions } from "@/components/maintenance-ticket-actions";
+import { FixerShareLink } from "@/components/fixer-share-link";
 
 export const metadata = { title: "Complaints" };
 
@@ -34,6 +35,7 @@ export default async function ComplaintsPage() {
         assignedStaffId: true,
         assignedVendorName: true,
         assignedVendorPhone: true,
+        fixerAccessToken: true,
         estimatedCost: true,
         actualCost: true,
         approvalStatus: true,
@@ -144,6 +146,7 @@ export default async function ComplaintsPage() {
                   <div className="w-full">
                     <ComplaintControls id={c.id} status={c.status} canDelete={role === "OWNER"} />
                     <MaintenanceTicketActions id={c.id} status={c.status} staff={staff} role={role} approvalStatus={c.approvalStatus} approvalLimit={owner.maintenanceApprovalLimit} />
+                    {c.fixerAccessToken && <FixerShareLink token={c.fixerAccessToken} phone={c.assignedVendorPhone} />}
                   </div>
                 </div>
               </Card>
