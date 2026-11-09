@@ -65,7 +65,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
     db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 12 }),
     db.complaint.findMany({
       where: { tenantId: tenant.id },
-      select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true,
+      select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true, audioMime: true, transcript: true,
         updates: { where: { tenantVisible: true }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, message: true, status: true, createdAt: true } } },
       orderBy: { createdAt: "desc" }, take: 20,
     }),
@@ -254,6 +254,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                     <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold">{ticket.status.replaceAll("_", " ")}</span>
                   </div>
                   {ticket.details && <p className="mt-1 text-sm text-muted">{ticket.details}</p>}
+                  {ticket.audioMime && <audio src={"/pay/" + token + "/complaints/" + ticket.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
+                  {ticket.transcript && <p className="mt-2 text-sm">{ticket.transcript}</p>}
                   <p className="mt-1 text-xs text-muted">Reported {fmtDate(ticket.createdAt, lang)}{ticket.scheduledAt ? " · Visit " + fmtDate(ticket.scheduledAt, lang) : ""}{ticket.assignedVendorName ? " · " + ticket.assignedVendorName : ""}</p>
                   {ticket.updates.length > 0 && <div className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
                     {ticket.updates.map(update => <div key={update.id}>
