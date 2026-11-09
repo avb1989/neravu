@@ -19,9 +19,24 @@ export const localeFor = (lang: Lang) => ({ en: "en-IN", kn: "kn-IN", te: "te-IN
 export type TVars = Record<string, string | number>;
 export type TFn = (key: MsgKey, vars?: TVars) => string;
 
+// Dynamic complaint statuses can be introduced by the maintenance workflow. Keep these
+// readable even when a translation entry has not yet been added to the message catalogue.
+const FALLBACK_LABELS: Record<string, string> = {
+  cmp_OPEN: "Open",
+  cmp_ACKNOWLEDGED: "Acknowledged",
+  cmp_ASSIGNED: "Assigned",
+  cmp_SCHEDULED: "Scheduled",
+  cmp_IN_PROGRESS: "In progress",
+  cmp_ON_HOLD: "On hold",
+  cmp_COMPLETED: "Completed",
+  cmp_RESOLVED: "Resolved",
+  cmp_REOPENED: "Reopened",
+};
+
 export function translate(lang: Lang, key: MsgKey, vars?: TVars): string {
   const entry = messages[key];
-  const s = entry[lang] || entry.en;
+  const fallback = FALLBACK_LABELS[String(key)] ?? String(key).replace(/^cmp_/, "").replace(/_/g, " ").toLowerCase();
+  const s = entry?.[lang] || entry?.en || fallback;
   return vars ? s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? "")) : s;
 }
 
