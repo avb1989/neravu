@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { AnnounceComposer } from "@/components/announce-composer";
@@ -19,7 +20,7 @@ export default async function AnnouncePage() {
   ]);
   return (
     <>
-      <PageHeader title="WhatsApp messages" subtitle="Send announcements to tenants directly from Neravu. No need to open WhatsApp." />
+      <PageHeader title="WhatsApp messages" subtitle="Send announcements to tenants directly from Neravu. No need to open WhatsApp." actions={<><Link href="/auto-reminders" className="btn-secondary">Rent reminders &amp; history</Link><Link href="/reminders" className="btn-secondary">Dues list</Link></>} />
       <AnnounceComposer properties={properties} tenants={tenants} pgName={owner.businessName ?? properties[0]?.name ?? owner.name} connected={whatsappConfigured()} />
     </>
   );
