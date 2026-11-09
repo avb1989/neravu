@@ -37,10 +37,6 @@ export async function createComplaint(_: FormState, fd: FormData): Promise<FormS
     bytes.set(new Uint8Array(await audioFile.arrayBuffer()));
     audio = { data: bytes, mime: audioFile.type };
   }
-  const transcript = optStr(fd, "transcript")?.slice(0, 3000) ?? null;
-  const translatedTranscript = optStr(fd, "translatedTranscript")?.slice(0, 3000) ?? null;
-  const transcriptLanguage = optStr(fd, "transcriptLanguage")?.slice(0, 10) ?? null;
-  const translatedLanguage = optStr(fd, "translatedLanguage")?.slice(0, 10) ?? null;
   const source = role === "STAFF" ? "CARETAKER" : "OWNER";
   await db.complaint.create({
     data: {
@@ -52,12 +48,8 @@ export async function createComplaint(_: FormState, fd: FormData): Promise<FormS
       source,
       reportedByStaffId: staff?.id ?? null,
       reportedByName: staff?.name ?? owner.name,
-      audio: audio?.data,
+      audio: audio?.data ? Buffer.from(audio.data) : undefined,
       audioMime: audio?.mime,
-      transcript,
-      translatedTranscript,
-      transcriptLanguage,
-      translatedLanguage,
     },
   });
   revalidatePath("/", "layout");
