@@ -22,6 +22,7 @@ model Owner {
   checklists               Checklist[]
   assets                   Asset[]
   careEntries              CareEntry[]
+  maintenanceApprovalLimit Int               @default(5000)
   // WhatsApp morning list of jobs to caretakers, and the 8 PM care report to the owner
   careMorning              Boolean           @default(true)
   careReport               Boolean           @default(true)
