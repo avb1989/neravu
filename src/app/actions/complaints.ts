@@ -7,22 +7,37 @@ import { optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
 import type { FormState } from "@/components/action-form";
 
-const STATUSES = ["OPEN", "IN_PROGRESS", "RESOLVED"];
+const STATUSES = ["OPEN", "ACKNOWLEDGED", "ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "COMPLETED", "RESOLVED", "REOPENED"];
 
 export async function createComplaint(_: FormState, fd: FormData): Promise<FormState> {
-  const { owner } = await requireActor();
+  const { owner, role, staff } = await requireActor();
   const { t } = await getT();
   const title = str(fd, "title").slice(0, 200);
   if (!title) return { error: t("complaintTitleLabel") };
   const tenantId = optStr(fd, "tenantId");
-  let propertyId: string | null = null;
+  let propertyId: string | null = optStr(fd, "propertyId");
+  if (propertyId) {
+    const property = await db.property.findFirst({ where: { id: propertyId, ownerId: owner.id }, select: { id: true } });
+    if (!property) return { error: t("whichTenant") };
+  }
   if (tenantId) {
     const tenant = await db.tenant.findFirst({ where: { id: tenantId, ownerId: owner.id }, select: { propertyId: true } });
     if (!tenant) return { error: t("whichTenant") };
+    if (propertyId && propertyId !== tenant.propertyId) return { error: t("whichTenant") };
     propertyId = tenant.propertyId;
   }
+  const source = role === "STAFF" ? "CARETAKER" : "OWNER";
   await db.complaint.create({
-    data: { ownerId: owner.id, tenantId, propertyId, title, details: optStr(fd, "details")?.slice(0, 1000) ?? null },
+    data: {
+      ownerId: owner.id,
+      tenantId,
+      propertyId,
+      title,
+      details: optStr(fd, "details")?.slice(0, 1000) ?? null,
+      source,
+      reportedByStaffId: staff?.id ?? null,
+      reportedByName: staff?.name ?? owner.name,
+    },
   });
   revalidatePath("/", "layout");
   return { ok: t("complaintAdded"), at: Date.now() };
@@ -31,7 +46,7 @@ export async function createComplaint(_: FormState, fd: FormData): Promise<FormS
 export async function setComplaintStatus(id: string, status: string): Promise<void> {
   const { owner } = await requireActor();
   if (!STATUSES.includes(status)) return;
-  await db.complaint.updateMany({ where: { id, ownerId: owner.id }, data: { status } });
+  await db.complaint.updateMany({ where: { id, ownerId: owner.id }, data: { status, ...(status === "COMPLETED" ? { completedAt: new Date() } : {}), ...(status === "RESOLVED" ? { resolvedAt: new Date(), completedAt: new Date() } : {}), ...(status === "REOPENED" ? { resolvedAt: null } : {}) } });
   revalidatePath("/", "layout");
 }
 
