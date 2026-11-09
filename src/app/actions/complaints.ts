@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { requireActor, requireOwner } from "@/lib/auth";
 import { optStr, str } from "@/lib/forms";
@@ -53,5 +54,121 @@ export async function setComplaintStatus(id: string, status: string): Promise<vo
 export async function deleteComplaint(id: string): Promise<void> {
   const owner = await requireOwner();
   await db.complaint.deleteMany({ where: { id, ownerId: owner.id } });
+  revalidatePath("/", "layout");
+}
+
+
+function clean(value: FormDataEntryValue | null, max = 500): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+/** Assign a ticket to an internal caretaker or an external fixer. */
+export async function assignMaintenance(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requireActor();
+  const { owner, role, staff } = actor;
+  const staffId = clean(fd.get("staffId"), 100) || null;
+  const vendorName = clean(fd.get("vendorName"), 120) || null;
+  const vendorPhone = clean(fd.get("vendorPhone"), 30).replace(/\\D/g, "") || null;
+  const scheduledRaw = clean(fd.get("scheduledAt"), 40);
+  const estimatedRaw = clean(fd.get("estimatedCost"), 20);
+  const estimatedCost = estimatedRaw ? Number(estimatedRaw) : null;
+  if ((!staffId && !vendorName) || (staffId && vendorName)) return { error: "Choose one internal staff member or one external fixer." };
+  if (estimatedCost !== null && (!Number.isInteger(estimatedCost) || estimatedCost < 0 || estimatedCost > 10000000)) return { error: "Enter a valid estimated cost." };
+  if (staffId) {
+    const valid = await db.staff.findFirst({ where: { id: staffId, ownerId: owner.id, active: true }, select: { id: true } });
+    if (!valid) return { error: "That staff member is no longer active." };
+  }
+  const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id }, select: { id: true, title: true, approvalStatus: true } });
+  if (!ticket) return { error: "Ticket not found." };
+  const needsApproval = role === "STAFF" && estimatedCost !== null && estimatedCost > owner.maintenanceApprovalLimit;
+  const token = randomBytes(24).toString("hex");
+  await db.complaint.update({ where: { id }, data: {
+    assignedStaffId: staffId,
+    assignedVendorName: vendorName,
+    assignedVendorPhone: vendorPhone,
+    scheduledAt: scheduledRaw ? new Date(scheduledRaw) : null,
+    estimatedCost,
+    fixerAccessToken: token,
+    status: needsApproval ? "ACKNOWLEDGED" : (scheduledRaw ? "SCHEDULED" : "ASSIGNED"),
+    approvalStatus: needsApproval ? "PENDING" : "NOT_REQUIRED",
+  }});
+  await db.maintenanceUpdate.create({ data: {
+    complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role,
+    message: needsApproval ? `Assignment proposed; owner approval required because estimated cost exceeds ₹${owner.maintenanceApprovalLimit}.` : `Assigned to ${staffId ? "internal staff" : vendorName}.`,
+    status: needsApproval ? "ACKNOWLEDGED" : (scheduledRaw ? "SCHEDULED" : "ASSIGNED"),
+    tenantVisible: true,
+  }});
+  revalidatePath("/", "layout");
+  return { ok: needsApproval ? "Assignment saved. Owner approval is required before work starts." : "Fixer assigned and work order created.", at: Date.now() };
+}
+
+/** Owner approval for a caretaker's above-threshold estimate. */
+export async function approveMaintenanceCost(id: string): Promise<void> {
+  const owner = await requireOwner();
+  const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id, approvalStatus: "PENDING" } });
+  if (!ticket) return;
+  await db.complaint.update({ where: { id }, data: { approvalStatus: "APPROVED", status: ticket.scheduledAt ? "SCHEDULED" : "ASSIGNED" } });
+  await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: owner.name, authorRole: "OWNER", message: "Owner approved the estimated maintenance cost.", status: ticket.scheduledAt ? "SCHEDULED" : "ASSIGNED" } });
+  revalidatePath("/", "layout");
+}
+
+/** Add a work update and optionally move the ticket forward. */
+export async function addMaintenanceUpdate(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const { owner, role, staff } = await requireActor();
+  const message = clean(fd.get("message"), 1000);
+  const status = clean(fd.get("status"), 30) || null;
+  const tenantVisible = fd.get("tenantVisible") === "on";
+  if (!message) return { error: "Add a short progress note." };
+  if (status && !STATUSES.includes(status)) return { error: "Invalid ticket status." };
+  const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id }, select: { id: true } });
+  if (!ticket) return { error: "Ticket not found." };
+  await db.$transaction([
+    db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message, status, tenantVisible } }),
+    ...(status ? [db.complaint.update({ where: { id }, data: {
+      status,
+      ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}),
+      ...(status === "RESOLVED" ? { resolvedAt: new Date() } : {}),
+      ...(status === "REOPENED" ? { resolvedAt: null } : {}),
+    }})] : []),
+  ]);
+  revalidatePath("/", "layout");
+  return { ok: "Update recorded.", at: Date.now() };
+}
+
+/** Record a caretaker's verification, cost and completion evidence note. */
+export async function verifyMaintenanceCompletion(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const { owner, role, staff } = await requireActor();
+  const note = clean(fd.get("completionNote"), 1000);
+  const costRaw = clean(fd.get("actualCost"), 20);
+  const actualCost = costRaw ? Number(costRaw) : null;
+  if (!note) return { error: "Add a completion note before verification." };
+  if (actualCost !== null && (!Number.isInteger(actualCost) || actualCost < 0)) return { error: "Enter a valid actual cost." };
+  const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id, status: "COMPLETED" }, select: { id: true } });
+  if (!ticket) return { error: "Only completed work can be verified." };
+  await db.complaint.update({ where: { id }, data: { status: "RESOLVED", resolvedAt: new Date(), actualCost, completionNote: note } });
+  await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message: `Verified by caretaker: ${note}${actualCost === null ? "" : ` · Actual cost ₹${actualCost}`}`, status: "RESOLVED", tenantVisible: true } });
+  revalidatePath("/", "layout");
+  return { ok: "Work verified and ticket resolved.", at: Date.now() };
+}
+
+/** Tenant confirmation or reopen, authenticated by the existing private My PG token. */
+export async function tenantConfirmMaintenance(token: string, ticketId: string, fixed: boolean): Promise<void> {
+  if (!/^[a-f0-9]{32}$/.test(token)) return;
+  const tenant = await db.tenant.findUnique({ where: { payToken: token }, select: { id: true, name: true } });
+  if (!tenant) return;
+  const ticket = await db.complaint.findFirst({ where: { id: ticketId, tenantId: tenant.id, status: { in: ["COMPLETED", "RESOLVED"] } }, select: { id: true } });
+  if (!ticket) return;
+  const status = fixed ? "RESOLVED" : "REOPENED";
+  await db.complaint.update({ where: { id: ticketId }, data: { status, resolvedAt: fixed ? new Date() : null } });
+  await db.maintenanceUpdate.create({ data: { complaintId: ticketId, authorName: tenant.name, authorRole: "TENANT", message: fixed ? "Tenant confirmed the issue is fixed." : "Tenant reported that the issue is still not fixed.", status, tenantVisible: true } });
+  revalidatePath("/", "layout");
+}
+
+/** Tenant chooses whether to see every progress update or only the final resolution. */
+export async function setTenantMaintenancePreference(token: string, ticketId: string, preference: string): Promise<void> {
+  if (!/^[a-f0-9]{32}$/.test(token) || !["ALL_UPDATES", "RESOLUTION_ONLY"].includes(preference)) return;
+  const tenant = await db.tenant.findUnique({ where: { payToken: token }, select: { id: true } });
+  if (!tenant) return;
+  await db.complaint.updateMany({ where: { id: ticketId, tenantId: tenant.id }, data: { notificationPreference: preference } });
   revalidatePath("/", "layout");
 }
