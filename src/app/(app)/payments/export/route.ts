@@ -4,6 +4,7 @@ import { requireOwner } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, methodText, rupees, rupeesExact } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
+import { paymentRef, tenantCode } from "@/lib/ids";
 import type { MsgKey } from "@/lib/i18n";
 
 /** The month's payments as an Excel file, one column per fact, every value written exactly as the Payments screen shows it. */
@@ -15,15 +16,17 @@ export async function GET(req: Request) {
   const range = monthRange(month)!;
   const rows = await db.payment.findMany({
     where: { tenant: { ownerId: owner.id }, paidOn: { gte: range.start, lt: range.end } },
-    include: { tenant: { select: { name: true, property: { select: { name: true } } } } },
+    include: { tenant: { select: { name: true, tenantNo: true, property: { select: { name: true } } } } },
     orderBy: [{ paidOn: "asc" }, { id: "asc" }],
   });
-  const head = [t("bcColDate"), t("bcColTenant"), t("bcColProperty"), t("bcColFor"), t("colMethod"), t("bcColUtr"), t("bcColRounded"), t("bcColExact"), t("bcColDiff"), t("bcColBank"), t("bcColStatus"), t("bcColReceipt")];
+  const head = [t("payRefLabel"), t("bcColDate"), t("tenantIdLabel"), t("bcColTenant"), t("bcColProperty"), t("bcColFor"), t("colMethod"), t("bcColUtr"), t("bcColRounded"), t("bcColExact"), t("bcColDiff"), t("bcColBank"), t("bcColStatus"), t("bcColReceipt")];
   const body = rows.map((p) => {
     const exact = p.amount * 100 + p.roundingPaise;
     const diff = p.roundingPaise === 0 ? "-" : `${p.roundingPaise > 0 ? "+" : "-"}${rupeesExact(Math.abs(p.roundingPaise))}`;
     return [
+      paymentRef(p.id),
       fmtDate(p.paidOn, lang),
+      tenantCode(p.tenant.tenantNo),
       p.tenant.name,
       p.tenant.property.name,
       p.forLabel ?? "-",

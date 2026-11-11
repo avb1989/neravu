@@ -138,6 +138,8 @@ model Bed {
 
 model Tenant {
   id                   String          @id @default(cuid())
+  // The tenant's number everywhere in Neravu (shown as NVT-000123): one counter for all owners, never reused
+  tenantNo             Int             @unique @default(autoincrement())
   ownerId              String
   owner                Owner           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   propertyId           String

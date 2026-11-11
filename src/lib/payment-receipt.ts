@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "./db";
+import { paymentRef } from "./ids";
 import { summarizeLedger } from "./billing";
 import { fmtDate, methodText, rupees } from "./format";
 import { asLang, makeT, type Lang } from "./i18n";
@@ -40,7 +41,7 @@ export async function receiptParams(paymentId: number, langOverride?: Lang) {
       tn.name.split(" ")[0],
       rupees(p.amount),
       tn.owner.businessName ?? tn.property.name,
-      `${fmtDate(p.paidOn, lang)} · ${methodText(t, p.method)} · #${p.id}`,
+      `${fmtDate(p.paidOn, lang)} · ${methodText(t, p.method)} · ${paymentRef(p.id)}`,
       s.outstanding > 0 ? t("rcptStillDue", { amt: rupees(s.outstanding) }) : t("rcptAllClear"),
     ],
   };
