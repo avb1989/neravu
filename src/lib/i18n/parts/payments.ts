@@ -20,6 +20,8 @@ export const payments = {
   // receipt
   rentReceipt: { en: "Rent receipt", kn: "Rent Receipt", te: "Rent Receipt", hi: "Rent Receipt" },
   refundVoucher: { en: "Refund voucher", kn: "ಮರುPayment ಚೀಟಿ", te: "రీఫండ్ వోచర్", hi: "वापसी वाउचर" },
+  tenantIdLabel: { en: "Tenant ID", kn: "Tenant ID", te: "Tenant ID", hi: "Tenant ID" },
+  payRefLabel: { en: "Payment ref", kn: "Payment ref", te: "Payment ref", hi: "Payment ref" },
   receiptNo: { en: "No. {n}", kn: "ಸಂ. {n}", te: "నం. {n}", hi: "नं. {n}" },
   receivedFrom: { en: "Received from", kn: "ಇವರಿಂದ ಪಡೆದದ್ದು", te: "వీరి నుండి అందింది", hi: "किससे मिला" },
   paidTo: { en: "Paid to", kn: "ಇವರಿಗೆ Payment", te: "వీరికి చెల్లించారు", hi: "किसे दिया" },

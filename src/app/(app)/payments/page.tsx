@@ -1,6 +1,7 @@
 import { ScreenshotLink } from "@/components/screenshot-link";
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { paymentRef, tenantCode } from "@/lib/ids";
 import { requireActor } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, methodText, rupees } from "@/lib/format";
@@ -127,7 +128,7 @@ export default async function PaymentsPage({
                       {p.tenant.name}
                     </Link>
                     <p className="text-sm text-muted">
-                      {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)}
+                      {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)} · {paymentRef(p.id)}
                     </p>
                     {p.reference && <p className="truncate text-xs text-muted">{p.reference}</p>}
                     <ScreenshotLink proof={p.screenshot} />
@@ -146,6 +147,7 @@ export default async function PaymentsPage({
               <table className="table" data-testid="payments-table">
                 <thead>
                   <tr>
+                    <th>{t("payRefLabel")}</th>
                     <th>{t("bcColDate")}</th>
                     <th>{t("bcColTenant")}</th>
                     <th>{t("bcColProperty")}</th>
@@ -166,11 +168,13 @@ export default async function PaymentsPage({
                     const upi = p.amount > 0 && !!p.reference;
                     return (
                       <tr key={p.id} className="row-click">
+                        <td className="font-mono text-xs whitespace-nowrap" data-testid="payment-ref">{paymentRef(p.id)}</td>
                         <td className="text-sm whitespace-nowrap text-muted">{fmtDate(p.paidOn, lang)}</td>
                         <td>
                           <Link href={`/tenants/${p.tenantId}`} className="row-link font-medium hover:underline">
                             {p.tenant.name}
                           </Link>
+                          <div className="font-mono text-xs text-muted">{tenantCode(p.tenant.tenantNo)}</div>
                           {p.recordedByName && <div className="text-xs text-muted">{t("recordedByName", { name: p.recordedByName })}</div>}
                         </td>
                         <td className="text-sm">{p.tenant.property.name}</td>

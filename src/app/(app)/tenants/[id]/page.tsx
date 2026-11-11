@@ -2,6 +2,7 @@ import { ScreenshotLink } from "@/components/screenshot-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { paymentRef, tenantCode } from "@/lib/ids";
 import { requireActor } from "@/lib/auth";
 import { nextDueDate, summarizeLedger } from "@/lib/billing";
 import { vacantBeds } from "@/lib/beds";
@@ -126,7 +127,7 @@ export default async function TenantPage({
       label:
         p.amount < 0
           ? `${tr("refundLabel")}${p.note ? ` · ${p.note}` : ""}`
-          : `${tr("paymentLabel")} · ${methodText(tr, p.method)}${p.reference ? ` · ${p.reference}` : ""}${p.roundingPaise !== 0 ? ` · ${tr("bcExactShort", { amt: rupeesExact(p.amount * 100 + p.roundingPaise) })}` : ""}`,
+          : `${tr("paymentLabel")} · ${methodText(tr, p.method)}${p.reference ? ` · ${p.reference}` : ""} · ${paymentRef(p.id)}${p.roundingPaise !== 0 ? ` · ${tr("bcExactShort", { amt: rupeesExact(p.amount * 100 + p.roundingPaise) })}` : ""}`,
       amount: p.amount,
       method: p.method,
       receiptStatus: p.receiptStatus,
@@ -163,6 +164,7 @@ export default async function TenantPage({
             <a href={`tel:${t.phone}`} className="text-brand-600 hover:underline">
               {t.phone}
             </a>
+            <span className="font-mono text-xs text-muted" data-testid="tenant-code">{tenantCode(t.tenantNo)}</span>
           </span>
         }
         actions={

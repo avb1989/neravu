@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { toCsv, type Cell } from "@/lib/csv";
+import { paymentRef, tenantCode } from "@/lib/ids";
 import { parseElectricityDescription } from "@/lib/electricity";
 
 const stamp = () => new Date().toISOString().slice(0, 10);
@@ -37,8 +38,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
       return csv(
         "tenants",
         toCsv(
-          ["Name", "Phone", "Email", "Property", "Room", "Bed", "Status", "Move-in", "Notice given", "Move-out", "Monthly rent", "Rent due day", "Deposit", "ID type", "ID number", "Emergency contact", "Emergency phone", "Occupation", "Notes"],
-          rows.map((t): Cell[] => [t.name, t.phone, t.email, t.property.name, t.bed?.room.number, t.bed?.label, t.status, t.moveInDate, t.noticeDate, t.moveOutDate, t.monthlyRent, t.rentDueDay, t.deposit, t.idType, t.idNumber, t.emergencyName, t.emergencyPhone, t.occupation, t.notes]),
+          ["Tenant ID", "Name", "Phone", "Email", "Property", "Room", "Bed", "Status", "Move-in", "Notice given", "Move-out", "Monthly rent", "Rent due day", "Deposit", "ID type", "ID number", "Emergency contact", "Emergency phone", "Occupation", "Notes"],
+          rows.map((t): Cell[] => [tenantCode(t.tenantNo), t.name, t.phone, t.email, t.property.name, t.bed?.room.number, t.bed?.label, t.status, t.moveInDate, t.noticeDate, t.moveOutDate, t.monthlyRent, t.rentDueDay, t.deposit, t.idType, t.idNumber, t.emergencyName, t.emergencyPhone, t.occupation, t.notes]),
         ),
       );
     }
@@ -47,8 +48,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
       return csv(
         "payments",
         toCsv(
-          ["Receipt no", "Date", "Tenant", "Property", "Amount", "Method", "Reference", "Note", "Recorded by"],
-          rows.map((p): Cell[] => [String(p.id).padStart(5, "0"), p.paidOn, p.tenant.name, p.tenant.property.name, p.amount, p.amount < 0 ? "REFUND" : p.method, p.reference, p.note, p.recordedByName]),
+          ["Payment ref", "Date", "Tenant ID", "Tenant", "Property", "Amount", "Method", "Reference", "Note", "Recorded by"],
+          rows.map((p): Cell[] => [paymentRef(p.id), p.paidOn, tenantCode(p.tenant.tenantNo), p.tenant.name, p.tenant.property.name, p.amount, p.amount < 0 ? "REFUND" : p.method, p.reference, p.note, p.recordedByName]),
         ),
       );
     }

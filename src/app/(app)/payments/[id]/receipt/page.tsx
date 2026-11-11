@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { paymentRef } from "@/lib/ids";
 import { requireActor } from "@/lib/auth";
 import { fmtDate, methodText, rupees, whatsappNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -22,7 +23,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   const refund = p.amount < 0;
   const tl = makeT(asLang(p.tenant.language ?? lang));
   const shareHref = `https://wa.me/${whatsappNumber(p.tenant.phone)}?text=${encodeURIComponent(
-    tl("receiptMsg", { name: p.tenant.name.split(" ")[0], amt: rupees(p.amount), date: fmtDate(p.paidOn, asLang(p.tenant.language ?? lang)), mode: methodText(tl, p.method), no: String(p.id).padStart(5, "0"), pg: owner.businessName ?? p.tenant.property.name }),
+    tl("receiptMsg", { name: p.tenant.name.split(" ")[0], amt: rupees(p.amount), date: fmtDate(p.paidOn, asLang(p.tenant.language ?? lang)), mode: methodText(tl, p.method), no: paymentRef(p.id), pg: owner.businessName ?? p.tenant.property.name }),
   )}`;
   const rows: [string, string][] = [
     [t("receivedFrom"), p.tenant.name],
@@ -76,7 +77,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         </div>
         <div className="p-6">
           <div className="mb-5 flex items-end justify-between">
-            <p className="text-sm text-muted">{t("receiptNo", { n: String(p.id).padStart(5, "0") })}</p>
+            <p className="text-sm text-muted">{t("receiptNo", { n: paymentRef(p.id) })}</p>
             <p className="text-3xl font-bold text-brand-900">{rupees(Math.abs(p.amount))}</p>
           </div>
           <dl className="divide-y divide-line text-sm">
