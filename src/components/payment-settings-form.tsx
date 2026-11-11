@@ -70,6 +70,7 @@ export function PaymentSettingsForm({
             <span className="label">{t("upiIdLabel")}</span>
             <input name="upiId" className="input" defaultValue={upiId} placeholder="name@bank" />
             <span className="mt-1 block text-xs text-muted">{t("upiIdHint")}</span>
+            <span className="mt-1 block rounded-lg bg-marigold-100 px-3 py-2 text-xs text-marigold-800" data-testid="upi-personal-warn">{t("upiPersonalWarn")}</span>
           </label>
         )}
 
