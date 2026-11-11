@@ -1,6 +1,6 @@
 import "server-only";
 import { ImageResponse } from "next/og";
-import { paymentRef, tenantCode } from "./ids";
+import { paymentRef } from "./ids";
 import { db } from "./db";
 import { summarizeLedger } from "./billing";
 import { fmtDate, methodText, rupees } from "./format";
@@ -36,7 +36,7 @@ export async function receiptImageData(paymentId: number, ownerId?: string): Pro
       tenant: {
         select: {
           name: true,
-          tenantNo: true,
+          code: true,
           phone: true,
           property: { select: { name: true, address: true } },
           bed: { select: { label: true, room: { select: { number: true } } } },
@@ -52,7 +52,7 @@ export async function receiptImageData(paymentId: number, ownerId?: string): Pro
   const s = summarizeLedger(tn.charges, tn.payments, today());
   const rows: [string, string][] = [
     [t("receivedFrom"), tn.name],
-    [t("tenantIdLabel"), tenantCode(tn.tenantNo)],
+    [t("tenantIdLabel"), tn.code],
     [t("mobile"), tn.phone],
     [t("stay"), `${tn.property.name}${tn.bed ? `, Room ${tn.bed.room.number} Bed ${tn.bed.label}` : ""}`],
     [t("date"), fmtDate(p.paidOn, "en")],

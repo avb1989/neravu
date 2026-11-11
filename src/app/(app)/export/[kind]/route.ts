@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { toCsv, type Cell } from "@/lib/csv";
-import { paymentRef, tenantCode } from "@/lib/ids";
+import { paymentRef } from "@/lib/ids";
 import { parseElectricityDescription } from "@/lib/electricity";
 
 const stamp = () => new Date().toISOString().slice(0, 10);
@@ -39,7 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
         "tenants",
         toCsv(
           ["Tenant ID", "Name", "Phone", "Email", "Property", "Room", "Bed", "Status", "Move-in", "Notice given", "Move-out", "Monthly rent", "Rent due day", "Deposit", "ID type", "ID number", "Emergency contact", "Emergency phone", "Occupation", "Notes"],
-          rows.map((t): Cell[] => [tenantCode(t.tenantNo), t.name, t.phone, t.email, t.property.name, t.bed?.room.number, t.bed?.label, t.status, t.moveInDate, t.noticeDate, t.moveOutDate, t.monthlyRent, t.rentDueDay, t.deposit, t.idType, t.idNumber, t.emergencyName, t.emergencyPhone, t.occupation, t.notes]),
+          rows.map((t): Cell[] => [t.code, t.name, t.phone, t.email, t.property.name, t.bed?.room.number, t.bed?.label, t.status, t.moveInDate, t.noticeDate, t.moveOutDate, t.monthlyRent, t.rentDueDay, t.deposit, t.idType, t.idNumber, t.emergencyName, t.emergencyPhone, t.occupation, t.notes]),
         ),
       );
     }
@@ -49,7 +49,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
         "payments",
         toCsv(
           ["Payment ref", "Date", "Tenant ID", "Tenant", "Property", "Amount", "Method", "Reference", "Note", "Recorded by"],
-          rows.map((p): Cell[] => [paymentRef(p.id), p.paidOn, tenantCode(p.tenant.tenantNo), p.tenant.name, p.tenant.property.name, p.amount, p.amount < 0 ? "REFUND" : p.method, p.reference, p.note, p.recordedByName]),
+          rows.map((p): Cell[] => [paymentRef(p.id), p.paidOn, p.tenant.code, p.tenant.name, p.tenant.property.name, p.amount, p.amount < 0 ? "REFUND" : p.method, p.reference, p.note, p.recordedByName]),
         ),
       );
     }

@@ -53,6 +53,7 @@ async function readSession(): Promise<{ ownerId: string; staffId: string | null;
 }
 
 const OWNER_FIELDS = {
+  ownerNo: true,
   id: true,
   name: true,
   maintenanceApprovalLimit: true,

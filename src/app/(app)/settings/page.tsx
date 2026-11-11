@@ -8,6 +8,7 @@ import { TESTING_PHASE } from "@/lib/testing";
 import { cookies } from "next/headers";
 import { requireOwner } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { ownerCode } from "@/lib/ids";
 import { getT } from "@/lib/i18n/server";
 import { appOrigin } from "@/lib/url";
 import { saveSettings } from "@/app/actions/settings";
@@ -51,8 +52,9 @@ export default async function SettingsPage() {
           <Link href="/settings/pitch" className={TILE_CLASS} data-testid="open-pitch">
             <TileLabel icon="📣" title={t("pitchNav")} hint={t("pitchOpen") + " →"} />
           </Link>
-            <SheetButton label={<TileLabel icon="👤" title={t("settingsDetails")} hint={[owner.name, owner.phone].filter(Boolean).join(" · ")} />} title={t("settingsDetails")} className={TILE_CLASS} wide testid="tile-details">
+            <SheetButton label={<TileLabel icon="👤" title={t("settingsDetails")} hint={[owner.name, owner.phone, ownerCode(owner.ownerNo)].filter(Boolean).join(" · ")} />} title={t("settingsDetails")} className={TILE_CLASS} wide testid="tile-details">
               <ActionForm action={saveSettings} submitLabel={t("saveSettings")}>
+                <p className="text-sm text-muted">{t("ownerIdLabel")}: <span className="font-mono font-semibold text-brand-900" data-testid="owner-code">{ownerCode(owner.ownerNo)}</span></p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={t("yourName")} hint={t("settingsLoginHint")}>
                     <input name="name" className="input" required defaultValue={owner.name} />

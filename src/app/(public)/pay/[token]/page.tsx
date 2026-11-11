@@ -2,7 +2,7 @@ import { waBillNumber } from "@/lib/whatsapp";
 import { notFound } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { db } from "@/lib/db";
-import { paymentRef, tenantCode } from "@/lib/ids";
+import { paymentRef } from "@/lib/ids";
 import { summarizeLedger } from "@/lib/billing";
 import { syncRentCharges } from "@/lib/ledger";
 import { toDateInput, today, addDays } from "@/lib/dates";
@@ -48,7 +48,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
     where: { payToken: token },
     select: {
       id: true,
-      tenantNo: true,
+      code: true,
       ownerId: true,
       name: true,
       status: true,
@@ -134,7 +134,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           </Card>
         ) : null}
         <Card>
-          <p className="text-sm text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenantCode(tenant.tenantNo)}</span></p>
+          <p className="text-sm text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenant.code}</span></p>
           <h1 className="text-lg font-semibold text-brand-900">{t("payHi", { name: first })}</h1>
           {s.outstanding <= 0 ? (
             <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-700">{t("payAllPaid", { name: first })}</p>
