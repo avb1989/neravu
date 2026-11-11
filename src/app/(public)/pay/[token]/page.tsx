@@ -24,7 +24,7 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
-import { LANG_COOKIE, asLang, isLang, makeT } from "@/lib/i18n";
+import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
 
 /** Each tenant's page is its own home-screen app: its own manifest (so it opens on this page) and the Neravu icon. */
@@ -288,34 +288,34 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
         </Card>
 
         {maintenanceTickets.length > 0 && (
-          <Card title="Maintenance requests">
+          <Card title={t("mtRequestsTitle")}>
             <div className="space-y-4">
               {maintenanceTickets.map((ticket) => (
                 <div key={ticket.id} className="rounded-xl border border-line p-3" data-testid="maintenance-ticket">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-semibold">{ticket.title}</p>
-                    <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold">{ticket.status.replaceAll("_", " ")}</span>
+                    <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold">{t(`cmp_${ticket.status}` as MsgKey)}</span>
                   </div>
                   {ticket.details && <p className="mt-1 text-sm text-muted">{ticket.details}</p>}
                   {ticket.audioMime && <audio src={"/pay/" + token + "/complaints/" + ticket.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
-                  <p className="mt-1 text-xs text-muted">Reported {fmtDate(ticket.createdAt, lang)}{ticket.scheduledAt ? " · Visit " + fmtDate(ticket.scheduledAt, lang) : ""}{ticket.assignedVendorName ? " · " + ticket.assignedVendorName : ""}</p>
+                  <p className="mt-1 text-xs text-muted">{t("mtReported", { date: fmtDate(ticket.createdAt, lang) })}{ticket.scheduledAt ? " · " + t("cmpVisit", { date: fmtDate(ticket.scheduledAt, lang) }) : ""}{ticket.assignedVendorName ? " · " + ticket.assignedVendorName : ""}</p>
                   {ticket.updates.filter(update => ticket.notificationPreference === "ALL_UPDATES" || ["COMPLETED", "RESOLVED"].includes(update.status ?? "")).length > 0 && <div className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
                     {ticket.updates.filter(update => ticket.notificationPreference === "ALL_UPDATES" || ["COMPLETED", "RESOLVED"].includes(update.status ?? "")).map(update => <div key={update.id}>
                       <p className="text-sm">{update.message}</p>
-                      <p className="text-xs text-muted">{update.status?.replaceAll("_", " ") ?? "Update"} · {fmtDate(update.createdAt, lang)}</p>
+                      <p className="text-xs text-muted">{update.status ? t(`cmp_${update.status}` as MsgKey) : t("mtUpdateWord")} · {fmtDate(update.createdAt, lang)}</p>
                     </div>)}
                   </div>}
                   {ticket.status === "COMPLETED" && ticket.verifiedAt && <div className="mt-3 rounded-lg bg-brand-50 p-3">
-                    <p className="text-sm font-semibold">Work marked completed</p>
+                    <p className="text-sm font-semibold">{t("mtWorkDone")}</p>
                     {ticket.completionNote && <p className="mt-1 text-sm">{ticket.completionNote}</p>}
                     <div className="mt-2 flex flex-wrap gap-2">
-                      <form action={tenantConfirmMaintenance.bind(null, token, ticket.id, true)}><button className="btn-primary btn-sm" type="submit">Yes, fixed</button></form>
-                      <form action={tenantConfirmMaintenance.bind(null, token, ticket.id, false)}><button className="btn-secondary btn-sm" type="submit">Still not fixed</button></form>
+                      <form action={tenantConfirmMaintenance.bind(null, token, ticket.id, true)}><button className="btn-primary btn-sm" type="submit">{t("mtYesFixed")}</button></form>
+                      <form action={tenantConfirmMaintenance.bind(null, token, ticket.id, false)}><button className="btn-secondary btn-sm" type="submit">{t("mtStillNot")}</button></form>
                     </div>
                   </div>}
-                  {ticket.status === "RESOLVED" && <p className="mt-2 text-sm font-semibold text-brand-700">Resolved · Thank you for confirming.</p>}
+                  {ticket.status === "RESOLVED" && <p className="mt-2 text-sm font-semibold text-brand-700">{t("mtResolvedThanks")}</p>}
                   <form action={setTenantMaintenancePreference.bind(null, token, ticket.id, ticket.notificationPreference === "ALL_UPDATES" ? "RESOLUTION_ONLY" : "ALL_UPDATES")} className="mt-2">
-                    <button type="submit" className="text-xs text-brand-700 underline">{ticket.notificationPreference === "ALL_UPDATES" ? "Only show me the final resolution" : "Show me all progress updates"}</button>
+                    <button type="submit" className="text-xs text-brand-700 underline">{ticket.notificationPreference === "ALL_UPDATES" ? t("mtOnlyFinal") : t("mtAllUpdates")}</button>
                   </form>
                 </div>
               ))}
@@ -336,8 +336,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               <div>
                 <span className="label">{t("mpPhoto")}</span>
                 <ComplaintMedia />
-                <div className="mt-3"><p className="label">Voice note (optional)</p><AudioNote /></div>
-                <Field label="Transcript (optional)"><textarea name="transcript" className="input min-h-20" maxLength={3000} /></Field>
+                <div className="mt-3"><p className="label">{t("cmpVoiceNote")}</p><AudioNote /></div>
               </div>
             </ActionForm>
           </Card>
