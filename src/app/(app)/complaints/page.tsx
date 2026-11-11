@@ -75,16 +75,16 @@ export default async function ComplaintsPage() {
             <Field label={t("complaintDetails")}>
               <VoiceInput name="details" maxLength={1000} />
             </Field>
-            <Field label="Property">
+            <Field label={t("cmpProperty")}>
               <select name="propertyId" className="input" defaultValue="">
-                <option value="">Select property (optional)</option>
+                <option value="">{t("cmpSelectProp")}</option>
                 {properties.map((property) => <option key={property.id} value={property.id}>{property.name}</option>)}
               </select>
             </Field>
-            <Field label="Voice note (optional)"><AudioNote /></Field>
+            <Field label={t("cmpVoiceNote")}><AudioNote /></Field>
             <Field label={t("whichTenant")}>
               <select name="tenantId" className="input" defaultValue="">
-                <option value="">{t("anyone")} — proactive / common-area issue</option>
+                <option value="">{t("anyone")} — {t("cmpProactive")}</option>
                 {tenants.map((tn) => (
                   <option key={tn.id} value={tn.id}>
                     {tn.name}
@@ -114,27 +114,27 @@ export default async function ComplaintsPage() {
                     </p>
                     {c.details && <p className="mt-1 text-sm">{c.details}</p>}
                     <p className="mt-1 text-xs text-muted">
-                      {c.reportedByName ? "Reported by " + c.reportedByName + " · " : ""}
-                      {c.assignedStaffId ? "Internal staff assigned" : c.assignedVendorName ? "Fixer: " + c.assignedVendorName : "Unassigned"}
-                      {c.scheduledAt ? " · Visit " + fmtDate(c.scheduledAt, lang) : ""}
-                      {c.estimatedCost !== null ? " · Estimate ₹" + c.estimatedCost.toLocaleString("en-IN") : ""}
-                      {c.actualCost !== null ? " · Actual ₹" + c.actualCost.toLocaleString("en-IN") : ""}
+                      {c.reportedByName ? t("cmpReportedBy", { name: c.reportedByName }) + " · " : ""}
+                      {c.assignedStaffId ? t("cmpInternalAssigned") : c.assignedVendorName ? t("cmpFixerLine", { name: c.assignedVendorName }) : t("cmpUnassigned")}
+                      {c.scheduledAt ? " · " + t("cmpVisit", { date: fmtDate(c.scheduledAt, lang) }) : ""}
+                      {c.estimatedCost !== null ? " · " + t("cmpEstimate", { amt: "₹" + c.estimatedCost.toLocaleString("en-IN") }) : ""}
+                      {c.actualCost !== null ? " · " + t("cmpActual", { amt: "₹" + c.actualCost.toLocaleString("en-IN") }) : ""}
                     </p>
-                    {c.approvalStatus === "PENDING" && <Badge tone="amber">Awaiting owner approval</Badge>}
+                    {c.approvalStatus === "PENDING" && <Badge tone="amber">{t("cmpAwaiting")}</Badge>}
                     {c.updates.length > 0 && <div className="mt-2 space-y-2 border-l-2 border-brand-200 pl-3">
                       {c.updates.map(update => <div key={update.id}>
                         <p className="text-sm">{update.message}</p>
-                        <p className="text-xs text-muted">{update.authorName} · {fmtDate(update.createdAt, lang)}{update.tenantVisible ? "" : " · Internal"}</p>
+                        <p className="text-xs text-muted">{update.authorName} · {fmtDate(update.createdAt, lang)}{update.tenantVisible ? "" : " · " + t("cmpInternalTag")}</p>
                       </div>)}
                     </div>}
                     <p className="mt-1 flex flex-wrap items-center gap-3 text-sm">
-                      {c.source === "TENANT" && <Badge tone="green">{t("cmpFromTenant")}</Badge>}{c.source === "CARETAKER" && <Badge tone="amber">Caretaker reported</Badge>}{c.source === "OWNER" && <Badge>Owner reported</Badge>}
+                      {c.source === "TENANT" && <Badge tone="green">{t("cmpFromTenant")}</Badge>}{c.source === "CARETAKER" && <Badge tone="amber">{t("cmpCaretakerReported")}</Badge>}{c.source === "OWNER" && <Badge>{t("cmpOwnerReported")}</Badge>}
                       {c.photoMime && <PhotoThumb src={`/complaints/${c.id}/photo`} alt={t("cmpPhoto")} className="h-14 w-14" />}
                       {c.videoMime && (
                         <video src={`/complaints/${c.id}/video`} controls playsInline preload="metadata" className="h-32 max-w-56 rounded-lg bg-black" aria-label={t("cmpVideo")} data-testid="complaint-video" />
                       )}
                       {c.audioMime && <audio src={"/complaints/" + c.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
-                      {c.translatedTranscript && <p className="mt-1 text-sm"><strong>Translation:</strong> {c.translatedTranscript}</p>}
+                      {c.translatedTranscript && <p className="mt-1 text-sm"><strong>{t("cmpTranslation")}</strong> {c.translatedTranscript}</p>}
                       {c.status === "RESOLVED" && c.tenant?.phone && (
                         <a
                           className="text-brand-600 underline"

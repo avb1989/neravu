@@ -41,7 +41,7 @@ export function AnnounceComposer({
 
   function send() {
     if (!canSend) return;
-    const confirmed = window.confirm(`Send this WhatsApp message to ${people.length} tenants in ${prop === "ALL" ? "all properties" : pgOf(prop)}? This will send immediately from Neravu's business number.`);
+    const confirmed = window.confirm(t("annConfirm", { n: String(people.length), where: prop === "ALL" ? t("annAllWhere") : pgOf(prop) }));
     if (!confirmed) return;
     setResult(null);
     startTransition(async () => {
@@ -55,11 +55,11 @@ export function AnnounceComposer({
       <div className="card space-y-4 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="label">Message type</p>
-            <p className="text-xs text-muted">Choose what you need to tell tenants.</p>
+            <p className="label">{t("annMsgType")}</p>
+            <p className="text-xs text-muted">{t("annMsgTypeHint")}</p>
           </div>
           <span className={connected ? "rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700" : "rounded-full bg-marigold-100 px-3 py-1 text-xs font-semibold text-marigold-700"}>
-            {connected ? "WhatsApp connected" : "WhatsApp not connected"}
+            {connected ? t("annConnected") : t("annNotConnected")}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -71,9 +71,9 @@ export function AnnounceComposer({
         </div>
         {properties.length > 1 && (
           <label className="block">
-            <span className="label">Send to</span>
+            <span className="label">{t("annSendTo")}</span>
             <select className="input sm:max-w-sm" value={prop} onChange={(e) => { setProp(e.target.value); setResult(null); }}>
-              <option value="ALL">All my properties</option>
+              <option value="ALL">{t("annAllProps")}</option>
               {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </label>
@@ -86,32 +86,32 @@ export function AnnounceComposer({
         )}
         <label className="block">
           <span className="label">{needsNote ? t("annMessage") : t("annNote")}</span>
-          <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={needsNote ? "Write your message..." : "Add any extra details (optional)"} />
+          <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder={needsNote ? t("annWritePh") : t("annExtraPh")} />
         </label>
       </div>
 
       <div className="card p-4 sm:p-5">
-        <p className="label">Message preview</p>
+        <p className="label">{t("annPreview")}</p>
         <pre className="rounded-xl bg-canvas p-3 font-sans text-sm whitespace-pre-wrap" data-testid="ann-text">{text}</pre>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm text-muted">
-            <strong className="text-brand-900">{people.length}</strong> active tenants selected
-            {people.length > 200 ? " · Select one property at a time (max 200 per send)" : ""}
+            <strong className="text-brand-900">{t("annSelected", { n: String(people.length) })}</strong>
+            {people.length > 200 ? " · " + t("annMax200") : ""}
           </div>
           <CopyButton text={text} />
         </div>
         <button type="button" className="btn-primary mt-4 w-full sm:w-auto" disabled={!canSend} onClick={send}>
-          {pending ? "Sending messages…" : `Send to ${people.length} tenants on WhatsApp`}
+          {pending ? t("annSending") : t("annSendBtn", { n: String(people.length) })}
         </button>
         {result?.ok && <p role="status" className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{result.ok}</p>}
         {result?.error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{result.error}</p>}
         <p className="mt-3 text-xs text-muted">
-          Messages are sent directly by Neravu. You do not need to open WhatsApp. Sending requires the approved <code>pg_announcement</code> template in Meta for the tenant's language (English is used if a language version is unavailable). Meta may charge per delivered template message.
+          {t("annFootnote")}
         </p>
       </div>
 
       <div className="card p-4 sm:p-5">
-        <p className="label">Recipients</p>
+        <p className="label">{t("annRecipients")}</p>
         <ul className="divide-y divide-line">
           {people.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2">

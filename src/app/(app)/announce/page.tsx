@@ -22,7 +22,7 @@ export default async function AnnouncePage() {
   ]);
   return (
     <>
-      <PageHeader title={t("mtWaTitle")} subtitle="Send announcements to tenants directly from Neravu. No need to open WhatsApp." actions={<><Link href="/auto-reminders" className="btn-secondary">Rent reminders &amp; history</Link><Link href="/reminders" className="btn-secondary">Dues list</Link></>} />
+      <PageHeader title={t("mtWaTitle")} subtitle={t("annPageSub")} actions={<><Link href="/auto-reminders" className="btn-secondary">{t("annRemindersLink")}</Link><Link href="/reminders" className="btn-secondary">{t("annDuesLink")}</Link></>} />
       <AnnounceComposer properties={properties} tenants={tenants} pgName={owner.businessName ?? properties[0]?.name ?? owner.name} connected={whatsappConfigured()} />
     </>
   );

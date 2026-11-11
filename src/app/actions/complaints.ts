@@ -32,7 +32,7 @@ export async function createComplaint(_: FormState, fd: FormData): Promise<FormS
   let audio: { data: Uint8Array<ArrayBuffer>; mime: string } | null = null;
   if (audioFile instanceof File && audioFile.size > 0) {
     const allowed = ["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac"];
-    if (audioFile.size > 6 * 1024 * 1024 || !allowed.includes(audioFile.type)) return { error: "Attach an audio note under 6 MB in a supported audio format." };
+    if (audioFile.size > 6 * 1024 * 1024 || !allowed.includes(audioFile.type)) return { error: t("mtErrAudio") };
     const bytes = new Uint8Array(new ArrayBuffer(audioFile.size));
     bytes.set(new Uint8Array(await audioFile.arrayBuffer()));
     audio = { data: bytes, mime: audioFile.type };
@@ -92,6 +92,7 @@ function clean(value: FormDataEntryValue | null, max = 500): string {
 
 /** Assign a ticket to an internal caretaker or an external fixer. */
 export async function assignMaintenance(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const { t } = await getT();
   const actor = await requireActor();
   const { owner, role, staff } = actor;
   const staffId = clean(fd.get("staffId"), 100) || null;
@@ -100,16 +101,16 @@ export async function assignMaintenance(id: string, _: FormState, fd: FormData):
   const scheduledRaw = clean(fd.get("scheduledAt"), 40);
   const estimatedRaw = clean(fd.get("estimatedCost"), 20);
   const estimatedCost = estimatedRaw ? Number(estimatedRaw) : null;
-  if ((!staffId && !vendorName) || (staffId && vendorName)) return { error: "Choose one internal staff member or one external fixer." };
-  if (estimatedCost !== null && (!Number.isInteger(estimatedCost) || estimatedCost < 0 || estimatedCost > 10000000)) return { error: "Enter a valid estimated cost." };
+  if ((!staffId && !vendorName) || (staffId && vendorName)) return { error: t("mtErrOneFixer") };
+  if (estimatedCost !== null && (!Number.isInteger(estimatedCost) || estimatedCost < 0 || estimatedCost > 10000000)) return { error: t("mtErrEstimate") };
   if (staffId) {
     const valid = await db.staff.findFirst({ where: { id: staffId, ownerId: owner.id, active: true }, select: { id: true } });
-    if (!valid) return { error: "That staff member is no longer active." };
+    if (!valid) return { error: t("mtErrStaffGone") };
   }
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id }, select: { id: true, title: true, approvalStatus: true } });
-  if (!ticket) return { error: "Ticket not found." };
+  if (!ticket) return { error: t("mtErrNoTicket") };
   // A caretaker cannot re-submit a cheaper estimate to get past an approval the owner has not given yet.
-  if (role === "STAFF" && ticket.approvalStatus === "PENDING") return { error: "This ticket is waiting for the owner's approval." };
+  if (role === "STAFF" && ticket.approvalStatus === "PENDING") return { error: t("mtErrWaitOwner") };
   const needsApproval = role === "STAFF" && estimatedCost !== null && estimatedCost > owner.maintenanceApprovalLimit;
   const token = vendorName ? randomBytes(24).toString("hex") : null;
   await db.complaint.update({ where: { id }, data: {
@@ -130,7 +131,7 @@ export async function assignMaintenance(id: string, _: FormState, fd: FormData):
   }});
   await notifyMaintenanceTenant(id, needsApproval ? "Your maintenance request is being reviewed by the PG owner." : "A fixer has been assigned to your maintenance request.");
   revalidatePath("/", "layout");
-  return { ok: needsApproval ? "Assignment saved. Owner approval is required before work starts." : "Fixer assigned and work order created.", at: Date.now() };
+  return { ok: needsApproval ? t("mtOkAssignApproval") : t("mtOkAssigned"), at: Date.now() };
 }
 
 /** Owner approval for a caretaker's above-threshold estimate. */
@@ -145,16 +146,17 @@ export async function approveMaintenanceCost(id: string): Promise<void> {
 
 /** Add a work update and optionally move the ticket forward. */
 export async function addMaintenanceUpdate(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const { t } = await getT();
   const { owner, role, staff } = await requireActor();
   const message = clean(fd.get("message"), 1000);
   const status = clean(fd.get("status"), 30) || null;
   const tenantVisible = fd.get("tenantVisible") === "on";
-  if (!message) return { error: "Add a short progress note." };
-  if (status && !STATUSES.includes(status)) return { error: "Invalid ticket status." };
+  if (!message) return { error: t("mtErrNote") };
+  if (status && !STATUSES.includes(status)) return { error: t("mtErrStatus") };
   // Resolved only by the tenant's confirmation (or the owner's own status control), never by a progress note.
-  if (status === "RESOLVED") return { error: "A ticket is resolved when the tenant confirms the repair." };
+  if (status === "RESOLVED") return { error: t("mtErrResolve") };
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id }, select: { id: true } });
-  if (!ticket) return { error: "Ticket not found." };
+  if (!ticket) return { error: t("mtErrNoTicket") };
   await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message, status, tenantVisible } });
   if (status) await db.complaint.update({ where: { id }, data: {
     status,
@@ -164,24 +166,25 @@ export async function addMaintenanceUpdate(id: string, _: FormState, fd: FormDat
   }});
   if (tenantVisible || status === "COMPLETED" || status === "RESOLVED") await notifyMaintenanceTenant(id, message, status === "COMPLETED" || status === "RESOLVED");
   revalidatePath("/", "layout");
-  return { ok: "Update recorded.", at: Date.now() };
+  return { ok: t("mtOkUpdate"), at: Date.now() };
 }
 
 /** Record a caretaker's verification, cost and completion evidence note. */
 export async function verifyMaintenanceCompletion(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const { t } = await getT();
   const { owner, role, staff } = await requireActor();
   const note = clean(fd.get("completionNote"), 1000);
   const costRaw = clean(fd.get("actualCost"), 20);
   const actualCost = costRaw ? Number(costRaw) : null;
-  if (!note) return { error: "Add a completion note before verification." };
-  if (actualCost !== null && (!Number.isInteger(actualCost) || actualCost < 0)) return { error: "Enter a valid actual cost." };
+  if (!note) return { error: t("mtErrCompletionNote") };
+  if (actualCost !== null && (!Number.isInteger(actualCost) || actualCost < 0)) return { error: t("mtErrActual") };
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id, status: "COMPLETED" }, select: { id: true } });
-  if (!ticket) return { error: "Only completed work can be verified." };
+  if (!ticket) return { error: t("mtErrOnlyCompleted") };
   await db.complaint.update({ where: { id }, data: { status: "COMPLETED", verifiedAt: new Date(), actualCost, completionNote: note } });
   await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message: `Caretaker verified the completed work: ${note}${actualCost === null ? "" : ` · Actual cost ₹${actualCost}`}`, status: "COMPLETED", tenantVisible: true } });
   await notifyMaintenanceTenant(id, "The PG caretaker verified the repair. Please confirm whether the issue is fixed in My PG.", true);
   revalidatePath("/", "layout");
-  return { ok: "Work verified and ticket resolved.", at: Date.now() };
+  return { ok: t("mtOkVerified"), at: Date.now() };
 }
 
 /** Tenant confirmation or reopen, authenticated by the existing private My PG token. */
@@ -209,20 +212,21 @@ export async function setTenantMaintenancePreference(token: string, ticketId: st
 
 /** External fixer portal: bearer token is random, unguessable, scoped to one ticket. */
 export async function externalFixerUpdate(token: string, _: FormState, fd: FormData): Promise<FormState> {
-  if (!/^[a-f0-9]{48}$/.test(token)) return { error: "This work-order link is invalid." };
+  const { t } = await getT();
+  if (!/^[a-f0-9]{48}$/.test(token)) return { error: t("mtErrLinkBad") };
   const ticket = await db.complaint.findFirst({ where: { fixerAccessToken: token }, select: { id: true, ownerId: true, assignedVendorName: true, status: true, approvalStatus: true } });
-  if (!ticket) return { error: "This work-order link has expired." };
+  if (!ticket) return { error: t("mtErrLinkOld") };
   // Work does not start before the owner approves a high estimate, and a closed ticket is not reopened by a fixer.
-  if (ticket.approvalStatus === "PENDING") return { error: "This job is waiting for the owner's approval." };
-  if (ticket.status === "RESOLVED") return { error: "This job is already closed." };
+  if (ticket.approvalStatus === "PENDING") return { error: t("mtErrJobWait") };
+  if (ticket.status === "RESOLVED") return { error: t("mtErrJobClosed") };
   const message = clean(fd.get("message"), 1000);
   const status = clean(fd.get("status"), 30);
-  if (!message) return { error: "Add a progress note." };
+  if (!message) return { error: t("mtErrProgress") };
   const allowed = ["ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "COMPLETED"];
-  if (!allowed.includes(status)) return { error: "Choose a valid work status." };
+  if (!allowed.includes(status)) return { error: t("mtErrWorkStatus") };
   await db.maintenanceUpdate.create({ data: { complaintId: ticket.id, authorName: ticket.assignedVendorName ?? "Fixer", authorRole: "FIXER", message, status, tenantVisible: true } });
   await db.complaint.update({ where: { id: ticket.id }, data: { status, ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}) } });
   await notifyMaintenanceTenant(ticket.id, message, status === "COMPLETED");
   revalidatePath("/", "layout");
-  return { ok: "Progress sent to the PG caretaker.", at: Date.now() };
+  return { ok: t("mtOkSentCaretaker"), at: Date.now() };
 }

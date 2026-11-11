@@ -67,7 +67,7 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
   let audio: { data: Uint8Array<ArrayBuffer>; mime: string } | null = null;
   if (af instanceof File && af.size > 0) {
     const allowed = ["audio/webm", "audio/mp4", "audio/mpeg", "audio/wav", "audio/ogg", "audio/aac"];
-    if (af.size > 6 * 1024 * 1024 || !allowed.includes(af.type)) return { error: "Attach an audio note under 6 MB in a supported format." };
+    if (af.size > 6 * 1024 * 1024 || !allowed.includes(af.type)) return { error: t("mtErrAudio") };
     const bytes = new Uint8Array(new ArrayBuffer(af.size));
     bytes.set(new Uint8Array(await af.arrayBuffer()));
     audio = { data: bytes, mime: af.type };

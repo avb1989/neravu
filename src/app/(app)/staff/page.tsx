@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
+import { LANGS } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { addStaff, confirmCashHandover } from "@/app/actions/staff";
 import { cashWithStaff } from "@/lib/cash";
@@ -56,18 +57,15 @@ export default async function StaffPage() {
             <Field label={t("staffName")}>
               <input className="input" name="name" required maxLength={80} />
             </Field>
-            <Field label="Calling number">
-              <input className="input" name="phone" type="tel" required inputMode="tel" placeholder="10-digit mobile number" />
+            <Field label={t("staffCalling")}>
+              <input className="input" name="phone" type="tel" required inputMode="tel" placeholder={t("staffCallingPh")} />
             </Field>
-            <Field label="WhatsApp number" hint="Leave blank if same as calling number.">
+            <Field label={t("staffWaNumber")} hint={t("staffWaHint")}>
               <input className="input" name="whatsappPhone" type="tel" inputMode="tel" placeholder={t("mtWaPhonePh")} />
             </Field>
-            <Field label="Preferred language">
+            <Field label={t("staffLangLabel")}>
               <select className="input" name="language" defaultValue="en">
-                <option value="en">English</option>
-                <option value="kn">Kannada</option>
-                <option value="te">Telugu</option>
-                <option value="hi">Hindi</option>
+                {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
               </select>
             </Field>
             <Field label={t("staffPassword")} hint={t("staffPasswordHint")}>
@@ -87,9 +85,9 @@ export default async function StaffPage() {
                     <p className="font-medium">
                       {s.name} <Badge tone={s.active ? "green" : "gray"}>{s.active ? t("staffActive") : t("staffOffBadge")}</Badge>
                     </p>
-                    <p className="text-sm text-muted">Calling: {s.phone}</p>
-                    <p className="text-sm text-muted">WhatsApp: {s.whatsappPhone || s.phone}</p>
-                    <p className="text-xs text-muted">Language: {({ en: "English", kn: "Kannada", te: "Telugu", hi: "Hindi" } as Record<string, string>)[s.language] ?? "English"}</p>
+                    <p className="text-sm text-muted">{t("staffCallingLine", { phone: s.phone })}</p>
+                    <p className="text-sm text-muted">{t("staffWaLine", { phone: s.whatsappPhone || s.phone })}</p>
+                    <p className="text-xs text-muted">{t("staffLangLine", { lang: LANGS.find((l) => l.code === s.language)?.label ?? "English" })}</p>
                     <p className="text-xs text-muted">{s.lastLoginAt ? t("staffLast", { date: fmtDate(s.lastLoginAt, lang) }) : t("staffNever")}</p>
                     {s.active && <p className="mt-1 text-xs text-muted">{t("staffSwitchOffNote")}</p>}
                   </div>
