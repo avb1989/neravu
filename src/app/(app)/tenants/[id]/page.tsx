@@ -47,6 +47,7 @@ import {
   updateTenant,
 } from "@/app/actions/tenants";
 import { deletePayment } from "@/app/actions/payments";
+import { WhatsAppIcon } from "@/components/icons";
 
 // Reading an ID photo can take a few seconds.
 export const maxDuration = 60;
@@ -146,8 +147,8 @@ export default async function TenantPage({
       {isOwner && justAdded && t.status !== "MOVED_OUT" && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3">
           <p className="text-base font-semibold text-brand-900">{tr("welcomeAdded", { name: t.name.split(" ")[0] })}</p>
-          <a className="btn-accent" target="_blank" rel="noreferrer" href={welcomeUrl}>
-            {tr("welcomeBtn")}
+          <a className="btn-wa" target="_blank" rel="noreferrer" href={welcomeUrl}>
+            <WhatsAppIcon className="h-4 w-4" /> {tr("welcomeBtn")}
           </a>
         </div>
       )}
@@ -193,7 +194,7 @@ export default async function TenantPage({
             )}
             {s.outstanding > 0 && (
               <a
-                className="btn-accent"
+                className="btn-wa"
                 target="_blank"
                 rel="noreferrer"
                 href={reminderLink({
@@ -206,7 +207,7 @@ export default async function TenantPage({
                   lang: asLang(t.language ?? lang),
                 })}
               >
-                {tr("sendReminder")}
+                <WhatsAppIcon className="h-4 w-4" /> {tr("sendReminder")}
               </a>
             )}
           </>

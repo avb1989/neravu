@@ -21,6 +21,7 @@ import { DonePanel, ReportPanel } from "@/components/maintenance-panels";
 import { PhotoThumb } from "@/components/photo-lightbox";
 import { SheetButton } from "@/components/sheet";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Maintenance" };
 
@@ -188,12 +189,12 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
                 </Link>
                 {j.vendorPhone ? (
                   <a
-                    className="btn-secondary btn-sm"
+                    className="btn-wa btn-sm"
                     target="_blank"
                     rel="noreferrer"
                     href={`https://wa.me/${whatsappNumber(j.vendorPhone)}?text=${encodeURIComponent(vendorMessage({ vendor: j.vendorName, service: j.title, pg: pgName(j.propertyId), date: fmtDate(j.nextDue, "en") }))}`}
                   >
-                    {t("mtBook")}
+                    <WhatsAppIcon className="h-4 w-4" /> {t("mtBook")}
                   </a>
                 ) : (
                   <DonePanel {...doneFor(j)} />

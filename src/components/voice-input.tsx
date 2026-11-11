@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { localeFor } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/client";
+import { AppIcon, Glyph } from "@/components/icons";
 
 type Rec = { lang: string; interimResults: boolean; start(): void; stop(): void; onresult: ((e: any) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
 
@@ -61,7 +62,7 @@ export function VoiceInput({
           title={t("voiceStart")}
           className={`shrink-0 rounded-lg px-3 text-lg ring-1 ring-line ${listening ? "bg-red-50 text-red-700" : "bg-white"}`}
         >
-          🎤
+          <AppIcon name="mic" className="h-5 w-5" />
         </button>
       </div>
       {listening && <p className="mt-1 text-xs text-brand-700">{t("voiceListening")}</p>}

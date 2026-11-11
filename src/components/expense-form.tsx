@@ -12,6 +12,7 @@ import { shrinkImage } from "@/lib/image";
 import { categoryNoteHint, fmtDate, rupees } from "@/lib/format";
 import type { DupInfo, ExpenseState } from "@/app/actions/expenses";
 import { totalsMismatch } from "@/lib/receipt";
+import { AppIcon } from "@/components/icons";
 
 
 type Row = { name: string; qty: string; amount: string };
@@ -138,10 +139,10 @@ export function ExpenseForm({
         <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary" disabled={scan.busy} onClick={() => fileRef.current?.click()}>
-            📷 {scan.busy ? t("scanning") : t("takePhoto")}
+            <AppIcon name="camera" className="h-4 w-4" /> {scan.busy ? t("scanning") : t("takePhoto")}
           </button>
           <button type="button" className="btn-secondary" disabled={scan.busy} onClick={() => galleryRef.current?.click()}>
-            🖼️ {t("choosePhoto")}
+            <AppIcon name="image" className="h-4 w-4" /> {t("choosePhoto")}
           </button>
         </div>
         <p className="mt-2 text-xs text-muted">{scanEnabled ? t("scanHint") : t("photoOnlyHint")}</p>
@@ -158,7 +159,7 @@ export function ExpenseForm({
         {scan.error && <p role="alert" className="mt-2 text-sm text-red-700">{scan.error}</p>}
         {dup && (
           <div role="alert" className="mt-2 rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700">
-            ⚠️ {dupText(dup)}
+            <AppIcon name="alert" className="mr-1 inline h-4 w-4 align-text-bottom" /> {dupText(dup)}
             <a href={`/expenses/${dup.expenseId}`} target="_blank" rel="noreferrer" className="ml-1 font-semibold underline">
               {t("dupSee")}
             </a>
@@ -254,7 +255,7 @@ export function ExpenseForm({
       {state?.ok && !state.error && <p role="status" className="col-span-full rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{state.ok}</p>}
       {state?.duplicate && (
         <div className="col-span-full flex flex-wrap items-center gap-3 rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700">
-          <span>⚠️ {dupText(state.duplicate)}</span>
+          <span><AppIcon name="alert" className="mr-1 inline h-4 w-4 align-text-bottom" /> {dupText(state.duplicate)}</span>
           <button
             type="button"
             className="btn-secondary btn-sm"

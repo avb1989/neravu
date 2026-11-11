@@ -2,11 +2,11 @@ export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
   // A roofline sheltering three beds: Neravu's mark.
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
-      <rect width="32" height="32" rx="9" fill="#0e6b64" />
+      <rect width="32" height="32" rx="9" fill="#1f4a82" />
       <path
         d="M7 15.5 16 8l9 7.5"
         fill="none"
-        stroke="#f0b14d"
+        stroke="#ffaa33"
         strokeWidth="2.6"
         strokeLinecap="round"
         strokeLinejoin="round"

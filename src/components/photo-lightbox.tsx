@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
+import { AppIcon, Glyph } from "@/components/icons";
 
 const ZOOM = 2.5;
 const MAX = 5;
@@ -117,7 +118,7 @@ export function PhotoLarge({ src, alt }: { src: string; alt: string }) {
         <img src={src} alt={alt} className="mx-auto max-h-[80vh] w-full rounded-lg border border-line object-contain" />
       </button>
       <button type="button" onClick={() => setOpen(true)} className="mt-2 text-sm text-brand-600 underline">
-        🔍 {t("magnify")}
+        <AppIcon name="search" className="h-4 w-4" /> {t("magnify")}
       </button>
       {open && <Viewer src={src} alt={alt} onClose={() => setOpen(false)} />}
     </>

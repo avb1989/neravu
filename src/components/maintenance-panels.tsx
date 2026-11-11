@@ -8,6 +8,7 @@ import { AddCarePhoto, type CareOptions } from "@/components/care-fields";
 import { Sheet } from "@/components/sheet";
 import { PhotoPick } from "@/components/photo-pick";
 import type { FormAction, FormState } from "@/components/action-form";
+import { AppIcon, Glyph } from "@/components/icons";
 
 /**
  * The Done button on a thing: one panel with an optional photo, what was paid (the usual cost filled in),
@@ -134,14 +135,14 @@ export function ReportPanel({ options }: { options: CareOptions }) {
         {mode === "pick" && (
           <div className="grid gap-3">
             <button type="button" className="flex items-center gap-3 rounded-2xl border border-line p-4 text-left hover:bg-red-50" onClick={() => setMode("broken")} data-testid="report-broken">
-              <span className="text-2xl">⚠️</span>
+              <span className="text-brand-700"><AppIcon name="alert" className="h-7 w-7" /></span>
               <span>
                 <span className="block font-semibold text-brand-900">{t("mtBroken")}</span>
                 <span className="block text-sm text-muted">{t("mtBrokenHint")}</span>
               </span>
             </button>
             <button type="button" className="flex items-center gap-3 rounded-2xl border border-line p-4 text-left hover:bg-brand-50" onClick={() => setMode("photo")} data-testid="report-photo">
-              <span className="text-2xl">🧾</span>
+              <span className="text-brand-700"><AppIcon name="receipt" className="h-7 w-7" /></span>
               <span>
                 <span className="block font-semibold text-brand-900">{t("mtBillOrPhoto")}</span>
                 <span className="block text-sm text-muted">{t("mtBillOrPhotoHint")}</span>

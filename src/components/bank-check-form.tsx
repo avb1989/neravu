@@ -6,6 +6,7 @@ import { useT } from "@/lib/i18n/client";
 import { rupees } from "@/lib/format";
 import type { MsgKey } from "@/lib/i18n";
 import { runBankCheck, sendCheckedReceipts, type BankCheckState } from "@/app/actions/bank-check";
+import { WhatsAppIcon } from "@/components/icons";
 
 /** Upload the bank statement, see what agrees and what does not (and who owes it back), and send receipts for what the bank confirmed. */
 export function BankCheckForm({ from, to, pending }: { from: string; to: string; pending: number }) {
@@ -74,8 +75,8 @@ export function BankCheckForm({ from, to, pending }: { from: string; to: string;
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
-        <button className="btn-accent" disabled={sending || pending === 0} data-testid="send-receipts" onClick={() => start(async () => setMsg(await sendCheckedReceipts()))}>
-          {t("bcSendReceipts", { n: String(pending) })}
+        <button className="btn-wa" disabled={sending || pending === 0} data-testid="send-receipts" onClick={() => start(async () => setMsg(await sendCheckedReceipts()))}>
+          <WhatsAppIcon className="h-4 w-4" /> {t("bcSendReceipts", { n: String(pending) })}
         </button>
         <p className="text-xs text-muted">{t("bcSendReceiptsNote")}</p>
       </div>

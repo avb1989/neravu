@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
+import { AppIcon } from "@/components/icons";
 
 export function AudioNote({ name = "audio" }: { name?: string }) {
   const T = useT();
@@ -42,8 +43,8 @@ export function AudioNote({ name = "audio" }: { name?: string }) {
   return <div className="space-y-2">
     <input ref={input} name={name} type="file" accept="audio/*" className="input" aria-label={T("mtAttachAudio")} />
     <div className="flex items-center gap-2">
-      {!recording ? <button type="button" className="btn-secondary btn-sm" onClick={start}>🎙 Record voice note</button> : <button type="button" className="btn-danger btn-sm" onClick={stop}>Stop recording · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</button>}
-      <span className="text-xs text-muted">Up to 2 minutes · 6 MB</span>
+      {!recording ? <button type="button" className="btn-secondary btn-sm" onClick={start}><AppIcon name="mic" className="h-4 w-4" /> {T("mtRecordVoice")}</button> : <button type="button" className="btn-danger btn-sm" onClick={stop}>{T("mtStopRecording")} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</button>}
+      <span className="text-xs text-muted">{T("mtAudioLimit")}</span>
     </div>
     {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
   </div>;

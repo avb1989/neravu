@@ -10,7 +10,7 @@ import { PITCH_SHARES, cleanPitchInputs, computePitch, customPainText, isCustomP
 const t = makeT("en");
 const W = 1240; // A4 at 150 dpi
 const H = 1754;
-const C = { brand: "#0f6b62", dark: "#0b4a45", soft: "#e6f2ef", ink: "#12302d", muted: "#5d6e6a", line: "#dfe5e2", gold: "#e9a63a", goldSoft: "#fbf0dc" };
+const C = { brand: "#1f4a82", dark: "#183b68", soft: "#eaf0f8", ink: "#14233a", muted: "#5f6b7c", line: "#e1e5eb", gold: "#f59000", goldSoft: "#fbf0dc" };
 
 /** Keep text the PDF font can draw: plain quotes, and anything in an Indian script replaced by a note. */
 function safe(s: string | null | undefined, fallback = ""): string {
@@ -46,9 +46,9 @@ function page1(p: PitchRecord, by: { name: string; phone: string | null }) {
   return (
     <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: "white", fontFamily: "sans-serif" }}>
       <div style={{ display: "flex", flexDirection: "column", background: C.brand, color: "white", padding: "56px 80px" }}>
-        <div style={{ display: "flex", fontSize: 26, letterSpacing: 4, color: "#bfe0db" }}>NERAVU · SAVINGS FOR YOUR PG</div>
+        <div style={{ display: "flex", fontSize: 26, letterSpacing: 4, color: "#bcd0ea" }}>NERAVU · SAVINGS FOR YOUR PG</div>
         <div style={{ display: "flex", fontSize: 60, marginTop: 10 }}>{who}</div>
-        <div style={{ display: "flex", fontSize: 26, marginTop: 8, color: "#d7ece9" }}>
+        <div style={{ display: "flex", fontSize: 26, marginTop: 8, color: "#d6e3f3" }}>
           {[safe(p.prospectName), safe(p.city), fmtDate(p.createdAt, "en")].filter(Boolean).join(" · ")}
         </div>
       </div>
@@ -115,7 +115,7 @@ function page2(p: PitchRecord, by: { name: string; phone: string | null }) {
       <div style={{ display: "flex", flex: 1 }} />
       <div style={{ display: "flex", flexDirection: "column", background: C.brand, color: "white", borderRadius: 24, padding: "32px 40px" }}>
         <div style={{ display: "flex", fontSize: 34 }}>Try it free with one PG for a month.</div>
-        <div style={{ display: "flex", fontSize: 26, color: "#d7ece9", marginTop: 8 }}>{`We set it up with you in 30 minutes. Call or WhatsApp ${safe(by.name)}${by.phone ? ` on ${by.phone}` : ""}.`}</div>
+        <div style={{ display: "flex", fontSize: 26, color: "#d6e3f3", marginTop: 8 }}>{`We set it up with you in 30 minutes. Call or WhatsApp ${safe(by.name)}${by.phone ? ` on ${by.phone}` : ""}.`}</div>
       </div>
     </div>
   );

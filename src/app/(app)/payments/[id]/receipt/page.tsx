@@ -8,6 +8,7 @@ import { asLang, makeT } from "@/lib/i18n";
 import { LogoMark } from "@/components/logo";
 import { PrintButton } from "@/components/print-button";
 import { ReceiptStatus } from "@/components/receipt-status";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Receipt" };
 
@@ -47,8 +48,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         </a>
         <span className="flex items-center gap-2">
           {!refund && (
-            <a className="btn-accent btn-sm" target="_blank" rel="noreferrer" href={shareHref}>
-              {t("shareReceipt")}
+            <a className="btn-wa btn-sm" target="_blank" rel="noreferrer" href={shareHref}>
+              <WhatsAppIcon className="h-4 w-4" /> {t("shareReceipt")}
             </a>
           )}
           {!refund && (

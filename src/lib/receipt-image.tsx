@@ -70,19 +70,19 @@ export async function receiptImageData(paymentId: number, ownerId?: string): Pro
   };
 }
 
-const C = { brand: "#0f5c55", brandDark: "#0b4a45", light: "#e8f3f1", ink: "#12302d", muted: "#5f6f6c", line: "#e3e8e6", red: "#b42318", gold: "#f0b14d" };
+const C = { brand: "#1f4a82", brandDark: "#183b68", light: "#eaf0f8", ink: "#14233a", muted: "#5f6b7c", line: "#e1e5eb", red: "#b42318", gold: "#ffaa33" };
 
 /** The receipt as a PNG picture, 800 wide; as tall as its rows need. */
 export async function renderReceiptPng(d: Data): Promise<Buffer> {
   const H = heightFor(d);
   const img = new ImageResponse(
     (
-      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: "#f6f5f1", padding: 40, fontFamily: "sans-serif" }}>
+      <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: "#f5f6f8", padding: 40, fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, background: "white", borderRadius: 28, overflow: "hidden", border: `2px solid ${C.line}` }}>
           <div style={{ display: "flex", flexDirection: "column", background: C.brand, color: "white", padding: "36px 44px" }}>
-            <div style={{ display: "flex", fontSize: 22, letterSpacing: 4, color: "#bfe0db" }}>RENT RECEIPT</div>
+            <div style={{ display: "flex", fontSize: 22, letterSpacing: 4, color: "#bcd0ea" }}>RENT RECEIPT</div>
             <div style={{ display: "flex", fontSize: 44, marginTop: 8 }}>{d.pg}</div>
-            {d.address && <div style={{ display: "flex", fontSize: 22, marginTop: 6, color: "#d7ece9" }}>{d.address}</div>}
+            {d.address && <div style={{ display: "flex", fontSize: 22, marginTop: 6, color: "#d6e3f3" }}>{d.address}</div>}
           </div>
           <div style={{ display: "flex", flexDirection: "column", padding: "36px 44px", flex: 1 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>

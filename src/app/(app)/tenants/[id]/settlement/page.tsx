@@ -15,6 +15,7 @@ import { ActionForm } from "@/components/action-form";
 import { PrintButton } from "@/components/print-button";
 import { Card, Field, PageHeader } from "@/components/ui";
 import Link from "next/link";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Move-out settlement" };
 
@@ -170,8 +171,8 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
 
         <div className="flex flex-wrap items-start gap-3">
           {s.refund > 0 && <RefundForm tenantId={tn.id} name={tn.name.split(" ")[0]} amount={rupees(s.refund)} />}
-          <a className="btn-accent" target="_blank" rel="noreferrer" href={`https://wa.me/${whatsappNumber(tn.phone)}?text=${encodeURIComponent(waText)}`}>
-            {t("setSendWa")}
+          <a className="btn-wa" target="_blank" rel="noreferrer" href={`https://wa.me/${whatsappNumber(tn.phone)}?text=${encodeURIComponent(waText)}`}>
+            <WhatsAppIcon className="h-4 w-4" /> {t("setSendWa")}
           </a>
         </div>
       </div>

@@ -5,17 +5,18 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { currentActor } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import type { MsgKey } from "@/lib/i18n";
+import { Glyph } from "@/components/icons";
 
 // The one-page "what Neravu does", in the visitor's language. Also what you show an owner on your phone.
 const FEATURES: [string, MsgKey, MsgKey][] = [
-  ["🔔", "lpF1t", "lpF1b"],
-  ["🧾", "lpF2t", "lpF2b"],
-  ["📷", "lpF3t", "lpF3b"],
-  ["⚡", "lpF4t", "lpF4b"],
-  ["📱", "lpF5t", "lpF5b"],
-  ["🧑‍🔧", "lpF6t", "lpF6b"],
-  ["👮", "lpF7t", "lpF7b"],
-  ["🤝", "lpF8t", "lpF8b"],
+  ["bell", "lpF1t", "lpF1b"],
+  ["receipt", "lpF2t", "lpF2b"],
+  ["camera", "lpF3t", "lpF3b"],
+  ["bolt", "lpF4t", "lpF4b"],
+  ["smartphone", "lpF5t", "lpF5b"],
+  ["wrench", "lpF6t", "lpF6b"],
+  ["staff", "lpF7t", "lpF7b"],
+  ["people", "lpF8t", "lpF8b"],
 ];
 
 export default async function Home() {
@@ -49,8 +50,8 @@ export default async function Home() {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {FEATURES.map(([icon, title, body]) => (
                 <div key={title} className="rounded-2xl border border-line p-4 sm:p-5">
-                  <p className="text-3xl" aria-hidden>
-                    {icon}
+                  <p className="text-brand-700" aria-hidden>
+                    <Glyph g={icon} className="h-9 w-9" />
                   </p>
                   <h3 className="mt-2 text-base font-semibold text-brand-900">{t(title)}</h3>
                   <p className="mt-1 text-sm text-muted">{t(body)}</p>

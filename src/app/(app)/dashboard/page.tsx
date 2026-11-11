@@ -17,6 +17,7 @@ import { QuickCollect } from "@/components/quick-collect";
 import { Icon } from "@/components/nav";
 import { navIcon } from "@/lib/nav-items";
 import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components/ui";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Dashboard" };
 
@@ -158,13 +159,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 { href: "/expenses", label: t("qaExpense"), icon: navIcon("/expenses"), tone: "bg-white" },
               ]
             : []),
-          { href: "/reminders", label: t("qaRemind"), icon: "M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0", tone: "bg-marigold-100" },
-          ...(isOwner ? [{ href: "/cashbook", label: t("cbTitle"), icon: navIcon("/expenses"), tone: "bg-white" }] : []),
+          { href: "/reminders", label: t("qaRemind"), icon: navIcon("/reminders"), tone: "bg-marigold-100" },
+          ...(isOwner ? [{ href: "/cashbook", label: t("cbTitle"), icon: navIcon("/cashbook"), tone: "bg-white" }] : []),
           { href: "/maintenance", label: t("navUpkeep"), icon: navIcon("/maintenance"), tone: "bg-white" },
           { href: "/complaints", label: t("qaComplaints"), icon: navIcon("/complaints"), tone: "bg-white" },
         ].map((q) => (
           <Link key={q.href} href={q.href} className={`flex flex-col items-center gap-1 rounded-xl border border-line px-1 py-2.5 text-center text-xs font-semibold transition hover:shadow-sm ${q.tone}`}>
-            <Icon d={q.icon} className="h-6 w-6" />
+            <Icon name={q.icon} className="h-6 w-6" />
             <span className="leading-tight">{q.label}</span>
           </Link>
         ))}
@@ -300,7 +301,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   </div>
                   <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
                     <a
-                      className="btn-accent btn-sm"
+                      className="btn-wa btn-sm"
                       target="_blank"
                       rel="noreferrer"
                       href={reminderLink({
@@ -313,7 +314,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                         payUrl: tokens.get(tn.id) ? `${origin}/pay/${tokens.get(tn.id)}` : undefined,
                       })}
                     >
-                      {t("remind")}
+                      <WhatsAppIcon className="h-4 w-4" /> {t("remind")}
                     </a>
                     <Link href={`/tenants/${tn.id}`} className="btn-secondary btn-sm">
                       {t("collect")}

@@ -14,6 +14,7 @@ import { Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { MaintenanceTicketActions } from "@/components/maintenance-ticket-actions";
 import { FixerShareLink } from "@/components/fixer-share-link";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Complaints" };
 
@@ -137,14 +138,14 @@ export default async function ComplaintsPage() {
                       {c.translatedTranscript && <p className="mt-1 text-sm"><strong>{t("cmpTranslation")}</strong> {c.translatedTranscript}</p>}
                       {c.status === "RESOLVED" && c.tenant?.phone && (
                         <a
-                          className="text-brand-600 underline"
+                          className="btn-wa btn-sm"
                           target="_blank"
                           rel="noreferrer"
                           href={`https://wa.me/${whatsappNumber(c.tenant.phone)}?text=${encodeURIComponent(
                             makeT(asLang(c.tenant.language ?? lang))("cmpFixedMsg", { name: c.tenant.name.split(" ")[0], what: c.title }),
                           )}`}
                         >
-                          {t("cmpTellFixed")}
+                          <WhatsAppIcon className="h-4 w-4" /> {t("cmpTellFixed")}
                         </a>
                       )}
                     </p>

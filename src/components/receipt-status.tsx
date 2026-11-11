@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { resendReceipt } from "@/app/actions/payments";
 import { useI18n } from "@/lib/i18n/client";
+import { WhatsAppIcon } from "@/components/icons";
 
 /** Whether the WhatsApp receipt reached the tenant, why not, and a button to try again. */
 export function ReceiptStatus({ paymentId, status }: { paymentId: number; status: string | null }) {
@@ -20,11 +21,11 @@ export function ReceiptStatus({ paymentId, status }: { paymentId: number; status
           <p className="mt-1 text-xs">{t("receiptByHand")}</p>
           <button
             type="button"
-            className="btn-secondary btn-sm mt-2"
+            className="btn-wa btn-sm mt-2"
             disabled={pending}
             onClick={() => start(async () => setMsg(await resendReceipt(paymentId)))}
           >
-            {pending ? "…" : t("receiptTryAgain")}
+            <WhatsAppIcon className="h-4 w-4" /> {pending ? "…" : t("receiptTryAgain")}
           </button>
         </>
       )}

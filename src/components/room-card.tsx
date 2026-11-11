@@ -4,6 +4,7 @@ import { fmtDate, rupees } from "@/lib/format";
 import type { Lang, TFn } from "@/lib/i18n";
 import { roomFill } from "@/lib/room-status";
 import type { BoardRoom } from "@/lib/rooms";
+import { AppIcon, Glyph } from "@/components/icons";
 
 const tone = {
   FULL: { card: "border-brand-200", chip: "bg-brand-600 text-white" },
@@ -58,7 +59,7 @@ export function RoomCard({ room, t, lang, dues, footer }: { room: BoardRoom; t: 
               data-bed="filled"
             >
               <span className="text-xs font-semibold text-brand-100">
-                {t("bedN", { l: bed.label })} · 🧑
+                {t("bedN", { l: bed.label })} · <AppIcon name="user" className="inline h-3.5 w-3.5 align-text-bottom" />
               </span>
               <span className="w-full truncate text-base font-bold">{bed.tenant.name.split(" ")[0]}</span>
               {leaving && bed.tenant.moveOutDate && <span className="text-xs text-marigold-100">{t("leavesOn", { date: fmtDate(bed.tenant.moveOutDate, lang) })}</span>}

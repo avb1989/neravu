@@ -27,6 +27,7 @@ import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
+import { WhatsAppIcon } from "@/components/icons";
 
 /** Each tenant's page is its own home-screen app: its own manifest (so it opens on this page) and the Neravu icon. */
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
@@ -202,8 +203,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                         ⚠ {t("mpUtrVisible")}
                       </span>
                       {waNum && (
-                        <a className="btn-accent btn-sm mt-2 w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
-                          {t("mpOpenWa")}
+                        <a className="btn-wa btn-sm mt-2 w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
+                          <WhatsAppIcon className="h-4 w-4" /> {t("mpOpenWa")}
                         </a>
                       )}
                     </p>
@@ -381,8 +382,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               <a className="btn-secondary" href={`tel:${o.phone}`}>
                 {t("call")}
               </a>
-              <a className="btn-accent" target="_blank" rel="noreferrer" href={`https://wa.me/${whatsappNumber(o.phone)}`}>
-                {t("whatsapp")}
+              <a className="btn-wa" target="_blank" rel="noreferrer" href={`https://wa.me/${whatsappNumber(o.phone)}`}>
+                <WhatsAppIcon className="h-4 w-4" /> {t("whatsapp")}
               </a>
             </div>
           )}
