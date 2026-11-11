@@ -1,7 +1,7 @@
 import { ScreenshotLink } from "@/components/screenshot-link";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { paymentRef, tenantCode } from "@/lib/ids";
+import { paymentRef } from "@/lib/ids";
 import { requireActor } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, methodText, rupees } from "@/lib/format";
@@ -174,7 +174,7 @@ export default async function PaymentsPage({
                           <Link href={`/tenants/${p.tenantId}`} className="row-link font-medium hover:underline">
                             {p.tenant.name}
                           </Link>
-                          <div className="font-mono text-xs text-muted">{tenantCode(p.tenant.tenantNo)}</div>
+                          <div className="font-mono text-xs text-muted">{p.tenant.code}</div>
                           {p.recordedByName && <div className="text-xs text-muted">{t("recordedByName", { name: p.recordedByName })}</div>}
                         </td>
                         <td className="text-sm">{p.tenant.property.name}</td>

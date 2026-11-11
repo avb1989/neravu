@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
+import { propertyCode } from "@/lib/ids";
 import { requireOwner } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
 import { Card, EmptyState, Field, PageHeader } from "@/components/ui";
@@ -60,6 +61,7 @@ export default async function PropertiesPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h2 className="font-semibold text-brand-900">{p.name}</h2>
+                    <p className="font-mono text-xs text-muted" data-testid="property-code">{propertyCode(p.propertyNo)}</p>
                     <p className="text-sm text-muted">
                       {[p.address, p.city].filter(Boolean).join(", ") || t("noAddress")}
                     </p>

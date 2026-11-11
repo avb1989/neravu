@@ -2,7 +2,7 @@ import { ScreenshotLink } from "@/components/screenshot-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { paymentRef, tenantCode } from "@/lib/ids";
+import { paymentRef } from "@/lib/ids";
 import { requireActor } from "@/lib/auth";
 import { nextDueDate, summarizeLedger } from "@/lib/billing";
 import { vacantBeds } from "@/lib/beds";
@@ -164,7 +164,7 @@ export default async function TenantPage({
             <a href={`tel:${t.phone}`} className="text-brand-600 hover:underline">
               {t.phone}
             </a>
-            <span className="font-mono text-xs text-muted" data-testid="tenant-code">{tenantCode(t.tenantNo)}</span>
+            <span className="font-mono text-xs text-muted" data-testid="tenant-code">{t.code}</span>
           </span>
         }
         actions={

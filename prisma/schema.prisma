@@ -11,6 +11,8 @@ datasource db {
 
 model Owner {
   id                       String            @id @default(cuid())
+  // The owner's number everywhere in Neravu (shown as O0012): one counter for all owners, never reused
+  ownerNo                  Int               @unique @default(autoincrement())
   name                     String
   // Optional since login moved to mobile + name + password; kept for emails and a future forgot-password
   email                    String?           @unique
@@ -93,6 +95,8 @@ model Owner {
 
 model Property {
   id           String        @id @default(cuid())
+  // The property's number everywhere in Neravu (shown as P0034): one counter for all owners, never reused
+  propertyNo   Int           @unique @default(autoincrement())
   ownerId      String
   owner        Owner         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   name         String
@@ -140,6 +144,9 @@ model Tenant {
   id                   String          @id @default(cuid())
   // The tenant's number everywhere in Neravu (shown as NVT-000123): one counter for all owners, never reused
   tenantNo             Int             @unique @default(autoincrement())
+  // Owner + property + tenant number, e.g. O0012-P0034-T000123. Set by the database when the tenant is added and never changed,
+  // so it stays the same if the tenant later moves to another property. Anything written here is replaced by that trigger.
+  code                 String          @unique @default("")
   ownerId              String
   owner                Owner           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   propertyId           String

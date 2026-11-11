@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
+import { propertyCode } from "@/lib/ids";
 import { requireOwner } from "@/lib/auth";
 import { rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -58,7 +59,7 @@ export default async function PropertyPage({
       <PageHeader
         back={{ href: "/properties", label: t("properties") }}
         title={property.name}
-        subtitle={[property.address, property.city].filter(Boolean).join(", ") || undefined}
+        subtitle={[propertyCode(property.propertyNo), property.address, property.city].filter(Boolean).join(" · ") || undefined}
         actions={
           <>
             <Link href={`/tenants/new?property=${property.id}`} className="btn-primary">
