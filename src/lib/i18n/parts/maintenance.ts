@@ -139,4 +139,7 @@ export const maintenance = {
   mtErrWorkStatus: { en: "Choose a valid work status.", kn: "ಸರಿಯಾದ ಕೆಲಸದ ಸ್ಥಿತಿ ಆರಿಸಿ.", te: "సరైన పని స్థితి ఎంచుకోండి.", hi: "सही काम की स्थिति चुनें।" },
   mtOkSentCaretaker: { en: "Progress sent to the PG caretaker.", kn: "Progress PG caretaker ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ.", te: "Progress PG caretaker కి పంపబడింది.", hi: "Progress PG caretaker को भेजा गया।" },
   mtErrAudio: { en: "Attach an audio note under 6 MB in a supported audio format.", kn: "6 MB ಕ್ಕಿಂತ ಚಿಕ್ಕದಾದ, ಬೆಂಬಲಿತ ಫಾರ್ಮ್ಯಾಟ್‌ನ audio note ಸೇರಿಸಿ.", te: "6 MB కంటే చిన్నదైన, మద్దతు ఉన్న ఫార్మాట్ audio note జోడించండి.", hi: "6 MB से छोटा, समर्थित format का audio note जोड़ें।" },
+  mtRecordVoice: { en: "Record voice note", kn: "Voice note ರೆಕಾರ್ಡ್ ಮಾಡಿ", te: "Voice note రికార్డ్ చేయండి", hi: "Voice note रिकॉर्ड करें" },
+  mtStopRecording: { en: "Stop recording", kn: "ರೆಕಾರ್ಡಿಂಗ್ ನಿಲ್ಲಿಸಿ", te: "రికార్డింగ్ ఆపండి", hi: "रिकॉर्डिंग रोकें" },
+  mtAudioLimit: { en: "Up to 2 minutes · 6 MB", kn: "2 ನಿಮಿಷ · 6 MB ವರೆಗೆ", te: "2 నిమిషాలు · 6 MB వరకు", hi: "2 मिनट · 6 MB तक" },
 } satisfies Part;

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { checkWhatsApp, linkWhatsApp, type CheckLine } from "@/app/actions/wa-check";
+import { AppIcon, Glyph } from "@/components/icons";
 
 export function WaCheck() {
   const [lines, setLines] = useState<CheckLine[]>();
@@ -23,7 +24,7 @@ export function WaCheck() {
         <ul className="space-y-1.5 text-sm">
           {lines.map((l) => (
             <li key={l.label} className="flex gap-2">
-              <span aria-hidden>{l.ok ? "✅" : "❌"}</span>
+              <span aria-hidden><AppIcon name={l.ok ? "checkcircle" : "xcircle"} className="h-4 w-4" /></span>
               <span>
                 {l.label}
                 {l.detail && <span className="block text-xs break-words text-muted">{l.detail}</span>}
@@ -39,7 +40,7 @@ export function WaCheck() {
       )}
       {linked && (
         <p role="status" className="text-sm">
-          {linked.ok ? "✅" : "❌"} {linked.label}
+          <AppIcon name={linked.ok ? "checkcircle" : "xcircle"} className="mr-1 inline h-4 w-4 align-text-bottom" /> {linked.label}
           {linked.detail && <span className="block text-xs break-words text-muted">{linked.detail}</span>}
         </p>
       )}

@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { roomFill, roomsToOffer } from "@/lib/room-status";
+import { AppIcon, Glyph } from "@/components/icons";
 
 export type PickRoom = {
   id: string;
@@ -70,7 +71,7 @@ export function BedBoard({ rooms, defaultBed, withRent = true }: { rooms: PickRo
                   {room.beds.map((b) =>
                     b.filled ? (
                       <div key={b.id} className="flex min-h-16 flex-col items-center justify-center rounded-xl bg-brand-600 p-2 text-center text-white" aria-disabled="true">
-                        <span className="text-xs text-brand-100">{t("bedN", { l: b.label })} · 🧑</span>
+                        <span className="text-xs text-brand-100">{t("bedN", { l: b.label })} · <AppIcon name="user" className="inline h-3.5 w-3.5 align-text-bottom" /></span>
                         <span className="w-full truncate text-sm font-bold">{b.who}</span>
                       </div>
                     ) : (

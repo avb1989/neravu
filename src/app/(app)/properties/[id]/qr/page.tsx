@@ -5,6 +5,7 @@ import { qrDataUrl } from "@/lib/qr";
 import { appOrigin } from "@/lib/url";
 import { PrintButton } from "@/components/print-button";
 import { getT } from "@/lib/i18n/server";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Enquiry QR code" };
 
@@ -43,12 +44,12 @@ export default async function PropertyQrPage({
         <p className="mt-4 text-xs break-all text-muted">{link}</p>
         {isJoin && (
           <a
-            className="btn-accent no-print mt-4"
+            className="btn-wa no-print mt-4"
             target="_blank"
             rel="noreferrer"
             href={`https://wa.me/?text=${encodeURIComponent(t("joinWaMsg", { pg: owner.businessName ?? property.name, url: link }))}`}
           >
-            {t("joinSendWa")}
+            <WhatsAppIcon className="h-4 w-4" /> {t("joinSendWa")}
           </a>
         )}
       </div>

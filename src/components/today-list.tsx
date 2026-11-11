@@ -14,6 +14,8 @@ import { acceptLeave, dismissRequest } from "@/app/actions/requests";
 import { ActionButton, AssignCredit } from "@/components/today-actions";
 import { SheetButton } from "@/components/sheet";
 import { ScreenshotLink } from "@/components/screenshot-link";
+import { AppIcon, Glyph } from "@/components/icons";
+import { WhatsAppIcon } from "@/components/icons";
 
 type Props = { ownerId: string; isOwner: boolean; staffId: string | null; autoReminders: boolean; /** Inside another card: no frame or heading of its own */ bare?: boolean };
 
@@ -58,7 +60,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
   const cardCls = (warm: boolean) => `card flex w-full flex-col items-start gap-1 p-3.5 text-left transition hover:shadow-sm active:scale-[0.99] ${warm ? "border-marigold-400/50 bg-marigold-100/70" : "bg-white"}`;
   const Num = ({ n, icon, label }: { n: number | string; icon: string; label: string }) => (
     <>
-      <span className="text-xl leading-none">{icon}</span>
+      <span className="text-brand-700"><Glyph g={icon} className="h-6 w-6" /></span>
       <span className="text-2xl font-bold tracking-tight text-brand-900">{n}</span>
       <span className="text-sm font-semibold text-brand-900">{label}</span>
     </>
@@ -97,12 +99,12 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4" data-testid="today-tiles">
           {mParts.length > 0 && (
             <Link href="/maintenance" className={cardCls(true)} data-testid="today-maintenance">
-              <span className="text-xl leading-none">🛠️</span>
+              <span className="text-brand-700"><Glyph g="wrench" className="h-6 w-6" /></span>
               <span className="text-sm font-semibold text-brand-900">{t("navUpkeep")}</span>
               <span className="text-xs text-muted">{mParts.join(" · ")}</span>
             </Link>
           )}
-          <Group id="claims" n={claims.length} icon="💰" label={t("tdClaims")}>
+          <Group id="claims" n={claims.length} icon="coin" label={t("tdClaims")}>
             {claims.map((c) => (
               <Row key={c.id}>
                 <span className="min-w-0 text-base">
@@ -125,7 +127,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
               </Row>
             ))}
           </Group>
-          <Group id="credits" n={credits.length} icon="🏦" label={t("tdCredits")}>
+          <Group id="credits" n={credits.length} icon="bank" label={t("tdCredits")}>
             {credits.map((c) => (
               <Row key={c.id}>
                 <span className="min-w-0 text-base">
@@ -139,7 +141,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
               </Row>
             ))}
           </Group>
-          <Group id="deposits" n={depReqs.length} icon="🔑" label={t("tdDeposit")}>
+          <Group id="deposits" n={depReqs.length} icon="key" label={t("tdDeposit")}>
             {depReqs.map((r) => (
               <Row key={r.id}>
                 <span className="text-base font-semibold">{t("todayDeposit", { name: r.tenant.name.split(" ")[0] })}</span>
@@ -149,7 +151,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
               </Row>
             ))}
           </Group>
-          <Group id="leaves" n={leaves.length} icon="🚪" label={t("tdLeaves")}>
+          <Group id="leaves" n={leaves.length} icon="door" label={t("tdLeaves")}>
             {leaves.map((r) => (
               <Row key={r.id}>
                 <span className="text-base font-semibold">{t("todayLeave", { name: r.tenant.name.split(" ")[0], date: fmtDate(r.date, lang) })}</span>
@@ -160,27 +162,27 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
               </Row>
             ))}
           </Group>
-          <Group id="bills" n={bills.length} icon="🧾" label={t("tdBills")}>
+          <Group id="bills" n={bills.length} icon="receipt" label={t("tdBills")}>
             {bills.map((b) => (
               <Row key={`bill-${b.id}`}>
                 <span className="text-base font-semibold">{t("todayBill", { name: b.name.split(" ")[0], amt: rupees(b.outstanding) })}</span>
-                <a href={`/send?k=BILL&t=${b.id}`} target="_blank" rel="noreferrer" className="btn-accent btn-sm">
-                  {t("todaySendBill")}
+                <a href={`/send?k=BILL&t=${b.id}`} target="_blank" rel="noreferrer" className="btn-wa btn-sm">
+                  <WhatsAppIcon className="h-4 w-4" /> {t("todaySendBill")}
                 </a>
               </Row>
             ))}
           </Group>
-          <Group id="remind" n={remindOnly.length} icon="⏰" label={t("tdRemind")}>
+          <Group id="remind" n={remindOnly.length} icon="clock" label={t("tdRemind")}>
             {remindOnly.map((r) => (
               <Row key={`rem-${r.tenantId}`}>
                 <span className="text-base font-semibold">{t("todayRemind", { name: r.tenant.name.split(" ")[0], amt: rupees(r.amount), n: r.daysLate })}</span>
-                <a href={`/send?k=REMIND&t=${r.tenantId}`} target="_blank" rel="noreferrer" className="btn-accent btn-sm">
-                  {t("remind")}
+                <a href={`/send?k=REMIND&t=${r.tenantId}`} target="_blank" rel="noreferrer" className="btn-wa btn-sm">
+                  <WhatsAppIcon className="h-4 w-4" /> {t("remind")}
                 </a>
               </Row>
             ))}
           </Group>
-          <Group id="calls" n={lad.calls.length} icon="📞" label={t("tdCalls")}>
+          <Group id="calls" n={lad.calls.length} icon="phone" label={t("tdCalls")}>
             {lad.calls.map((c) => (
               <Row key={`call-${c.tenant.id}`}>
                 <span className="text-base">
@@ -193,9 +195,9 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
               </Row>
             ))}
           </Group>
-          {joining > 0 && <LinkTile href="/tenants/joining" n={joining} icon="🙋" label={t("tdJoiners")} testid="today-joiners" />}
-          {complaints > 0 && <LinkTile href="/complaints" n={complaints} icon="🚩" label={t("tdComplaints")} warm={false} testid="today-complaints" />}
-          {cashTotal > 0 && (isOwner ? <LinkTile href="/staff" n={rupees(cashTotal)} icon="💵" label={t("tdCash")} warm={false} testid="today-cash" /> : <div className={cardCls(false)}><Num n={rupees(cashTotal)} icon="💵" label={t("tdCashMine")} /></div>)}
+          {joining > 0 && <LinkTile href="/tenants/joining" n={joining} icon="userplus" label={t("tdJoiners")} testid="today-joiners" />}
+          {complaints > 0 && <LinkTile href="/complaints" n={complaints} icon="alertchat" label={t("tdComplaints")} warm={false} testid="today-complaints" />}
+          {cashTotal > 0 && (isOwner ? <LinkTile href="/staff" n={rupees(cashTotal)} icon="cash" label={t("tdCash")} warm={false} testid="today-cash" /> : <div className={cardCls(false)}><Num n={rupees(cashTotal)} icon="cash" label={t("tdCashMine")} /></div>)}
         </div>
       )}
     </Wrap>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
 import { useI18n } from "@/lib/i18n/client";
+import { AppIcon } from "@/components/icons";
 
 /** Photos bigger than this that cannot be made smaller in the browser are refused (the upload limit). */
 const MAX_RAW = 3_500_000;
@@ -194,7 +195,7 @@ export function IdProofInput({
         <div className="flex items-center gap-3 rounded-xl bg-canvas p-3">
           {current.pdf ? (
             <a href={current.photoUrl} target="_blank" rel="noreferrer" className="grid h-16 w-24 shrink-0 place-items-center rounded-lg border border-line bg-white text-sm font-bold text-red-700">
-              📄 PDF
+              <AppIcon name="file" className="mr-1 inline h-4 w-4 align-text-bottom" />PDF
             </a>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
@@ -209,11 +210,11 @@ export function IdProofInput({
 
       <div className="grid grid-cols-2 gap-2">
         <label className={btn} onClick={openPicker}>
-          📷 {preview ? t("idRetake") : current?.photoUrl ? t("idReplace") : t("idTake")}
+          <AppIcon name="camera" className="h-4 w-4" /> {preview ? t("idRetake") : current?.photoUrl ? t("idReplace") : t("idTake")}
           <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-take" />
         </label>
         <label className={btn} onClick={openPicker}>
-          🖼️ {t("idChoose")}
+          <AppIcon name="image" className="h-4 w-4" /> {t("idChoose")}
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
         </label>
       </div>

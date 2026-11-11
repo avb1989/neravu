@@ -7,6 +7,7 @@ import { PhotoThumb } from "@/components/photo-lightbox";
 import { ActionForm } from "@/components/action-form";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { rejectJoin } from "@/app/actions/join";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "New joiners" };
 
@@ -70,12 +71,12 @@ export default async function JoiningPage() {
                   </dl>
                 </div>
                 <a
-                  className="btn-accent btn-sm"
+                  className="btn-wa btn-sm"
                   target="_blank"
                   rel="noreferrer"
                   href={`https://wa.me/${whatsappNumber(r.phone)}`}
                 >
-                  {t("whatsapp")}
+                  <WhatsAppIcon className="h-4 w-4" /> {t("whatsapp")}
                 </a>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">

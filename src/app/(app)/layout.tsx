@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const large = (await cookies()).get("neravu_text")?.value === "lg";
   return (
     <div className="min-h-screen lg:pl-60">
-      <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col bg-brand-700 p-4 lg:flex">
+      <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col bg-brand-700 p-4 [--icon-accent:#ffaa33] lg:flex">
         <Link href="/dashboard" className="mb-8 px-2 pt-1">
           <Logo light />
         </Link>

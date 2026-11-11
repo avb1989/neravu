@@ -2,15 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { NavItem } from "@/lib/nav-items";
+import type { NavIcon, NavItem } from "@/lib/nav-items";
+import { AppIcon, WhatsAppIcon } from "@/components/icons";
 import { useT } from "@/lib/i18n/client";
 
-export function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
+/** A navigation icon: one from the Neravu set, or WhatsApp's own mark. */
+export function Icon({ name, className = "h-5 w-5" }: { name: NavIcon; className?: string }) {
+  return name === "whatsapp" ? <WhatsAppIcon className={className} /> : <AppIcon name={name} className={className} />;
 }
 
 function useActive() {
@@ -31,7 +29,7 @@ export function SideNav({ items }: { items: NavItem[] }) {
             isActive(n.href) ? "bg-brand-600 text-white" : "text-brand-100 hover:bg-brand-600/50 hover:text-white"
           }`}
         >
-          <Icon d={n.icon} />
+          <Icon name={n.icon} />
           {t(n.key)}
         </Link>
       ))}
@@ -52,7 +50,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
             isActive(n.href) ? "text-brand-600" : "text-muted"
           }`}
         >
-          <Icon d={n.icon} className="h-6 w-6" />
+          <Icon name={n.icon} className="h-6 w-6" />
           <span className="max-w-full truncate">{t(n.key)}</span>
         </Link>
       ))}

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AppIcon, Glyph } from "@/components/icons";
 
 export function PageHeader({
   title,
@@ -210,7 +211,7 @@ export function Tile({
 export function TileLabel({ icon, title, hint }: { icon: ReactNode; title: ReactNode; hint?: ReactNode }) {
   return (
     <span className="flex flex-col items-start gap-1 text-left">
-      <span className="text-2xl leading-none">{icon}</span>
+      <span className="text-brand-700">{typeof icon === "string" ? <Glyph g={icon} className="h-8 w-8" /> : icon}</span>
       <span className="text-base font-semibold text-brand-900">{title}</span>
       {hint && <span className="text-xs font-normal text-muted">{hint}</span>}
     </span>

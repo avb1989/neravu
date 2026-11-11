@@ -16,6 +16,7 @@ import { ThingFields } from "@/components/thing-form";
 import { PhotoThumb } from "@/components/photo-lightbox";
 import { SheetButton } from "@/components/sheet";
 import { Badge, Card, PageHeader } from "@/components/ui";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Maintenance" };
 
@@ -126,8 +127,8 @@ export default async function ThingPage({ params }: { params: Promise<{ id: stri
               </a>
             )}
             {wa && (
-              <a className="btn-secondary btn-sm" href={wa} target="_blank" rel="noreferrer">
-                WhatsApp
+              <a className="btn-wa btn-sm" href={wa} target="_blank" rel="noreferrer">
+                <WhatsAppIcon className="h-4 w-4" /> WhatsApp
               </a>
             )}
           </div>

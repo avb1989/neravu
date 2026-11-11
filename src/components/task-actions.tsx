@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n/client";
 import { ActionForm } from "@/components/action-form";
 import { SheetButton } from "@/components/sheet";
 import { SKIP_REASONS } from "@/lib/tasks-rules";
+import { WhatsAppIcon } from "@/components/icons";
 
 /** Open WhatsApp with the reminder written, and note the time the reminder was sent. */
 export function RemindNow({ tenantId, href, big = false }: { tenantId: string; href: string; big?: boolean }) {
@@ -15,14 +16,14 @@ export function RemindNow({ tenantId, href, big = false }: { tenantId: string; h
   return (
     <button
       type="button"
-      className={big ? "btn-accent" : "btn-accent btn-sm"}
+      className={big ? "btn-wa" : "btn-wa btn-sm"}
       data-testid="task-remind"
       onClick={() => {
         window.open(href, "_blank", "noopener");
         start(() => markReminded(tenantId));
       }}
     >
-      💬 {t("tkRemindNow")}
+      <WhatsAppIcon className="h-4 w-4" /> {t("tkRemindNow")}
     </button>
   );
 }

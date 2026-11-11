@@ -10,9 +10,10 @@ import { asLang, type Lang, type TFn } from "@/lib/i18n";
 import { taskBoard, type TaskRow } from "@/lib/tasks";
 import { hoursLate, taskState } from "@/lib/tasks-rules";
 import { QuickCollect } from "@/components/quick-collect";
+import { Glyph } from "@/components/icons";
 import { RemindNow, SkipTask } from "@/components/task-actions";
 
-const ICON: Record<string, string> = { REMIND: "💰", CLEAN: "🧹", SERVICE: "🛠️", BILL: "🧾", DEPOSIT: "🔑", COMPLAINT: "🚩", LEAD: "📞", CASH: "💵", MOVEOUT: "🚪" };
+const ICON: Record<string, string> = { REMIND: "coin", CLEAN: "broom", SERVICE: "wrench", BILL: "receipt", DEPOSIT: "key", COMPLAINT: "alertchat", LEAD: "phone", CASH: "cash", MOVEOUT: "door" };
 type P = Record<string, string | number | boolean>;
 const time = (d: Date, lang: Lang) => d.toLocaleTimeString(lang === "en" ? "en-IN" : `${lang}-IN`, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -114,7 +115,7 @@ export async function TaskBoard({ owner, isOwner }: { owner: Owner; isOwner: boo
           <div className={`rounded-2xl border-2 p-4 ${taskState(next, now) === "late" ? "border-red-300 bg-red-50" : "border-marigold-400 bg-marigold-100/50"}`} data-testid="task-next">
             <p className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{t("tkNext")}</p>
             <div className="flex items-start gap-3">
-              <span className="text-3xl leading-none">{ICON[next.kind]}</span>
+              <span className="text-brand-700"><Glyph g={ICON[next.kind] ?? "clock"} className="h-9 w-9" /></span>
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-bold text-brand-900">{title(next)}</p>
                 {detail(next) && <p className="text-sm text-muted">{detail(next)}</p>}
@@ -134,7 +135,7 @@ export async function TaskBoard({ owner, isOwner }: { owner: Owner; isOwner: boo
               const h = href(x);
               return (
                 <li key={x.id} className="row-click flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3" data-testid="task-row" data-kind={x.kind}>
-                  <span className="text-xl">{ICON[x.kind]}</span>
+                  <span className="text-brand-700"><Glyph g={ICON[x.kind] ?? "clock"} className="h-6 w-6" /></span>
                   <div className="min-w-0 flex-1 basis-48">
                     {h && x.kind !== "REMIND" ? (
                       <Link href={h} className="row-link text-base font-semibold text-brand-900">{title(x)}</Link>
@@ -160,7 +161,7 @@ export async function TaskBoard({ owner, isOwner }: { owner: Owner; isOwner: boo
             <ul className="space-y-1 text-sm">
               {skipped.map((x) => (
                 <li key={x.id} className="flex flex-wrap justify-between gap-2 rounded-lg bg-canvas px-3 py-2">
-                  <span>{ICON[x.kind]} {title(x)}</span>
+                  <span className="inline-flex items-center gap-1.5"><Glyph g={ICON[x.kind] ?? "clock"} className="h-4 w-4" /> {title(x)}</span>
                   <span className="text-muted">{t(`tkReason_${x.skipReason}` as Parameters<TFn>[0])}{x.skipNote ? `: ${x.skipNote}` : ""}</span>
                 </li>
               ))}

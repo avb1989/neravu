@@ -5,11 +5,13 @@ import { useI18n } from "@/lib/i18n/client";
 import { ANNOUNCEMENTS, announcementText, type Announcement } from "@/lib/announce";
 import { asLang, type MsgKey } from "@/lib/i18n";
 import { CopyButton } from "@/components/copy-button";
+import { Glyph } from "@/components/icons";
 import { sendBulkAnnouncement } from "@/app/actions/whatsapp-messages";
+import { WhatsAppIcon } from "@/components/icons";
 
 type T = { id: string; name: string; phone: string; language: string | null; propertyId: string };
 
-const ICON: Record<Announcement, string> = { WATER: "🚱", POWER: "⚡", PEST: "🪳", TANK: "🪣", NOTICE: "📌", OWN: "✍️" };
+const ICON: Record<Announcement, string> = { WATER: "droplet", POWER: "bolt", PEST: "bug", TANK: "bucket", NOTICE: "pin", OWN: "pencil" };
 
 /** Compose once and send directly through Neravu's WhatsApp Cloud API to every selected tenant. */
 export function AnnounceComposer({
@@ -65,7 +67,7 @@ export function AnnounceComposer({
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {ANNOUNCEMENTS.map((k) => (
             <button key={k} type="button" className={chip(kind === k)} onClick={() => { setKind(k); setResult(null); }} aria-pressed={kind === k}>
-              {ICON[k]} {t(`annK_${k}` as MsgKey)}
+              <span className="inline-flex items-center gap-1.5"><Glyph g={ICON[k]} className="h-4 w-4" /> {t(`annK_${k}` as MsgKey)}</span>
             </button>
           ))}
         </div>
@@ -100,8 +102,8 @@ export function AnnounceComposer({
           </div>
           <CopyButton text={text} />
         </div>
-        <button type="button" className="btn-primary mt-4 w-full sm:w-auto" disabled={!canSend} onClick={send}>
-          {pending ? t("annSending") : t("annSendBtn", { n: String(people.length) })}
+        <button type="button" className="btn-wa mt-4 w-full sm:w-auto" disabled={!canSend} onClick={send}>
+          <WhatsAppIcon className="h-4 w-4" /> {pending ? t("annSending") : t("annSendBtn", { n: String(people.length) })}
         </button>
         {result?.ok && <p role="status" className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{result.ok}</p>}
         {result?.error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{result.error}</p>}

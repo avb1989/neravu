@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
 import { useI18n } from "@/lib/i18n/client";
+import { AppIcon } from "@/components/icons";
 
 /** Largest video we send: a form can carry about 4 MB in all. */
 export const VIDEO_MAX_BYTES = 3_500_000;
@@ -189,18 +190,18 @@ export function ComplaintMedia() {
       {mode === "idle" && (
         <div className="grid grid-cols-2 gap-2">
           <label className={btn}>
-            📷 {t("mpTakePhoto")}
+            <AppIcon name="camera" className="h-4 w-4" /> {t("mpTakePhoto")}
             <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => acceptPhoto(e.target.files?.[0])} data-testid="take-photo" />
           </label>
           <label className={btn}>
-            🖼️ {t("mpUploadPhoto")}
+            <AppIcon name="image" className="h-4 w-4" /> {t("mpUploadPhoto")}
             <input type="file" accept="image/*" className="sr-only" onChange={(e) => acceptPhoto(e.target.files?.[0])} data-testid="upload-photo" />
           </label>
           <button type="button" className={btn} onClick={recordVideo} data-testid="record-video">
-            🎥 {t("mpRecordVideo")}
+            <AppIcon name="video" className="h-4 w-4" /> {t("mpRecordVideo")}
           </button>
           <label className={btn}>
-            📁 {t("mpUploadVideo")}
+            <AppIcon name="folder" className="h-4 w-4" /> {t("mpUploadVideo")}
             <input type="file" accept="video/*" className="sr-only" onChange={(e) => chooseVideo(e.target.files?.[0])} data-testid="upload-video" />
           </label>
         </div>
@@ -210,7 +211,7 @@ export function ComplaintMedia() {
         <div className="space-y-2 rounded-xl bg-brand-900 p-2">
           <video ref={live} muted playsInline className="w-full rounded-lg" />
           <div className="flex items-center justify-between px-1 text-white">
-            <span className="font-semibold">🔴 {t("mpRecording", { s: secs, max: MAX_SECONDS })}</span>
+            <span className="font-semibold"><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full bg-red-500 align-middle" aria-hidden="true" /> {t("mpRecording", { s: secs, max: MAX_SECONDS })}</span>
             <button type="button" className="btn-accent" onClick={() => stopRef.current.stop?.()}>
               {t("mpStopRec")}
             </button>
