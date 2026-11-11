@@ -72,13 +72,13 @@ export const isIconName = (n: string): n is IconName => n in ICONS;
 export function AppIcon({ name, className = "h-5 w-5", title }: { name: IconName; className?: string; title?: string }) {
   const def = ICONS[name] as Def;
   return (
-    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" strokeLinecap="round" strokeLinejoin="round" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
-      {def.tint && <path d={def.tint} fill="currentColor" opacity="0.13" stroke="none" />}
+    <svg viewBox="0 0 24 24" className={`${className} shrink-0`} fill="none" strokeLinecap="round" strokeLinejoin="round" shapeRendering="geometricPrecision" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
+      {def.tint && <path d={def.tint} fill="currentColor" opacity="0.22" stroke="none" />}
       {def.d.map((p, i) => (
-        <path key={i} d={p} stroke="currentColor" strokeWidth="1.75" />
+        <path key={i} d={p} stroke="currentColor" strokeWidth="2" />
       ))}
       {def.a?.map((p, i) => (
-        <path key={`a${i}`} d={p} stroke="var(--icon-accent, #f59000)" strokeWidth="1.9" />
+        <path key={`a${i}`} d={p} stroke="var(--icon-accent, #f59000)" strokeWidth="2.3" />
       ))}
     </svg>
   );
@@ -110,5 +110,13 @@ const EMOJI: Record<string, IconName> = {
 /** An emoji (or already an icon name) shown as a Neravu icon. */
 export function Glyph({ g, className = "h-6 w-6" }: { g: string; className?: string }): ReactNode {
   const key = isIconName(g) ? g : EMOJI[g.trim()];
-  return key ? <AppIcon name={key} className={className} /> : <span className="text-xl leading-none">{g}</span>;
+  if (!key) return <span className="text-xl leading-none">{g}</span>;
+  // Big icons sit on a soft navy tile with a thin ring, so the picture stays crisp and easy to find; small ones stay inline.
+  const big = /\bh-(6|7|8|9|10|12)\b/.test(className);
+  const icon = <AppIcon name={key} className={className} />;
+  return big ? (
+    <span className="inline-flex items-center justify-center rounded-2xl bg-brand-50 p-2 shadow-[inset_0_0_0_1px_rgba(30,58,138,0.10)]">{icon}</span>
+  ) : (
+    icon
+  );
 }
