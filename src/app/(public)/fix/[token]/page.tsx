@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { externalFixerUpdate } from "@/app/actions/complaints";
@@ -10,6 +11,7 @@ export const metadata = { title: "Maintenance work order" };
 /** A secure, single-ticket work order for an external fixer. No Neravu login required. */
 export default async function FixerWorkOrder({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  const { t } = await getT();
   if (!/^[a-f0-9]{48}$/.test(token)) notFound();
   const ticket = await db.complaint.findFirst({
     where: { fixerAccessToken: token },
@@ -27,15 +29,15 @@ export default async function FixerWorkOrder({ params }: { params: Promise<{ tok
       {ticket.scheduledAt && <p className="mt-2 text-sm font-semibold">Visit: {fmtDate(ticket.scheduledAt)}</p>}
       <p className="mt-2 text-xs text-muted">Current status: {ticket.status.replaceAll("_"," ")}</p>
     </Card>
-    <Card title="Send progress update">
+    <Card title={t("mtProgressTitle")}>
       <ActionForm action={externalFixerUpdate.bind(null, token)} submitLabel="Send update" submitClassName="btn-primary w-full justify-center">
-        <Field label="What is happening?"><textarea name="message" className="input min-h-24" required maxLength={1000} placeholder="On the way / work started / waiting for parts / completed..." /></Field>
+        <Field label="What is happening?"><textarea name="message" className="input min-h-24" required maxLength={1000} placeholder={t("mtProgressPh")} /></Field>
         <Field label="Status"><select name="status" className="input" defaultValue={ticket.status === "OPEN" ? "ASSIGNED" : ticket.status}>
           {["ASSIGNED","SCHEDULED","IN_PROGRESS","ON_HOLD","COMPLETED"].map(s=><option key={s} value={s}>{s.replaceAll("_"," ")}</option>)}
         </select></Field>
       </ActionForm>
     </Card>
-    {ticket.updates.length > 0 && <Card title="Your recent updates"><div className="space-y-3">{ticket.updates.map(u=><div key={u.id}><p className="text-sm">{u.message}</p><p className="text-xs text-muted">{u.status?.replaceAll("_"," ")} · {fmtDate(u.createdAt)}</p></div>)}</div></Card>}
+    {ticket.updates.length > 0 && <Card title={t("mtRecentTitle")}><div className="space-y-3">{ticket.updates.map(u=><div key={u.id}><p className="text-sm">{u.message}</p><p className="text-xs text-muted">{u.status?.replaceAll("_"," ")} · {fmtDate(u.createdAt)}</p></div>)}</div></Card>}
     <p className="text-center text-xs text-muted">This link is private to this work order. Do not forward it to anyone else.</p>
   </main>;
 }

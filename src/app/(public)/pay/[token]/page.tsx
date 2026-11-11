@@ -276,7 +276,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
         </Card>
 
         {maintenanceTickets.length > 0 && (
-          <Card title="Maintenance requests">
+          <Card title={t("mtRequestsTitle")}>
             <div className="space-y-4">
               {maintenanceTickets.map((ticket) => (
                 <div key={ticket.id} className="rounded-xl border border-line p-3" data-testid="maintenance-ticket">

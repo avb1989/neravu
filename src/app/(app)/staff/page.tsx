@@ -22,7 +22,7 @@ export default async function StaffPage() {
   const seenAt = new Date().toISOString();
   return (
     <>
-      <PageHeader title="Staff" subtitle={t("staffSub")} />
+      <PageHeader title={t("mtStaff")} subtitle={t("staffSub")} />
       <p className="mb-6 max-w-3xl rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700">{t("staffCan")}</p>
       <div className="space-y-4">
         {people.length > 0 && (
@@ -60,7 +60,7 @@ export default async function StaffPage() {
               <input className="input" name="phone" type="tel" required inputMode="tel" placeholder="10-digit mobile number" />
             </Field>
             <Field label="WhatsApp number" hint="Leave blank if same as calling number.">
-              <input className="input" name="whatsappPhone" type="tel" inputMode="tel" placeholder="WhatsApp mobile number" />
+              <input className="input" name="whatsappPhone" type="tel" inputMode="tel" placeholder={t("mtWaPhonePh")} />
             </Field>
             <Field label="Preferred language">
               <select className="input" name="language" defaultValue="en">

@@ -30,6 +30,7 @@ const ACTOR_FILES = new Set([
   "(app)/leads/page.tsx",
   "(app)/expenses/page.tsx",
   "(app)/complaints/[id]/photo/route.ts",
+  "(app)/complaints/[id]/audio/route.ts",
   "(app)/complaints/[id]/video/route.ts",
   "(app)/send/route.ts",
   "(app)/announce/page.tsx",
@@ -57,13 +58,15 @@ const ACTOR_FILES = new Set([
 ]);
 
 /** Actions a caretaker may call. Anything else that changes data must use requireOwner(). */
-const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed", "payRefund", "skipTask"]);
+const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed", "payRefund", "skipTask", "assignMaintenance", "addMaintenanceUpdate", "verifyMaintenanceCompletion"]);
 
 /** Actions anyone may call without signing in (they protect themselves another way). */
 const PUBLIC_ACTIONS = new Set([
   "signup", "login", "logout", "claimPayment", "startOnlinePayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave", "requestDeposit",
   "requestPasswordReset", "resetPassword", "resendVerification", "verifyEmailToken", "sendVerificationEmail",
   "setLanguage", "setTextSize",
+  // Tenant (My PG link) and outside fixer (work-order link): the secret token in the link is the key, and the query is tied to it.
+  "tenantConfirmMaintenance", "setTenantMaintenancePreference", "externalFixerUpdate",
 ]);
 
 /** API routes a signed-in caretaker may call. They return nothing stored in the database. */
@@ -122,6 +125,11 @@ describe("caretaker access", () => {
       // A tenant's own page: the secret link (payToken) is the key, and the query must be tied to it.
       if (f.startsWith("(public)/pay/[token]/")) {
         expect(/payToken: token/.test(src), f).toBe(true);
+        continue;
+      }
+      // An outside fixer's work order: the ticket's own secret token (fixerAccessToken) is the key.
+      if (f.startsWith("(public)/fix/[token]/")) {
+        expect(/fixerAccessToken: token/.test(src), f).toBe(true);
         continue;
       }
       // Reading a bill photo returns only what is on the photo, so caretakers may use it.

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { useT } from "@/lib/i18n/client";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/ui";
 import { addMaintenanceUpdate, approveMaintenanceCost, assignMaintenance, verifyMaintenanceCompletion } from "@/app/actions/complaints";
@@ -9,6 +10,7 @@ type StaffOption = { id: string; name: string };
 export function MaintenanceTicketActions({ id, status, staff, role, approvalStatus, approvalLimit }: {
   id: string; status: string; staff: StaffOption[]; role: "OWNER" | "STAFF"; approvalStatus: string; approvalLimit: number;
 }) {
+  const T = useT();
   const [pending, start] = useTransition();
   return <div className="mt-4 space-y-3 border-t border-line pt-3">
     {approvalStatus === "PENDING" && role === "OWNER" && <div className="rounded-xl bg-amber-50 p-3 text-sm">
@@ -28,10 +30,10 @@ export function MaintenanceTicketActions({ id, status, staff, role, approvalStat
               </select>
             </Field>
             <Field label="External fixer / vendor name">
-              <input name="vendorName" className="input" maxLength={120} placeholder="e.g. Ramesh Plumber" />
+              <input name="vendorName" className="input" maxLength={120} placeholder={T("mtVendorPh")} />
             </Field>
             <Field label="Fixer WhatsApp / calling number">
-              <input name="vendorPhone" className="input" inputMode="tel" maxLength={30} placeholder="Optional" />
+              <input name="vendorPhone" className="input" inputMode="tel" maxLength={30} placeholder={T("mtOptional")} />
             </Field>
             <Field label="Visit date and time">
               <input name="scheduledAt" type="datetime-local" className="input" />
@@ -48,7 +50,7 @@ export function MaintenanceTicketActions({ id, status, staff, role, approvalStat
         <div className="pt-3">
           <ActionForm action={addMaintenanceUpdate.bind(null, id)} submitLabel="Save update" submitClassName="btn-primary btn-sm">
             <Field label="Update">
-              <textarea name="message" className="input min-h-20" required maxLength={1000} placeholder="On the way, work started, waiting for parts..." />
+              <textarea name="message" className="input min-h-20" required maxLength={1000} placeholder={T("mtProgressPh2")} />
             </Field>
             <Field label="Change status">
               <select name="status" className="input" defaultValue="">

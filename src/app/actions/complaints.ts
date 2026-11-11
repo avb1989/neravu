@@ -108,6 +108,8 @@ export async function assignMaintenance(id: string, _: FormState, fd: FormData):
   }
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id }, select: { id: true, title: true, approvalStatus: true } });
   if (!ticket) return { error: "Ticket not found." };
+  // A caretaker cannot re-submit a cheaper estimate to get past an approval the owner has not given yet.
+  if (role === "STAFF" && ticket.approvalStatus === "PENDING") return { error: "This ticket is waiting for the owner's approval." };
   const needsApproval = role === "STAFF" && estimatedCost !== null && estimatedCost > owner.maintenanceApprovalLimit;
   const token = vendorName ? randomBytes(24).toString("hex") : null;
   await db.complaint.update({ where: { id }, data: {
@@ -149,6 +151,8 @@ export async function addMaintenanceUpdate(id: string, _: FormState, fd: FormDat
   const tenantVisible = fd.get("tenantVisible") === "on";
   if (!message) return { error: "Add a short progress note." };
   if (status && !STATUSES.includes(status)) return { error: "Invalid ticket status." };
+  // Resolved only by the tenant's confirmation (or the owner's own status control), never by a progress note.
+  if (status === "RESOLVED") return { error: "A ticket is resolved when the tenant confirms the repair." };
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id }, select: { id: true } });
   if (!ticket) return { error: "Ticket not found." };
   await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: staff?.name ?? owner.name, authorRole: role, message, status, tenantVisible } });
@@ -206,8 +210,11 @@ export async function setTenantMaintenancePreference(token: string, ticketId: st
 /** External fixer portal: bearer token is random, unguessable, scoped to one ticket. */
 export async function externalFixerUpdate(token: string, _: FormState, fd: FormData): Promise<FormState> {
   if (!/^[a-f0-9]{48}$/.test(token)) return { error: "This work-order link is invalid." };
-  const ticket = await db.complaint.findFirst({ where: { fixerAccessToken: token }, select: { id: true, ownerId: true, assignedVendorName: true, status: true } });
+  const ticket = await db.complaint.findFirst({ where: { fixerAccessToken: token }, select: { id: true, ownerId: true, assignedVendorName: true, status: true, approvalStatus: true } });
   if (!ticket) return { error: "This work-order link has expired." };
+  // Work does not start before the owner approves a high estimate, and a closed ticket is not reopened by a fixer.
+  if (ticket.approvalStatus === "PENDING") return { error: "This job is waiting for the owner's approval." };
+  if (ticket.status === "RESOLVED") return { error: "This job is already closed." };
   const message = clean(fd.get("message"), 1000);
   const status = clean(fd.get("status"), 30);
   if (!message) return { error: "Add a progress note." };
