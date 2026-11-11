@@ -22,6 +22,7 @@ import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
 import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
@@ -96,12 +97,13 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const issued = issuedItems[0]?.issued ?? null;
   const exact = issued ? issued.amountPaise : null;
   const all = issuedItems.length > 1 ? issuedItems[1] : null;
-  const allLink = all?.issued && upiId ? upiLink({ upiId, name: payee, amount: fmtAmount(all.issued.amountPaise), note: `Rent ${first}` }) : "";
+  const refBase = `NV${token.slice(0, 6)}`;
+  const allLink = all?.issued && upiId ? upiLink({ upiId, name: payee, amount: fmtAmount(all.issued.amountPaise), note: `Rent ${first}`, ref: `${refBase}${all.issued.amountPaise}` }) : "";
   const ios = isIos((await headers()).get("user-agent"));
-  const link = upiId ? upiLink({ upiId, name: payee, amount: exact ? fmtAmount(exact) : String(s.outstanding), note: `Rent ${first}` }) : "";
+  const link = upiId ? upiLink({ upiId, name: payee, amount: exact ? fmtAmount(exact) : String(s.outstanding), note: `Rent ${first}`, ref: `${refBase}${exact ?? s.outstanding * 100}` }) : "";
   const appNote = `Rent ${first}`;
-  const mainApps = upiId ? upiAppLinks({ upiId, name: payee, amount: exact ? fmtAmount(exact) : String(s.outstanding), note: appNote }) : [];
-  const allApps = all?.issued && upiId ? upiAppLinks({ upiId, name: payee, amount: fmtAmount(all.issued.amountPaise), note: appNote }) : [];
+  const mainApps = upiId ? upiAppLinks({ upiId, name: payee, amount: exact ? fmtAmount(exact) : String(s.outstanding), note: appNote, ref: `${refBase}${exact ?? s.outstanding * 100}` }) : [];
+  const allApps = all?.issued && upiId ? upiAppLinks({ upiId, name: payee, amount: fmtAmount(all.issued.amountPaise), note: appNote, ref: `${refBase}${all.issued.amountPaise}` }) : [];
   const qr = link ? await qrDataUrl(link, 320) : "";
   const label = (c: { type: string; period: string | null; description: string }) => {
     const e = parseElectricityDescription(c.description);
@@ -209,6 +211,16 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   <p className="text-xs text-muted">
                     {t("payScan")} · {upiId}
                   </p>
+                  {/* Some UPI apps refuse a payment link ("limit exceeded", "cannot pay") that a scanned QR or a typed UPI ID goes through. */}
+                  <div className="mt-3 rounded-xl border border-line p-3 text-left" data-testid="upi-help">
+                    <p className="text-sm font-semibold text-brand-900">{t("mpTrouble")}</p>
+                    <p className="mt-1 text-xs text-muted">{t("mpTroubleBody", { amt: exact ? taggedRupees(Math.floor(exact / 100), exact % 100) : rupees(s.outstanding) })}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <a href={qr} download="neravu-pay-qr.png" className="btn-secondary btn-sm" data-testid="save-qr">{t("mpSaveQr")}</a>
+                      <CopyButton text={upiId} label={t("mpCopyId")} />
+                      <CopyButton text={exact ? fmtAmount(exact) : String(s.outstanding)} label={t("mpCopyAmt")} />
+                    </div>
+                  </div>
                   <div className="mt-4 border-t border-line pt-4 text-left">
                     {bankMode ? (
                       <p className="text-sm text-brand-700">{t("mpBankAuto")}</p>

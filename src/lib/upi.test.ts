@@ -15,6 +15,12 @@ describe("upi links", () => {
     expect(q).toContain("pa=pg%40okbank");
     expect(q).toContain("am=6999.77");
   });
+  it("writes the amount with two decimals and adds a transaction reference", () => {
+    const l = upiLink({ ...o, amount: 7000, ref: "NV-700000 ab12" });
+    expect(l).toContain("am=7000.00");
+    expect(l).toContain("tr=NV700000ab12");
+    expect(upiLink(o)).not.toContain("tr=");
+  });
   it("tells an iPhone from an Android phone", () => {
     expect(isIos("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15")).toBe(true);
     expect(isIos("Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120")).toBe(false);
