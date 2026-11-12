@@ -62,6 +62,11 @@ describe("sanitizeDate", () => {
     expect(sanitizeDate("2019-01-01", now)).toBeNull();
     expect(sanitizeDate("05/11/2026", now)).toBeNull();
     expect(sanitizeDate(null, now)).toBeNull();
+    // day and month read the wrong way round: 08/11 came out as 11 Aug
+    const later = new Date("2026-11-12T10:00:00Z");
+    expect(sanitizeDate("2026-08-11", later)).toBe("2026-11-08");
+    expect(sanitizeDate("2026-11-08", later)).toBe("2026-11-08");
+    expect(sanitizeDate("2026-08-25", later)).toBe("2026-08-25"); // cannot be swapped (no month 25): left as read
   });
 });
 

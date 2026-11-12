@@ -28,9 +28,9 @@ export const dupes = {
   close: { en: "Close", kn: "ಮುಚ್ಚಿ", te: "మూసివేయండి", hi: "बंद करें" },
   noPhoto: { en: "No bill photo", kn: "ಬಿಲ್ ಫೋಟೋ ಇಲ್ಲ", te: "బిల్ ఫోటో లేదు", hi: "बिल की फ़ोटो नहीं" },
   waDupAsk: {
-    en: "⚠️ This looks like a bill already added on {date} ({amt}{vendor}). {why}\\nAdd it anyway?",
-    kn: "⚠️ ಇದು {date} ರಂದು ಈಗಾಗಲೇ ಸೇರಿಸಿದ ಬಿಲ್‌ನಂತೆ ಕಾಣುತ್ತದೆ ({amt}{vendor}). {why}\\nಆದರೂ ಸೇರಿಸಬೇಕೇ?",
-    te: "⚠️ ఇది {date} న ఇప్పటికే జోడించిన బిల్ లాగా ఉంది ({amt}{vendor}). {why}\\nఅయినా జోడించాలా?", hi: "⚠️ लगता है यह बिल {date} को जुड़ चुका है ({amt}{vendor})। {why}\\nफिर भी जोड़ें?",
+    en: "⚠️ This looks like a bill already added on {date} ({amt}{vendor}). {why}\nAdd it anyway?",
+    kn: "⚠️ ಇದು {date} ರಂದು ಈಗಾಗಲೇ ಸೇರಿಸಿದ ಬಿಲ್‌ನಂತೆ ಕಾಣುತ್ತದೆ ({amt}{vendor}). {why}\nಆದರೂ ಸೇರಿಸಬೇಕೇ?",
+    te: "⚠️ ఇది {date} న ఇప్పటికే జోడించిన బిల్ లాగా ఉంది ({amt}{vendor}). {why}\nఅయినా జోడించాలా?", hi: "⚠️ लगता है यह बिल {date} को जुड़ चुका है ({amt}{vendor})। {why}\nफिर भी जोड़ें?",
   },
   waAddAnyway: { en: "Add anyway", kn: "ಆದರೂ ಸೇರಿಸಿ", te: "అయినా జోడించండి", hi: "फिर भी जोड़ें" },
   magnify: { en: "Magnify", kn: "ದೊಡ್ಡದಾಗಿ ನೋಡಿ", te: "పెద్దదిగా చూడండి", hi: "बड़ा करें" },
