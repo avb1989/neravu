@@ -55,6 +55,26 @@ async function candidateById(id: string): Promise<Candidate | null> {
   });
 }
 
+
+/** Someone paying from another phone types the tenant's ID (N43-P40-T302) or mobile number with the screenshot. */
+async function tenantFromCaption(caption: string | undefined): Promise<Candidate | null> {
+  if (!caption) return null;
+  const sel = { id: true, name: true, phone: true, language: true, ownerId: true, owner: { select: { name: true, businessName: true, language: true, upiId: true } } } as const;
+  // The ID is owner number, property number and the tenant's own number (never reused): look the tenant up by those, so an
+  // ID typed with or without zeros, with an N or the old O, still finds the same person.
+  const id = /[NO]\s?0*(\d{1,6})\s?-?\s?P\s?0*(\d{1,6})\s?-?\s?T\s?0*(\d{1,9})/i.exec(caption);
+  if (id) {
+    const t = await db.tenant.findFirst({ where: { tenantNo: Number(id[3]), owner: { ownerNo: Number(id[1]) }, status: { in: ["ACTIVE", "NOTICE"] } }, select: sel });
+    if (t) return t;
+  }
+  const digits = caption.replace(/[\s-]/g, "").match(/(?:\+?91)?([6-9]\d{9})/);
+  if (digits) {
+    const rows = await candidatesFor(phoneKey(digits[1]));
+    if (rows.length === 1) return rows[0];
+  }
+  return null;
+}
+
 // Strangers' numbers are not tied to a tenant, so each number gets a few reads a day (kept in memory; a restart resets it).
 const strangerReads = new Map<string, { day: string; n: number }>();
 function strangerOk(from: string): boolean {
@@ -125,13 +145,14 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
     return true;
   }
 
-  // Who is it? Their number, and the exact amount: it was shown to one tenant only (rupees and paise together).
+  // Who is it? The tenant ID or mobile number typed with the screenshot; otherwise the sender's own number (when it is one tenant's).
+  // An old tagged amount (from before round amounts) still finds its tenant.
   const paidPaise = Math.round(read.amount * 100);
-  // Any number may pay: the exact amount says who it is, even from a friend's phone. Failing that, a number that is one tenant's.
-  const issued = await findIssuedAny(paidPaise);
+  const byCaption = await tenantFromCaption(m.caption);
+  const issued = byCaption ? null : await findIssuedAny(paidPaise);
   const byAmount = issued ? tenants.find((x) => x.id === issued.tenantId) ?? (await candidateById(issued.tenantId)) : null;
-  const tenant = byAmount ?? (tenants.length === 1 ? tenants[0] : null);
-  if (!tenant) { await sendText(m.from, t("wtWho")); return true; }
+  const tenant = byCaption ?? byAmount ?? (tenants.length === 1 ? tenants[0] : null);
+  if (!tenant) { await sendText(m.from, t("wtWhoId")); return true; }
   const lang = tenant.language ?? tenant.owner.language;
   const tt = makeT(asLang(lang));
   const ownerId = tenant.ownerId;

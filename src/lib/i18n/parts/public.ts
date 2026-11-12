@@ -8,7 +8,7 @@ export const publicPages = {
   payHi: { en: "Hi {name}, your pending amount", kn: "ನಮಸ್ಕಾರ {name}, ನಿಮ್ಮ ಬಾಕಿ ಮೊತ್ತ", te: "నమస్కారం {name}, మీ pending మొత్తం", hi: "नमस्ते {name}, आपका बाकी" },
   paySince: { en: "Pending since {date}", kn: "{date} ರಿಂದ ಬಾಕಿ", te: "{date} నుండి pending", hi: "{date} से बाकी" },
   payWithUpi: { en: "Pay with UPI app", kn: "UPI ಆ್ಯಪ್‌ನಿಂದ Pay ಮಾಡಿ", te: "UPI యాప్‌తో చెల్లించండి", hi: "UPI ऐप से दें" },
-  payScan: { en: "or scan with any UPI app", kn: "ಅಥವಾ ಯಾವುದೇ UPI ಆ್ಯಪ್‌ನಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ", te: "లేదా ఏదైనా UPI యాప్‌తో స్కాన్ చేయండి", hi: "या किसी भी UPI ऐप से स्कैन करें" },
+  payScan: { en: "Scan with any UPI app", kn: "ಯಾವುದೇ UPI ಆ್ಯಪ್‌ನಿಂದ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ", te: "ఏదైనా UPI యాప్‌తో స్కాన్ చేయండి", hi: "किसी भी UPI app से scan करें" },
   payIPaid: { en: "I’ve paid", kn: "ನಾನು Pay ಮಾಡಿದ್ದೇನೆ", te: "నేను చెల్లించాను", hi: "मैंने दे दिया" },
   payClaimed: { en: "Thanks! You said you paid on {date}. The owner will confirm.", kn: "ಧನ್ಯವಾದ! ನೀವು {date} ರಂದು Pay ಮಾಡಿದ್ದಾಗಿ ಹೇಳಿದ್ದೀರಿ. ಮಾಲೀಕರು ಖಚಿತಪಡಿಸುತ್ತಾರೆ.", te: "ధన్యవాదాలు! మీరు {date}న చెల్లించినట్లు చెప్పారు. యజమాని నిర్ధారిస్తారు.", hi: "धन्यवाद! आपने कहा {date} को दिया। मालिक पक्का करेंगे।" },
   payOnline: { en: "Pay {amt} online", kn: "{amt} ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ Pay ಮಾಡಿ", te: "{amt} ఆన్‌లైన్‌లో చెల్లించండి", hi: "{amt} ऑनलाइन दें" },

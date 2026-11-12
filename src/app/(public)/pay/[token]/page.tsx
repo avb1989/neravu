@@ -153,29 +153,37 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                 </div>
               ) : upiId ? (
                 <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={qr} alt={t("qrAlt")} className="mx-auto mt-4 h-52 w-52" />
+                  <p className="text-xs text-muted">
+                    {t("payScan")} · {upiId}
+                  </p>
+                  {/* Some UPI apps refuse a payment link ("limit exceeded", "cannot pay") that a scanned QR or a typed UPI ID goes through. */}
+                  <div className="mt-3 rounded-xl border border-line p-3 text-left" data-testid="upi-help">
+                    <p className="text-sm font-semibold text-brand-900">{t("mpTrouble")}</p>
+                    <p className="mt-1 text-xs text-muted">{t("mpTroubleBody", { amt: exact ? taggedRupees(Math.floor(exact / 100), exact % 100) : rupees(s.outstanding) })}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <a href={qr} download="neravu-pay-qr.png" className="btn-secondary btn-sm" data-testid="save-qr">{t("mpSaveQr")}</a>
+                      <CopyButton text={upiId} label={t("mpCopyId")} />
+                      <CopyButton text={exact ? fmtAmount(exact) : String(s.outstanding)} label={t("mpCopyAmt")} />
+                    </div>
+                  </div>
                   {ios ? (
                     // On an iPhone, upi:// is claimed by WhatsApp and others, so each UPI app has its own button.
                     <div className="mt-4" data-testid="upi-apps">
                       <p className="mb-2 text-sm font-semibold text-brand-900">{t("mpPickApp")}</p>
                       <div className="grid grid-cols-2 gap-2">
                         {mainApps.map((a) => (
-                          <a key={a.key} href={a.href} className="btn-primary justify-center" data-testid={`app-${a.key}`}>
+                          <a key={a.key} href={a.href} className="btn-secondary justify-center" data-testid={`app-${a.key}`}>
                             {a.name}
                           </a>
                         ))}
                       </div>
                     </div>
                   ) : (
-                    <a href={link} className="btn-primary mt-4 w-full justify-center">
+                    <a href={link} className="btn-secondary mt-4 w-full justify-center">
                       {t("payWithUpi")}
                     </a>
-                  )}
-                  {exact && <p className="mt-2 text-xs text-muted">{t("mpExact", { amt: taggedRupees(Math.floor(exact / 100), exact % 100) })}</p>}
-                  {exact && <p className="mt-1 text-xs text-muted">{t("mpCodeNote")}</p>}
-                  {exact && (
-                    <p className="mt-2 rounded-xl bg-marigold-100 px-4 py-2 text-sm font-semibold text-marigold-700" data-testid="dont-change">
-                      ⚠ {t("mpDontChange")}
-                    </p>
                   )}
                   {all?.issued && (
                     <div className="mt-3 rounded-xl border border-line p-3 text-left" data-testid="pay-all">
@@ -196,11 +204,14 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                       )}
                     </div>
                   )}
-                  {exact && (
+                  {(
                     <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700" data-testid="send-screenshot">
                       📷 {waNum ? t("mpSendShot", { num: waNum }) : t("mpSendShotNoNum")}
                       <span className="mt-2 block rounded-lg bg-white px-3 py-2 text-marigold-700" data-testid="utr-note">
                         ⚠ {t("mpUtrVisible")}
+                      </span>
+                      <span className="mt-2 block rounded-lg bg-white px-3 py-2 text-xs font-normal text-muted" data-testid="other-phone">
+                        {t("mpOtherPhone", { code: tenant.code })}
                       </span>
                       {waNum && (
                         <a className="btn-wa btn-sm mt-2 w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
@@ -209,21 +220,6 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                       )}
                     </p>
                   )}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={qr} alt={t("qrAlt")} className="mx-auto mt-3 h-44 w-44" />
-                  <p className="text-xs text-muted">
-                    {t("payScan")} · {upiId}
-                  </p>
-                  {/* Some UPI apps refuse a payment link ("limit exceeded", "cannot pay") that a scanned QR or a typed UPI ID goes through. */}
-                  <div className="mt-3 rounded-xl border border-line p-3 text-left" data-testid="upi-help">
-                    <p className="text-sm font-semibold text-brand-900">{t("mpTrouble")}</p>
-                    <p className="mt-1 text-xs text-muted">{t("mpTroubleBody", { amt: exact ? taggedRupees(Math.floor(exact / 100), exact % 100) : rupees(s.outstanding) })}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <a href={qr} download="neravu-pay-qr.png" className="btn-secondary btn-sm" data-testid="save-qr">{t("mpSaveQr")}</a>
-                      <CopyButton text={upiId} label={t("mpCopyId")} />
-                      <CopyButton text={exact ? fmtAmount(exact) : String(s.outstanding)} label={t("mpCopyAmt")} />
-                    </div>
-                  </div>
                   <div className="mt-4 border-t border-line pt-4 text-left">
                     {bankMode ? (
                       <p className="text-sm text-brand-700">{t("mpBankAuto")}</p>
