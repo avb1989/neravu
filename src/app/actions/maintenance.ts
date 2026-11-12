@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireActor, requireOwner } from "@/lib/auth";
+import { requireActor, requireCap } from "@/lib/auth";
 import { int, optStr, str } from "@/lib/forms";
 import { parseDateInput, today } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
@@ -85,7 +85,7 @@ export async function problemFixed(complaintId: string): Promise<{ ok?: string; 
  * first date from "when was it last done"; cleaning lists come ready, in the owner's language.
  */
 export async function setupThings(input: { propertyId: string | null; things: { key: string; last: LastDone }[]; lists: string[] }): Promise<{ ok?: string; error?: string; n?: number }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t } = await getT();
   const pid = input.propertyId ? ((await db.property.findFirst({ where: { id: input.propertyId, ownerId: owner.id }, select: { id: true } }))?.id ?? null) : null;
   const day = today();
@@ -123,7 +123,7 @@ export async function setupThings(input: { propertyId: string | null; things: { 
 
 /** Owner: add one thing by hand, or change one (name, gap, next date, who does it, usual cost, dates). */
 export async function saveThing(id: string | null, _: FormState, fd: FormData): Promise<FormState> {
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t } = await getT();
   const title = str(fd, "title").slice(0, 120);
   if (!title) return { error: t("jobErrTitle") };
@@ -159,7 +159,7 @@ export async function saveThing(id: string | null, _: FormState, fd: FormData): 
 
 /** Owner: stop looking after this thing. Its history stays in Done. */
 export async function removeThing(id: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   await db.recurringJob.updateMany({ where: { id, ownerId: owner.id }, data: { active: false } });
   done();
   return { ok: "ok" };
@@ -167,7 +167,7 @@ export async function removeThing(id: string): Promise<{ ok?: string; error?: st
 
 /** Owner: skip "What does your PG have?" for now (the page stops opening by itself). */
 export async function skipSetup(): Promise<void> {
-  await requireOwner();
+  await requireCap("rooms.manage");
   const { cookies } = await import("next/headers");
   (await cookies()).set("mt_skip", "1", { maxAge: 60 * 60 * 24 * 365, path: "/", httpOnly: true, sameSite: "lax" });
 }

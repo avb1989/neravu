@@ -1,7 +1,7 @@
 import * as XLSX from "xlsx";
 import { tenantCodeText } from "@/lib/ids";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, methodText, rupees, rupeesExact } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -10,7 +10,7 @@ import type { MsgKey } from "@/lib/i18n";
 
 /** The month's payments as an Excel file, one column per fact, every value written exactly as the Payments screen shows it. */
 export async function GET(req: Request) {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.view");
   const { t, lang } = await getT();
   const q = new URL(req.url).searchParams.get("month") ?? "";
   const month = monthRange(q) ? q : periodKey(today());

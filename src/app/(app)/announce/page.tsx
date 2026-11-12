@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { AnnounceComposer } from "@/components/announce-composer";
 import { PageHeader } from "@/components/ui";
 import { whatsappConfigured } from "@/lib/whatsapp";
@@ -10,7 +10,7 @@ export const metadata = { title: "WhatsApp messages" };
 export const maxDuration = 60;
 
 export default async function AnnouncePage() {
-  const owner = await requireOwner();
+  const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   const [properties, tenants] = await Promise.all([
     db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),

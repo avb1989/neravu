@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { today } from "@/lib/dates";
 import { amountFromReadings, electricityDescription, periodSpan, splitByDays, stayDays } from "@/lib/electricity";
 import { getT } from "@/lib/i18n/server";
@@ -29,7 +29,7 @@ async function ownedRoom(ownerId: string, roomId: string) {
 }
 
 export async function saveBill(roomId: string, period: string, _: FormState, fd: FormData): Promise<FormState> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const room = await ownedRoom(owner.id, roomId);
   if (!room || !periodSpan(period)) return { error: t("errPropertyNotFound") };
@@ -82,7 +82,7 @@ async function applyOne(ownerId: string, billId: string): Promise<{ people: numb
 }
 
 export async function applyBill(billId: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const r = await applyOne(owner.id, billId);
   revalidatePath("/", "layout");
@@ -91,7 +91,7 @@ export async function applyBill(billId: string): Promise<{ ok?: string; error?: 
 }
 
 export async function applyAllBills(propertyId: string, period: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const bills = await db.electricityBill.findMany({ where: { ownerId: owner.id, period, appliedAt: null, room: { propertyId } }, select: { id: true } });
   if (!bills.length) return { error: t("elecNothing") };
@@ -106,7 +106,7 @@ export async function applyAllBills(propertyId: string, period: string): Promise
 
 /** Take the bill back out of the tenants' dues. The bill itself stays so it can be fixed and added again. */
 export async function undoBill(billId: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const bill = await db.electricityBill.findFirst({ where: { id: billId, ownerId: owner.id } });
   if (!bill) return { error: t("errPropertyNotFound") };
@@ -116,7 +116,7 @@ export async function undoBill(billId: string): Promise<{ ok?: string; error?: s
 }
 
 export async function deleteBill(billId: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const bill = await db.electricityBill.findFirst({ where: { id: billId, ownerId: owner.id } });
   if (!bill) return { error: t("errPropertyNotFound") };

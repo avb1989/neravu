@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { toDateInput } from "@/lib/dates";
 import { syncRentCharges, tenantBalances } from "@/lib/ledger";
 
@@ -9,7 +9,7 @@ function cell(v: string | number) {
 }
 
 export async function GET() {
-  const owner = await requireOwner();
+  const owner = await requireCap("reports.view");
   await syncRentCharges(owner.id);
   const balances = await tenantBalances(owner.id);
   const tenants = await db.tenant.findMany({

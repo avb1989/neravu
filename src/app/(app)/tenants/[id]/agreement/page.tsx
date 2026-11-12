@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { fmtDate, rupees } from "@/lib/format";
 import { today } from "@/lib/dates";
 import { LANGS, asLang, isLang, makeT } from "@/lib/i18n";
@@ -19,7 +19,7 @@ export default async function AgreementPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const { t: ui, lang: uiLang } = await getT();
   const t0 = await db.tenant.findFirst({
     where: { id, ownerId: owner.id },

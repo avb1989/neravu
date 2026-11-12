@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { tenantCodeText } from "@/lib/ids";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { toCsv, type Cell } from "@/lib/csv";
 import { paymentRef } from "@/lib/ids";
 import { parseElectricityDescription } from "@/lib/electricity";
@@ -25,7 +25,7 @@ function chargeText(c: { type: string; period: string | null; description: strin
 
 /** Owner-only downloads of the owner's own records. Nothing here ever includes passwords or payment keys. */
 export async function GET(_req: Request, { params }: { params: Promise<{ kind: string }> }) {
-  const owner = await requireOwner();
+  const owner = await requireCap("reports.view");
   const { kind } = await params;
   const where = { ownerId: owner.id };
 

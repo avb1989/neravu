@@ -506,6 +506,8 @@ model Staff {
   passwordHash      String
   // Switching this off signs them out immediately
   active            Boolean   @default(true)
+  // What this person does, comma separated: CARETAKER, MANAGER, ACCOUNTANT, CO_OWNER. One account can hold several.
+  roles             String    @default("CARETAKER")
   passwordChangedAt DateTime?
   lastLoginAt       DateTime?
   createdAt         DateTime  @default(now())

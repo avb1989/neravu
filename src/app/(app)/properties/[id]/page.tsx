@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { propertyCode } from "@/lib/ids";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
@@ -31,7 +31,7 @@ export default async function PropertyPage({
 }) {
   const { id } = await params;
   const show = (await searchParams).show;
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t, lang } = await getT();
   const property = await db.property.findFirst({ where: { id, ownerId: owner.id } });
   if (!property) notFound();

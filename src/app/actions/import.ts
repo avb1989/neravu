@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { nextDueDate } from "@/lib/billing";
 import { addDays, parseDateInput, today } from "@/lib/dates";
 import { phoneKey } from "@/lib/join";
@@ -17,7 +17,7 @@ const rowsSchema = z.array(z.record(z.string(), z.unknown())).min(1).max(MAX_IMP
 
 /** Save reviewed import rows. All rows must be valid; otherwise nothing is saved and each bad row says why. */
 export async function importTenants(propertyId: string, rowsJson: string): Promise<ImportResult> {
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const { t } = await getT();
   let parsed: unknown;
   try {

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { ownerSelect, runForOwner } from "@/lib/auto-reminders";
 import { rupees } from "@/lib/format";
 import { asLang } from "@/lib/i18n";
@@ -16,7 +16,7 @@ const BEFORE = [0, 1, 2, 3, 5, 7];
 const EVERY = [0, 2, 3, 5, 7];
 
 export async function saveAutoReminders(_: FormState, fd: FormData): Promise<FormState> {
-  const owner = await requireOwner();
+  const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   const enabled = fd.get("enabled") === "on";
   const before = Number(fd.get("before"));
@@ -30,7 +30,7 @@ export async function saveAutoReminders(_: FormState, fd: FormData): Promise<For
 
 /** The owner runs today's reminders right now, instead of waiting for the daily job. */
 export async function sendRemindersNow(): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   if (!whatsappConfigured()) return { error: t("autoNeedWhatsapp") };
   if (isQuietHours()) return { error: t("quietHours") };
@@ -44,7 +44,7 @@ export async function sendRemindersNow(): Promise<{ ok?: string; error?: string 
 
 /** A sample message to the owner's own phone: proves WhatsApp and the templates work. */
 export async function sendTestMessage(): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   if (!whatsappConfigured()) return { error: t("autoNeedWhatsapp") };
   if (!owner.phone || owner.phone.replace(/\D/g, "").length < 10) return { error: t("autoTestNeedPhone") };

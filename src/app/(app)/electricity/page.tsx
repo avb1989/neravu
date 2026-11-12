@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { stayDays } from "@/lib/electricity";
 import { getT } from "@/lib/i18n/server";
@@ -13,7 +13,7 @@ export const metadata = { title: "Electricity" };
 
 export default async function ElectricityPage({ searchParams }: { searchParams: Promise<{ month?: string; property?: string }> }) {
   const sp = await searchParams;
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const month = sp.month && monthRange(sp.month) ? sp.month : periodKey(today());
   const properties = await db.property.findMany({ where: { ownerId: owner.id }, orderBy: { name: "asc" }, select: { id: true, name: true } });

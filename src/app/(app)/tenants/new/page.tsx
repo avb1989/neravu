@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { vacantBeds } from "@/lib/beds";
 import { toDateInput, today } from "@/lib/dates";
@@ -24,7 +24,7 @@ export default async function NewTenantPage({
   searchParams: Promise<{ bed?: string; property?: string; join?: string; lead?: string }>;
 }) {
   const { bed, property, join, lead } = await searchParams;
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const { t, lang } = await getT();
   const [beds, rooms] = await Promise.all([vacantBeds(owner.id), pickRooms(owner.id)]);
   const jr = join ? await db.joinRequest.findFirst({ where: { id: join, ownerId: owner.id, status: "PENDING" } }) : null;

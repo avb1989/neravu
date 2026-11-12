@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { parseDateInput } from "@/lib/dates";
 import { cashPosition } from "@/lib/money";
 import { cashDifference } from "@/lib/money-calc";
@@ -13,7 +13,7 @@ import type { FormState } from "@/components/action-form";
 
 /** Close a day in the cash book, optionally with the cash counted in hand. */
 export async function closeDay(_: FormState, fd: FormData): Promise<FormState> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const day = parseDateInput(str(fd, "day"));
   if (!day) return { error: t("errDate") };
@@ -35,7 +35,7 @@ export async function closeDay(_: FormState, fd: FormData): Promise<FormState> {
 }
 
 export async function reopenDay(day: string): Promise<void> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const d = parseDateInput(day);
   if (d) await db.dayClose.deleteMany({ where: { ownerId: owner.id, day: d } });
   revalidatePath("/", "layout");

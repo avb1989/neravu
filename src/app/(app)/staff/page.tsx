@@ -1,8 +1,10 @@
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCapActor } from "@/lib/auth";
+import { STAFF_ROLES, parseRoles } from "@/lib/permissions";
 import { fmtDate } from "@/lib/format";
 import { LANGS } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
+import type { MsgKey } from "@/lib/i18n";
 import { addStaff, confirmCashHandover } from "@/app/actions/staff";
 import { cashWithStaff } from "@/lib/cash";
 import { rupees } from "@/lib/format";
@@ -14,7 +16,9 @@ import { SheetButton } from "@/components/sheet";
 export const metadata = { title: "Staff" };
 
 export default async function StaffPage() {
-  const owner = await requireOwner();
+  const actor = await requireCapActor("staff.manage");
+  const owner = actor.owner;
+  const isOwner = actor.role === "OWNER";
   const { t, lang } = await getT();
   const [people, cash] = await Promise.all([
     db.staff.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "asc" } }),
@@ -35,16 +39,18 @@ export default async function StaffPage() {
                 {cash.map((c) => (
                   <li key={c.staffId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
                     <p className="text-base font-semibold text-brand-900">{t("cashWith", { name: c.name, amt: rupees(c.amount), n: c.count })}</p>
-                    <ActionForm
-                      action={async () => {
-                        "use server";
-                        await confirmCashHandover(c.staffId, seenAt);
-                        return undefined;
-                      }}
-                      submitLabel={t("cashReceivedBtn", { amt: rupees(c.amount) })}
-                      className="inline"
-                      confirm={t("cashReceivedConfirm", { amt: rupees(c.amount), name: c.name })}
-                    />
+                    {isOwner && (
+                      <ActionForm
+                        action={async () => {
+                          "use server";
+                          await confirmCashHandover(c.staffId, seenAt);
+                          return undefined;
+                        }}
+                        submitLabel={t("cashReceivedBtn", { amt: rupees(c.amount) })}
+                        className="inline"
+                        confirm={t("cashReceivedConfirm", { amt: rupees(c.amount), name: c.name })}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -68,6 +74,18 @@ export default async function StaffPage() {
                 {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
               </select>
             </Field>
+            {isOwner && (
+              <Field label={t("staffRolesLabel")} hint={t("staffRolesHint")}>
+                <div className="space-y-1.5">
+                  {STAFF_ROLES.map((r) => (
+                    <label key={r} className="flex items-start gap-2 text-sm">
+                      <input type="checkbox" name="roles" value={r} defaultChecked={r === "CARETAKER"} className="mt-1" />
+                      <span><span className="font-semibold">{t(`role_${r}` as MsgKey)}</span> <span className="text-muted">{t(`roleHint_${r}` as MsgKey)}</span></span>
+                    </label>
+                  ))}
+                </div>
+              </Field>
+            )}
             <Field label={t("staffPassword")} hint={t("staffPasswordHint")}>
               <input className="input" name="password" type="text" required minLength={6} autoComplete="off" />
             </Field>
@@ -104,13 +122,19 @@ export default async function StaffPage() {
                         <dd>{LANGS.find((l) => l.code === s.language)?.label ?? "English"}</dd>
                       </div>
                       <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("staffRolesLabel")}</dt>
+                        <dd className="flex flex-wrap gap-1">{parseRoles(s.roles).map((r) => <Badge key={r} tone={r === "CARETAKER" ? "gray" : "amber"}>{t(`role_${r}` as MsgKey)}</Badge>)}</dd>
+                      </div>
+                      <div>
                         <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("colLastSignIn")}</dt>
                         <dd>{s.lastLoginAt ? fmtDate(s.lastLoginAt, lang) : t("staffNever")}</dd>
                       </div>
                     </dl>
                     {s.active && <p className="mt-1 text-xs text-muted">{t("staffSwitchOffNote")}</p>}
                   </div>
-                  <StaffControls id={s.id} active={s.active} />
+                  {(isOwner || parseRoles(s.roles).every((r) => r === "CARETAKER")) && (
+                    <StaffControls id={s.id} active={s.active} roles={parseRoles(s.roles)} isOwner={isOwner} />
+                  )}
                 </div>
               </Card>
             ))

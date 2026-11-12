@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { bedLabels } from "@/lib/format";
 import { int, optStr, str } from "@/lib/forms";
 import { z } from "zod";
@@ -28,7 +28,7 @@ async function ownedRoom(ownerId: string, id: string) {
 
 export async function createProperty(_: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const name = str(fd, "name");
   if (name.length < 2) return { error: tr("errPropertyName") };
   const p = await db.property.create({
@@ -39,7 +39,7 @@ export async function createProperty(_: FormState, fd: FormData): Promise<FormSt
 
 export async function updateProperty(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   await ownedProperty(owner.id, id);
   const name = str(fd, "name");
   if (name.length < 2) return { error: tr("errPropertyName") };
@@ -53,7 +53,7 @@ export async function updateProperty(id: string, _: FormState, fd: FormData): Pr
 
 export async function deleteProperty(id: string, _: FormState): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   await ownedProperty(owner.id, id);
   const occupied = await db.tenant.count({ where: { propertyId: id, status: OCCUPYING } });
   if (occupied) return { error: tr("errPropertyHasTenants") };
@@ -73,7 +73,7 @@ function roomInput(fd: FormData, tr: TFn) {
 
 export async function createRoom(propertyId: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   await ownedProperty(owner.id, propertyId);
   const input = roomInput(fd, tr);
   if ("error" in input) return { error: input.error };
@@ -97,7 +97,7 @@ export async function createRoom(propertyId: string, _: FormState, fd: FormData)
 
 export async function updateRoom(roomId: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const room = await ownedRoom(owner.id, roomId);
   const input = roomInput(fd, tr);
   if ("error" in input) return { error: input.error };
@@ -133,7 +133,7 @@ export async function updateRoom(roomId: string, _: FormState, fd: FormData): Pr
 
 export async function deleteRoom(roomId: string, _: FormState): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const room = await ownedRoom(owner.id, roomId);
   const busy = await db.tenant.count({
     where: { bedId: { in: room.beds.map((b) => b.id) }, status: OCCUPYING },
@@ -158,7 +158,7 @@ const bulkSchema = z
 /** Add many rooms (with their beds) in one go. Everything is checked again here, and either all rooms are created or none. */
 export async function createRoomsBulk(propertyId: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t } = await getT();
   await ownedProperty(owner.id, propertyId);
   let raw: unknown;

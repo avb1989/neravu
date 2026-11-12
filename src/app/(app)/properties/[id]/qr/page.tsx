@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { qrDataUrl } from "@/lib/qr";
 import { appOrigin } from "@/lib/url";
 import { PrintButton } from "@/components/print-button";
@@ -18,7 +18,7 @@ export default async function PropertyQrPage({
 }) {
   const { id } = await params;
   const isJoin = (await searchParams).for === "join";
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t } = await getT();
   const property = await db.property.findFirst({ where: { id, ownerId: owner.id } });
   if (!property) notFound();

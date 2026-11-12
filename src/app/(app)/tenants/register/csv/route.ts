@@ -1,9 +1,9 @@
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { toCsv } from "@/lib/csv";
 import { registerRows } from "@/lib/register";
 
 export async function GET(req: Request) {
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const u = new URL(req.url);
   const rows = await registerRows(owner.id, { all: u.searchParams.get("all") === "1", propertyId: u.searchParams.get("property") ?? undefined });
   const csv = toCsv(
