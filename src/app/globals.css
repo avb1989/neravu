@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
 @theme {
+  /* Bigger small text: the smallest sizes were hard to read. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.2rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4rem;
   --color-brand-50: #eef2f8;
   --color-brand-100: #d6e0ee;
   --color-brand-200: #aebfdc;
@@ -26,9 +31,10 @@
 @layer base {
   html {
     color-scheme: light;
+    font-size: 112.5%;
   }
   html[data-text="lg"] {
-    font-size: 118%;
+    font-size: 130%;
   }
   body {
     @apply bg-canvas text-ink antialiased;

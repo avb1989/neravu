@@ -46,7 +46,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
         <Link
           key={n.href}
           href={n.href}
-          className={`flex flex-col items-center gap-0.5 px-1 py-2 text-[11px] leading-tight font-medium ${
+          className={`flex flex-col items-center gap-0.5 px-1 py-2 text-xs leading-tight font-medium ${
             isActive(n.href) ? "text-brand-600" : "text-brand-700/75"
           }`}
         >

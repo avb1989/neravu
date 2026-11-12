@@ -173,7 +173,7 @@ export default async function ReportsPage({
                 />
               </div>
               <p className="mt-2 text-center text-xs text-muted">{fmtPeriod(t.m, lang).split(" ")[0].slice(0, 4)}</p>
-              <p className="text-center text-[11px] font-medium">{rupees(t.collected - t.spent)}</p>
+              <p className="text-center text-xs font-medium">{rupees(t.collected - t.spent)}</p>
             </div>
           ))}
         </div>
