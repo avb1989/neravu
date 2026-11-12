@@ -118,3 +118,47 @@
   position: relative;
   z-index: 1;
 }
+
+/* My PG opening animation: the logo appears on the app's own background, then the page fades in underneath. */
+.mypg-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  background: var(--color-canvas);
+  animation: mypgSplash 2.1s ease forwards;
+}
+.mypg-splash-logo {
+  animation: mypgLogo 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  filter: drop-shadow(0 10px 24px rgba(15, 74, 64, 0.28));
+}
+.mypg-splash-word {
+  font-family: Georgia, serif;
+  font-size: 1.6rem;
+  letter-spacing: 0.35em;
+  padding-left: 0.35em;
+  color: var(--color-brand-900);
+  animation: mypgWord 1.5s ease 0.35s both;
+}
+@keyframes mypgLogo {
+  0% { opacity: 0; transform: scale(0.55) translateY(14px); }
+  45% { opacity: 1; transform: scale(1.07) translateY(0); }
+  65% { transform: scale(1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes mypgWord {
+  0% { opacity: 0; transform: translateY(6px); }
+  60%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes mypgSplash {
+  0%, 72% { opacity: 1; visibility: visible; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mypg-splash { animation-duration: 0.9s; }
+  .mypg-splash-logo, .mypg-splash-word { animation: none; }
+}

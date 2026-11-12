@@ -27,7 +27,8 @@ import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
-import { WhatsAppIcon } from "@/components/icons";
+import { AppIcon, WhatsAppIcon } from "@/components/icons";
+import { MyPgShell, type MyPgSection } from "@/components/mypg-shell";
 
 /** Each tenant's page is its own home-screen app: its own manifest (so it opens on this page) and the Neravu icon. */
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
@@ -111,46 +112,26 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
     return c.description;
   };
 
-  return (
-    <I18nProvider lang={lang}>
-      <div className="space-y-4">
-        {justPaid ? (
-          <Card>
-            <div data-testid="just-paid">
-              <p className="text-base font-semibold text-brand-700">✓ {t("mpJustPaid", { amt: rupees(justPaid.amount), name: first })}</p>
-              {justPaid.reconciledAt ? (
-                <>
-                  <a href={`/pay/${token}/receipt/${justPaid.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 w-full justify-center" data-testid="open-receipt">
-                    {t("mpReceiptOpen")}
-                  </a>
-                  <ReceiptDownload className="mt-3" href={`/pay/${token}/receipt/${justPaid.id}/pdf`} defaultName={paymentRef(justPaid.id)} />
-                </>
-              ) : (
-                <p className="mt-2 text-sm text-muted" data-testid="receipt-waiting">{t("rcTenantWaiting")}</p>
-              )}
-            </div>
-          </Card>
-        ) : online === "1" ? (
-          <Card>
-            <p className="text-sm font-semibold text-brand-700" data-testid="confirming">{t("mpConfirming")}</p>
-            <AutoRefresh />
-          </Card>
-        ) : null}
-        <Card>
-          <p className="text-sm text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenantCodeText(tenant.code)}</span></p>
-          <h1 className="text-lg font-semibold text-brand-900">{t("payHi", { name: first })}</h1>
-          {open.length === 0 ? (
-            <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-700">{t("payAllPaid", { name: first })}</p>
-          ) : (
-            <div className="mt-2 text-center">
-              <p className="text-4xl font-bold tracking-tight text-brand-900">{rupees(s.outstanding)}</p>
-              {s.oldestUnpaid && <p className="text-xs text-muted">{t("paySince", { date: fmtDate(s.oldestUnpaid, lang) })}</p>}
-              <p className="mt-2 text-sm text-muted">{t("mpPaySeparately")}</p>
-            </div>
-          )}
-        </Card>
 
-        {pays.map(({ c, link, apps, qr, claim: cl }) => (
+  // One tile per flow. A yellow dot says "look here": something to do (needs) or something new since they last opened it (stamp).
+  const rcOk = receipts.filter((p) => p.amount > 0 && p.reconciledAt);
+  const rcStamp = rcOk.reduce((m, p) => Math.max(m, (p.reconciledAt ?? p.createdAt).getTime()), 0);
+  const ticketAsk = maintenanceTickets.some((x) => x.status === "COMPLETED" && x.verifiedAt);
+  const ticketStamp = maintenanceTickets.reduce((m, x) => Math.max(m, ...x.updates.map((u) => u.createdAt.getTime())), 0);
+  const openTickets = maintenanceTickets.filter((x) => x.status !== "RESOLVED").length;
+  const ic = (n: Parameters<typeof AppIcon>[0]["name"]) => <AppIcon name={n} className="h-7 w-7" />;
+  const sections: MyPgSection[] = [
+    {
+      id: "pay",
+      title: t("tilePay"),
+      status: open.length ? t("tileDueAmt", { amt: rupees(s.outstanding) }) : t("tileAllPaid"),
+      icon: ic("wallet"),
+      needs: open.length > 0,
+      body: (
+        <div className="space-y-4">
+          {open.length === 0 && <Card><p className="rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-700">{t("payAllPaid", { name: first })}</p></Card>}
+          {open.length > 1 && <p className="px-1 text-sm text-muted">{t("mpPaySeparately")}</p>}
+          {pays.map(({ c, link, apps, qr, claim: cl }) => (
           <Card key={c.id}>
             <div data-testid="due-card" data-ref={c.ref} data-open={c.open}>
               <div className="flex items-start justify-between gap-3">
@@ -232,9 +213,19 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             </div>
           </Card>
         ))}
-
-        {receipts.length > 0 && (
-          <Card title={t("mpReceipts")}>
+        </div>
+      ),
+    },
+    {
+      id: "receipts",
+      title: t("tileReceipts"),
+      status: rcOk.length ? t("tileRcCount", { n: rcOk.length }) : t("tileNoneYet"),
+      icon: ic("receipt"),
+      stamp: rcStamp,
+      body: (
+        <div className="space-y-4">
+          {receipts.length > 0 ? (
+                      <Card>
             <ul className="divide-y divide-line text-sm">
               {receipts.map((p) => (
                 <li key={p.id} className="flex justify-between gap-3 py-2">
@@ -258,18 +249,21 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               ))}
             </ul>
           </Card>
-        )}
-
-        <Card title={t("mpAddHome")}>
-          <p className="text-sm text-muted">{t("mpAddHomeBody")}</p>
-          <ul className="mt-2 space-y-1 text-sm" data-testid="add-home">
-            <li>📱 {t("mpAddAndroid")}</li>
-            <li>🍎 {t("mpAddIphone")}</li>
-          </ul>
-        </Card>
-
-        {maintenanceTickets.length > 0 && (
-          <Card title={t("mtRequestsTitle")}>
+          ) : (
+            <Card><p className="text-sm text-muted">{t("tileNoneYet")}</p></Card>
+          )}
+        </div>
+      ),
+    },
+    {
+      id: "repairs",
+      title: t("tileRepairs"),
+      status: ticketAsk ? t("tileIsFixed") : openTickets ? t("tileRepOpen", { n: openTickets }) : t("tileRepNone"),
+      icon: ic("wrench"),
+      needs: ticketAsk,
+      stamp: ticketStamp,
+      body: maintenanceTickets.length > 0 ? (
+                  <Card>
             <div className="space-y-4">
               {maintenanceTickets.map((ticket) => (
                 <div key={ticket.id} className="rounded-xl border border-line p-3" data-testid="maintenance-ticket">
@@ -302,10 +296,18 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               ))}
             </div>
           </Card>
-        )}
-
-        {tenant.status !== "MOVED_OUT" && (
-          <Card title={t("mpProblem")}>
+      ) : (
+        <Card><p className="text-sm text-muted">{t("tileRepEmpty")}</p></Card>
+      ),
+    },
+    ...(tenant.status !== "MOVED_OUT"
+      ? [{
+          id: "problem",
+          title: t("tileProblem"),
+          status: t("tileProblemSub"),
+          icon: ic("alertchat"),
+          body: (
+                      <Card>
             <ActionForm action={submitTenantComplaint.bind(null, token)} submitLabel={t("mpSendProblem")} submitClassName="btn-secondary" resetOnSuccess>
               <Field label={t("mpWhat")}>
                 <input name="title" className="input" required maxLength={200} placeholder={t("mpWhatPh")} />
@@ -321,10 +323,19 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               </div>
             </ActionForm>
           </Card>
-        )}
-
-        {tenant.status === "ACTIVE" && (
-          <Card title={t("mpLeave")}>
+          ),
+        }]
+      : []),
+    ...(tenant.status === "ACTIVE" || (tenant.status === "NOTICE" && tenant.moveOutDate)
+      ? [{
+          id: "leave",
+          title: t("tileLeave"),
+          status: tenant.status === "NOTICE" && tenant.moveOutDate ? t("tileLeaving", { date: fmtDate(tenant.moveOutDate, lang) }) : leave?.date ? t("tileAsked") : t("tileLeaveSub"),
+          icon: ic("door"),
+          body: (
+            <div className="space-y-4">
+              {tenant.status === "ACTIVE" && (
+                          <Card>
             {leave?.date ? (
               <p className="text-sm text-marigold-700">{t("mpLeaveWaiting", { date: fmtDate(leave.date, lang), pg: payee })}</p>
             ) : (
@@ -338,23 +349,34 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               </ActionForm>
             )}
           </Card>
-        )}
-        {tenant.status === "NOTICE" && tenant.moveOutDate && (
-          <Card>
+              )}
+              {tenant.status === "NOTICE" && tenant.moveOutDate && (
+                          <Card>
             <p className="text-sm">{t("mpLeaving", { date: fmtDate(tenant.moveOutDate, lang) })}</p>
           </Card>
-        )}
-        {tenant.status !== "ACTIVE" && (
-          <Card title={t("mpDepositTitle")}>
+              )}
+            </div>
+          ),
+        }]
+      : []),
+    ...(tenant.status !== "ACTIVE"
+      ? [{
+          id: "deposit",
+          title: t("mpDepositTitle"),
+          status: depositAsked ? t("tileAsked") : t("tileDepositSub"),
+          icon: ic("coin"),
+          body: (
+                      <Card>
             {depositAsked ? (
               <p className="text-sm text-marigold-700" data-testid="deposit-asked">{t("mpDepositWaiting", { pg: payee })}</p>
             ) : (
               <ActionForm action={requestDeposit.bind(null, token)} submitLabel={t("mpDepositBtn")} submitClassName="btn-primary" />
             )}
           </Card>
-        )}
-
-        <Card title={t("mpContact")}>
+          ),
+        }]
+      : []),
+    { id: "manager", title: t("tileManager"), status: payee, icon: ic("phone"), body:         <Card>
           {o.phone && (
             <div className="flex flex-wrap gap-2">
               <a className="btn-secondary" href={`tel:${o.phone}`}>
@@ -366,8 +388,62 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             </div>
           )}
           {o.houseRules && <p className="mt-3 text-sm whitespace-pre-line text-muted">{o.houseRules}</p>}
+        </Card> },
+    { id: "phone", title: t("tilePhone"), status: t("tilePhoneSub"), icon: ic("smartphone"), body:         <Card>
+          <p className="text-sm text-muted">{t("mpAddHomeBody")}</p>
+          <ul className="mt-2 space-y-1 text-sm" data-testid="add-home">
+            <li>📱 {t("mpAddAndroid")}</li>
+            <li>🍎 {t("mpAddIphone")}</li>
+          </ul>
+        </Card> },
+  ];
+
+  return (
+    <I18nProvider lang={lang}>
+      <MyPgShell
+        token={token}
+        sections={sections}
+        backLabel={t("tileBack")}
+        top={
+          <div className="space-y-4">
+            {justPaid && (
+          <Card>
+            <div data-testid="just-paid">
+              <p className="text-base font-semibold text-brand-700">✓ {t("mpJustPaid", { amt: rupees(justPaid.amount), name: first })}</p>
+              {justPaid.reconciledAt ? (
+                <>
+                  <a href={`/pay/${token}/receipt/${justPaid.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 w-full justify-center" data-testid="open-receipt">
+                    {t("mpReceiptOpen")}
+                  </a>
+                  <ReceiptDownload className="mt-3" href={`/pay/${token}/receipt/${justPaid.id}/pdf`} defaultName={paymentRef(justPaid.id)} />
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-muted" data-testid="receipt-waiting">{t("rcTenantWaiting")}</p>
+              )}
+            </div>
+          </Card>
+)}
+            {!justPaid && online === "1" && (
+          <Card>
+            <p className="text-sm font-semibold text-brand-700" data-testid="confirming">{t("mpConfirming")}</p>
+            <AutoRefresh />
+          </Card>
+)}
+                    <Card>
+          <p className="text-sm text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenantCodeText(tenant.code)}</span></p>
+          <h1 className="text-lg font-semibold text-brand-900">{t("payHi", { name: first })}</h1>
+          {open.length === 0 ? (
+            <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-700">{t("payAllPaid", { name: first })}</p>
+          ) : (
+            <div className="mt-2 text-center">
+              <p className="text-3xl font-bold tracking-tight text-brand-900">{rupees(s.outstanding)}</p>
+              {s.oldestUnpaid && <p className="text-xs text-muted">{t("paySince", { date: fmtDate(s.oldestUnpaid, lang) })}</p>}
+                          </div>
+          )}
         </Card>
-      </div>
+          </div>
+        }
+      />
     </I18nProvider>
   );
 }
