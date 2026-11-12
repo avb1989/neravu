@@ -104,12 +104,12 @@ export function MyPgShell({ token, sections, top, backLabel }: { token: string; 
               type="button"
               onClick={() => show(s.id)}
               data-testid={`tile-${s.id}`}
-              className="relative flex min-h-32 flex-col items-start justify-between gap-3 rounded-2xl border border-line bg-white p-4 text-left shadow-sm transition active:scale-[.98]"
+              className="relative flex min-h-32 flex-col items-start justify-between gap-4 rounded-3xl border border-line/80 bg-white p-4 text-left shadow-[0_1px_2px_rgba(12,31,58,0.04),0_8px_20px_-12px_rgba(12,31,58,0.18)] transition duration-150 active:scale-[.97]"
             >
               {dot(s) && (
-                <span data-testid={`dot-${s.id}`} role="img" aria-label="!" className="absolute top-3 right-3 h-3.5 w-3.5 rounded-full bg-[#facc15] ring-2 ring-white" />
+                <span data-testid={`dot-${s.id}`} role="img" aria-label="!" className="absolute top-3.5 right-3.5 h-3.5 w-3.5 rounded-full bg-[#facc15] shadow-[0_0_0_4px_rgba(250,204,21,0.25)] ring-2 ring-white" />
               )}
-              <span className="text-brand-700">{s.icon}</span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100/70">{s.icon}</span>
               <span>
                 <span className="block text-base font-bold text-brand-900">{s.title}</span>
                 <span className="block text-sm text-muted">{s.status}</span>
