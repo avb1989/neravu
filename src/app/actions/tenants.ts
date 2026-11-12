@@ -10,6 +10,7 @@ import type { TFn } from "@/lib/i18n";
 import { requireCap } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
+import { openChargesOfTenant } from "@/lib/charge-pay-db";
 import { syncRentCharges } from "@/lib/ledger";
 import { CHARGE_TYPES, PAYMENT_METHODS, chargeLabel } from "@/lib/format";
 import type { FormState } from "@/components/action-form";
@@ -124,20 +125,27 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   const leadId = str(fd, "leadId");
   if (leadId) await db.lead.updateMany({ where: { id: leadId, ownerId: owner.id }, data: { status: "WON" } });
 
+  await syncRentCharges(owner.id, tenant.id);
   const paidNow = int(fd, "paidNow") ?? 0;
   if (paidNow > 0) {
-    const created = await db.payment.create({
-      data: {
-        tenantId: tenant.id,
-        amount: paidNow,
-        paidOn: moveIn > today() ? today() : moveIn,
-        method: PAYMENT_METHODS.includes(str(fd, "method") as never) ? str(fd, "method") : "UPI",
-        note: "Collected at move-in",
-      },
-    });
-    await sendPaymentReceipt(created.id);
+    // Collected at move-in: each charge (deposit, first rent...) is paid on its own, so the money is split between them,
+    // oldest first, and every part has its own payment and receipt.
+    let left = paidNow;
+    const method = PAYMENT_METHODS.includes(str(fd, "method") as never) ? str(fd, "method") : "UPI";
+    const paidOn = moveIn > today() ? today() : moveIn;
+    for (const c of await openChargesOfTenant(tenant.id)) {
+      if (left <= 0) break;
+      const part = Math.min(left, c.open);
+      const created = await db.payment.create({ data: { tenantId: tenant.id, chargeId: c.id, amount: part, paidOn, method, note: "Collected at move-in" } });
+      left -= part;
+      await sendPaymentReceipt(created.id);
+    }
+    if (left > 0) {
+      // More than was due: the rest is an advance, not tied to a charge yet.
+      const created = await db.payment.create({ data: { tenantId: tenant.id, amount: left, paidOn, method, note: "Collected at move-in (advance)" } });
+      await sendPaymentReceipt(created.id);
+    }
   }
-  await syncRentCharges(owner.id, tenant.id);
   redirect(`/tenants/${tenant.id}?welcome=1`);
 }
 

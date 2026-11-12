@@ -4,48 +4,23 @@ import { recordPayment } from "@/app/actions/payments";
 import { PAYMENT_METHODS, methodText } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { toDateInput, today } from "@/lib/dates";
+import { ChargePayFields, type ChargeOption } from "@/components/charge-pay-fields";
 
 export async function PaymentForm({
-  tenantId,
-  tenants,
-  defaultAmount,
+  charges,
   wide = false,
 }: {
-  tenantId?: string;
-  tenants?: { id: string; name: string; detail: string }[];
-  defaultAmount?: number;
+  /** The charges that can be paid (each with its reference); a payment settles exactly one of them. */
+  charges: ChargeOption[];
   wide?: boolean;
 }) {
   const pair = wide ? "contents" : "grid grid-cols-2 gap-3";
   const { t } = await getT();
+  if (charges.length === 0) return <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700">{t("nothingToPay")}</p>;
   return (
     <ActionForm action={recordPayment} submitLabel={t("recordPaymentBtn")} resetOnSuccess cols={wide ? "pairs" : false}>
-      {tenantId ? (
-        <input type="hidden" name="tenantId" value={tenantId} />
-      ) : (
-        <Field label={t("tenant")} className="col-span-2 lg:col-span-1">
-          <select className="input" name="tenantId" defaultValue="" required>
-            <option value="" disabled>
-              {t("chooseTenant")}
-            </option>
-            {tenants?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} · {t.detail}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
       <div className={pair}>
-        <Field label={t("amount")}>
-          <input
-            className="input"
-            name="amount"
-            inputMode="numeric"
-            defaultValue={defaultAmount || undefined}
-            required
-          />
-        </Field>
+        <ChargePayFields charges={charges} />
         <Field label={t("paidOn")}>
           <input className="input" type="date" name="paidOn" defaultValue={toDateInput(today())} required />
         </Field>

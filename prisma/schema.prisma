@@ -221,6 +221,10 @@ model Charge {
   // Set when the charge came from splitting an electricity bill
   billId      String?
   bill        ElectricityBill? @relation(fields: [billId], references: [id], onDelete: SetNull)
+  // Its own number, shown as a reference by kind (R-12 rent, D-12 deposit, E-12 electricity, M-12 maintenance, C-12 other)
+  chargeNo    Int              @unique @default(autoincrement())
+  // Each payment settles one charge, so every kind of due has its own payments and references
+  payments    Payment[]
   createdAt   DateTime         @default(now())
 
   @@unique([tenantId, type, period])
@@ -232,6 +236,9 @@ model Payment {
   id                Int       @id @default(autoincrement())
   tenantId          String
   tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // The one charge this payment settles (null for refunds and for payments from before charges were paid one by one)
+  chargeId          String?
+  charge            Charge?   @relation(fields: [chargeId], references: [id], onDelete: SetNull)
   amount            Int
   // Id from the payment provider (e.g. Razorpay pay_xxx); unique so a webhook replay cannot double-count
   externalId        String?   @unique
@@ -264,6 +271,7 @@ model Payment {
   bankCheckedAt     DateTime?
 
   @@index([tenantId, paidOn])
+  @@index([chargeId])
 }
 
 model Expense {
@@ -581,6 +589,8 @@ model PaymentClaim {
   // Whole rupees they say they paid, and the paise tag shown to them
   amount     Int
   paise      Int       @default(0)
+  // The charge they say they paid
+  chargeId   String?
   utr        String?
   // PENDING | CONFIRMED | REJECTED
   status     String    @default("PENDING")

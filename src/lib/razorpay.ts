@@ -40,7 +40,7 @@ export async function testCredentials(creds: { keyId: string; keySecret: string 
 /** One-off payment link for a fixed amount. `notes.tenantId` comes back on the webhook. */
 export async function createPaymentLink(
   creds: { keyId: string; keySecret: string },
-  o: { amountRupees: number; tenantId: string; name: string; phone: string; description: string; callbackUrl: string },
+  o: { amountRupees: number; tenantId: string; chargeId?: string; name: string; phone: string; description: string; callbackUrl: string },
 ): Promise<{ url: string }> {
   const digits = o.phone.replace(/\D/g, "");
   const res = await call("/v1/payment_links", creds, {
@@ -54,7 +54,7 @@ export async function createPaymentLink(
       customer: { name: o.name.slice(0, 100), ...(digits.length >= 10 ? { contact: digits.length === 10 ? `+91${digits}` : `+${digits}` } : {}) },
       notify: { sms: false, email: false },
       reminder_enable: false,
-      notes: { tenantId: o.tenantId },
+      notes: { tenantId: o.tenantId, ...(o.chargeId ? { chargeId: o.chargeId } : {}) },
       callback_url: o.callbackUrl,
       callback_method: "get",
     }),

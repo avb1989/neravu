@@ -42,7 +42,7 @@ export async function testCredentials(c: CashfreeCreds): Promise<"ok" | "auth" |
 /** One-off payment link for a fixed amount. The tenant is in the link id, which comes back on the webhook. */
 export async function createPaymentLink(
   c: CashfreeCreds,
-  o: { amountRupees: number; tenantId: string; name: string; phone: string; description: string; returnUrl: string; notifyUrl: string },
+  o: { amountRupees: number; tenantId: string; chargeId?: string; name: string; phone: string; description: string; returnUrl: string; notifyUrl: string },
 ): Promise<{ url: string }> {
   const digits = o.phone.replace(/\D/g, "").slice(-10);
   const res = await call("/pg/links", c, {
@@ -57,7 +57,7 @@ export async function createPaymentLink(
       link_notify: { send_sms: false, send_email: false },
       link_auto_reminders: false,
       link_meta: { return_url: o.returnUrl, notify_url: o.notifyUrl },
-      link_notes: { tenantId: o.tenantId },
+      link_notes: { tenantId: o.tenantId, ...(o.chargeId ? { chargeId: o.chargeId } : {}) },
     }),
   });
   if (res.status === 401 || res.status === 403) throw new CashfreeError("auth");

@@ -13,6 +13,8 @@ import type { MsgKey } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { MonthPicker } from "@/components/month-picker";
 import { PaymentForm } from "@/components/payment-form";
+import { chargeRef } from "@/lib/ids";
+import { chargeLabel, openChargesOfOwner } from "@/lib/charge-pay-db";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 
@@ -31,7 +33,7 @@ export default async function PaymentsPage({
   const [payments, tenants] = await Promise.all([
     db.payment.findMany({
       where: { tenant: { ownerId: owner.id }, paidOn: { gte: range.start, lt: range.end } },
-      include: { tenant: { include: { property: true } }, screenshot: { select: { id: true, verdict: true, bankChecked: true } } },
+      include: { tenant: { include: { property: true } }, charge: { select: { type: true, chargeNo: true } }, screenshot: { select: { id: true, verdict: true, bankChecked: true } } },
       orderBy: [{ paidOn: "desc" }, { id: "desc" }],
     }),
     db.tenant.findMany({
@@ -41,6 +43,7 @@ export default async function PaymentsPage({
     }),
   ]);
   const isOwner = !staff;
+  const payOptions = (await openChargesOfOwner(owner.id)).map(({ tenantName, c }) => ({ id: c.id, open: c.open, label: `${tenantName} · ${c.ref} · ${chargeLabel(t, lang, c)} · ${rupees(c.open)}` }));
   const [runs, pending] = isOwner
     ? await Promise.all([
         db.bankCheckRun.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "desc" }, take: 6 }),
@@ -62,13 +65,7 @@ export default async function PaymentsPage({
           <>
             <SheetButton label={"+ " + t("recordPaymentCard")} title={t("recordPaymentCard")} className="btn-primary" wide testid="record-payment">
           {tenants.length ? (
-                <PaymentForm wide
-                  tenants={tenants.map((t) => ({
-                    id: t.id,
-                    name: t.name,
-                    detail: t.bed ? `${t.property.name}, ${t.bed.room.number}${t.bed.label}` : t.property.name,
-                  }))}
-                />
+                <PaymentForm wide charges={payOptions} />
               ) : (
                 <p className="text-sm text-muted">{t("addTenantsFirst")}</p>
               )}
@@ -179,7 +176,7 @@ export default async function PaymentsPage({
                           {p.recordedByName && <div className="text-xs text-muted">{t("recordedByName", { name: p.recordedByName })}</div>}
                         </td>
                         <td className="text-sm">{p.tenant.property.name}</td>
-                        <td className="text-sm">{p.forLabel ?? "-"}</td>
+                        <td className="text-sm font-mono" data-testid="pay-for">{p.charge ? chargeRef(p.charge.type, p.charge.chargeNo) : p.forLabel ?? "-"}</td>
                         <td className="text-sm">
                           {methodText(t, p.method)}
                           <ScreenshotLink proof={p.screenshot} />
