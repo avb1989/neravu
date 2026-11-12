@@ -12,6 +12,7 @@ import { parseDateInput, toDateInput } from "@/lib/dates";
 import type { MsgKey } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { MonthPicker } from "@/components/month-picker";
+import { ReconcileButton } from "@/components/reconcile-button";
 import { PaymentForm } from "@/components/payment-form";
 import { chargeRef } from "@/lib/ids";
 import { chargeLabel, openChargesOfOwner } from "@/lib/charge-pay-db";
@@ -47,7 +48,7 @@ export default async function PaymentsPage({
   const [runs, pending] = isOwner
     ? await Promise.all([
         db.bankCheckRun.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "desc" }, take: 6 }),
-        db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, bankStatus: { in: ["MATCHED", "MORE"] }, receiptAt: null } }),
+        db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: { not: null }, receiptAt: null } }),
       ])
     : [[], 0];
   const last = runs[0];
@@ -187,7 +188,10 @@ export default async function PaymentsPage({
                         <td className="text-right text-sm text-muted">{!upi || p.roundingPaise === 0 ? "-" : `${p.roundingPaise > 0 ? "+" : "-"}${rupeesExact(Math.abs(p.roundingPaise))}`}</td>
                         <td className="text-right text-sm">{p.bankAmountPaise === null ? "-" : rupeesExact(p.bankAmountPaise)}</td>
                         <td className="text-sm">{p.bankStatus ? t(`bcStatus_${p.bankStatus}` as MsgKey) : p.method === "UPI" ? t("bcNotChecked") : "-"}</td>
-                        <td className="text-sm">{p.receiptStatus === "SENT" ? t("bcSent") : t("bcNotSent")}</td>
+                        <td className="text-sm">
+                          {p.reconciledAt ? (p.receiptStatus === "SENT" ? t("bcSent") : t("bcNotSent")) : <span className="font-semibold text-marigold-700" data-testid="not-reconciled">{t("rcWaiting")}</span>}
+                          {!p.reconciledAt && isOwner && <ReconcileButton id={p.id} />}
+                        </td>
                         <td className="text-right">
                           <Link href={`/payments/${p.id}/receipt`} className="text-xs text-brand-600 hover:underline">
                             {t("receipt")}

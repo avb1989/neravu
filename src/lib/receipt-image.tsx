@@ -1,7 +1,9 @@
 import "server-only";
 import { chargeRef, tenantCodeText } from "@/lib/ids";
+import sharp from "sharp";
 import { ImageResponse } from "next/og";
 import { paymentRef } from "./ids";
+import { jpegsToPdf } from "./pdf";
 import { db } from "./db";
 import { summarizeLedger } from "./billing";
 import { fmtDate, methodText, rupees } from "./format";
@@ -129,4 +131,13 @@ export async function renderReceiptPng(d: Data): Promise<Buffer> {
     { width: W, height: H },
   );
   return Buffer.from(await img.arrayBuffer());
+}
+
+/** The receipt as a PDF (one page, the same picture as the WhatsApp receipt), titled with its reference number. */
+export async function renderReceiptPdf(d: Data): Promise<Buffer> {
+  const png = await renderReceiptPng(d);
+  const img = sharp(png).flatten({ background: "#ffffff" });
+  const meta = await sharp(png).metadata();
+  const jpeg = await img.jpeg({ quality: 92 }).toBuffer();
+  return jpegsToPdf([{ jpeg, width: meta.width ?? 800, height: meta.height ?? 1000 }], `Receipt ${d.no}`);
 }

@@ -7,6 +7,7 @@ import { today } from "@/lib/dates";
 import { rupees } from "@/lib/format";
 import { closePendingClaims } from "@/lib/claims";
 import { pickChargeFor } from "@/lib/charge-pay-db";
+import { reconciledNow } from "@/lib/reconcile";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { getT } from "@/lib/i18n/server";
 
@@ -30,6 +31,8 @@ export async function confirmClaim(id: string): Promise<{ ok?: string; error?: s
       method: "UPI",
       reference: c.utr,
       note: "Tenant paid by UPI, checked by owner",
+      // The owner saw the money in their own UPI app and tapped OK: that is the check.
+      ...reconciledNow("owner confirmed"),
     },
   });
   // The screenshot the tenant sent belongs to this payment now.

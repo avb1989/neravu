@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
+import { reconciledNow } from "@/lib/reconcile";
 import { closePendingClaims } from "@/lib/claims";
 import { parsePaidLink, verifySignature } from "@/lib/cashfree-utils";
 import { decryptSecret } from "@/lib/secrets";
@@ -42,6 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ownerId
     const created = await db.payment.create({
       data: {
         tenantId: tenant.id,
+        ...reconciledNow("gateway"),
         chargeId,
         amount: paid.amountRupees,
         roundingPaise: paid.amountPaise - paid.amountRupees * 100,

@@ -256,6 +256,9 @@ model Payment {
   // WhatsApp receipt: "SENT", or why it was not sent (shown to the owner); null = not tried
   receiptStatus     String?
   receiptAt         DateTime?
+  // Reconciled: the money is confirmed (bank statement matched, cash handed over, gateway, or the owner checked). No receipt goes to the tenant before this.
+  reconciledAt      DateTime?
+  reconciledBy      String?
   createdAt         DateTime  @default(now())
   // The screenshot or photo that proves a deposit refund was paid (required for refunds)
   refundProof       RefundProof?

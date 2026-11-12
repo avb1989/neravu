@@ -11,6 +11,7 @@ import { requireCap } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
 import { openChargesOfTenant } from "@/lib/charge-pay-db";
+import { reconciledNow } from "@/lib/reconcile";
 import { syncRentCharges } from "@/lib/ledger";
 import { CHARGE_TYPES, PAYMENT_METHODS, chargeLabel } from "@/lib/format";
 import type { FormState } from "@/components/action-form";
@@ -136,13 +137,13 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
     for (const c of await openChargesOfTenant(tenant.id)) {
       if (left <= 0) break;
       const part = Math.min(left, c.open);
-      const created = await db.payment.create({ data: { tenantId: tenant.id, chargeId: c.id, amount: part, paidOn, method, note: "Collected at move-in" } });
+      const created = await db.payment.create({ data: { tenantId: tenant.id, chargeId: c.id, amount: part, paidOn, method, note: "Collected at move-in", ...(method === "CASH" ? reconciledNow("owner") : {}) } });
       left -= part;
       await sendPaymentReceipt(created.id);
     }
     if (left > 0) {
       // More than was due: the rest is an advance, not tied to a charge yet.
-      const created = await db.payment.create({ data: { tenantId: tenant.id, amount: left, paidOn, method, note: "Collected at move-in (advance)" } });
+      const created = await db.payment.create({ data: { tenantId: tenant.id, amount: left, paidOn, method, note: "Collected at move-in (advance)", ...(method === "CASH" ? reconciledNow("owner") : {}) } });
       await sendPaymentReceipt(created.id);
     }
   }

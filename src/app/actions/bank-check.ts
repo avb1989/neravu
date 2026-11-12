@@ -10,6 +10,7 @@ import { compareWithStatement, type CheckStatus } from "@/lib/bank-statement";
 import { readStatementFile } from "@/lib/bank-file";
 import { fmtAmount } from "@/lib/payamount";
 import { rupeesExact } from "@/lib/format";
+import { reconciledNow } from "@/lib/reconcile";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 
 export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
@@ -64,7 +65,7 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   for (const r of results) {
     const p = byId.get(r.id)!;
     await db.$transaction(async (tx) => {
-      await tx.payment.update({ where: { id: p.id }, data: { bankStatus: r.status, bankAmountPaise: r.bankPaise, bankCheckedAt: now } });
+      await tx.payment.update({ where: { id: p.id }, data: { bankStatus: r.status, bankAmountPaise: r.bankPaise, bankCheckedAt: now, ...((r.status === "MATCHED" || r.status === "MORE") && !p.reconciledAt ? reconciledNow("bank check") : {}) } });
       if (r.addRupees > 0) {
         const why = r.status === "MISSING" ? t("bcChargeMissing", { id: String(p.id), utr: p.reference ?? "" }) : t("bcChargeShort", { id: String(p.id), utr: p.reference ?? "", bank: fmtAmount(r.bankPaise ?? 0) });
         await tx.charge.create({ data: { tenantId: p.tenantId, type: "OTHER", description: why.slice(0, 200), amount: r.addRupees, dueDate: day } });
@@ -84,7 +85,7 @@ export async function sendCheckedReceipts(): Promise<{ ok?: string; error?: stri
   const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const todo = await db.payment.findMany({
-    where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, bankStatus: { in: ["MATCHED", "MORE"] }, receiptAt: null },
+    where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: { not: null }, receiptAt: null },
     select: { id: true },
     orderBy: { id: "asc" },
     take: 100,

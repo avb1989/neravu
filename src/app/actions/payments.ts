@@ -4,6 +4,7 @@ import { tellCash } from "@/lib/money-alerts";
 import { revalidatePath } from "next/cache";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { closePendingClaims } from "@/lib/claims";
+import { reconcilePayments, reconciledNow } from "@/lib/reconcile";
 import { db } from "@/lib/db";
 import { requireActor, requireOwner } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
@@ -41,6 +42,8 @@ export async function recordPayment(_: FormState, fd: FormData): Promise<FormSta
       note: optStr(fd, "note"),
       recordedByStaffId: staff?.id ?? null,
       recordedByName: staff?.name ?? null,
+      // The owner's own cash is confirmed as they take it; anything else waits to be reconciled.
+      ...(method === "CASH" && !staff ? reconciledNow("owner") : {}),
     },
   });
   // A recorded payment resolves any "I've paid" claim for that charge.
@@ -74,7 +77,7 @@ export async function collectFull(tenantId: string, method: string): Promise<{ e
   let total = 0;
   for (const c of open) {
     const created = await db.payment.create({
-      data: { tenantId, chargeId: c.id, amount: c.open, paidOn: today(), method, recordedByStaffId: staff?.id ?? null, recordedByName: staff?.name ?? null },
+      data: { tenantId, chargeId: c.id, amount: c.open, paidOn: today(), method, recordedByStaffId: staff?.id ?? null, recordedByName: staff?.name ?? null, ...(method === "CASH" && !staff ? reconciledNow("owner") : {}) },
     });
     total += c.open;
     await sendPaymentReceipt(created.id);
@@ -98,4 +101,16 @@ export async function resendReceipt(paymentId: number): Promise<{ ok?: string; e
   revalidatePath("/tenants", "layout");
   if (!r) return { error: t("receiptResendOff") };
   return r.ok ? { ok: t("receiptSentOk") } : { error: t("receiptResendFail", { why: r.status }) };
+}
+
+/** The owner has checked the money themselves (their bank app, their UPI app): reconcile it and send the receipt. */
+export async function reconcilePayment(id: number): Promise<{ ok?: string; error?: string }> {
+  const owner = await requireOwner();
+  const { t } = await getT();
+  const p = await db.payment.findFirst({ where: { id, amount: { gt: 0 }, tenant: { ownerId: owner.id } }, select: { id: true, reconciledAt: true } });
+  if (!p) return { error: t("errPaymentNotFound") };
+  if (p.reconciledAt) return { ok: t("reconciledAlready") };
+  await reconcilePayments([p.id], "owner confirmed");
+  revalidatePath("/", "layout");
+  return { ok: t("reconciledOk") };
 }
