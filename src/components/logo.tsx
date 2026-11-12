@@ -1,17 +1,18 @@
 export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
-  // A white home with an arched doorway and a marigold sun, on a teal tile: shelter and help ("neravu" means help).
+  // A roofline sheltering three beds: Neravu's mark, on a teal tile.
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <defs>
         <linearGradient id="nv-g" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#0f8f7e" />
           <stop offset="1" stopColor="#0a5c66" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="16" fill="url(#nv-g)" />
-      <path d="M32 12.5 49.5 27v20.5a4.5 4.5 0 0 1-4.5 4.5h-27A4.5 4.5 0 0 1 14 47.5V27z" fill="#fff" stroke="#fff" strokeWidth="3" strokeLinejoin="round" />
-      <path d="M26 54V41a6 6 0 0 1 12 0v13z" fill="#0b6f6f" />
-      <circle cx="32" cy="29" r="3.4" fill="#ffaa33" />
+      <rect width="32" height="32" rx="9" fill="url(#nv-g)" />
+      <path d="M7 15.5 16 8l9 7.5" fill="none" stroke="#ffaa33" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="8.5" y="18.5" width="4" height="6" rx="1.4" fill="#fff" />
+      <rect x="14" y="18.5" width="4" height="6" rx="1.4" fill="#fff" />
+      <rect x="19.5" y="18.5" width="4" height="6" rx="1.4" fill="#fff" opacity=".55" />
     </svg>
   );
 }
