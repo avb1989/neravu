@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
+import { reconcilePayments } from "@/lib/reconcile";
 import { str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
 import { normPhone } from "@/lib/phone";
@@ -68,15 +69,16 @@ export async function confirmCashHandover(staffId: string, upTo: string): Promis
   const owner = await requireOwner();
   const until = new Date(upTo);
   if (Number.isNaN(until.getTime())) return;
-  await db.payment.updateMany({
-    where: {
-      recordedByStaffId: staffId,
-      method: "CASH",
-      handedOverAt: null,
-      createdAt: { lte: until },
-      tenant: { ownerId: owner.id },
-    },
-    data: { handedOverAt: new Date() },
-  });
+  const where = {
+    recordedByStaffId: staffId,
+    method: "CASH",
+    handedOverAt: null,
+    createdAt: { lte: until },
+    tenant: { ownerId: owner.id },
+  };
+  const ids = (await db.payment.findMany({ where, select: { id: true } })).map((p) => p.id);
+  await db.payment.updateMany({ where, data: { handedOverAt: new Date() } });
+  // The cash is in the owner's hands: those payments are reconciled, and their receipts can go.
+  await reconcilePayments(ids, "cash handover");
   revalidatePath("/", "layout");
 }

@@ -1,4 +1,5 @@
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
+import { reconciledNow } from "@/lib/reconcile";
 import { closePendingClaims } from "@/lib/claims";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -42,6 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ownerId
     const created = await db.payment.create({
       data: {
         tenantId: tenant.id,
+        ...reconciledNow("gateway"),
         amount: paid.amountRupees,
         paidOn: today(),
         method: paid.method,

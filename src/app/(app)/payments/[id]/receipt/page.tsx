@@ -7,6 +7,7 @@ import { getT } from "@/lib/i18n/server";
 import { asLang, makeT } from "@/lib/i18n";
 import { LogoMark } from "@/components/logo";
 import { PrintButton } from "@/components/print-button";
+import { ReceiptDownload } from "@/components/receipt-download";
 import { ReceiptStatus } from "@/components/receipt-status";
 import { WhatsAppIcon } from "@/components/icons";
 
@@ -60,6 +61,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
           <PrintButton />
         </span>
       </div>
+      <ReceiptDownload className="no-print mb-4" href={`/payments/${p.id}/receipt-pdf`} defaultName={paymentRef(p.id)} />
       {!refund && p.receiptStatus && (
         <div className="no-print mb-4">
           <ReceiptStatus paymentId={p.id} status={p.receiptStatus} />

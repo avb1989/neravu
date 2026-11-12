@@ -10,6 +10,7 @@ import type { TFn } from "@/lib/i18n";
 import { requireOwner } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
+import { reconciledNow } from "@/lib/reconcile";
 import { syncRentCharges } from "@/lib/ledger";
 import { CHARGE_TYPES, PAYMENT_METHODS, chargeLabel } from "@/lib/format";
 import type { FormState } from "@/components/action-form";
@@ -126,13 +127,16 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
 
   const paidNow = int(fd, "paidNow") ?? 0;
   if (paidNow > 0) {
+    const mi = PAYMENT_METHODS.includes(str(fd, "method") as never) ? str(fd, "method") : "UPI";
     const created = await db.payment.create({
       data: {
         tenantId: tenant.id,
         amount: paidNow,
         paidOn: moveIn > today() ? today() : moveIn,
-        method: PAYMENT_METHODS.includes(str(fd, "method") as never) ? str(fd, "method") : "UPI",
+        method: mi,
         note: "Collected at move-in",
+        // The owner takes their own cash at move-in; other methods wait to be reconciled.
+        ...(mi === "CASH" ? reconciledNow("owner") : {}),
       },
     });
     await sendPaymentReceipt(created.id);

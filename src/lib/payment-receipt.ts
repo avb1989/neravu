@@ -65,6 +65,9 @@ export function explainSendError(detail: string): string {
  */
 export async function sendPaymentReceipt(paymentId: number, opts: { force?: boolean } = {}): Promise<{ ok: boolean; status: string } | null> {
   if (!whatsappConfigured()) return null;
+  // No receipt before the payment is reconciled (confirmed): the tenant is not told "received" for money nobody has checked.
+  const gate = await db.payment.findUnique({ where: { id: paymentId }, select: { reconciledAt: true } });
+  if (!gate?.reconciledAt) return null;
   let status: string;
   try {
     let r = await receiptParams(paymentId);

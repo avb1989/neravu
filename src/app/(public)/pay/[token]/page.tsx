@@ -1,3 +1,4 @@
+import { ReceiptDownload } from "@/components/receipt-download";
 import { waBillNumber } from "@/lib/whatsapp";
 import { tenantCodeText } from "@/lib/ids";
 import { notFound } from "next/navigation";
@@ -124,9 +125,16 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           <Card>
             <div data-testid="just-paid">
               <p className="text-base font-semibold text-brand-700">✓ {t("mpJustPaid", { amt: rupees(justPaid.amount), name: first })}</p>
-              <a href={`/pay/${token}/receipt/${justPaid.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 w-full justify-center" data-testid="open-receipt">
-                {t("mpReceiptOpen")}
-              </a>
+              {justPaid.reconciledAt ? (
+                <>
+                  <a href={`/pay/${token}/receipt/${justPaid.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 w-full justify-center" data-testid="open-receipt">
+                    {t("mpReceiptOpen")}
+                  </a>
+                  <ReceiptDownload className="mt-3" href={`/pay/${token}/receipt/${justPaid.id}/pdf`} defaultName={paymentRef(justPaid.id)} />
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-muted" data-testid="receipt-waiting">{t("rcTenantWaiting")}</p>
+              )}
             </div>
           </Card>
         ) : online === "1" ? (
@@ -267,10 +275,14 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   </span>
                   <span className="text-right">
                     <span className={`block font-semibold ${p.amount < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.amount)}</span>
-                    {p.amount > 0 && (
+                    {p.amount > 0 && !p.reconciledAt && <span className="block text-xs text-muted" data-testid="receipt-waiting">{t("rcWaiting")}</span>}
+                    {p.amount > 0 && p.reconciledAt && (
                       <a href={`/pay/${token}/receipt/${p.id}`} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline" data-testid="receipt-link">
                         {t("mpReceiptOpen")}
                       </a>
+                    )}
+                    {p.amount > 0 && p.reconciledAt && (
+                      <a href={`/pay/${token}/receipt/${p.id}/pdf`} className="ml-2 text-xs text-brand-600 underline" data-testid="receipt-pdf-link">PDF</a>
                     )}
                   </span>
                 </li>

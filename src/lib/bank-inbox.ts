@@ -5,6 +5,7 @@ import { db } from "./db";
 import { readCreditAlert, readGmailForwarding } from "./bank-alert";
 import { checkEmail, isGenuineBankEmail, isGoogleEmail } from "./bank-email";
 import { closePendingClaims } from "./claims";
+import { reconciledNow } from "./reconcile";
 import { today } from "./dates";
 import { sendPaymentReceipt } from "./payment-receipt";
 
@@ -84,6 +85,7 @@ export async function recordBankCredit(creditId: string, tenantId: string, by: s
         paidOn: today(c.createdAt),
         method: "UPI",
         reference: c.utr,
+        ...reconciledNow("bank alert"),
         roundingPaise: settles.roundingPaise,
         note: `Confirmed by ${c.bank ?? "bank"} alert`,
         // One payment per bank transaction, even if the alert arrives twice.
