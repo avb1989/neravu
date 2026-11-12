@@ -22,6 +22,9 @@ import {
   rupeesExact,
 } from "@/lib/format";
 import { syncRentCharges } from "@/lib/ledger";
+import { openChargeStates } from "@/lib/charge-pay";
+import { chargeLabel } from "@/lib/charge-pay-db";
+import { chargeRef } from "@/lib/ids";
 import { payTokens } from "@/lib/paylink";
 import { ActionButton } from "@/components/today-actions";
 import { pauseReminders } from "@/app/actions/requests";
@@ -72,7 +75,7 @@ export default async function TenantPage({
       property: true,
       bed: { include: { room: true } },
       charges: { orderBy: { dueDate: "asc" } },
-      payments: { orderBy: { paidOn: "asc" }, include: { screenshot: { select: { id: true, verdict: true, bankChecked: true } } } },
+      payments: { orderBy: { paidOn: "asc" }, include: { charge: { select: { type: true, chargeNo: true } }, screenshot: { select: { id: true, verdict: true, bankChecked: true } } } },
     },
   });
   if (!t) notFound();
@@ -102,6 +105,7 @@ export default async function TenantPage({
     });
   const asOf = today();
   const s = summarizeLedger(t.charges, t.payments, asOf);
+  const payOptions = openChargeStates(t.charges, t.payments, asOf).map((c) => ({ id: c.id, open: c.open, label: `${c.ref} · ${chargeLabel(tr, lang, c)} · ${rupees(c.open)}` }));
   const beds = t.status === "MOVED_OUT" ? [] : await vacantBeds(owner.id);
   const pickRoomsList = t.status === "MOVED_OUT" ? [] : await pickRooms(owner.id);
   const next = t.status === "MOVED_OUT" ? null : nextDueDate({ moveIn: t.moveInDate, dueDay: t.rentDueDay, asOf });
@@ -116,7 +120,7 @@ export default async function TenantPage({
       kind: "charge" as const,
       date: c.dueDate,
       id: c.id,
-      label: parseElectricityDescription(c.description) ? tr("elecChargeLabel", { month: fmtPeriod(parseElectricityDescription(c.description)!.period, lang), room: parseElectricityDescription(c.description)!.room, days: parseElectricityDescription(c.description)!.days, total: parseElectricityDescription(c.description)!.total }) : c.type === "RENT" && c.period ? tr("rentForMonth", { month: fmtPeriod(c.period, lang) }) : c.type === "DEPOSIT" && c.description === "Security deposit" ? tr("charge_DEPOSIT") : c.description,
+      label: parseElectricityDescription(c.description) ? tr("elecChargeLabel", { month: fmtPeriod(parseElectricityDescription(c.description)!.period, lang), room: parseElectricityDescription(c.description)!.room, days: parseElectricityDescription(c.description)!.days, total: parseElectricityDescription(c.description)!.total }) : c.type === "RENT" && c.period ? tr("rentForMonth", { month: fmtPeriod(c.period, lang) }) : c.type === "DEPOSIT" && c.description === "Security deposit" ? tr("charge_DEPOSIT") : c.description + ` · ${chargeRef(c.type, c.chargeNo)}`,
       type: c.type,
       amount: c.amount,
       future: c.dueDate > asOf,
@@ -129,7 +133,7 @@ export default async function TenantPage({
       label:
         p.amount < 0
           ? `${tr("refundLabel")}${p.note ? ` · ${p.note}` : ""}`
-          : `${tr("paymentLabel")} · ${methodText(tr, p.method)}${p.reference ? ` · ${p.reference}` : ""} · ${paymentRef(p.id)}${p.roundingPaise !== 0 ? ` · ${tr("bcExactShort", { amt: rupeesExact(p.amount * 100 + p.roundingPaise) })}` : ""}`,
+          : `${tr("paymentLabel")} · ${methodText(tr, p.method)}${p.reference ? ` · ${p.reference}` : ""} · ${paymentRef(p.id)}${p.charge ? ` · ${chargeRef(p.charge.type, p.charge.chargeNo)}` : ""}${p.roundingPaise !== 0 ? ` · ${tr("bcExactShort", { amt: rupeesExact(p.amount * 100 + p.roundingPaise) })}` : ""}`,
       amount: p.amount,
       method: p.method,
       receiptStatus: p.receiptStatus,
@@ -423,7 +427,7 @@ export default async function TenantPage({
         <div className="order-first space-y-4 sm:space-y-6 lg:order-none">
           <div className="grid grid-cols-2 gap-2" data-testid="tenant-actions">
           <SheetButton label={tr("recordPaymentCard")} title={tr("recordPaymentCard")} className="btn-primary col-span-2 min-h-14 text-base" testid="tenant-record-payment">
-            <PaymentForm tenantId={t.id} defaultAmount={s.outstanding} />
+            <PaymentForm charges={payOptions} />
           </SheetButton>
           {isOwner && (
 <SheetButton label={tr("profileKyc")} title={tr("profileKyc")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50" wide>

@@ -40,3 +40,19 @@ export function parseCode(input: string): ParsedCode | null {
   if (!(n > 0) || !Number.isSafeInteger(n)) return null;
   return m[1].toUpperCase() === "T" ? { kind: "tenant", n } : { kind: "payment", n };
 }
+
+/**
+ * A charge's reference: one letter for the kind and its own number. The number comes from one counter for every
+ * charge of every tenant and owner, never reused, so the number alone points to exactly one charge in all of Neravu.
+ *   R-540 rent   D-541 deposit   E-542 electricity   M-543 maintenance   C-544 anything else
+ */
+const KIND_LETTER: Record<string, string> = { RENT: "R", DEPOSIT: "D", ELECTRICITY: "E", MAINTENANCE: "M" };
+export const chargeRef = (type: string, chargeNo: number): string => `${KIND_LETTER[type] ?? "C"}-${num(chargeNo)}`;
+
+/** Read a typed charge reference ("r-540", "R540", "d 12"): the number, or null. */
+export function parseChargeRef(input: string): number | null {
+  const m = /(?:^|[^A-Za-z0-9])([RDEMC])[-\s]?0*(\d{1,9})(?![A-Za-z0-9])/i.exec(input);
+  if (!m) return null;
+  const n = Number(m[2]);
+  return n > 0 && Number.isSafeInteger(n) ? n : null;
+}

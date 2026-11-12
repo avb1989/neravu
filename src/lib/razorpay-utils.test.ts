@@ -26,7 +26,7 @@ describe("parsePaidEvent", () => {
     ...over,
   });
   it("reads a paid event", () => {
-    expect(parsePaidEvent(ok())).toEqual({ paymentId: "pay_ABC123", tenantId: "ten_1", amountRupees: 8501, method: "UPI" });
+    expect(parsePaidEvent(ok())).toEqual({ paymentId: "pay_ABC123", tenantId: "ten_1", chargeId: null, amountRupees: 8501, method: "UPI" });
   });
   it("ignores other events and malformed payloads", () => {
     expect(parsePaidEvent(ok({ event: "payment.failed" }))).toBeNull();

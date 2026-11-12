@@ -1,3 +1,4 @@
+import { pickChargeFor } from "./charge-pay-db";
 import { findIssued, markPaid, settlesFor } from "./payamount-db";
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
@@ -75,11 +76,13 @@ export async function recordBankCredit(creditId: string, tenantId: string, by: s
   // A tagged amount (7998.52 against 8,000) settles what it was asked for; the small difference is kept on the payment.
   const settles = await settlesFor(c.ownerId, tenantId, c.amountPaise);
   const rupees = settles.rupees;
+  const due = await pickChargeFor(tenantId, rupees, c.ownerId);
   let paymentId: number;
   try {
     const p = await db.payment.create({
       data: {
         tenantId,
+        chargeId: due?.id ?? null,
         amount: rupees,
         paidOn: today(c.createdAt),
         method: "UPI",
@@ -100,7 +103,7 @@ export async function recordBankCredit(creditId: string, tenantId: string, by: s
   }
   if (settles.rowId) await markPaid(settles.rowId, paymentId);
   await db.bankCredit.update({ where: { id: c.id }, data: { status: "MATCHED", tenantId, paymentId } });
-  await closePendingClaims(tenantId, paymentId, by);
+  await closePendingClaims(tenantId, paymentId, by, due?.id);
   await sendPaymentReceipt(paymentId);
   return paymentId;
 }

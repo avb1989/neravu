@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import { tenantCodeText } from "@/lib/ids";
+import { chargeRef, tenantCodeText } from "@/lib/ids";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const range = monthRange(month)!;
   const rows = await db.payment.findMany({
     where: { tenant: { ownerId: owner.id }, paidOn: { gte: range.start, lt: range.end } },
-    include: { tenant: { select: { name: true, code: true, property: { select: { name: true } } } } },
+    include: { charge: { select: { type: true, chargeNo: true } }, tenant: { select: { name: true, code: true, property: { select: { name: true } } } } },
     orderBy: [{ paidOn: "asc" }, { id: "asc" }],
   });
   const head = [t("payRefLabel"), t("bcColDate"), t("tenantIdLabel"), t("bcColTenant"), t("bcColProperty"), t("bcColFor"), t("colMethod"), t("bcColUtr"), t("bcColRounded"), t("bcColExact"), t("bcColDiff"), t("bcColBank"), t("bcColStatus"), t("bcColReceipt")];
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       tenantCodeText(p.tenant.code),
       p.tenant.name,
       p.tenant.property.name,
-      p.forLabel ?? "-",
+      p.charge ? chargeRef(p.charge.type, p.charge.chargeNo) : p.forLabel ?? "-",
       methodText(t, p.method),
       p.reference ?? "-",
       rupees(p.amount),

@@ -6,7 +6,7 @@ import { requireOwner } from "@/lib/auth";
 import { today } from "@/lib/dates";
 import { rupees } from "@/lib/format";
 import { closePendingClaims } from "@/lib/claims";
-import { markPaid, settlesFor } from "@/lib/payamount-db";
+import { pickChargeFor } from "@/lib/charge-pay-db";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { getT } from "@/lib/i18n/server";
 
@@ -16,13 +16,16 @@ export async function confirmClaim(id: string): Promise<{ ok?: string; error?: s
   const { t } = await getT();
   const c = await db.paymentClaim.findFirst({ where: { id, ownerId: owner.id, status: "PENDING" }, include: { tenant: { select: { name: true } } } });
   if (!c) return { error: t("claimGone") };
-  // The amount may carry a small tag (7998.52 against 8,000 rent): it settles what it was asked for.
-  const settles = await settlesFor(owner.id, c.tenantId, c.amount * 100 + c.paise);
+  // A claim is for one charge. If it was made before charges were paid one by one, find the charge it fits.
+  let chargeId = c.chargeId;
+  if (chargeId && !(await db.charge.findFirst({ where: { id: chargeId, tenantId: c.tenantId }, select: { id: true } }))) chargeId = null;
+  if (!chargeId) chargeId = (await pickChargeFor(c.tenantId, c.amount, owner.id))?.id ?? null;
   const payment = await db.payment.create({
     data: {
       tenantId: c.tenantId,
-      amount: settles.rupees,
-      roundingPaise: settles.roundingPaise,
+      chargeId,
+      amount: c.amount,
+      roundingPaise: c.paise,
       paidOn: today(c.createdAt),
       method: "UPI",
       reference: c.utr,
@@ -31,8 +34,7 @@ export async function confirmClaim(id: string): Promise<{ ok?: string; error?: s
   });
   // The screenshot the tenant sent belongs to this payment now.
   await db.paymentProof.updateMany({ where: { claimId: id, paymentId: null }, data: { paymentId: payment.id } });
-  if (settles.rowId) await markPaid(settles.rowId, payment.id);
-  await closePendingClaims(c.tenantId, payment.id, "owner");
+  await closePendingClaims(c.tenantId, payment.id, "owner", chargeId ?? undefined);
   await sendPaymentReceipt(payment.id);
   revalidatePath("/", "layout");
   return { ok: t("claimConfirmed", { amt: rupees(c.amount), name: c.tenant.name.split(" ")[0] }) };
