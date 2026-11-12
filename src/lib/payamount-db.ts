@@ -1,9 +1,8 @@
 import "server-only";
-import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { summarizeLedger } from "./billing";
-import { periodKey, today } from "./dates";
-import { KEEP, matchAmount, pickOffset } from "./payamount";
+import { today } from "./dates";
+import { KEEP, matchAmount } from "./payamount";
 
 const DAY = 86_400_000;
 
@@ -13,32 +12,13 @@ export type IssuedAmount = { id: string; tenantId: string; label: string; baseRu
  * The exact amount to show this tenant for what they owe now. The same amount is shown again as long as what they owe
  * has not changed; a new amount is made when it has (a part payment, a new charge). The register keeps every one.
  */
-export async function issueAmount(ownerId: string, tenantId: string, base: number, label = "ALL"): Promise<IssuedAmount | null> {
-  if (base < 2) return null;
-  const existing = await db.payAmount.findFirst({ where: { tenantId, baseRupees: base, label, status: "OPEN" }, orderBy: { issuedAt: "desc" } });
-  if (existing) return existing;
-  const now = Date.now();
-  const around = { gte: base * 100 - 160, lte: base * 100 + 160 };
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const [open, recent, mine] = await Promise.all([
-      db.payAmount.findMany({ where: { ownerId, status: "OPEN", issuedAt: { gte: new Date(now - KEEP.openDays * DAY) }, amountPaise: around }, select: { amountPaise: true } }),
-      db.payAmount.findMany({ where: { ownerId, issuedAt: { gte: new Date(now - KEEP.recentDays * DAY) }, amountPaise: around }, select: { amountPaise: true } }),
-      db.payAmount.findMany({ where: { tenantId, issuedAt: { gte: new Date(now - KEEP.ownYears * 365 * DAY) }, amountPaise: around }, select: { amountPaise: true } }),
-    ]);
-    const set = (rows: { amountPaise: number }[]) => new Set(rows.map((r) => r.amountPaise));
-    const d = pickOffset(base, { open: set(open), recent: set(recent), mine: set(mine) });
-    if (d === null) return null;
-    try {
-      return await db.payAmount.create({ data: { ownerId, tenantId, period: periodKey(today()), baseRupees: base, label, amountPaise: base * 100 + d, offsetPaise: d } });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") continue; // taken in the meantime: choose again
-      throw e;
-    }
-  }
+export async function issueAmount(_ownerId: string, _tenantId: string, _base: number, _label = "ALL"): Promise<IssuedAmount | null> {
+  // Tenants now pay the plain, round amount that is owed: no paise "tag". Who paid is known from the tenant's number or the
+  // tenant ID typed with the screenshot, and the payment is matched to the bank by its UTR. Old tagged amounts stay in the
+  // register so that a screenshot of one of them still finds its tenant.
   return null;
 }
 
-/** Whose is this exact amount? Looks at what was issued in the last ~13 months, optionally only for some tenants. */
 export async function findIssued(ownerId: string, amountPaise: number, tenantIds?: string[]): Promise<IssuedAmount | null> {
   const rows = await db.payAmount.findMany({
     where: { ownerId, amountPaise, issuedAt: { gte: new Date(Date.now() - KEEP.openDays * DAY) }, ...(tenantIds ? { tenantId: { in: tenantIds } } : {}) },
