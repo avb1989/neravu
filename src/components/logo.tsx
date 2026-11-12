@@ -1,11 +1,11 @@
 export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
-  // A roofline sheltering three beds: Neravu's mark, on a teal tile.
+  // A roofline sheltering three beds: Neravu's mark, on an emerald tile.
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <defs>
         <linearGradient id="nv-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#0f8f7e" />
-          <stop offset="1" stopColor="#0a5c66" />
+          <stop offset="0" stopColor="#0f4a40" />
+          <stop offset="1" stopColor="#06201c" />
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="9" fill="url(#nv-g)" />
