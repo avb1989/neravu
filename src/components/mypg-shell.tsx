@@ -22,7 +22,7 @@ const WEEK = 7 * 24 * 3600 * 1000;
  * The tenant's page as tiles: one tile per flow, each opening as its own screen. A short logo animation plays first,
  * on the web app's own background, then fades into the tiles.
  */
-export function MyPgShell({ token, sections, top, backLabel }: { token: string; sections: MyPgSection[]; top: ReactNode; backLabel: string }) {
+export function MyPgShell({ token, sections, top, header, backLabel }: { token: string; sections: MyPgSection[]; top: ReactNode; header: ReactNode; backLabel: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const [seen, setSeen] = useState<Record<string, number>>({});
   const [splash, setSplash] = useState(true);
@@ -84,6 +84,10 @@ export function MyPgShell({ token, sections, top, backLabel }: { token: string; 
           <span className="mypg-splash-word">neravu</span>
         </div>
       )}
+      {/* Always on top, on every screen, and it stays put while the page scrolls. */}
+      <header className="sticky top-16 z-30 -mx-4 mb-4 border-b border-line/70 bg-canvas/90 px-4 py-2.5 backdrop-blur" data-testid="mypg-header">
+        {header}
+      </header>
       {current ? (
         <div data-testid={`screen-${current.id}`}>
           <div className="mb-4 flex items-center gap-3">

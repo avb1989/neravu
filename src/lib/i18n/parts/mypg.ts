@@ -33,5 +33,7 @@ export const mypg = {
   prRent: { en: "Monthly rent", kn: "ತಿಂಗಳ Rent", te: "నెల Rent", hi: "मासिक Rent" },
   prDeposit: { en: "Deposit", kn: "Deposit", te: "Deposit", hi: "Deposit" },
   prNote: { en: "To change any detail, ask your manager.", kn: "ಯಾವುದೇ ವಿವರ ಬದಲಿಸಲು ನಿಮ್ಮ ಮ್ಯಾನೇಜರ್‌ನ ಕೇಳಿ.", te: "ఏ వివరమైనా మార్చడానికి మీ మేనేజర్‌ని అడగండి.", hi: "कोई जानकारी बदलनी हो तो अपने मैनेजर से कहें।" },
+  hdrHi: { en: "Hi {name}", kn: "ನಮಸ್ಕಾರ {name}", te: "నమస్కారం {name}", hi: "नमस्ते {name}" },
+  hdrPending: { en: "Pending amount", kn: "ಬಾಕಿ ಮೊತ್ತ", te: "బాకీ మొత్తం", hi: "बाकी राशि" },
   tileBack: { en: "Back", kn: "ಹಿಂದೆ", te: "వెనుకకు", hi: "वापस" },
 } satisfies Part;

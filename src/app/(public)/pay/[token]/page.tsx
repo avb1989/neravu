@@ -127,6 +127,39 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const ic = (n: Parameters<typeof AppIcon>[0]["name"]) => <AppIcon name={n} className="h-7 w-7" />;
   const sections: MyPgSection[] = [
     {
+      id: "profile",
+      title: t("tileProfile"),
+      status: t("tileProfileSub"),
+      icon: ic("user"),
+      body: (
+        <Card>
+          <div className="mb-3 flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-700 text-lg font-bold text-white">{first.slice(0, 1).toUpperCase()}</span>
+            <div>
+              <p className="text-base font-bold text-brand-900">{tenant.name}</p>
+              <p className="font-mono text-xs text-muted">{tenantCodeText(tenant.code)}</p>
+            </div>
+          </div>
+          <dl className="divide-y divide-line text-sm" data-testid="profile">
+            {([
+              [t("prPhone"), tenant.phone],
+              [t("prPg"), tenant.property.name],
+              ...(tenant.bed ? [[t("prRoom"), t("prRoomBed", { room: tenant.bed.room.number, bed: tenant.bed.label })]] : []),
+              [t("prJoined"), fmtDate(tenant.moveInDate, lang)],
+              [t("prRent"), rupees(tenant.monthlyRent)],
+              [t("prDeposit"), rupees(tenant.deposit)],
+            ] as [string, string][]).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 py-2.5">
+                <dt className="text-muted">{k}</dt>
+                <dd className="text-right font-semibold text-brand-900">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-xs text-muted">{t("prNote")}</p>
+        </Card>
+      ),
+    },
+    {
       id: "pay",
       title: t("tilePay"),
       status: open.length ? t("tileDueAmt", { amt: rupees(s.outstanding) }) : t("tileAllPaid"),
@@ -376,39 +409,6 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           ),
         }]
       : []),
-    {
-      id: "profile",
-      title: t("tileProfile"),
-      status: t("tileProfileSub"),
-      icon: ic("user"),
-      body: (
-        <Card>
-          <div className="mb-3 flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-700 text-lg font-bold text-white">{first.slice(0, 1).toUpperCase()}</span>
-            <div>
-              <p className="text-base font-bold text-brand-900">{tenant.name}</p>
-              <p className="font-mono text-xs text-muted">{tenantCodeText(tenant.code)}</p>
-            </div>
-          </div>
-          <dl className="divide-y divide-line text-sm" data-testid="profile">
-            {([
-              [t("prPhone"), tenant.phone],
-              [t("prPg"), tenant.property.name],
-              ...(tenant.bed ? [[t("prRoom"), t("prRoomBed", { room: tenant.bed.room.number, bed: tenant.bed.label })]] : []),
-              [t("prJoined"), fmtDate(tenant.moveInDate, lang)],
-              [t("prRent"), rupees(tenant.monthlyRent)],
-              [t("prDeposit"), rupees(tenant.deposit)],
-            ] as [string, string][]).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 py-2.5">
-                <dt className="text-muted">{k}</dt>
-                <dd className="text-right font-semibold text-brand-900">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-xs text-muted">{t("prNote")}</p>
-        </Card>
-      ),
-    },
     { id: "manager", title: t("tileManager"), status: payee, icon: ic("phone"), body:         <Card>
           {o.phone && (
             <div className="flex flex-wrap gap-2">
@@ -437,6 +437,15 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
         token={token}
         sections={sections}
         backLabel={t("tileBack")}
+        header={
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-base font-bold text-white">{first.slice(0, 1).toUpperCase()}</span>
+            <div className="min-w-0">
+              <h1 className="truncate text-base font-bold text-brand-900">{t("hdrHi", { name: first })}</h1>
+              <p className="truncate text-xs text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenantCodeText(tenant.code)}</span></p>
+            </div>
+          </div>
+        }
         top={
           <div className="space-y-4">
             {justPaid && (
@@ -463,12 +472,11 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           </Card>
 )}
                     <Card>
-          <p className="text-sm text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenantCodeText(tenant.code)}</span></p>
-          <div className="mt-1 flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-base font-bold text-white">{first.slice(0, 1).toUpperCase()}</span><h1 className="text-lg font-semibold text-brand-900">{t("payHi", { name: first })}</h1></div>
           {open.length === 0 ? (
             <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-700">{t("payAllPaid", { name: first })}</p>
           ) : (
-            <div className="mt-2 text-center">
+            <div className="text-center">
+              <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("hdrPending")}</p>
               <p className="text-3xl font-bold tracking-tight text-brand-900">{rupees(s.outstanding)}</p>
               {s.oldestUnpaid && <p className="text-xs text-muted">{t("paySince", { date: fmtDate(s.oldestUnpaid, lang) })}</p>}
                           </div>
