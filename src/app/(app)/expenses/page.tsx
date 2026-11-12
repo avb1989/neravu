@@ -162,7 +162,7 @@ export default async function ExpensesPage({
                     <th>{t("colSource")}</th>
                     <th>{t("colProperty")}</th>
                     <th>{t("colAddedBy")}</th>
-                    <th className="text-right">{t("colAmount")}</th>
+                    <th className="sticky right-0 bg-white text-right shadow-[-8px_0_8px_-8px_rgba(12,31,58,0.15)]">{t("colAmount")}</th>
                     <th />
                   </tr>
                 </thead>
@@ -174,8 +174,8 @@ export default async function ExpensesPage({
                       <td className="text-sm">
                         <Link href={`/expenses/${e.id}`} className="row-link font-medium text-brand-900 hover:underline">{categoryText(t, e.category)}</Link>
                       </td>
-                      <td className="text-sm font-medium text-brand-900">{e.vendor ?? "—"}</td>
-                      <td className="text-sm text-muted">{e.note ?? "—"}</td>
+                      <td className="max-w-[9rem] text-sm font-medium break-words text-brand-900">{e.vendor ?? "—"}</td>
+                      <td className="max-w-[9rem] text-sm break-words text-muted">{e.note ?? "—"}</td>
                       <td className="text-sm">
                         {e.items.length > 0 ? (
                           <SheetButton label={e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })} title={e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })} className="text-sm font-semibold text-brand-600 underline">
@@ -201,7 +201,7 @@ export default async function ExpensesPage({
                       </td>
                       <td className="text-sm">{e.property?.name ?? t("allGeneral")}</td>
                       <td className="text-sm">{addedByText(t, e, owner.name)}</td>
-                      <td className="text-right font-semibold">{rupees(e.amount)}</td>
+                      <td className="sticky right-0 bg-white text-right font-semibold shadow-[-8px_0_8px_-8px_rgba(12,31,58,0.15)]">{rupees(e.amount)}</td>
                       <td className="text-right">
                         {isOwner && (
                         <ActionForm
