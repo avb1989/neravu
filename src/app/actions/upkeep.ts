@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireActor, requireOwner } from "@/lib/auth";
+import { requireActor, requireCap } from "@/lib/auth";
 import { optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
 import { tickItems } from "@/lib/care";
@@ -19,7 +19,7 @@ async function ownProperty(ownerId: string, id: string | null) {
 
 /** Owner: their own checklist, items one per line. */
 export async function addChecklist(_: FormState, fd: FormData): Promise<FormState> {
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t } = await getT();
   const title = str(fd, "title").slice(0, 80);
   if (!title) return { error: t("ckErrName") };
@@ -42,7 +42,7 @@ export async function tickChecklist(id: string, item: string, checked: boolean):
 }
 
 export async function deleteChecklist(id: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   await db.checklist.deleteMany({ where: { id, ownerId: owner.id } });
   done();
   return { ok: "ok" };

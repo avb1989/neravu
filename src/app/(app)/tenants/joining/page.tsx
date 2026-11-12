@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { fmtDate, whatsappNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { PhotoThumb } from "@/components/photo-lightbox";
@@ -12,7 +12,7 @@ import { WhatsAppIcon } from "@/components/icons";
 export const metadata = { title: "New joiners" };
 
 export default async function JoiningPage() {
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const { t, lang } = await getT();
   const requests = await db.joinRequest.findMany({
     where: { ownerId: owner.id, status: "PENDING" },

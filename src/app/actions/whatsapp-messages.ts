@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { announcementText, type Announcement } from "@/lib/announce";
 import { asLang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
@@ -22,7 +22,7 @@ export async function sendBulkAnnouncement(input: {
   when: string;
   note: string;
 }): Promise<BulkAnnouncementResult> {
-  const owner = await requireOwner();
+  const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   if (!whatsappConfigured()) return { error: t("waErrNotConnected") };
   if (isQuietHours()) return { error: t("waErrQuiet") };

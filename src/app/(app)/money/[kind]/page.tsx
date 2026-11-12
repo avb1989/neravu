@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { today } from "@/lib/dates";
 import { categoryText, fmtDate, methodText, rupees } from "@/lib/format";
 import { tenantBalances } from "@/lib/ledger";
@@ -77,7 +77,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
   const { kind: raw } = await params;
   if (!(MONEY_KINDS as string[]).includes(raw)) notFound();
   const kind = raw as MoneyKind;
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.view");
   const { t, lang } = await getT();
   const asOf = today();
   const o = await moneyOverview(owner.id, asOf);

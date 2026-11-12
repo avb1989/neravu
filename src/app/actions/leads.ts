@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireActor, requireOwner } from "@/lib/auth";
+import { requireActor, requireCap } from "@/lib/auth";
 import { parseDateInput } from "@/lib/dates";
 import { optStr, str } from "@/lib/forms";
 import { LEAD_STATUSES, cleanEnquiry } from "@/lib/leads";
@@ -48,7 +48,7 @@ export async function setLeadFollowUp(id: string, date: string): Promise<void> {
 }
 
 export async function deleteLead(id: string): Promise<void> {
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   await db.lead.deleteMany({ where: { id, ownerId: owner.id } });
   revalidatePath("/", "layout");
 }

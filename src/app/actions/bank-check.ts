@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { today, parseDateInput } from "@/lib/dates";
 import { str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
@@ -22,7 +22,7 @@ const MAX_BYTES = 8_000_000;
  * or that the bank received less for, puts that much back on the tenant's dues (and so on the total dues) at once.
  */
 export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<BankCheckState> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const file = fd.get("statement");
   if (!(file instanceof File) || file.size === 0) return { error: t("bcErrFile") };
@@ -81,7 +81,7 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
 
 /** After a check: send the WhatsApp receipt (picture with a text caption) to every tenant whose payment the bank confirmed. */
 export async function sendCheckedReceipts(): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const todo = await db.payment.findMany({
     where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, bankStatus: { in: ["MATCHED", "MORE"] }, receiptAt: null },

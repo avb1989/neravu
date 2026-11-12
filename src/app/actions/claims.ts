@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { today } from "@/lib/dates";
 import { rupees } from "@/lib/format";
 import { closePendingClaims } from "@/lib/claims";
@@ -12,7 +12,7 @@ import { getT } from "@/lib/i18n/server";
 
 /** The owner saw the money in their UPI app and taps OK: this records the payment and sends the receipt. */
 export async function confirmClaim(id: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const c = await db.paymentClaim.findFirst({ where: { id, ownerId: owner.id, status: "PENDING" }, include: { tenant: { select: { name: true } } } });
   if (!c) return { error: t("claimGone") };
@@ -40,7 +40,7 @@ export async function confirmClaim(id: string): Promise<{ ok?: string; error?: s
 
 /** The owner did not find the money: the tenant's page goes back to "please pay". */
 export async function rejectClaim(id: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const c = await db.paymentClaim.findFirst({ where: { id, ownerId: owner.id, status: "PENDING" } });
   if (!c) return { error: t("claimGone") };

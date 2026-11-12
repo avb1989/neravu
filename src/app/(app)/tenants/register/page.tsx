@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { today } from "@/lib/dates";
 import { fmtDate } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -12,7 +12,7 @@ export const metadata = { title: "Tenant register" };
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ all?: string; property?: string }> }) {
   const sp = await searchParams;
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const { t, lang } = await getT();
   const all = sp.all === "1";
   const properties = await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { name: "asc" } });

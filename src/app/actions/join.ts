@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { str } from "@/lib/forms";
 import { cleanJoin, phoneKey } from "@/lib/join";
 import { tooMany } from "@/lib/throttle";
@@ -61,7 +61,7 @@ export async function submitJoin(propertyId: string, _: FormState, fd: FormData)
 }
 
 export async function rejectJoin(id: string): Promise<void> {
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   await db.joinRequest.updateMany({ where: { id, ownerId: owner.id, status: "PENDING" }, data: { status: "REJECTED" } });
   revalidatePath("/", "layout");
 }

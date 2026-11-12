@@ -1,6 +1,7 @@
 import type { MsgKey } from "./i18n";
 
 import type { IconName } from "@/components/icons";
+import { allowed, type Cap, type StaffRole } from "./permissions";
 
 /** An icon from the Neravu set, or WhatsApp's own mark. */
 export type NavIcon = IconName | "whatsapp";
@@ -72,3 +73,24 @@ const pick = (hrefs: string[]) => hrefs.map((h) => MORE.find((n) => n.href === h
 export const STAFF_NAV: NavItem[] = pick(["/dashboard", "/tenants", "/payments", "/expenses", "/complaints", "/maintenance", "/leads"]);
 export const STAFF_BOTTOM: NavItem[] = [...pick(["/dashboard", "/tenants", "/payments", "/expenses"]), { href: "/more", key: "navMore", icon: I.grid }];
 export const STAFF_MORE: NavItem[] = pick(["/dashboard", "/tenants", "/payments", "/expenses", "/complaints", "/leads", "/maintenance", "/reminders", "/help"]);
+
+/** Extra screens a role opens up, on top of the caretaker's (the capability each needs: see permissions.ts). */
+const CAP_FOR: Record<string, Cap> = {
+  "/properties": "rooms.manage",
+  "/announce": "messaging.manage",
+  "/electricity": "finance.edit",
+  "/reports": "reports.view",
+  "/staff": "staff.manage",
+  "/cashbook": "finance.view",
+  "/auto-reminders": "messaging.manage",
+  "/export": "reports.view",
+};
+
+type Who = { owner: boolean; roles: StaffRole[] };
+const extra = (items: NavItem[], base: NavItem[], who: Who) =>
+  items.filter((n) => base.some((b) => b.href === n.href) || (CAP_FOR[n.href] && allowed(who, CAP_FOR[n.href])));
+
+/** The sidebar for this person: everything for the owner; the caretaker's screens plus what their roles add. */
+export const navFor = (who: Who): NavItem[] => (who.owner ? NAV : extra(NAV, STAFF_NAV, who));
+/** The More screen for this person. */
+export const moreFor = (who: Who): NavItem[] => (who.owner ? MORE : extra(MORE, STAFF_MORE, who));
