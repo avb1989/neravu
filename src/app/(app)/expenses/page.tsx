@@ -156,6 +156,10 @@ export default async function ExpensesPage({
                     <th className="w-16">{t("billPhoto")}</th>
                     <th>{t("date")}</th>
                     <th>{t("colCategory")}</th>
+                    <th>{t("colVendor")}</th>
+                    <th>{t("note")}</th>
+                    <th>{t("colItems")}</th>
+                    <th>{t("colSource")}</th>
                     <th>{t("colProperty")}</th>
                     <th>{t("colAddedBy")}</th>
                     <th className="text-right">{t("colAmount")}</th>
@@ -168,13 +172,12 @@ export default async function ExpensesPage({
                       <td>{e.receipt ? <PhotoThumb src={`/expenses/${e.id}/bill`} alt={t("billPhoto")} className="h-14 w-14" /> : <span className="text-xs text-muted">—</span>}</td>
                       <td className="text-sm whitespace-nowrap text-muted">{fmtDate(e.spentOn, lang)}</td>
                       <td className="text-sm">
-                        <Link href={`/expenses/${e.id}`} className="row-link font-medium text-brand-900 hover:underline">{categoryText(t, e.category)}</Link>{" "}
-                        {e.mayBeDuplicate && <Badge tone="amber">{t("dupBadge")}</Badge>}{" "}
-                        {e.source === "SCAN" && <Badge tone="green">{t("scannedBadge")}</Badge>}
-                        {e.source === "WHATSAPP" && <Badge tone="green">{t("waBadge")}</Badge>}
-                        {e.vendor && <div className="text-xs font-medium text-brand-900">{e.vendor}</div>}
-                        {e.note && <div className="text-xs text-muted">{e.note}</div>}
-                        {e.items.length > 0 && (
+                        <Link href={`/expenses/${e.id}`} className="row-link font-medium text-brand-900 hover:underline">{categoryText(t, e.category)}</Link>
+                      </td>
+                      <td className="text-sm font-medium text-brand-900">{e.vendor ?? "—"}</td>
+                      <td className="text-sm text-muted">{e.note ?? "—"}</td>
+                      <td className="text-sm">
+                        {e.items.length > 0 ? (
                           <SheetButton label={e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })} title={e.items.length === 1 ? t("items1") : t("itemsN", { n: e.items.length })} className="text-sm font-semibold text-brand-600 underline">
                             <ul className="mt-1 space-y-0.5 text-xs text-muted">
                               {e.items.map((i) => (
@@ -188,7 +191,13 @@ export default async function ExpensesPage({
                               ))}
                             </ul>
                           </SheetButton>
-                        )}
+                        ) : <span className="text-muted">—</span>}
+                      </td>
+                      <td className="text-sm">
+                        {e.mayBeDuplicate && <Badge tone="amber">{t("dupBadge")}</Badge>}{" "}
+                        {e.source === "SCAN" && <Badge tone="green">{t("scannedBadge")}</Badge>}
+                        {e.source === "WHATSAPP" && <Badge tone="green">{t("waBadge")}</Badge>}
+                        {!e.mayBeDuplicate && e.source !== "SCAN" && e.source !== "WHATSAPP" && <span className="text-muted">—</span>}
                       </td>
                       <td className="text-sm">{e.property?.name ?? t("allGeneral")}</td>
                       <td className="text-sm">{addedByText(t, e, owner.name)}</td>
