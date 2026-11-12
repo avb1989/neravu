@@ -1,4 +1,5 @@
 import { waBillNumber } from "@/lib/whatsapp";
+import { tenantCodeText } from "@/lib/ids";
 import { notFound } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { db } from "@/lib/db";
@@ -135,7 +136,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           </Card>
         ) : null}
         <Card>
-          <p className="text-sm text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenant.code}</span></p>
+          <p className="text-sm text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenantCodeText(tenant.code)}</span></p>
           <h1 className="text-lg font-semibold text-brand-900">{t("payHi", { name: first })}</h1>
           {s.outstanding <= 0 ? (
             <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-700">{t("payAllPaid", { name: first })}</p>
@@ -211,7 +212,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                         ⚠ {t("mpUtrVisible")}
                       </span>
                       <span className="mt-2 block rounded-lg bg-white px-3 py-2 text-xs font-normal text-muted" data-testid="other-phone">
-                        {t("mpOtherPhone", { code: tenant.code })}
+                        {t("mpOtherPhone", { code: tenantCodeText(tenant.code) })}
                       </span>
                       {waNum && (
                         <a className="btn-wa btn-sm mt-2 w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
