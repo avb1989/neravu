@@ -1,7 +1,7 @@
 import * as XLSX from "xlsx";
-import { tenantCodeText } from "@/lib/ids";
+import { chargeRef, tenantCodeText } from "@/lib/ids";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, methodText, rupees, rupeesExact } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -10,14 +10,14 @@ import type { MsgKey } from "@/lib/i18n";
 
 /** The month's payments as an Excel file, one column per fact, every value written exactly as the Payments screen shows it. */
 export async function GET(req: Request) {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.view");
   const { t, lang } = await getT();
   const q = new URL(req.url).searchParams.get("month") ?? "";
   const month = monthRange(q) ? q : periodKey(today());
   const range = monthRange(month)!;
   const rows = await db.payment.findMany({
     where: { tenant: { ownerId: owner.id }, paidOn: { gte: range.start, lt: range.end } },
-    include: { tenant: { select: { name: true, code: true, property: { select: { name: true } } } } },
+    include: { charge: { select: { type: true, chargeNo: true } }, tenant: { select: { name: true, code: true, property: { select: { name: true } } } } },
     orderBy: [{ paidOn: "asc" }, { id: "asc" }],
   });
   const head = [t("payRefLabel"), t("bcColDate"), t("tenantIdLabel"), t("bcColTenant"), t("bcColProperty"), t("bcColFor"), t("colMethod"), t("bcColUtr"), t("bcColRounded"), t("bcColExact"), t("bcColDiff"), t("bcColBank"), t("bcColStatus"), t("bcColReceipt")];
@@ -30,7 +30,7 @@ export async function GET(req: Request) {
       tenantCodeText(p.tenant.code),
       p.tenant.name,
       p.tenant.property.name,
-      p.forLabel ?? "-",
+      p.charge ? chargeRef(p.charge.type, p.charge.chargeNo) : p.forLabel ?? "-",
       methodText(t, p.method),
       p.reference ?? "-",
       rupees(p.amount),

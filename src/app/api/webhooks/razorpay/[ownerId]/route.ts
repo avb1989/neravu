@@ -38,12 +38,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ ownerId
   // The payment must be for one of THIS owner's tenants.
   const tenant = await db.tenant.findFirst({ where: { id: paid.tenantId, ownerId: owner.id }, select: { id: true } });
   if (!tenant) return NextResponse.json({ ok: true, ignored: true });
+  // The charge it was for (each due has its own payment link); only if it really is this tenant's.
+  const chargeId = paid.chargeId ? (await db.charge.findFirst({ where: { id: paid.chargeId, tenantId: tenant.id }, select: { id: true } }))?.id ?? null : null;
 
   try {
     const created = await db.payment.create({
       data: {
         tenantId: tenant.id,
         ...reconciledNow("gateway"),
+        chargeId,
         amount: paid.amountRupees,
         paidOn: today(),
         method: paid.method,
@@ -52,7 +55,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ownerId
         externalId: `rzp:${paid.paymentId}`,
       },
     });
-    await closePendingClaims(tenant.id, created.id, "razorpay");
+    await closePendingClaims(tenant.id, created.id, "razorpay", chargeId ?? undefined);
     // The gateway has confirmed the money, so the receipt goes at once, whatever the owner's "auto receipts" setting says.
     await sendPaymentReceipt(created.id, { force: true });
   } catch (e) {

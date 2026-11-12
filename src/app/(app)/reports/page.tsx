@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { monthRange, periodKey, shiftPeriod, today } from "@/lib/dates";
 import { fmtPeriod, rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -15,7 +15,7 @@ export default async function ReportsPage({
   searchParams: Promise<{ month?: string }>;
 }) {
   const sp = await searchParams;
-  const owner = await requireOwner();
+  const owner = await requireCap("reports.view");
   const { t: tr, lang } = await getT();
   await syncRentCharges(owner.id);
   const month = sp.month && monthRange(sp.month) ? sp.month : periodKey(today());

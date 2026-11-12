@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tenantCodeText, composeTenantCode, ownerCode, parseCode, paymentRef, propertyCode } from "./ids";
+import { chargeRef, parseChargeRef, tenantCodeText, composeTenantCode, ownerCode, parseCode, paymentRef, propertyCode } from "./ids";
 
 describe("owner, property, tenant and payment numbers", () => {
   it("writes them the same way everywhere", () => {
@@ -28,5 +28,19 @@ describe("owner, property, tenant and payment numbers", () => {
     expect(parseCode("9876500002")).toBeNull();
     expect(parseCode("NVT-0")).toBeNull();
     expect(parseCode("O12-P34")).toBeNull();
+  });
+  it("gives every charge its own reference by kind", () => {
+    expect(chargeRef("RENT", 540)).toBe("R-540");
+    expect(chargeRef("DEPOSIT", 541)).toBe("D-541");
+    expect(chargeRef("ELECTRICITY", 542)).toBe("E-542");
+    expect(chargeRef("MAINTENANCE", 543)).toBe("M-543");
+    expect(chargeRef("OTHER", 544)).toBe("C-544");
+  });
+  it("reads a typed charge reference", () => {
+    expect(parseChargeRef("r-540")).toBe(540);
+    expect(parseChargeRef("paid for D 541 thanks")).toBe(541);
+    expect(parseChargeRef("R0012")).toBe(12);
+    expect(parseChargeRef("N43-P40-T302")).toBeNull();
+    expect(parseChargeRef("hello")).toBeNull();
   });
 });

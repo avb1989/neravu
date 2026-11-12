@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { addDays, parseDateInput, toDateInput, today } from "@/lib/dates";
 import { categoryText, fmtDate, methodText, rupees } from "@/lib/format";
 import { cashPosition } from "@/lib/money";
@@ -16,7 +16,7 @@ export const metadata = { title: "Cash book" };
 
 /** The day's money, the way owners keep it in a notebook: what came in, what went out, what is in hand. */
 export default async function CashBookPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.view");
   const { t, lang } = await getT();
   const asOf = today();
   const picked = parseDateInput((await searchParams).day ?? "");

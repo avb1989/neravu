@@ -6,7 +6,9 @@ import { asLang, makeT } from "./i18n";
 import { rupees } from "./format";
 import { parseDateInput, today } from "./dates";
 import { phoneKey } from "./join";
-import { findIssuedAny, markPaid, settlesFor } from "./payamount-db";
+import { parseChargeRef } from "./ids";
+import { findIssuedAny } from "./payamount-db";
+import { openChargesOfTenant } from "./charge-pay-db";
 import { closePendingClaims } from "./claims";
 import { normalizeBill } from "./image-hash";
 import { scanEnabled } from "./receipt-ai";
@@ -166,9 +168,20 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
   ]);
   if (sameImage || usedUtr) { await sendText(m.from, tt("wtDup")); return true; }
 
-  // A tagged amount settles what it was asked for (7998.52 against 8,000); the small difference stays on the payment.
-  const settles = await settlesFor(tenant.ownerId, tenant.id, paidPaise);
-  const rupeesPaid = settles.rupees;
+  // Which due is it for? Every due has its own reference and is paid on its own: the reference typed with the screenshot,
+  // else the only open due, else the one due with exactly this amount.
+  const dues = await openChargesOfTenant(tenant.id, { sync: { ownerId } });
+  if (dues.length === 0) { await sendText(m.from, tt("wtNothingDue")); return true; }
+  const rupeesPaid = Math.floor(paidPaise / 100);
+  const wanted = m.caption ? parseChargeRef(m.caption) : null;
+  let due = wanted ? dues.find((c) => c.chargeNo === wanted) : undefined;
+  if (!due && dues.length === 1) due = dues[0];
+  if (!due) {
+    const same = dues.filter((c) => c.open === rupeesPaid);
+    if (same.length === 1) due = same[0];
+  }
+  if (!due) { await sendText(m.from, tt("wtWhichDue", { list: dues.map((c) => `${c.ref} (${rupees(c.open)})`).join(", ") })); return true; }
+  if (rupeesPaid > due.open) { await sendText(m.from, tt("wtMoreThanDue", { ref: due.ref, amt: rupees(due.open) })); return true; }
   const proof = { ownerId, tenantId: tenant.id, mime: img.mime, data: Uint8Array.from(img.data), sha256: img.sha256, phash: img.phash, utr, amountPaise: paidPaise, verdict: "PASS", score: 0, reasons: [] as string[], bankChecked: false };
   const name = tenant.name.split(" ")[0];
   // The date on the screenshot, unless it is in the future or very old.
@@ -180,19 +193,19 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
     const pay = await db.payment.create({
       data: {
         tenantId: tenant.id,
+        chargeId: due.id,
         amount: rupeesPaid,
-        roundingPaise: settles.roundingPaise,
-        forLabel: settles.label,
+        roundingPaise: paidPaise - rupeesPaid * 100,
+        forLabel: due.ref,
         paidOn,
         method: "UPI",
         reference: utr,
-        note: `Screenshot sent on WhatsApp${settles.label && settles.label !== "ALL" ? ` (for ${settles.label})` : ""}`,
+        note: `Screenshot sent on WhatsApp (for ${due.ref})`,
         externalId: utr ? `wa:${tenant.ownerId}:${utr}` : null,
         screenshot: { create: proof },
       },
     });
-    if (settles.rowId) await markPaid(settles.rowId, pay.id);
-    await closePendingClaims(tenant.id, pay.id, "WhatsApp screenshot");
+    await closePendingClaims(tenant.id, pay.id, "WhatsApp screenshot", due.id);
     // The tenant is told at once. The receipt goes after the owner has compared the list with the bank statement (Payments → Bank check).
     await sendText(m.from, tt("wtGot", { amt: rupees(rupeesPaid), name }));
     // The owner's pages (dues, tenant statement, Payments) must show it at once, like a payment entered by hand.

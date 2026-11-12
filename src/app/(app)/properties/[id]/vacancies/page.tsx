@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { availability } from "@/lib/availability";
 import { rupees } from "@/lib/format";
 import { asLang, makeT, LANGS, type Lang } from "@/lib/i18n";
@@ -18,7 +18,7 @@ export const metadata = { title: "Share empty beds" };
 /** A ready "beds available" message for WhatsApp groups, and a To-Let poster with the enquiry QR. */
 export default async function VacanciesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ lang?: string }> }) {
   const { id } = await params;
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t, lang } = await getT();
   const property = await db.property.findFirst({ where: { id, ownerId: owner.id } });
   if (!property) notFound();

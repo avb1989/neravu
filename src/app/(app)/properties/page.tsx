@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { propertyCode } from "@/lib/ids";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
 import { Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
@@ -11,7 +11,7 @@ import { getT } from "@/lib/i18n/server";
 export const metadata = { title: "Properties" };
 
 export default async function PropertiesPage() {
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t } = await getT();
   const properties = await db.property.findMany({
     where: { ownerId: owner.id },

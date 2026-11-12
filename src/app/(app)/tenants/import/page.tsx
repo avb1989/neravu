@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { scanEnabled } from "@/lib/receipt-ai";
 import { TenantImport } from "@/components/tenant-import";
@@ -9,7 +9,7 @@ import { EmptyState, PageHeader } from "@/components/ui";
 export const metadata = { title: "Import tenants" };
 
 export default async function ImportPage() {
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const { t } = await getT();
   const properties = await db.property.findMany({ where: { ownerId: owner.id, rooms: { some: {} } }, select: { id: true, name: true }, orderBy: { name: "asc" } });
   return (

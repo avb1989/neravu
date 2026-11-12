@@ -1,5 +1,5 @@
 import { getT } from "@/lib/i18n/server";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import type { MsgKey } from "@/lib/i18n";
 import { Card, PageHeader } from "@/components/ui";
 
@@ -8,7 +8,7 @@ export const metadata = { title: "Download data" };
 const KINDS = ["tenants", "payments", "charges", "expenses", "rooms", "leads", "complaints", "backup"] as const;
 
 export default async function ExportPage() {
-  await requireOwner();
+  await requireCap("reports.view");
   const { t } = await getT();
   return (
     <>

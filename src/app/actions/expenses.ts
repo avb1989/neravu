@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { requireActor, requireOwner } from "@/lib/auth";
+import { requireActor, requireCap } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
 import { EXPENSE_CATEGORIES, categoryText } from "@/lib/format";
@@ -115,7 +115,7 @@ async function forgetExpense(ownerId: string, expenseId: string) {
 
 export async function deleteExpense(id: string, _: FormState): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("expenses.manage");
   const e = await db.expense.findFirst({ where: { id, ownerId: owner.id } });
   if (!e) return { error: tr("errExpenseNotFound") };
   await forgetExpense(owner.id, id);
@@ -126,14 +126,14 @@ export async function deleteExpense(id: string, _: FormState): Promise<FormState
 
 /** The owner checked: this one is not a duplicate. Removes the label. */
 export async function clearDuplicate(id: string): Promise<void> {
-  const owner = await requireOwner();
+  const owner = await requireCap("expenses.manage");
   await db.expense.updateMany({ where: { id, ownerId: owner.id }, data: { mayBeDuplicate: false, duplicateOfId: null } });
   revalidatePath("/", "layout");
 }
 
 /** Delete from the expense's own page, then go back to that month's list. */
 export async function deleteExpenseAndBack(id: string, _: FormState): Promise<FormState> {
-  const owner = await requireOwner();
+  const owner = await requireCap("expenses.manage");
   const e = await db.expense.findFirst({ where: { id, ownerId: owner.id }, select: { spentOn: true } });
   if (e) {
     await forgetExpense(owner.id, id);

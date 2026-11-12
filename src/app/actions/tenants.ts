@@ -7,9 +7,10 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
+import { openChargesOfTenant } from "@/lib/charge-pay-db";
 import { reconciledNow } from "@/lib/reconcile";
 import { syncRentCharges } from "@/lib/ledger";
 import { CHARGE_TYPES, PAYMENT_METHODS, chargeLabel } from "@/lib/format";
@@ -61,7 +62,7 @@ function checkProfile(p: ReturnType<typeof profile>) {
 
 export async function createTenant(_: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const p = profile(fd);
   const problem = checkProfile(p);
   if (problem) return { error: problem };
@@ -125,29 +126,33 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   const leadId = str(fd, "leadId");
   if (leadId) await db.lead.updateMany({ where: { id: leadId, ownerId: owner.id }, data: { status: "WON" } });
 
+  await syncRentCharges(owner.id, tenant.id);
   const paidNow = int(fd, "paidNow") ?? 0;
   if (paidNow > 0) {
-    const mi = PAYMENT_METHODS.includes(str(fd, "method") as never) ? str(fd, "method") : "UPI";
-    const created = await db.payment.create({
-      data: {
-        tenantId: tenant.id,
-        amount: paidNow,
-        paidOn: moveIn > today() ? today() : moveIn,
-        method: mi,
-        note: "Collected at move-in",
-        // The owner takes their own cash at move-in; other methods wait to be reconciled.
-        ...(mi === "CASH" ? reconciledNow("owner") : {}),
-      },
-    });
-    await sendPaymentReceipt(created.id);
+    // Collected at move-in: each charge (deposit, first rent...) is paid on its own, so the money is split between them,
+    // oldest first, and every part has its own payment and receipt.
+    let left = paidNow;
+    const method = PAYMENT_METHODS.includes(str(fd, "method") as never) ? str(fd, "method") : "UPI";
+    const paidOn = moveIn > today() ? today() : moveIn;
+    for (const c of await openChargesOfTenant(tenant.id)) {
+      if (left <= 0) break;
+      const part = Math.min(left, c.open);
+      const created = await db.payment.create({ data: { tenantId: tenant.id, chargeId: c.id, amount: part, paidOn, method, note: "Collected at move-in", ...(method === "CASH" ? reconciledNow("owner") : {}) } });
+      left -= part;
+      await sendPaymentReceipt(created.id);
+    }
+    if (left > 0) {
+      // More than was due: the rest is an advance, not tied to a charge yet.
+      const created = await db.payment.create({ data: { tenantId: tenant.id, amount: left, paidOn, method, note: "Collected at move-in (advance)", ...(method === "CASH" ? reconciledNow("owner") : {}) } });
+      await sendPaymentReceipt(created.id);
+    }
   }
-  await syncRentCharges(owner.id, tenant.id);
   redirect(`/tenants/${tenant.id}?welcome=1`);
 }
 
 export async function updateTenant(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   await ownedTenant(owner.id, id);
   const p = profile(fd);
   const problem = checkProfile(p);
@@ -167,7 +172,7 @@ export async function updateTenant(id: string, _: FormState, fd: FormData): Prom
 
 export async function changeBed(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const t = await ownedTenant(owner.id, id);
   if (t.status === "MOVED_OUT") return { error: tr("errMovedOut") };
   const result = await vacantBed(owner.id, str(fd, "bedId"), tr, id);
@@ -182,7 +187,7 @@ export async function changeBed(id: string, _: FormState, fd: FormData): Promise
 
 export async function giveNotice(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const t = await ownedTenant(owner.id, id);
   if (t.status !== "ACTIVE") return { error: tr("errNotActive") };
   const leaving = parseDateInput(str(fd, "moveOutDate"));
@@ -198,7 +203,7 @@ export async function giveNotice(id: string, _: FormState, fd: FormData): Promis
 
 export async function cancelNotice(id: string, _: FormState): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const t = await ownedTenant(owner.id, id);
   if (t.status !== "NOTICE") return { error: tr("errNotOnNotice") };
   await db.tenant.update({
@@ -211,7 +216,7 @@ export async function cancelNotice(id: string, _: FormState): Promise<FormState>
 
 export async function moveOut(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("tenants.manage");
   const t = await ownedTenant(owner.id, id);
   if (t.status === "MOVED_OUT") return { error: tr("errAlreadyMovedOut") };
   const date = parseDateInput(str(fd, "moveOutDate"));
@@ -227,7 +232,7 @@ export async function moveOut(id: string, _: FormState, fd: FormData): Promise<F
 
 export async function addCharge(tenantId: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   await ownedTenant(owner.id, tenantId);
   const type = str(fd, "type");
   if (!CHARGE_TYPES.includes(type as never)) return { error: tr("errChargeType") };
@@ -250,7 +255,7 @@ export async function addCharge(tenantId: string, _: FormState, fd: FormData): P
 
 export async function deleteCharge(chargeId: string, _: FormState): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const c = await db.charge.findFirst({ where: { id: chargeId, tenant: { ownerId: owner.id } } });
   if (!c) return { error: tr("errChargeNotFound") };
   if (c.type === "RENT") {

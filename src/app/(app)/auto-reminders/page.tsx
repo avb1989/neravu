@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { buildPlan, ownerSelect } from "@/lib/auto-reminders";
 import { fmtDate, rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
@@ -13,7 +13,7 @@ import { WaCheck } from "@/components/wa-check";
 export const metadata = { title: "Automatic reminders" };
 
 export default async function AutoRemindersPage() {
-  const owner = await requireOwner();
+  const owner = await requireCap("messaging.manage");
   const { t, lang } = await getT();
   const connected = whatsappConfigured();
   const row = await db.owner.findUnique({ where: { id: owner.id }, select: ownerSelect });

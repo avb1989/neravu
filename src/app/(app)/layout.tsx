@@ -5,7 +5,7 @@ import { BottomNav, SideNav } from "@/components/nav";
 import { LanguageButton, LanguageSwitcher } from "@/components/language-switcher";
 import { TextSizeToggle } from "@/components/text-size-toggle";
 import { requireActor } from "@/lib/auth";
-import { BOTTOM, NAV, STAFF_BOTTOM, STAFF_NAV } from "@/lib/nav-items";
+import { BOTTOM, STAFF_BOTTOM, navFor } from "@/lib/nav-items";
 import { emailEnabled } from "@/lib/email";
 import { VerifyBanner } from "@/components/verify-banner";
 import { getT } from "@/lib/i18n/server";
@@ -14,7 +14,7 @@ import { NotificationTray } from "@/components/notification-tray";
 import { buildNotifications } from "@/lib/notifications";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { owner, role, staff } = await requireActor();
+  const { owner, role, roles, staff } = await requireActor();
   const isOwner = role === "OWNER";
   const { t, lang } = await getT();
   const notes = await buildNotifications({ ownerId: owner.id, isOwner, staffId: staff?.id, lang });
@@ -25,7 +25,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Link href="/dashboard" className="mb-8 px-2 pt-1">
           <Logo light />
         </Link>
-        <SideNav items={isOwner ? NAV : STAFF_NAV} />
+        <SideNav items={navFor({ owner: isOwner, roles })} />
         <div className="mt-auto space-y-3">
           <LanguageSwitcher grid className="w-full" />
           <div className="rounded-xl bg-brand-900/40 p-3">

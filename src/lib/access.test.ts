@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { CAPS } from "./permissions";
 
 // This test is a safety net for caretaker access. Everything in the app is OWNER-ONLY unless it is on
 // the lists below. If you add a page or action, it will be owner-only by default; if you deliberately
@@ -90,7 +91,7 @@ describe("caretaker access", () => {
     const missing = targets.filter((p) => {
       const f = rel(p);
       if (NO_CHECK_PAGES.has(f)) return false;
-      return !/requireOwner\(|requireActor\(/.test(read(p));
+      return !/requireOwner\(|requireActor\(|requireCap(?:Actor)?\(/.test(read(p));
     });
     expect(missing.map(rel)).toEqual([]);
   });
@@ -110,7 +111,7 @@ describe("caretaker access", () => {
       while ((m = re.exec(src))) {
         const [block, name] = m;
         const usesActor = /requireActor\(/.test(block);
-        const usesOwner = /requireOwner\(/.test(block);
+        const usesOwner = /requireOwner\(|requireCap(?:Actor)?\(/.test(block);
         if (usesActor && !ACTOR_ACTIONS.has(name)) problems.push(`${rel(p)}:${name} lets caretakers in`);
         if (ACTOR_ACTIONS.has(name) && !usesActor) problems.push(`${rel(p)}:${name} should use requireActor`);
         if (!usesActor && !usesOwner && !PUBLIC_ACTIONS.has(name) && !/currentOwner\(|currentActor\(/.test(block)) problems.push(`${rel(p)}:${name} has no sign-in check`);
@@ -134,7 +135,26 @@ describe("caretaker access", () => {
         expect(/currentActor\(/.test(src), f).toBe(true);
         continue;
       }
-      expect(/currentOwner\(|requireOwner\(/.test(src), f).toBe(true);
+      expect(/currentOwner\(|requireOwner\(|requireCap(?:Actor)?\(/.test(src), f).toBe(true);
     }
   });
 });
+
+describe("roles and capabilities", () => {
+  const files = walk(ROOT).filter((p) => /\.(ts|tsx)$/.test(p));
+  it("every requireCap() names a capability that exists", () => {
+    const known = new Set<string>(CAPS);
+    const bad: string[] = [];
+    for (const p of files) {
+      for (const m of read(p).matchAll(/requireCap(?:Actor)?\("([^"]+)"\)/g)) if (!known.has(m[1])) bad.push(`${rel(p)}: ${m[1]}`);
+    }
+    expect(bad).toEqual([]);
+  });
+  it("settings, payment set-up and approvals stay owner-only", () => {
+    for (const f of ["actions/settings.ts", "actions/payment-settings.ts", "(app)/settings/page.tsx"]) {
+      const src = readFileSync(join(ROOT, f), "utf8");
+      expect(/requireCap/.test(src), f).toBe(false);
+    }
+  });
+});
+

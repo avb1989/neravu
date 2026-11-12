@@ -23,7 +23,7 @@ export function mapMethod(method: unknown): "UPI" | "CARD" | "BANK" | "OTHER" {
   }
 }
 
-export type PaidEvent = { paymentId: string; tenantId: string; amountRupees: number; method: "UPI" | "CARD" | "BANK" | "OTHER" };
+export type PaidEvent = { paymentId: string; tenantId: string; chargeId: string | null; amountRupees: number; method: "UPI" | "CARD" | "BANK" | "OTHER" };
 
 /** Pull what we need out of a `payment_link.paid` webhook. Returns null for anything else or anything malformed. */
 export function parsePaidEvent(body: unknown): PaidEvent | null {
@@ -38,7 +38,8 @@ export function parsePaidEvent(body: unknown): PaidEvent | null {
   const paise = typeof pay?.amount === "number" ? pay.amount : null;
   const notes = (link?.notes ?? pay?.notes) as Record<string, unknown> | undefined;
   const tenantId = typeof notes?.tenantId === "string" ? notes.tenantId : null;
+  const chargeId = typeof notes?.chargeId === "string" && /^[A-Za-z0-9]{1,40}$/.test(notes.chargeId) ? notes.chargeId : null;
   if (!paymentId || !/^pay_[A-Za-z0-9]+$/.test(paymentId) || paise === null || !tenantId) return null;
   if (!Number.isFinite(paise) || paise <= 0 || paise > 10_000_000_00) return null;
-  return { paymentId, tenantId, amountRupees: Math.round(paise / 100), method: mapMethod(pay?.method) };
+  return { paymentId, tenantId, chargeId, amountRupees: Math.round(paise / 100), method: mapMethod(pay?.method) };
 }

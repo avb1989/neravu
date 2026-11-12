@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCap } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { PageHeader } from "@/components/ui";
 import { SetupPicker } from "@/components/setup-picker";
@@ -8,7 +8,7 @@ export const metadata = { title: "Maintenance" };
 
 /** Owner: "What does your PG have?", the quick way to set up Maintenance. */
 export default async function SetupPage() {
-  const owner = await requireOwner();
+  const owner = await requireCap("rooms.manage");
   const { t } = await getT();
   const [things, lists, properties] = await Promise.all([
     db.recurringJob.findMany({ where: { ownerId: owner.id, active: true }, select: { kind: true } }),

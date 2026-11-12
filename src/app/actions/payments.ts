@@ -10,19 +10,23 @@ import { requireActor, requireOwner } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
 import { PAYMENT_METHODS, rupees } from "@/lib/format";
-import { summarizeLedger } from "@/lib/billing";
-import { syncRentCharges } from "@/lib/ledger";
+import { openChargesOfTenant, tenantChargeStates } from "@/lib/charge-pay-db";
 import { getT } from "@/lib/i18n/server";
 import type { FormState } from "@/components/action-form";
 
 export async function recordPayment(_: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
   const { owner, staff } = await requireActor();
-  const tenantId = str(fd, "tenantId");
-  const tenant = await db.tenant.findFirst({ where: { id: tenantId, ownerId: owner.id } });
-  if (!tenant) return { error: tr("errChooseTenant") };
+  // A payment settles exactly one charge (rent, deposit, electricity...), each with its own reference.
+  const chargeId = str(fd, "chargeId");
+  const charge = chargeId ? await db.charge.findFirst({ where: { id: chargeId, tenant: { ownerId: owner.id } }, select: { id: true, tenantId: true, tenant: { select: { name: true } } } }) : null;
+  if (!charge) return { error: tr("errChooseCharge") };
+  const tenantId = charge.tenantId;
   const amount = int(fd, "amount");
   if (!amount || amount <= 0) return { error: tr("errAmountReceived") };
+  const states = await tenantChargeStates(tenantId, { sync: { ownerId: owner.id } });
+  const open = states.find((c) => c.id === charge.id)?.open ?? 0;
+  if (amount > open) return { error: tr("errMoreThanDue", { amt: rupees(open) }) };
   const method = str(fd, "method");
   if (!PAYMENT_METHODS.includes(method as never)) return { error: tr("errPickMethod") };
   const paidOn = parseDateInput(str(fd, "paidOn")) ?? today();
@@ -30,6 +34,7 @@ export async function recordPayment(_: FormState, fd: FormData): Promise<FormSta
   const created = await db.payment.create({
     data: {
       tenantId,
+      chargeId: charge.id,
       amount,
       paidOn,
       method,
@@ -41,12 +46,12 @@ export async function recordPayment(_: FormState, fd: FormData): Promise<FormSta
       ...(method === "CASH" && !staff ? reconciledNow("owner") : {}),
     },
   });
-  // A recorded payment resolves any "I've paid" claim from the tenant.
-  await closePendingClaims(tenantId, created.id, staff ? `caretaker ${staff.name}` : "owner");
+  // A recorded payment resolves any "I've paid" claim for that charge.
+  await closePendingClaims(tenantId, created.id, staff ? `caretaker ${staff.name}` : "owner", charge.id);
   await sendPaymentReceipt(created.id);
-  if (staff && method === "CASH") await tellCash(owner.id, staff.id, staff.name, amount, tenant.name);
+  if (staff && method === "CASH") await tellCash(owner.id, staff.id, staff.name, amount, charge.tenant.name);
   revalidatePath("/", "layout");
-  return { ok: tr("paidRecorded", { amt: rupees(amount), name: tenant.name }), at: Date.now() };
+  return { ok: tr("paidRecorded", { amt: rupees(amount), name: charge.tenant.name }), at: Date.now() };
 }
 
 export async function deletePayment(id: number, _: FormState): Promise<FormState> {
@@ -59,33 +64,28 @@ export async function deletePayment(id: number, _: FormState): Promise<FormState
   return { ok: tr("paymentDeleted"), at: Date.now() };
 }
 
-/** One tap: record the tenant's whole pending amount as received today (cash or UPI). */
+/** One tap: record everything the tenant owes as received today (cash or UPI), one payment for each charge. */
 export async function collectFull(tenantId: string, method: string): Promise<{ error?: string; ok?: string }> {
   const { t: tr } = await getT();
   const { owner, staff } = await requireActor();
-  const { t, lang } = await getT();
+  const { t } = await getT();
   if (method !== "CASH" && method !== "UPI") return { error: tr("errInvalidMethod") };
-  const tenant = await db.tenant.findFirst({
-    where: { id: tenantId, ownerId: owner.id },
-    include: { charges: { select: { amount: true, dueDate: true } }, payments: { select: { amount: true } } },
-  });
+  const tenant = await db.tenant.findFirst({ where: { id: tenantId, ownerId: owner.id }, select: { id: true, name: true } });
   if (!tenant) return { error: tr("errTenantNotFound") };
-  await syncRentCharges(owner.id, tenantId);
-  const fresh = await db.tenant.findUnique({
-    where: { id: tenantId },
-    select: { charges: { select: { amount: true, dueDate: true } }, payments: { select: { amount: true } } },
-  });
-  const s = summarizeLedger(fresh?.charges ?? [], fresh?.payments ?? [], today());
-  if (s.outstanding <= 0) return { error: tr("errNothingPending") };
-  const created = await db.payment.create({
-    data: { tenantId, amount: s.outstanding, paidOn: today(), method, recordedByStaffId: staff?.id ?? null, recordedByName: staff?.name ?? null, ...(method === "CASH" && !staff ? reconciledNow("owner") : {}) },
-  });
-  await sendPaymentReceipt(created.id);
-  await closePendingClaims(tenantId, created.id, staff ? `caretaker ${staff.name}` : "owner");
-  if (staff && method === "CASH") await tellCash(owner.id, staff.id, staff.name, s.outstanding, tenant.name);
+  const open = await openChargesOfTenant(tenantId, { sync: { ownerId: owner.id } });
+  if (open.length === 0) return { error: tr("errNothingPending") };
+  let total = 0;
+  for (const c of open) {
+    const created = await db.payment.create({
+      data: { tenantId, chargeId: c.id, amount: c.open, paidOn: today(), method, recordedByStaffId: staff?.id ?? null, recordedByName: staff?.name ?? null, ...(method === "CASH" && !staff ? reconciledNow("owner") : {}) },
+    });
+    total += c.open;
+    await sendPaymentReceipt(created.id);
+    await closePendingClaims(tenantId, created.id, staff ? `caretaker ${staff.name}` : "owner", c.id);
+  }
+  if (staff && method === "CASH") await tellCash(owner.id, staff.id, staff.name, total, tenant.name);
   revalidatePath("/", "layout");
-  void lang;
-  return { ok: t("paidRecorded", { amt: rupees(s.outstanding), name: tenant.name }) };
+  return { ok: t("paidRecorded", { amt: rupees(total), name: tenant.name }) };
 }
 
 /** Try the WhatsApp receipt again (owner or caretaker), e.g. after the template was approved in Meta. */

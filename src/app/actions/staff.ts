@@ -3,8 +3,9 @@
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireCapActor, requireOwner } from "@/lib/auth";
 import { reconcilePayments } from "@/lib/reconcile";
+import { grantableBy, isStaffRole, joinRoles, parseRoles, type StaffRole } from "@/lib/permissions";
 import { str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
 import { normPhone } from "@/lib/phone";
@@ -13,8 +14,18 @@ import type { FormState } from "@/components/action-form";
 
 const MIN_PW = 6;
 
+/** The owner may give any role; a manager or co-owner may only add caretakers. */
+function chosenRoles(fd: FormData, ownerSigned: boolean): StaffRole[] {
+  const asked = fd.getAll("roles").map(String).filter(isStaffRole);
+  const ok = grantableBy(ownerSigned);
+  const roles = asked.filter((r) => ok.includes(r));
+  return roles.length ? roles : ["CARETAKER"];
+}
+
 export async function addStaff(_: FormState, fd: FormData): Promise<FormState> {
-  const owner = await requireOwner();
+  const actor = await requireCapActor("staff.manage");
+  const owner = actor.owner;
+  const roles = chosenRoles(fd, actor.role === "OWNER");
   const { t } = await getT();
   const name = str(fd, "name").slice(0, 80);
   const phone = normPhone(str(fd, "phone"));
@@ -28,26 +39,43 @@ export async function addStaff(_: FormState, fd: FormData): Promise<FormState> {
   if (whatsappPhoneInput && !whatsappPhone) return { error: t("errStaffWa") };
   if (password.length < MIN_PW) return { error: t("errStaffPassword") };
   if (await phoneTaken(phone, {}, "staff")) return { error: t("errStaffPhoneTaken") };
-  await db.staff.create({ data: { ownerId: owner.id, name, phone, whatsappPhone, language, passwordHash: await bcrypt.hash(password, 10) } });
+  await db.staff.create({ data: { ownerId: owner.id, name, phone, whatsappPhone, language, roles: joinRoles(roles), passwordHash: await bcrypt.hash(password, 10) } });
   revalidatePath("/staff");
   return { ok: t("staffAdded"), at: Date.now() };
 }
 
 async function ownedStaff(ownerId: string, id: string) {
-  return db.staff.findFirst({ where: { id, ownerId }, select: { id: true } });
+  return db.staff.findFirst({ where: { id, ownerId }, select: { id: true, roles: true } });
+}
+
+/** A manager or co-owner looks after caretakers only; people with other roles are the owner's to manage. */
+const mayTouch = (ownerSigned: boolean, roles: string) => ownerSigned || parseRoles(roles).every((r) => r === "CARETAKER");
+
+export async function setStaffRoles(id: string, roles: string[]): Promise<{ ok?: string; error?: string }> {
+  const owner = await requireOwner();
+  const { t } = await getT();
+  if (!(await ownedStaff(owner.id, id))) return { error: t("errStaffName") };
+  const next = roles.filter(isStaffRole);
+  await db.staff.update({ where: { id }, data: { roles: joinRoles(next) } });
+  revalidatePath("/", "layout");
+  return { ok: t("staffRolesSaved") };
 }
 
 export async function setStaffActive(id: string, active: boolean): Promise<void> {
-  const owner = await requireOwner();
-  if (!(await ownedStaff(owner.id, id))) return;
+  const actor = await requireCapActor("staff.manage");
+  const owner = actor.owner;
+  const target = await ownedStaff(owner.id, id);
+  if (!target || !mayTouch(actor.role === "OWNER", target.roles)) return;
   await db.staff.update({ where: { id }, data: { active } });
   revalidatePath("/staff");
 }
 
 export async function resetStaffPassword(id: string, password: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const actor = await requireCapActor("staff.manage");
+  const owner = actor.owner;
   const { t } = await getT();
-  if (!(await ownedStaff(owner.id, id))) return { error: t("errStaffName") };
+  const target = await ownedStaff(owner.id, id);
+  if (!target || !mayTouch(actor.role === "OWNER", target.roles)) return { error: t("errStaffName") };
   if (password.length < MIN_PW) return { error: t("errStaffPassword") };
   await db.staff.update({ where: { id }, data: { passwordHash: await bcrypt.hash(password, 10), passwordChangedAt: new Date() } });
   revalidatePath("/staff");

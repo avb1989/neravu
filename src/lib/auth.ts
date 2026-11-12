@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { cache } from "react";
 import { db } from "./db";
+import { allowed, parseRoles, type Cap, type StaffRole } from "./permissions";
 
 const COOKIE = "neravu_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -92,15 +93,15 @@ export const currentActor = cache(async () => {
   if (!session.staffId) {
     // A password reset signs out every session issued before it.
     if (owner.passwordChangedAt && Math.floor(owner.passwordChangedAt.getTime() / 1000) > session.iat) return null;
-    return { owner, role: "OWNER" as Role, staff: null };
+    return { owner, role: "OWNER" as Role, roles: [] as StaffRole[], staff: null };
   }
   const staff = await db.staff.findFirst({
     where: { id: session.staffId, ownerId: owner.id, active: true },
-    select: { id: true, name: true, passwordChangedAt: true },
+    select: { id: true, name: true, roles: true, passwordChangedAt: true },
   });
   if (!staff) return null;
   if (staff.passwordChangedAt && Math.floor(staff.passwordChangedAt.getTime() / 1000) > session.iat) return null;
-  return { owner, role: "STAFF" as Role, staff: { id: staff.id, name: staff.name } };
+  return { owner, role: "STAFF" as Role, roles: parseRoles(staff.roles), staff: { id: staff.id, name: staff.name } };
 });
 
 /**
@@ -126,3 +127,25 @@ export async function requireActor() {
   if (!a) redirect("/login");
   return a;
 }
+
+/**
+ * For pages and actions that need a capability (see permissions.ts): the owner always passes; a caretaker, manager,
+ * accountant or co-owner passes when one of their roles carries it. Returns the owner's data, like requireOwner().
+ */
+export async function requireCap(cap: Cap) {
+  const a = await currentActor();
+  if (!a) redirect("/login");
+  if (!allowed({ owner: a.role === "OWNER", roles: a.roles }, cap)) redirect("/dashboard?denied=1");
+  return a.owner;
+}
+
+/** Same as requireCap, but also says who is acting (for "added by" and the audit trail). */
+export async function requireCapActor(cap: Cap) {
+  const a = await currentActor();
+  if (!a) redirect("/login");
+  if (!allowed({ owner: a.role === "OWNER", roles: a.roles }, cap)) redirect("/dashboard?denied=1");
+  return a;
+}
+
+/** Can the signed-in person do this? For hiding what they could not use. */
+export const can = (a: { role: Role; roles: StaffRole[] }, cap: Cap): boolean => allowed({ owner: a.role === "OWNER", roles: a.roles }, cap);

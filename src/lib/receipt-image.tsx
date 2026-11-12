@@ -1,5 +1,5 @@
 import "server-only";
-import { tenantCodeText } from "@/lib/ids";
+import { chargeRef, tenantCodeText } from "@/lib/ids";
 import sharp from "sharp";
 import { ImageResponse } from "next/og";
 import { paymentRef } from "./ids";
@@ -36,6 +36,7 @@ export async function receiptImageData(paymentId: number, ownerId?: string): Pro
   const p = await db.payment.findFirst({
     where: { id: paymentId, amount: { gt: 0 }, ...(ownerId ? { tenant: { ownerId } } : {}) },
     include: {
+      charge: { select: { type: true, chargeNo: true, period: true, description: true } },
       tenant: {
         select: {
           name: true,
@@ -61,6 +62,7 @@ export async function receiptImageData(paymentId: number, ownerId?: string): Pro
     [t("date"), fmtDate(p.paidOn, "en")],
     [t("mode"), methodText(t, p.method)],
   ];
+  if (p.charge) rows.push([t("paymentFor"), chargeRef(p.charge.type, p.charge.chargeNo)]);
   if (p.reference) rows.push([t("reference"), p.reference]);
   return {
     no: paymentRef(p.id),

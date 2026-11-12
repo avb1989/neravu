@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { requireOwner, requireCap } from "@/lib/auth";
 import { str } from "@/lib/forms";
 import { handleBankEmailFor, recordBankCredit, type InboxResult } from "@/lib/bank-inbox";
 import { isDemoOwner } from "@/lib/demo";
@@ -40,7 +40,7 @@ export async function savePayConfirm(_: FormState, fd: FormData): Promise<FormSt
 
 /** A bank credit Neravu could not match: the owner says whose it is. */
 export async function assignCredit(creditId: string, tenantId: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   const [c, tn] = await Promise.all([
     db.bankCredit.findFirst({ where: { id: creditId, ownerId: owner.id, status: "UNMATCHED" } }),
@@ -54,7 +54,7 @@ export async function assignCredit(creditId: string, tenantId: string): Promise<
 
 /** Not rent (a refund, a friend, a mistake): hide it from the Today list. */
 export async function ignoreCredit(creditId: string): Promise<{ ok?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   await db.bankCredit.updateMany({ where: { id: creditId, ownerId: owner.id, status: "UNMATCHED" }, data: { status: "IGNORED" } });
   revalidatePath("/", "layout");
   return { ok: "ok" };
@@ -62,7 +62,7 @@ export async function ignoreCredit(creditId: string): Promise<{ ok?: string; err
 
 /** Test or fallback for Option C: the owner uploads a bank alert email (.eml) they downloaded from Gmail. */
 export async function uploadBankEmail(_: FormState, fd: FormData): Promise<FormState> {
-  const owner = await requireOwner();
+  const owner = await requireCap("finance.edit");
   const { t } = await getT();
   if (await tooMany(`bank-upload:${owner.id}`, 30, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
   const file = fd.get("eml");

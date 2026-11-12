@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { MORE, STAFF_MORE } from "@/lib/nav-items";
+import { moreFor } from "@/lib/nav-items";
 import { requireActor } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { Icon } from "@/components/nav";
@@ -13,13 +13,13 @@ export const metadata = { title: "More" };
 
 export default async function MorePage() {
   const { t } = await getT();
-  const { role } = await requireActor();
+  const { role, roles } = await requireActor();
   const large = (await cookies()).get("neravu_text")?.value === "lg";
   return (
     <>
       <PageHeader title={t("moreTitle")} subtitle={t("moreSubtitle")} />
       <div className="grid grid-cols-3 gap-2 sm:gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {(role === "OWNER" ? MORE : STAFF_MORE).map((n) => (
+        {moreFor({ owner: role === "OWNER", roles }).map((n) => (
           <Link key={n.href} href={n.href} className="card flex flex-col items-center gap-1.5 px-1 py-4 text-center text-sm sm:py-6 sm:text-base font-semibold hover:shadow-sm">
             <span className="inline-flex items-center justify-center rounded-2xl bg-brand-50 p-2.5 text-brand-600 shadow-[inset_0_0_0_1px_rgba(30,58,138,0.10)]">
               <Icon name={n.icon} className="h-8 w-8 sm:h-10 sm:w-10" />
