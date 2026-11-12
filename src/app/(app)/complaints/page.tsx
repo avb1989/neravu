@@ -110,17 +110,24 @@ export default async function ComplaintsPage() {
                         {t(`cmp_${c.status}` as MsgKey)}
                       </Badge>
                     </p>
-                    <p className="text-sm text-muted">
-                      {[c.tenant?.name, c.property?.name, fmtDate(c.createdAt, lang)].filter(Boolean).join(" · ")}
-                    </p>
                     {c.details && <p className="mt-1 text-sm">{c.details}</p>}
-                    <p className="mt-1 text-xs text-muted">
-                      {c.reportedByName ? t("cmpReportedBy", { name: c.reportedByName }) + " · " : ""}
-                      {c.assignedStaffId ? t("cmpInternalAssigned") : c.assignedVendorName ? t("cmpFixerLine", { name: c.assignedVendorName }) : t("cmpUnassigned")}
-                      {c.scheduledAt ? " · " + t("cmpVisit", { date: fmtDate(c.scheduledAt, lang) }) : ""}
-                      {c.estimatedCost !== null ? " · " + t("cmpEstimate", { amt: "₹" + c.estimatedCost.toLocaleString("en-IN") }) : ""}
-                      {c.actualCost !== null ? " · " + t("cmpActual", { amt: "₹" + c.actualCost.toLocaleString("en-IN") }) : ""}
-                    </p>
+                    <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-4">
+                      {[
+                        [t("colTenant"), c.tenant?.name],
+                        [t("colProperty"), c.property?.name],
+                        [t("date"), fmtDate(c.createdAt, lang)],
+                        [t("colReportedBy"), c.reportedByName],
+                        [t("colAssignedTo"), c.assignedStaffId ? t("cmpInternalAssigned") : c.assignedVendorName ? c.assignedVendorName : t("cmpUnassigned")],
+                        [t("colVisit"), c.scheduledAt ? fmtDate(c.scheduledAt, lang) : null],
+                        [t("colEstimate"), c.estimatedCost !== null ? "₹" + c.estimatedCost.toLocaleString("en-IN") : null],
+                        [t("colActualCost"), c.actualCost !== null ? "₹" + c.actualCost.toLocaleString("en-IN") : null],
+                      ].map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</dt>
+                          <dd className="text-ink">{value || "—"}</dd>
+                        </div>
+                      ))}
+                    </dl>
                     {c.approvalStatus === "PENDING" && <Badge tone="amber">{t("cmpAwaiting")}</Badge>}
                     {c.updates.length > 0 && <div className="mt-2 space-y-2 border-l-2 border-brand-200 pl-3">
                       {c.updates.map(update => <div key={update.id}>

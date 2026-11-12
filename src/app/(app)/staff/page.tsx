@@ -82,13 +82,32 @@ export default async function StaffPage() {
               <Card key={s.id}>
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <p className="font-medium">
-                      {s.name} <Badge tone={s.active ? "green" : "gray"}>{s.active ? t("staffActive") : t("staffOffBadge")}</Badge>
-                    </p>
-                    <p className="text-sm text-muted">{t("staffCallingLine", { phone: s.phone })}</p>
-                    <p className="text-sm text-muted">{t("staffWaLine", { phone: s.whatsappPhone || s.phone })}</p>
-                    <p className="text-xs text-muted">{t("staffLangLine", { lang: LANGS.find((l) => l.code === s.language)?.label ?? "English" })}</p>
-                    <p className="text-xs text-muted">{s.lastLoginAt ? t("staffLast", { date: fmtDate(s.lastLoginAt, lang) }) : t("staffNever")}</p>
+                    <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("staffName")}</dt>
+                        <dd className="font-medium text-brand-900">{s.name}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("status")}</dt>
+                        <dd><Badge tone={s.active ? "green" : "gray"}>{s.active ? t("staffActive") : t("staffOffBadge")}</Badge></dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("staffCalling")}</dt>
+                        <dd>{s.phone}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("staffWaNumber")}</dt>
+                        <dd>{s.whatsappPhone || s.phone}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("staffLangLabel")}</dt>
+                        <dd>{LANGS.find((l) => l.code === s.language)?.label ?? "English"}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{t("colLastSignIn")}</dt>
+                        <dd>{s.lastLoginAt ? fmtDate(s.lastLoginAt, lang) : t("staffNever")}</dd>
+                      </div>
+                    </dl>
                     {s.active && <p className="mt-1 text-xs text-muted">{t("staffSwitchOffNote")}</p>}
                   </div>
                   <StaffControls id={s.id} active={s.active} />

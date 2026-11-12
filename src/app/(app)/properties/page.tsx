@@ -41,7 +41,7 @@ export default async function PropertiesPage() {
           </ActionForm>
         </SheetButton>
           </div>
-        <div className="space-y-4">
+        <div className="space-y-4 md:hidden">
           {properties.length === 0 && (
             <EmptyState
               title={t("noPropsTitle")}
@@ -61,7 +61,7 @@ export default async function PropertiesPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h2 className="font-semibold text-brand-900">{p.name}</h2>
-                    <p className="font-mono text-xs text-muted" data-testid="property-code">{propertyCode(p.propertyNo)}</p>
+                    <p className="font-mono text-xs text-muted">{propertyCode(p.propertyNo)}</p>
                     <p className="text-sm text-muted">
                       {[p.address, p.city].filter(Boolean).join(", ") || t("noAddress")}
                     </p>
@@ -78,6 +78,47 @@ export default async function PropertiesPage() {
             );
           })}
         </div>
+        {properties.length > 0 && (
+          <div className="card hidden overflow-x-auto md:block">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t("colProperty")}</th>
+                  <th>{t("colPropId")}</th>
+                  <th>{t("address")}</th>
+                  <th>{t("city")}</th>
+                  <th className="text-right">{t("colRooms")}</th>
+                  <th className="text-right">{t("colBeds")}</th>
+                  <th className="text-right">{t("colOccupied")}</th>
+                  <th className="text-right">{t("colVacant")}</th>
+                  <th className="text-right">{t("colFull")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {properties.map((p) => {
+                  const beds = p.rooms.reduce((s, r) => s + r.beds.length, 0);
+                  const occupied = p.tenants.length;
+                  const pct = beds ? Math.round((occupied / beds) * 100) : 0;
+                  return (
+                    <tr key={p.id} className="row-click">
+                      <td>
+                        <Link href={`/properties/${p.id}`} className="row-link font-medium text-brand-900 hover:underline">{p.name}</Link>
+                      </td>
+                      <td className="whitespace-nowrap font-mono text-sm" data-testid="property-code">{propertyCode(p.propertyNo)}</td>
+                      <td>{p.address || "—"}</td>
+                      <td>{p.city || "—"}</td>
+                      <td className="text-right">{p.rooms.length}</td>
+                      <td className="text-right">{beds}</td>
+                      <td className="text-right">{occupied}</td>
+                      <td className="text-right">{beds - occupied}</td>
+                      <td className="text-right font-semibold text-brand-600">{pct}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </>
   );
