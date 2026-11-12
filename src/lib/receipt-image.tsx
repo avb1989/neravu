@@ -1,4 +1,5 @@
 import "server-only";
+import { tenantCodeText } from "@/lib/ids";
 import { ImageResponse } from "next/og";
 import { paymentRef } from "./ids";
 import { db } from "./db";
@@ -52,7 +53,7 @@ export async function receiptImageData(paymentId: number, ownerId?: string): Pro
   const s = summarizeLedger(tn.charges, tn.payments, today());
   const rows: [string, string][] = [
     [t("receivedFrom"), tn.name],
-    [t("tenantIdLabel"), tn.code],
+    [t("tenantIdLabel"), tenantCodeText(tn.code)],
     [t("mobile"), tn.phone],
     [t("stay"), `${tn.property.name}${tn.bed ? `, Room ${tn.bed.room.number} Bed ${tn.bed.label}` : ""}`],
     [t("date"), fmtDate(p.paidOn, "en")],

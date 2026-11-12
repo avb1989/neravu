@@ -1,4 +1,5 @@
 import * as XLSX from "xlsx";
+import { tenantCodeText } from "@/lib/ids";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
     return [
       paymentRef(p.id),
       fmtDate(p.paidOn, lang),
-      p.tenant.code,
+      tenantCodeText(p.tenant.code),
       p.tenant.name,
       p.tenant.property.name,
       p.forLabel ?? "-",

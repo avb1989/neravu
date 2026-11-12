@@ -1,4 +1,5 @@
 import { settle } from "@/lib/settlement";
+import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { parseCode } from "@/lib/ids";
@@ -37,7 +38,7 @@ export default async function TenantsPage({
       where: {
         ownerId: owner.id,
         status: { in: active.statuses },
-        ...(q ? { OR: [{ name: { contains: q } }, { phone: { contains: q } }, ...(code?.kind === "tenant" ? ["code" in code ? [{ code: code.code }] : [{ tenantNo: code.n }]].flat() : [])] } : {}),
+        ...(q ? { OR: [{ name: { contains: q } }, { phone: { contains: q } }, ...(code?.kind === "tenant" ? ["code" in code ? [{ code: code.code }, ...(code.n ? [{ tenantNo: code.n }] : [])] : [{ tenantNo: code.n }]].flat() : [])] } : {}),
       },
       include: { property: true, bed: { include: { room: true } } },
       orderBy: { name: "asc" },
@@ -138,7 +139,7 @@ export default async function TenantsPage({
                     <span className="block text-sm text-muted">
                       {rupees(tn.monthlyRent)} · {tn.phone}
                     </span>
-                    <span className="block font-mono text-xs text-muted">{tn.code}</span>
+                    <span className="block font-mono text-xs text-muted">{tenantCodeText(tn.code)}</span>
                   </span>
                   <span className="shrink-0 text-right">
                     {b && b.outstanding > 0 ? (
@@ -184,7 +185,7 @@ export default async function TenantsPage({
                       </Link>
                     </td>
                     <td className="whitespace-nowrap">{tn.phone}</td>
-                    <td className="whitespace-nowrap font-mono text-sm" data-testid="tenant-code">{tn.code}</td>
+                    <td className="whitespace-nowrap font-mono text-sm" data-testid="tenant-code">{tenantCodeText(tn.code)}</td>
                     <td><TenantStatusBadge status={tn.status} /></td>
                     <td>{tn.property.name}</td>
                     <td className="whitespace-nowrap">{tn.bed ? tn.bed.room.number : "—"}</td>
