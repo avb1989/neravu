@@ -274,7 +274,15 @@ async function onCareAnswer(m: Inbound, s: Sender, t: T, a: "y" | "c" | "n" | "s
   // Yes
   if (d.attachTo) {
     if (!(await db.pendingCare.updateMany({ where: { id, status: "ASK" }, data: { status: "DONE" } })).count) return say(m.from, t("wcGone"));
-    const done = p.image && p.mime ? await attachBill(s.ownerId, d.attachTo, { mime: p.mime, data: p.image, sha256: d.sha256 ?? "", phash: d.phash ?? "" }) : null;
+    let done: Awaited<ReturnType<typeof attachBill>> = null;
+    try {
+      done = p.image && p.mime ? await attachBill(s.ownerId, d.attachTo, { mime: p.mime, data: p.image, sha256: d.sha256 ?? "", phash: d.phash ?? "" }) : null;
+    } catch (e) {
+      // Nothing was saved: let them tap Yes again, and say so, instead of staying silent.
+      console.error("WhatsApp care: could not attach the bill", e);
+      await db.pendingCare.update({ where: { id }, data: { status: "ASK" } });
+      return say(m.from, t("wcFailed"));
+    }
     await db.pendingCare.update({ where: { id }, data: { image: null } });
     await sendText(m.from, done ? t("wcBillAttached", { title: done.title }) : t("wcGone"));
     return true;
@@ -339,7 +347,16 @@ async function finish(to: string, s: Sender, t: T, id: string, d: Pending): Prom
   if (g.kind === "EQUIPMENT") Object.assign(input, { assetId: g.assetId, assetField: g.field, assetDate: parseDateInput(g.date) });
   if (g.kind === "PROBLEM") Object.assign(input, { title: g.title });
   if (g.kind === "EXPENSE") Object.assign(input, { amount: g.amount, isBill: g.isBill, category: r?.category ?? null, title: d.read?.what ?? r?.vendor ?? null });
-  const saved = await saveCare(input);
+  let saved: Awaited<ReturnType<typeof saveCare>>;
+  try {
+    saved = await saveCare(input);
+  } catch (e) {
+    // The entry was claimed above; give it back so the person can tap again, and tell them it did not save.
+    console.error("WhatsApp care: could not save", e);
+    await db.pendingCare.update({ where: { id }, data: { status: d.want === "amount" || d.want === "problem" ? "WAIT_TEXT" : "ASK" } });
+    await sendText(to, t("wcFailed"));
+    return true;
+  }
   await db.pendingCare.update({ where: { id }, data: { image: null } });
   if ("error" in saved) {
     await sendText(to, t("wcGone"));
