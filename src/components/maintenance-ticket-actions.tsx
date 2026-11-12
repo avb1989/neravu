@@ -34,7 +34,7 @@ export function MaintenanceTicketActions({ id, status, staff, role, approvalStat
               <input name="vendorName" className="input" maxLength={120} placeholder={T("mtVendorPh")} />
             </Field>
             <Field label={T("mtVendorPhone")}>
-              <input name="vendorPhone" className="input" inputMode="tel" maxLength={30} placeholder={T("mtOptional")} />
+              <input name="vendorPhone" className="input" inputMode="tel" maxLength={30} placeholder={T("mtWaPhonePh")} />
             </Field>
             <Field label={T("mtVisitWhen")}>
               <input name="scheduledAt" type="datetime-local" className="input" />

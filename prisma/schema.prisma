@@ -377,8 +377,7 @@ model Complaint {
   translatedTranscript String?
   transcriptLanguage String?
   translatedLanguage String?
-  // Caretaker-coordinated assignment; fixers do not need a Neravu account.
-  fixerAccessToken String? @unique
+  // Caretaker-coordinated assignment. A fixer never uses the portal: they are reached on WhatsApp only.
   assignedStaffId String?
   assignedVendorName String?
   assignedVendorPhone String?
@@ -411,6 +410,9 @@ model MaintenanceUpdate {
   message     String
   status      String?
   tenantVisible Boolean @default(true)
+  // A proof photo the fixer sent on WhatsApp
+  photoMime   String?
+  photo       Bytes?
   createdAt   DateTime  @default(now())
 
   @@index([complaintId, createdAt])

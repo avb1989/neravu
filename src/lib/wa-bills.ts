@@ -12,6 +12,7 @@ import { billAmount, parseButton, replyIntent, type Inbound } from "./wa-inbound
 import { fetchMedia, sendButtons, sendText } from "./whatsapp";
 import { tellExpense } from "./money-alerts";
 import { handleTenantInbound, tenantsByPhone } from "./wa-tenant";
+import { fixerJobsByPhone, handleFixerInbound } from "./wa-fixer";
 import { findDuplicate } from "./duplicates";
 import { SIMILAR_BITS, hamming, normalizeBill } from "./image-hash";
 
@@ -63,6 +64,11 @@ export async function handleInbound(m: Inbound): Promise<void> {
   console.log(`WhatsApp inbound: ${m.kind} from ...${m.from.slice(-4)} -> ${typeof sender === "string" ? sender : "known sender"}`);
   if (sender === "unknown" || sender === "ambiguous") {
     // Not an owner or caretaker: any such number is a tenant paying rent (the exact amount says who).
+    // A fixer with an open job is answered first: they work only on WhatsApp, the caretaker or manager takes it from there.
+    if (sender === "unknown") {
+      const jobs = await fixerJobsByPhone(m.from);
+      if (jobs.length) { await handleFixerInbound(m, jobs); return; }
+    }
     const tenants = sender === "unknown" ? await tenantsByPhone(m.from) : [];
     const picture = m.kind === "image" || (m.kind === "document" && !!m.mime?.startsWith("image/"));
     if (sender === "unknown" && (picture || tenants.length)) {

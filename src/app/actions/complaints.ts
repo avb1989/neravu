@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { randomBytes } from "node:crypto";
 import { db } from "@/lib/db";
 import { requireActor, requireOwner } from "@/lib/auth";
 import { optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
+import { sendJobToFixer } from "@/lib/wa-fixer";
 import { sendTemplate, templateNames } from "@/lib/whatsapp";
 import type { FormState } from "@/components/action-form";
 
@@ -97,11 +97,13 @@ export async function assignMaintenance(id: string, _: FormState, fd: FormData):
   const { owner, role, staff } = actor;
   const staffId = clean(fd.get("staffId"), 100) || null;
   const vendorName = clean(fd.get("vendorName"), 120) || null;
-  const vendorPhone = clean(fd.get("vendorPhone"), 30).replace(/\\D/g, "") || null;
+  const vendorPhone = clean(fd.get("vendorPhone"), 30).replace(/\D/g, "") || null;
   const scheduledRaw = clean(fd.get("scheduledAt"), 40);
   const estimatedRaw = clean(fd.get("estimatedCost"), 20);
   const estimatedCost = estimatedRaw ? Number(estimatedRaw) : null;
   if ((!staffId && !vendorName) || (staffId && vendorName)) return { error: t("mtErrOneFixer") };
+  // The fixer is reached on WhatsApp only, so their number is required.
+  if (vendorName && (!vendorPhone || vendorPhone.length < 10)) return { error: t("mtErrFixerPhone") };
   if (estimatedCost !== null && (!Number.isInteger(estimatedCost) || estimatedCost < 0 || estimatedCost > 10000000)) return { error: t("mtErrEstimate") };
   if (staffId) {
     const valid = await db.staff.findFirst({ where: { id: staffId, ownerId: owner.id, active: true }, select: { id: true } });
@@ -112,14 +114,12 @@ export async function assignMaintenance(id: string, _: FormState, fd: FormData):
   // A caretaker cannot re-submit a cheaper estimate to get past an approval the owner has not given yet.
   if (role === "STAFF" && ticket.approvalStatus === "PENDING") return { error: t("mtErrWaitOwner") };
   const needsApproval = role === "STAFF" && estimatedCost !== null && estimatedCost > owner.maintenanceApprovalLimit;
-  const token = vendorName ? randomBytes(24).toString("hex") : null;
   await db.complaint.update({ where: { id }, data: {
     assignedStaffId: staffId,
     assignedVendorName: vendorName,
     assignedVendorPhone: vendorPhone,
     scheduledAt: scheduledRaw ? new Date(scheduledRaw) : null,
     estimatedCost,
-    fixerAccessToken: token,
     status: needsApproval ? "ACKNOWLEDGED" : (scheduledRaw ? "SCHEDULED" : "ASSIGNED"),
     approvalStatus: needsApproval ? "PENDING" : "NOT_REQUIRED",
   }});
@@ -130,6 +130,8 @@ export async function assignMaintenance(id: string, _: FormState, fd: FormData):
     tenantVisible: true,
   }});
   await notifyMaintenanceTenant(id, needsApproval ? "Your maintenance request is being reviewed by the PG owner." : "A fixer has been assigned to your maintenance request.");
+  // The fixer gets the job on WhatsApp (once the owner has approved a high estimate).
+  if (vendorName && !needsApproval) await sendJobToFixer(id);
   revalidatePath("/", "layout");
   return { ok: needsApproval ? t("mtOkAssignApproval") : t("mtOkAssigned"), at: Date.now() };
 }
@@ -140,6 +142,7 @@ export async function approveMaintenanceCost(id: string): Promise<void> {
   const ticket = await db.complaint.findFirst({ where: { id, ownerId: owner.id, approvalStatus: "PENDING" } });
   if (!ticket) return;
   await db.complaint.update({ where: { id }, data: { approvalStatus: "APPROVED", status: ticket.scheduledAt ? "SCHEDULED" : "ASSIGNED" } });
+  if (ticket.assignedVendorPhone) await sendJobToFixer(id);
   await db.maintenanceUpdate.create({ data: { complaintId: id, authorName: owner.name, authorRole: "OWNER", message: "Owner approved the estimated maintenance cost.", status: ticket.scheduledAt ? "SCHEDULED" : "ASSIGNED" } });
   revalidatePath("/", "layout");
 }
@@ -209,24 +212,13 @@ export async function setTenantMaintenancePreference(token: string, ticketId: st
   revalidatePath("/", "layout");
 }
 
-
-/** External fixer portal: bearer token is random, unguessable, scoped to one ticket. */
-export async function externalFixerUpdate(token: string, _: FormState, fd: FormData): Promise<FormState> {
-  const { t } = await getT();
-  if (!/^[a-f0-9]{48}$/.test(token)) return { error: t("mtErrLinkBad") };
-  const ticket = await db.complaint.findFirst({ where: { fixerAccessToken: token }, select: { id: true, ownerId: true, assignedVendorName: true, status: true, approvalStatus: true } });
-  if (!ticket) return { error: t("mtErrLinkOld") };
-  // Work does not start before the owner approves a high estimate, and a closed ticket is not reopened by a fixer.
-  if (ticket.approvalStatus === "PENDING") return { error: t("mtErrJobWait") };
-  if (ticket.status === "RESOLVED") return { error: t("mtErrJobClosed") };
-  const message = clean(fd.get("message"), 1000);
-  const status = clean(fd.get("status"), 30);
-  if (!message) return { error: t("mtErrProgress") };
-  const allowed = ["ASSIGNED", "SCHEDULED", "IN_PROGRESS", "ON_HOLD", "COMPLETED"];
-  if (!allowed.includes(status)) return { error: t("mtErrWorkStatus") };
-  await db.maintenanceUpdate.create({ data: { complaintId: ticket.id, authorName: ticket.assignedVendorName ?? "Fixer", authorRole: "FIXER", message, status, tenantVisible: true } });
-  await db.complaint.update({ where: { id: ticket.id }, data: { status, ...(status === "COMPLETED" ? { completedAt: new Date(), completionNote: message } : {}) } });
-  await notifyMaintenanceTenant(ticket.id, message, status === "COMPLETED");
+/** The caretaker or manager passes a fixer's message on to the tenant: they are the bridge, the fixer never talks to the tenant here. */
+export async function shareFixerUpdate(updateId: string): Promise<void> {
+  const { owner, role, staff } = await requireActor();
+  const u = await db.maintenanceUpdate.findFirst({ where: { id: updateId, authorRole: "FIXER", complaint: { ownerId: owner.id } }, select: { id: true, complaintId: true, message: true, status: true } });
+  if (!u) return;
+  await db.maintenanceUpdate.update({ where: { id: u.id }, data: { tenantVisible: true } });
+  await db.maintenanceUpdate.create({ data: { complaintId: u.complaintId, authorName: staff?.name ?? owner.name, authorRole: role, message: "Passed the fixer's update on to the tenant.", tenantVisible: false } });
+  await notifyMaintenanceTenant(u.complaintId, u.message, u.status === "COMPLETED");
   revalidatePath("/", "layout");
-  return { ok: t("mtOkSentCaretaker"), at: Date.now() };
 }
