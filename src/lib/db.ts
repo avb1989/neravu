@@ -17,6 +17,7 @@ function createClient() {
       tenant: { idPhoto: true },
       joinRequest: { idPhoto: true },
       complaint: { photo: true, video: true },
+      maintenanceUpdate: { photo: true },
       carePhoto: { data: true },
       pendingCare: { image: true },
       refundProof: { data: true },

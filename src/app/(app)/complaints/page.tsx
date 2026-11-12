@@ -13,7 +13,7 @@ import { AudioNote } from "@/components/audio-note";
 import { Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { MaintenanceTicketActions } from "@/components/maintenance-ticket-actions";
-import { FixerShareLink } from "@/components/fixer-share-link";
+import { TellTenantButton } from "@/components/tell-tenant-button";
 import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Complaints" };
@@ -39,14 +39,13 @@ export default async function ComplaintsPage() {
         assignedStaffId: true,
         assignedVendorName: true,
         assignedVendorPhone: true,
-        fixerAccessToken: true,
         estimatedCost: true,
         actualCost: true,
         approvalStatus: true,
         completionNote: true,
         reportedByName: true,
         createdAt: true,
-        updates: { orderBy: { createdAt: "desc" }, take: 8, select: { id: true, authorName: true, authorRole: true, message: true, status: true, tenantVisible: true, createdAt: true } },
+        updates: { orderBy: { createdAt: "desc" }, take: 8, select: { id: true, authorName: true, authorRole: true, message: true, status: true, tenantVisible: true, photoMime: true, createdAt: true } },
         tenant: { select: { name: true, phone: true, language: true } },
         property: { select: { name: true } },
       },
@@ -131,8 +130,10 @@ export default async function ComplaintsPage() {
                     {c.approvalStatus === "PENDING" && <Badge tone="amber">{t("cmpAwaiting")}</Badge>}
                     {c.updates.length > 0 && <div className="mt-2 space-y-2 border-l-2 border-brand-200 pl-3">
                       {c.updates.map(update => <div key={update.id}>
-                        <p className="text-sm">{update.message}</p>
+                        <p className="text-sm">{update.authorRole === "FIXER" && <Badge tone="amber">{t("cmpFromFixer")}</Badge>} {update.message}</p>
+                        {update.photoMime && <PhotoThumb src={`/complaints/${c.id}/update/${update.id}/photo`} alt={t("cmpFixerPhoto")} className="mt-1 h-14 w-14" />}
                         <p className="text-xs text-muted">{update.authorName} · {fmtDate(update.createdAt, lang)}{update.tenantVisible ? "" : " · " + t("cmpInternalTag")}</p>
+                        {update.authorRole === "FIXER" && !update.tenantVisible && <TellTenantButton updateId={update.id} />}
                       </div>)}
                     </div>}
                     <p className="mt-1 flex flex-wrap items-center gap-3 text-sm">
@@ -160,7 +161,6 @@ export default async function ComplaintsPage() {
                   <div className="w-full">
                     <ComplaintControls id={c.id} status={c.status} canDelete={role === "OWNER"} />
                     <MaintenanceTicketActions id={c.id} status={c.status} staff={staff} role={role} approvalStatus={c.approvalStatus} approvalLimit={owner.maintenanceApprovalLimit} />
-                    {c.fixerAccessToken && c.approvalStatus !== "PENDING" && <FixerShareLink token={c.fixerAccessToken} phone={c.assignedVendorPhone} />}
                   </div>
                 </div>
               </Card>
