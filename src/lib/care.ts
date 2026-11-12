@@ -178,8 +178,10 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
     note: i.note?.slice(0, 300) ?? null,
     reusedPhoto: reused,
   };
+  // Any photo that came with an expense is kept with it, so the portal shows it against that expense. It used to be kept only
+  // when it was marked as a bill, so a photo the caretaker sent with an amount ("diesel 2000") never showed on the expense.
   const receipt = (e: { mime: string; data: Buffer | Uint8Array; sha256: string; phash: string } | null | undefined) =>
-    e && isBill ? { create: { mime: e.mime, data: bytes(e.data), sha256: e.sha256, phash: e.phash } } : undefined;
+    e ? { create: { mime: e.mime, data: bytes(e.data), sha256: e.sha256, phash: e.phash } } : undefined;
 
   if (i.kind === "HOUSEKEEPING") {
     const c = await db.checklist.findFirst({ where: { id: i.checklistId ?? "", ownerId, active: true } });
