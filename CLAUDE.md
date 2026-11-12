@@ -2,3 +2,4 @@
 
 - Product knowledge: read `docs/PERSONAS.md` (user personas, permissions, design principles) before product, UX, permission, notification or onboarding changes.
 - Core rules from it: one account with several roles; mobile first for staff; local languages (en/kn/te/hi); minimal typing (photo, voice, defaults); answer first, detail second; strong audit trail; privacy by default; payment states are submitted, under verification, confirmed.
+- Fixers, technicians and vendors never use the portal: WhatsApp only. The caretaker or manager is the bridge between fixer and tenant and does everything in the portal.

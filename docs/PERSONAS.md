@@ -33,7 +33,7 @@ hypotheses, not measurements; validate with real users (see the last section).
 | 7 | Kitchen helper | E1–E3 | A2 | D2–D3 | T3 | Checklist and attendance, supervised by the cook |
 | 8 | Housekeeping | E1–E3 | A2 | D1–D2 | T2 | Room-wise cleaning schedule, done buttons, issue reporting. Visual, minimal text |
 | 9 | Security guard | E2–E3 | A2–A3 | D2–D3 | T2–T3 | Resident lookup, visitor and delivery entry, emergency contacts, incident report. Limited personal data |
-| 10 | Maintenance technician (external) | E2–E4 | A3–A4 | D3 | T3–T4 | Secure task link (no account): problem, room, photos, status, completion proof, cost submission |
+| 10 | Maintenance technician / fixer (external) | E2–E4 | A3–A4 | D3 | T3–T4 | WhatsApp only. Never uses the portal and needs no account or web link. The manager or caretaker works the portal and relays between fixer and tenant |
 | 11 | Laundry vendor | E2–E3 | A2–A3 | D3 | T3 | Vendor directory and basic pickup/delivery records only at first |
 | 12 | Tenant (four types below) | E3–E6 | A3–A4 | D4–D5 | T3–T5 | Self-service: rent, receipts, payments, complaints, deposit, documents, checkout |
 | 13 | Prospective tenant | E4–E6 | A3–A4 | D4–D5 | T4–T5 | Public PG page: price, availability, facilities, enquiry, visit, booking status |
@@ -58,7 +58,7 @@ long-term resident (agreement and rent-revision history, complaint history, room
 2. Operations Console: tenants, rooms, tasks, complaints, staff, daily operations.
 3. Finance Console: rent, UPI verification, deposits, expenses, financial records.
 4. Tenant Portal: rent, payments, receipts, complaints, communication, documents, checkout.
-5. External Task Experience: technicians, vendors and selected staff by secure link, with evidence and completion.
+5. External contacts (technicians, fixers, vendors): reached on WhatsApp only. They get no portal, account or web page. The caretaker or manager uses the portal on their behalf: assigns the job, records the fixer's replies, photos and cost, and updates the tenant.
 - Public PG Page for prospects.
 - Do not build 17 interfaces. One underlying system, permission-based navigation.
 
@@ -85,7 +85,7 @@ F full, E edit or create, V view, A approve, L limited or assigned.
 
 ## Cross-persona workflow (example: a maintenance complaint)
 
-Tenant reports (photo or voice) → caretaker verifies → manager assigns the technician → technician fixes and gives proof → owner approves cost above the limit → accountant records it → tenant gets the update and confirms. Every task has an owner, every status change is recorded, the right people are told, approvals are traceable.
+Tenant reports (photo or voice) → caretaker verifies → manager assigns the fixer in the portal, and the fixer is messaged on WhatsApp → the fixer replies on WhatsApp (accepts, proof photo, cost) → the caretaker or manager records those updates in the portal and passes them to the tenant (they are the bridge between fixer and tenant; the two do not talk through Neravu) → owner approves cost above the limit → accountant records it → tenant gets the update and confirms. Every task has an owner, every status change is recorded, the right people are told, approvals are traceable.
 
 ## Design principles
 
@@ -110,7 +110,7 @@ Tenant reports (photo or voice) → caretaker verifies → manager assigns the t
 
 ## MVP priority
 
-- P0: owner, caretaker/manager, tenant, technician.
+- P0: owner, caretaker/manager, tenant. (Technician: WhatsApp contact only, handled through the caretaker/manager.)
 - P1: family co-owner, accountant, vacating tenant, prospective tenant.
 - P2: cook, housekeeping, security.
 - P3: kitchen helper, laundry vendor, parent/guardian (shared task flows or records, no dedicated interface).
