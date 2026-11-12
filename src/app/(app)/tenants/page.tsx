@@ -162,8 +162,13 @@ export default async function TenantsPage({
             <thead>
               <tr>
                 <th>{t("colTenant")}</th>
+                <th>{t("mobile")}</th>
+                <th>{t("colTenantId")}</th>
+                <th>{t("status")}</th>
+                <th>{t("colProperty")}</th>
+                <th>{t("colRoom")}</th>
                 <th>{t("colBed")}</th>
-                <th>{t("colRent")}</th>
+                <th className="text-right">{t("colRent")}</th>
                 <th>{t("colSince")}</th>
                 <th className="text-right">{t("colBalance")}</th>
               </tr>
@@ -177,19 +182,15 @@ export default async function TenantsPage({
                       <Link href={`/tenants/${tn.id}`} className="row-link font-medium text-brand-900 hover:underline">
                         {tn.name}
                       </Link>
-                      <div className="flex items-center gap-2 text-xs text-muted">
-                        {tn.phone} <TenantStatusBadge status={tn.status} />
-                      </div>
-                      <div className="font-mono text-xs text-muted" data-testid="tenant-code">{tn.code}</div>
                     </td>
-                    <td className="text-sm">
-                      <div>{tn.property.name}</div>
-                      <div className="text-xs text-muted">
-                        {tn.bed ? t("roomBed", { r: tn.bed.room.number, b: tn.bed.label }) : "—"}
-                      </div>
-                    </td>
-                    <td>{rupees(tn.monthlyRent)}</td>
-                    <td className="text-sm text-muted">{fmtDate(tn.moveInDate, lang)}</td>
+                    <td className="whitespace-nowrap">{tn.phone}</td>
+                    <td className="whitespace-nowrap font-mono text-sm" data-testid="tenant-code">{tn.code}</td>
+                    <td><TenantStatusBadge status={tn.status} /></td>
+                    <td>{tn.property.name}</td>
+                    <td className="whitespace-nowrap">{tn.bed ? tn.bed.room.number : "—"}</td>
+                    <td className="whitespace-nowrap">{tn.bed ? tn.bed.label : "—"}</td>
+                    <td className="whitespace-nowrap text-right">{rupees(tn.monthlyRent)}</td>
+                    <td className="whitespace-nowrap text-muted">{fmtDate(tn.moveInDate, lang)}</td>
                     <td className="text-right">
                       {b && b.outstanding > 0 ? (
                         <Badge tone="red">{t("dueAmt", { amt: rupees(b.outstanding) })}</Badge>

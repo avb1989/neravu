@@ -13,6 +13,8 @@ export const leads = {
   noLeadsBody: { en: "Print your property's enquiry QR code. People who scan it show up here.", kn: "ನಿಮ್ಮ ಪ್ರಾಪರ್ಟಿಯ ವಿಚಾರಣೆ QR ಕೋಡ್ ಪ್ರಿಂಟ್ ಮಾಡಿ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದವರು ಇಲ್ಲಿ ಕಾಣುತ್ತಾರೆ.", te: "మీ ప్రాపర్టీ విచారణ QR కోడ్ ప్రింట్ చేయండి. స్కాన్ చేసినవారు ఇక్కడ కనిపిస్తారు.", hi: "अपनी प्रॉपर्टी का पूछताछ QR कोड प्रिंट करें। स्कैन करने वाले यहाँ दिखेंगे।" },
   anyProperty: { en: "Any property", kn: "ಯಾವುದೇ ಆಸ್ತಿ", te: "ఏ ఆస్తి అయినా", hi: "कोई भी प्रॉपर्टी" },
   followUpDueOn: { en: "Follow up due {date}", kn: "{date} ರಂದು ಅನುಸರಣೆ ಬಾಕಿ", te: "{date} న ఫాలో-అప్ pending", hi: "{date} को फ़ॉलो-अप" },
+  colActions: { en: "Actions", kn: "ಕ್ರಿಯೆಗಳು", te: "చర్యలు", hi: "कार्रवाई" },
+  colUpdate: { en: "Update", kn: "ಅಪ್‌ಡೇಟ್", te: "అప్‌డేట్", hi: "अपडेट" },
   qrBadge: { en: "QR", kn: "QR", te: "QR", hi: "QR" },
   addLead: { en: "Add a lead", kn: "ವಿಚಾರಣೆ ಸೇರಿಸಿ", te: "విచారణ జోడించండి", hi: "पूछताछ जोड़ें" },
   addLeadBtn: { en: "Add lead", kn: "ಸೇರಿಸಿ", te: "జోడించండి", hi: "जोड़ें" },

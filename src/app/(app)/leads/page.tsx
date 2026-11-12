@@ -81,7 +81,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           </ActionForm>
         </SheetButton>
           </div>
-        <div className="space-y-3">
+        <div className={leads.length === 0 ? "space-y-3" : "space-y-3 md:hidden"}>
           {leads.length === 0 ? (
             <EmptyState
               title={t("noLeads")}
@@ -155,6 +155,73 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
             ))
           )}
         </div>
+        {leads.length > 0 && (
+          <div className="card mt-3 hidden overflow-x-auto md:block">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t("name")}</th>
+                  <th>{t("mobile")}</th>
+                  <th>{t("colProperty")}</th>
+                  <th>{t("date")}</th>
+                  <th>{t("interestedIn")}</th>
+                  <th>{t("colSource")}</th>
+                  <th>{t("status")}</th>
+                  <th>{t("note")}</th>
+                  <th>{t("followUpOn")}</th>
+                  <th>{t("colActions")}</th>
+                  <th>{t("colUpdate")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {leads.map((l) => (
+                  <tr key={l.id}>
+                    <td className="font-medium text-brand-900">{l.name}</td>
+                    <td className="whitespace-nowrap">{l.phone}</td>
+                    <td>{l.property?.name ?? t("anyProperty")}</td>
+                    <td className="whitespace-nowrap text-muted">{fmtDate(l.createdAt, lang)}</td>
+                    <td>
+                      {l.want === "CALLBACK" && <Badge tone="red">{t("wantCallbackBadge")}</Badge>}
+                      {l.want === "INFO" && <Badge>{t("wantInfoBadge")}</Badge>}
+                      {l.want !== "CALLBACK" && l.want !== "INFO" && <span className="text-muted">—</span>}
+                    </td>
+                    <td>{l.source === "QR" ? <Badge tone="green">{t("qrBadge")}</Badge> : <span className="text-muted">—</span>}</td>
+                    <td>
+                      <Badge tone={l.status === "WON" ? "green" : l.status === "LOST" ? "gray" : "amber"}>{t(`lead_${l.status}` as MsgKey)}</Badge>
+                    </td>
+                    <td className="text-sm">{l.note ?? "—"}</td>
+                    <td className="whitespace-nowrap">
+                      {l.followUpOn ? (
+                        <span className={followUpDue(l, asOf) ? "font-medium text-red-700" : "text-muted"}>{fmtDate(l.followUpOn, lang)}</span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="flex flex-wrap gap-2">
+                        <a className="btn-secondary btn-sm" href={`tel:${l.phone}`}>{t("call")}</a>
+                        <a
+                          className="btn-wa btn-sm"
+                          target="_blank"
+                          rel="noreferrer"
+                          href={`https://wa.me/${whatsappNumber(l.phone)}?text=${encodeURIComponent(t("leadMsg", { name: l.name.split(" ")[0], pg: owner.businessName ?? l.property?.name ?? "PG" }))}`}
+                        >
+                          <WhatsAppIcon className="h-4 w-4" /> {t("whatsapp")}
+                        </a>
+                        {role === "OWNER" && isOpenLead(l.status) && (
+                          <Link href={`/tenants/new?lead=${l.id}`} className="btn-primary btn-sm">{t("leadMoveIn")}</Link>
+                        )}
+                      </div>
+                    </td>
+                    <td>
+                      <LeadControls id={l.id} status={l.status} followUp={l.followUpOn ? toDateInput(l.followUpOn) : ""} canDelete={role === "OWNER"} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </>
   );
