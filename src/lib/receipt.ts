@@ -28,15 +28,32 @@ const clean = (s: unknown, max: number) => (typeof s === "string" ? s.replace(/\
 const rupee = (n: unknown): number | null =>
   typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 10_000_000 ? Math.round(n) : null;
 
-/** Accept a date only if it is real and plausible for a bill (not future, not older than ~14 months). */
-export function sanitizeDate(raw: string | null | undefined, now: Date): string | null {
+const DAY_MS = 24 * 3600 * 1000;
+
+function realDate(raw: string | null | undefined): Date | null {
   if (!raw || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return null;
   const d = new Date(`${raw}T00:00:00Z`);
-  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== raw) return null;
-  const day = 24 * 3600 * 1000;
-  if (d.getTime() > now.getTime() + day) return null;
-  if (d.getTime() < now.getTime() - 430 * day) return null;
-  return raw;
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== raw ? null : d;
+}
+
+/**
+ * Accept a date only if it is real and plausible for a bill (not future, not older than ~14 months).
+ * Indian bills write day/month/year, and a reading can come out as month/day: 08/11 read as 11 Aug instead of 8 Nov. A bill that
+ * was just photographed is almost always from the last few weeks, so when the date read is not recent but swapping its day and
+ * month makes it recent, the swapped date is used.
+ */
+export function sanitizeDate(raw: string | null | undefined, now: Date): string | null {
+  const d = realDate(raw);
+  if (!d) return null;
+  const recent = (x: Date) => x.getTime() <= now.getTime() + DAY_MS && x.getTime() >= now.getTime() - 45 * DAY_MS;
+  if (!recent(d)) {
+    const [y, m, dd] = raw!.split("-");
+    const swapped = realDate(`${y}-${dd}-${m}`);
+    if (swapped && Number(dd) <= 12 && recent(swapped)) return swapped.toISOString().slice(0, 10);
+  }
+  if (d.getTime() > now.getTime() + DAY_MS) return null;
+  if (d.getTime() < now.getTime() - 430 * DAY_MS) return null;
+  return raw!;
 }
 
 /**

@@ -1,7 +1,7 @@
 import "server-only";
 import { EXPENSE_CATEGORIES } from "./format";
 import { askTool } from "./receipt-ai";
-import { parseReceipt, type ReceiptData } from "./receipt";
+import { parseReceipt, type ReceiptData, sanitizeDate } from "./receipt";
 import { parseCareRead, type CareCodes, type CareRead } from "./care-rules";
 
 export type CareContext = {
@@ -73,6 +73,8 @@ export async function readCare(o: { image?: { base64: string; mime: string } | n
   content.push({ type: "text", text: `${PROMPT}\n\n${text}${msg}` });
   const raw = await askTool({ content, tool: TOOL, maxTokens: 2500 });
   const read = parseCareRead(raw, codes);
+  // The bill date gets the same checks as a bill read for the web form (not in the future, day and month the right way round).
+  read.date = sanitizeDate(read.date, new Date());
   const r = (raw ?? {}) as Record<string, unknown>;
   const receipt = parseReceipt({ is_receipt: read.kind === "bill", vendor: r.vendor, date: r.date, category: r.category, items: r.items ?? [], total: r.total ?? r.amount ?? null });
   if (read.kind === "bill" && !read.amount) read.amount = receipt.total ?? (receipt.items.length ? receipt.items.reduce((s, i) => s + i.amount, 0) : null);
