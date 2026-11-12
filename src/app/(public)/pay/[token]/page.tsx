@@ -56,6 +56,11 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       status: true,
       moveOutDate: true,
       language: true,
+      phone: true,
+      monthlyRent: true,
+      deposit: true,
+      moveInDate: true,
+      bed: { select: { label: true, room: { select: { number: true } } } },
       owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, cashfreeEnabled: true, payConfirm: true, houseRules: true } },
       property: { select: { name: true } },
     },
@@ -255,14 +260,34 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
         </div>
       ),
     },
-    {
-      id: "repairs",
-      title: t("tileRepairs"),
-      status: ticketAsk ? t("tileIsFixed") : openTickets ? t("tileRepOpen", { n: openTickets }) : t("tileRepNone"),
-      icon: ic("wrench"),
-      needs: ticketAsk,
-      stamp: ticketStamp,
-      body: maintenanceTickets.length > 0 ? (
+    ...(tenant.status !== "MOVED_OUT"
+      ? [{
+          id: "problem",
+          title: t("tileProblem"),
+          status: ticketAsk ? t("tileIsFixed") : openTickets ? t("tileRepOpen", { n: openTickets }) : t("tileProblemSub"),
+          needs: ticketAsk,
+          stamp: ticketStamp,
+          icon: ic("alertchat"),
+          body: (
+            <div className="space-y-4">
+                      <Card>
+            <ActionForm action={submitTenantComplaint.bind(null, token)} submitLabel={t("mpSendProblem")} submitClassName="btn-secondary" resetOnSuccess>
+              <Field label={t("mpWhat")}>
+                <input name="title" className="input" required maxLength={200} placeholder={t("mpWhatPh")} />
+              </Field>
+              <Field label={t("complaintDetails")}>
+                <input name="details" className="input" maxLength={1000} />
+              </Field>
+              {/* Not a <label>: it holds several buttons of its own. */}
+              <div>
+                <span className="label">{t("mpPhoto")}</span>
+                <ComplaintMedia />
+                <div className="mt-3"><p className="label">{t("cmpVoiceNote")}</p><AudioNote /></div>
+              </div>
+            </ActionForm>
+          </Card>
+
+              {maintenanceTickets.length > 0 && (
                   <Card>
             <div className="space-y-4">
               {maintenanceTickets.map((ticket) => (
@@ -296,33 +321,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               ))}
             </div>
           </Card>
-      ) : (
-        <Card><p className="text-sm text-muted">{t("tileRepEmpty")}</p></Card>
-      ),
-    },
-    ...(tenant.status !== "MOVED_OUT"
-      ? [{
-          id: "problem",
-          title: t("tileProblem"),
-          status: t("tileProblemSub"),
-          icon: ic("alertchat"),
-          body: (
-                      <Card>
-            <ActionForm action={submitTenantComplaint.bind(null, token)} submitLabel={t("mpSendProblem")} submitClassName="btn-secondary" resetOnSuccess>
-              <Field label={t("mpWhat")}>
-                <input name="title" className="input" required maxLength={200} placeholder={t("mpWhatPh")} />
-              </Field>
-              <Field label={t("complaintDetails")}>
-                <input name="details" className="input" maxLength={1000} />
-              </Field>
-              {/* Not a <label>: it holds several buttons of its own. */}
-              <div>
-                <span className="label">{t("mpPhoto")}</span>
-                <ComplaintMedia />
-                <div className="mt-3"><p className="label">{t("cmpVoiceNote")}</p><AudioNote /></div>
-              </div>
-            </ActionForm>
-          </Card>
+              )}
+            </div>
           ),
         }]
       : []),
@@ -376,6 +376,39 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           ),
         }]
       : []),
+    {
+      id: "profile",
+      title: t("tileProfile"),
+      status: t("tileProfileSub"),
+      icon: ic("user"),
+      body: (
+        <Card>
+          <div className="mb-3 flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-700 text-lg font-bold text-white">{first.slice(0, 1).toUpperCase()}</span>
+            <div>
+              <p className="text-base font-bold text-brand-900">{tenant.name}</p>
+              <p className="font-mono text-xs text-muted">{tenantCodeText(tenant.code)}</p>
+            </div>
+          </div>
+          <dl className="divide-y divide-line text-sm" data-testid="profile">
+            {([
+              [t("prPhone"), tenant.phone],
+              [t("prPg"), tenant.property.name],
+              ...(tenant.bed ? [[t("prRoom"), t("prRoomBed", { room: tenant.bed.room.number, bed: tenant.bed.label })]] : []),
+              [t("prJoined"), fmtDate(tenant.moveInDate, lang)],
+              [t("prRent"), rupees(tenant.monthlyRent)],
+              [t("prDeposit"), rupees(tenant.deposit)],
+            ] as [string, string][]).map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 py-2.5">
+                <dt className="text-muted">{k}</dt>
+                <dd className="text-right font-semibold text-brand-900">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-xs text-muted">{t("prNote")}</p>
+        </Card>
+      ),
+    },
     { id: "manager", title: t("tileManager"), status: payee, icon: ic("phone"), body:         <Card>
           {o.phone && (
             <div className="flex flex-wrap gap-2">
@@ -431,7 +464,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
 )}
                     <Card>
           <p className="text-sm text-muted">{payee} · <span className="font-mono" data-testid="my-tenant-id">{tenantCodeText(tenant.code)}</span></p>
-          <h1 className="text-lg font-semibold text-brand-900">{t("payHi", { name: first })}</h1>
+          <div className="mt-1 flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-base font-bold text-white">{first.slice(0, 1).toUpperCase()}</span><h1 className="text-lg font-semibold text-brand-900">{t("payHi", { name: first })}</h1></div>
           {open.length === 0 ? (
             <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-700">{t("payAllPaid", { name: first })}</p>
           ) : (
