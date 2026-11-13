@@ -9,7 +9,7 @@ export const nav = {
   navPayments: { en: "Payments", kn: "Payments", te: "Payments", hi: "Payment" },
   navExpenses: { en: "Expenses", kn: "ಖರ್ಚುಗಳು", te: "ఖర్చులు", hi: "खर्च" },
   navReports: { en: "Reports", kn: "Reports", te: "Reports", hi: "Report" },
-  navComplaints: { en: "Complaints", kn: "ದೂರುಗಳು", te: "ఫిర్యాదులు", hi: "शिकायतें" },
+  navComplaints: { en: "Repairs", kn: "ದುರಸ್ತಿ", te: "మరమ్మతులు", hi: "मरम्मत" },
   navReminders: { en: "Remind overdue", kn: "ಬಾಕಿ ನೆನಪಿಸಿ", te: "pending గుర్తు చేయండి", hi: "बाकी याद दिलाएं" },
   navSettings: { en: "Settings", kn: "Settings", te: "సెట్టింగులు", hi: "Settings" },
   navHelp: { en: "Help", kn: "ಸಹಾಯ", te: "సహాయం", hi: "मदद" },

@@ -158,7 +158,7 @@ export const maint = {
   tdRemind: { en: "Reminders to send", kn: "ಕಳುಹಿಸಬೇಕಾದ ನೆನಪು", te: "పంపాల్సిన గుర్తులు", hi: "भेजने वाली याद" },
   tdCalls: { en: "Calls to make", kn: "ಮಾಡಬೇಕಾದ ಕರೆ", te: "చేయాల్సిన కాల్స్", hi: "करने वाले कॉल" },
   tdJoiners: { en: "New joiners", kn: "ಹೊಸ ಸೇರುವವರು", te: "కొత్తగా చేరేవారు", hi: "नए जुड़ने वाले" },
-  tdComplaints: { en: "Open complaints", kn: "ತೆರೆದ ದೂರುಗಳು", te: "తెరిచిన ఫిర్యాదులు", hi: "खुली शिकायतें" },
+  tdComplaints: { en: "Open repairs", kn: "ತೆರೆದ ದುರಸ್ತಿಗಳು", te: "తెరిచిన మరమ్మతులు", hi: "खुली मरम्मतें" },
   tdCash: { en: "Cash with caretakers", kn: "ಕೇರ್‌ಟೇಕರ್ ಬಳಿ Cash", te: "కేర్‌టేకర్ల వద్ద Cash", hi: "केयरटेकर के पास Cash" },
   tdCashMine: { en: "Cash with you", kn: "ನಿಮ್ಮ ಬಳಿ Cash", te: "మీ వద్ద Cash", hi: "आपके पास Cash" },
 } satisfies Part;

@@ -39,7 +39,7 @@ export const dashboard = {
   qaExpense: { en: "Add expense", kn: "ಖರ್ಚು ಸೇರಿಸಿ", te: "ఖర్చు జోడించు", hi: "खर्च जोड़ें" },
   qaRemind: { en: "Remind", kn: "ನೆನಪಿಸಿ", te: "గుర్తు చేయి", hi: "याद दिलाएं" },
   qaLeads: { en: "Leads", kn: "ವಿಚಾರಣೆ", te: "విచారణలు", hi: "पूछताछ" },
-  qaComplaints: { en: "Complaints", kn: "ದೂರುಗಳು", te: "ఫిర్యాదులు", hi: "शिकायतें" },
+  qaComplaints: { en: "Repairs", kn: "ದುರಸ್ತಿ", te: "మరమ్మతులు", hi: "मरम्मत" },
   paidCash: { en: "Paid cash", kn: "Cash ಪಡೆದೆ", te: "Cash వచ్చింది", hi: "Cash मिला" },
   paidUpi: { en: "Paid UPI", kn: "UPI ಬಂತು", te: "UPI వచ్చింది", hi: "UPI मिला" },
   confirmPaid: { en: "Mark {name}'s full {amt} as paid ({method})?", kn: "{name} ಅವರ ಪೂರ್ಣ {amt} Payment ಆಗಿದೆ ಎಂದು ({method}) ಗುರುತಿಸಬೇಕೇ?", te: "{name} పూర్తి {amt} చెల్లించారని ({method}) గుర్తించాలా?", hi: "{name} का पूरा {amt} मिला ({method}) दर्ज करें?" },

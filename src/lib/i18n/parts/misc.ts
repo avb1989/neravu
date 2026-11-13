@@ -2,8 +2,8 @@ import type { Part } from "./types";
 
 export const misc = {
   // Complaints
-  complaintsTitle: { en: "Complaints", kn: "ದೂರುಗಳು", te: "ఫిర్యాదులు", hi: "शिकायतें" },
-  complaintsSub: { en: "Note tenant problems. Mark them fixed.", kn: "Tenants ತೊಂದರೆ ಬರೆಯಿರಿ. ಸರಿಯಾದಾಗ ಗುರುತಿಸಿ.", te: "Tenants సమస్యలు రాయండి. సరైనప్పుడు గుర్తించండి.", hi: "Tenants की समस्याएं लिखें। ठीक होने पर निशान लगाएं।" },
+  complaintsTitle: { en: "Repairs", kn: "ದುರಸ್ತಿ", te: "మరమ్మతులు", hi: "मरम्मत" },
+  complaintsSub: { en: "Problems tenants report, and who is fixing them.", kn: "Tenants ಹೇಳಿದ ತೊಂದರೆಗಳು ಮತ್ತು ಯಾರು ಸರಿಪಡಿಸುತ್ತಿದ್ದಾರೆ.", te: "Tenants చెప్పిన సమస్యలు, ఎవరు సరిచేస్తున్నారు.", hi: "Tenants की बताई समस्याएं और कौन ठीक कर रहा है।" },
   noComplaints: { en: "No complaints. Nice!", kn: "ದೂರುಗಳಿಲ್ಲ. ಒಳ್ಳೆಯದು!", te: "ఫిర్యాదులు లేవు. బాగుంది!", hi: "कोई शिकायत नहीं। बढ़िया!" },
   logComplaint: { en: "Log a complaint", kn: "ದೂರು ದಾಖಲಿಸಿ", te: "ఫిర్యాదు నమోదు చేయండి", hi: "शिकायत लिखें" },
   complaintTitleLabel: { en: "What is the problem?", kn: "ಸಮಸ್ಯೆ ಏನು?", te: "సమస్య ఏమిటి?", hi: "समस्या क्या है?" },
