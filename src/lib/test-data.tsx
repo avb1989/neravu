@@ -236,8 +236,8 @@ export async function addTestData(ownerId: string): Promise<{ staffPhone: string
   await db.complaint.createMany({
     data: [
       { ownerId, propertyId: property.id, tenantId: ids.partial, title: "Fan not working in T2", details: "Makes noise and stops", source: "TENANT" },
-      { ownerId, propertyId: property.id, tenantId: ids.paid, title: "Water leakage in bathroom", status: "IN_PROGRESS" },
-      { ownerId, propertyId: property.id, title: "Wi-Fi slow on 2nd floor", status: "RESOLVED" },
+      { ownerId, propertyId: property.id, tenantId: ids.paid, title: "Water leakage in bathroom", status: "FIXER_ASSIGNED" },
+      { ownerId, propertyId: property.id, title: "Wi-Fi slow on 2nd floor", status: "CLOSED" },
     ],
   });
   // Enquiries and someone waiting to join.

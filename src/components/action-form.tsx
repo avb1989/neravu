@@ -21,6 +21,8 @@ export function ActionForm({
   cols = false,
   confirm,
   footer,
+  submitDisabled = false,
+  beforeSubmit,
 }: {
   action: FormAction;
   children?: ReactNode;
@@ -32,6 +34,10 @@ export function ActionForm({
   cols?: boolean | "pairs";
   confirm?: string;
   footer?: ReactNode;
+  /** Keep the button off until the form is complete (the server checks again). */
+  submitDisabled?: boolean;
+  /** Runs in the click itself, so it may open another window; return false to stop the submit. */
+  beforeSubmit?: (fd: FormData) => boolean | void;
 }) {
   const t = useT();
   const [state, dispatch, pending] = useActionState(action, undefined);
@@ -60,6 +66,7 @@ export function ActionForm({
         e.preventDefault();
         if (confirm && !window.confirm(confirm)) return;
         const fd = new FormData(e.currentTarget);
+        if (beforeSubmit && beforeSubmit(fd) === false) return;
         startTransition(() => dispatch(fd));
       }}
     >
@@ -75,7 +82,7 @@ export function ActionForm({
         </p>
       )}
       <div className="col-span-full flex flex-wrap items-center gap-3">
-        <button type="submit" className={submitClassName} disabled={pending}>
+        <button type="submit" className={submitClassName} disabled={pending || submitDisabled}>
           {pending ? t("saving") : submitLabel}
         </button>
         {footer}

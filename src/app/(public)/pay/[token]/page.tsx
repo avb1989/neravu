@@ -15,7 +15,8 @@ import { taggedRupees } from "@/lib/paycode";
 import { qrDataUrl } from "@/lib/qr";
 import { isIos, upiAppLinks, upiLink } from "@/lib/upi";
 import { claimPayment } from "@/app/actions/paylink";
-import { tenantConfirmMaintenance, setTenantMaintenancePreference } from "@/app/actions/complaints";
+import { tenantReopenRepair } from "@/app/actions/repairs";
+import { ActionButton } from "@/components/today-actions";
 import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
 import { ComplaintMedia } from "@/components/complaint-media";
 import { AudioNote } from "@/components/audio-note";
@@ -121,9 +122,9 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   // One tile per flow. A yellow dot says "look here": something to do (needs) or something new since they last opened it (stamp).
   const rcOk = receipts.filter((p) => p.amount > 0 && p.reconciledAt);
   const rcStamp = rcOk.reduce((m, p) => Math.max(m, (p.reconciledAt ?? p.createdAt).getTime()), 0);
-  const ticketAsk = maintenanceTickets.some((x) => x.status === "COMPLETED" && x.verifiedAt);
+  const ticketAsk = false; // nothing is asked of the tenant: the closed repair has a "still not fixed" button instead
   const ticketStamp = maintenanceTickets.reduce((m, x) => Math.max(m, ...x.updates.map((u) => u.createdAt.getTime())), 0);
-  const openTickets = maintenanceTickets.filter((x) => x.status !== "RESOLVED").length;
+  const openTickets = maintenanceTickets.filter((x) => x.status !== "CLOSED").length;
   const ic = (n: Parameters<typeof AppIcon>[0]["name"]) => <AppIcon name={n} className="h-7 w-7" />;
   const sections: MyPgSection[] = [
     {
@@ -331,25 +332,17 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   </div>
                   {ticket.details && <p className="mt-1 text-sm text-muted">{ticket.details}</p>}
                   {ticket.audioMime && <audio src={"/pay/" + token + "/complaints/" + ticket.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
-                  <p className="mt-1 text-xs text-muted">{t("mtReported", { date: fmtDate(ticket.createdAt, lang) })}{ticket.scheduledAt ? " · " + t("cmpVisit", { date: fmtDate(ticket.scheduledAt, lang) }) : ""}{ticket.assignedVendorName ? " · " + ticket.assignedVendorName : ""}</p>
-                  {ticket.updates.filter(update => ticket.notificationPreference === "ALL_UPDATES" || ["COMPLETED", "RESOLVED"].includes(update.status ?? "")).length > 0 && <div className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
-                    {ticket.updates.filter(update => ticket.notificationPreference === "ALL_UPDATES" || ["COMPLETED", "RESOLVED"].includes(update.status ?? "")).map(update => <div key={update.id}>
-                      <p className="text-sm">{update.message}</p>
+                  <p className="mt-1 text-xs text-muted">{t("mtReported", { date: fmtDate(ticket.createdAt, lang) })}</p>
+                  {ticket.updates.length > 0 && <div className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
+                    {ticket.updates.map(update => <div key={update.id}>
                       <p className="text-xs text-muted">{update.status ? t(`cmp_${update.status}` as MsgKey) : t("mtUpdateWord")} · {fmtDate(update.createdAt, lang)}</p>
                     </div>)}
                   </div>}
-                  {ticket.status === "COMPLETED" && ticket.verifiedAt && <div className="mt-3 rounded-lg bg-brand-50 p-3">
-                    <p className="text-sm font-semibold">{t("mtWorkDone")}</p>
-                    {ticket.completionNote && <p className="mt-1 text-sm">{ticket.completionNote}</p>}
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <form action={tenantConfirmMaintenance.bind(null, token, ticket.id, true)}><button className="btn-primary btn-sm" type="submit">{t("mtYesFixed")}</button></form>
-                      <form action={tenantConfirmMaintenance.bind(null, token, ticket.id, false)}><button className="btn-secondary btn-sm" type="submit">{t("mtStillNot")}</button></form>
+                  {ticket.status === "CLOSED" && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="closed-ticket">
+                      <ActionButton action={tenantReopenRepair.bind(null, token, ticket.id)} label={t("rpStillNot")} className="btn-secondary btn-sm" />
                     </div>
-                  </div>}
-                  {ticket.status === "RESOLVED" && <p className="mt-2 text-sm font-semibold text-brand-700">{t("mtResolvedThanks")}</p>}
-                  <form action={setTenantMaintenancePreference.bind(null, token, ticket.id, ticket.notificationPreference === "ALL_UPDATES" ? "RESOLUTION_ONLY" : "ALL_UPDATES")} className="mt-2">
-                    <button type="submit" className="text-xs text-brand-700 underline">{ticket.notificationPreference === "ALL_UPDATES" ? t("mtOnlyFinal") : t("mtAllUpdates")}</button>
-                  </form>
+                  )}
                 </div>
               ))}
             </div>

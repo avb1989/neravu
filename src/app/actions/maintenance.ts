@@ -75,7 +75,7 @@ export async function reportProblem(_: FormState, fd: FormData): Promise<FormSta
 /** Owner or caretaker: a reported problem is fixed. */
 export async function problemFixed(complaintId: string): Promise<{ ok?: string; error?: string }> {
   const { owner } = await requireActor();
-  await db.complaint.updateMany({ where: { id: complaintId, ownerId: owner.id }, data: { status: "RESOLVED" } });
+  await db.complaint.updateMany({ where: { id: complaintId, ownerId: owner.id }, data: { status: "CLOSED", resolvedAt: new Date() } });
   done();
   return { ok: "ok" };
 }

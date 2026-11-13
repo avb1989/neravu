@@ -31,7 +31,7 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
     db.recurringJob.findMany({ where: { ownerId, active: true, everyDays: { gt: 0 }, nextDue: { lte: asOf } }, select: { id: true, title: true, nextDue: true } }),
     db.careEntry.findMany({ where: { ownerId, billState: "NEEDED" }, select: { id: true, title: true, amount: true, vendor: true }, orderBy: { at: "asc" }, take: 20 }),
     db.tenantRequest.findMany({ where: { ownerId, kind: "DEPOSIT", status: "PENDING" }, select: { id: true, tenantId: true, tenant: { select: { name: true } } } }),
-    db.complaint.findMany({ where: { ownerId, status: { not: "RESOLVED" } }, select: { id: true, title: true, createdAt: true }, orderBy: { createdAt: "asc" }, take: 30 }),
+    db.complaint.findMany({ where: { ownerId, status: { not: "CLOSED" } }, select: { id: true, title: true, createdAt: true }, orderBy: { createdAt: "asc" }, take: 30 }),
     db.lead.findMany({ where: { ownerId, status: "NEW" }, select: { id: true, name: true, phone: true }, orderBy: { createdAt: "asc" }, take: 30 }),
     caretakerCash(ownerId, asOf),
     db.tenant.findMany({ where: { ownerId, status: "NOTICE", moveOutDate: { lte: asOf } }, select: { id: true, name: true } }),

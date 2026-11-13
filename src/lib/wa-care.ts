@@ -503,7 +503,7 @@ async function ownerButton(to: string, s: Sender, t: T, id: string): Promise<boo
   if (id === "clog") return say(to, t("wcLogLink", { url: `${origin}/maintenance?tab=done` }));
   const fix = /^cfix_(.+)$/.exec(id);
   if (fix) {
-    await db.complaint.updateMany({ where: { id: fix[1], ownerId: s.ownerId }, data: { status: "RESOLVED" } });
+    await db.complaint.updateMany({ where: { id: fix[1], ownerId: s.ownerId }, data: { status: "CLOSED", resolvedAt: new Date() } });
     await sendText(to, t("wcFixed"));
     return true;
   }

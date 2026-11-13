@@ -91,6 +91,7 @@ model Owner {
   dayCloses                DayClose[]
   recurringJobs            RecurringJob[]
   complaints               Complaint[]
+  fixers                   Fixer[]
 }
 
 model Property {
@@ -233,18 +234,18 @@ model Charge {
 
 model Payment {
   // Integer id doubles as the receipt number
-  id                Int       @id @default(autoincrement())
+  id                Int           @id @default(autoincrement())
   tenantId          String
-  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant            Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   // The one charge this payment settles (null for refunds and for payments from before charges were paid one by one)
   chargeId          String?
-  charge            Charge?   @relation(fields: [chargeId], references: [id], onDelete: SetNull)
+  charge            Charge?       @relation(fields: [chargeId], references: [id], onDelete: SetNull)
   amount            Int
   // Id from the payment provider (e.g. Razorpay pay_xxx); unique so a webhook replay cannot double-count
-  externalId        String?   @unique
+  externalId        String?       @unique
   // Which caretaker recorded it (kept as a name too, so it survives the caretaker being removed)
   recordedByStaffId String?
-  recordedBy        Staff?    @relation(fields: [recordedByStaffId], references: [id], onDelete: SetNull)
+  recordedBy        Staff?        @relation(fields: [recordedByStaffId], references: [id], onDelete: SetNull)
   recordedByName    String?
   // Cash a caretaker collected: set when the owner confirms they received it
   handedOverAt      DateTime?
@@ -259,13 +260,13 @@ model Payment {
   // Reconciled: the money is confirmed (bank statement matched, cash handed over, gateway, or the owner checked). No receipt goes to the tenant before this.
   reconciledAt      DateTime?
   reconciledBy      String?
-  createdAt         DateTime  @default(now())
+  createdAt         DateTime      @default(now())
   // The screenshot or photo that proves a deposit refund was paid (required for refunds)
   refundProof       RefundProof?
   // The payment screenshot the tenant sent to the WhatsApp number
   screenshot        PaymentProof?
   // Paid amount minus what it settled, in paise (the tag in the exact amount: 7998.52 against 8,000 rent is -148)
-  roundingPaise     Int       @default(0)
+  roundingPaise     Int           @default(0)
   // What a payment from an exact amount was for: "2026-10" (a month) or "ALL"
   forLabel          String?
   // The bank-statement check: MATCHED | MISSING (UTR not in the statement) | SHORT (bank got less) | MORE (bank got more) | AMOUNT_UNREAD
@@ -304,6 +305,8 @@ model Expense {
   createdAt      DateTime        @default(now())
   items          ExpenseItem[]
   receipt        ExpenseReceipt?
+  // The repair this expense was made for, if any
+  repair         Complaint?
 
   @@index([ownerId, spentOn])
 }
@@ -359,72 +362,78 @@ model JoinRequest {
 }
 
 model Complaint {
-  id         String    @id @default(cuid())
-  ownerId    String
-  owner      Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  tenantId   String?
-  tenant     Tenant?   @relation(fields: [tenantId], references: [id], onDelete: SetNull)
-  propertyId String?
-  property   Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
-  title      String
-  details    String?
-  // OPEN | ACKNOWLEDGED | ASSIGNED | SCHEDULED | IN_PROGRESS | ON_HOLD | COMPLETED | RESOLVED | REOPENED
-  status     String    @default("OPEN")
+  id                     String              @id @default(cuid())
+  ownerId                String
+  owner                  Owner               @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  tenantId               String?
+  tenant                 Tenant?             @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  propertyId             String?
+  property               Property?           @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  title                  String
+  details                String?
+  // OPEN | FIXER_ASSIGNED | CLOSED. FIXER_ASSIGNED is set by itself when the problem is forwarded; CLOSED needs a bill, a comment and an amount.
+  status                 String              @default("OPEN")
   // OWNER | CARETAKER | TENANT
-  source     String    @default("OWNER")
+  source                 String              @default("OWNER")
   // NOT_REQUIRED | PENDING | APPROVED
-  approvalStatus String @default("NOT_REQUIRED")
+  approvalStatus         String              @default("NOT_REQUIRED")
   // ALL_UPDATES | RESOLUTION_ONLY; tenant updates are shown only in My PG.
-  notificationPreference String @default("ALL_UPDATES")
-  photoMime  String?
-  photo      Bytes?
+  notificationPreference String              @default("ALL_UPDATES")
+  photoMime              String?
+  photo                  Bytes?
   // A short video the tenant recorded or uploaded (kept under ~3.5 MB).
-  videoMime  String?
-  video      Bytes?
+  videoMime              String?
+  video                  Bytes?
   // Original audio and transcript are retained; translated text is stored separately.
-  audioMime  String?
-  audio      Bytes?
-  transcript String?
-  translatedTranscript String?
-  transcriptLanguage String?
-  translatedLanguage String?
+  audioMime              String?
+  audio                  Bytes?
+  transcript             String?
+  translatedTranscript   String?
+  transcriptLanguage     String?
+  translatedLanguage     String?
   // Caretaker-coordinated assignment. A fixer never uses the portal: they are reached on WhatsApp only.
-  assignedStaffId String?
-  assignedVendorName String?
-  assignedVendorPhone String?
-  scheduledAt DateTime?
-  estimatedCost Int?
-  actualCost Int?
-  completionNote String?
-  completedAt DateTime?
-  verifiedAt DateTime?
-  resolvedAt DateTime?
-  reportedByStaffId String?
-  reportedByName String?
-  updatedAt DateTime @updatedAt
-  createdAt  DateTime  @default(now())
-  updates MaintenanceUpdate[]
+  assignedStaffId        String?
+  assignedVendorName     String?
+  assignedVendorPhone    String?
+  scheduledAt            DateTime?
+  estimatedCost          Int?
+  actualCost             Int?
+  completionNote         String?
+  completedAt            DateTime?
+  verifiedAt             DateTime?
+  resolvedAt             DateTime?
+  reportedByStaffId      String?
+  reportedByName         String?
+  // The link a fixer opens to see the problem (no login, no tenant details): never guessable.
+  shareToken             String              @unique @default(dbgenerated("md5(random()::text || clock_timestamp()::text)"))
+  forwardedAt            DateTime?
+  closedByName           String?
+  // The expense made when the repair was closed with a bill and an amount.
+  expenseId              String?             @unique
+  expense                Expense?            @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  updatedAt              DateTime            @updatedAt
+  createdAt              DateTime            @default(now())
+  updates                MaintenanceUpdate[]
 
   @@index([ownerId, status])
   @@index([ownerId, source, createdAt])
   @@index([assignedStaffId, status])
 }
 
-
 // Immutable maintenance activity history. Publicly visible entries are shown on the tenant's My PG page.
 model MaintenanceUpdate {
-  id          String    @id @default(cuid())
-  complaintId String
-  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
-  authorName  String
-  authorRole  String
-  message     String
-  status      String?
-  tenantVisible Boolean @default(true)
+  id            String    @id @default(cuid())
+  complaintId   String
+  complaint     Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+  authorName    String
+  authorRole    String
+  message       String
+  status        String?
+  tenantVisible Boolean   @default(true)
   // A proof photo the fixer sent on WhatsApp
-  photoMime   String?
-  photo       Bytes?
-  createdAt   DateTime  @default(now())
+  photoMime     String?
+  photo         Bytes?
+  createdAt     DateTime  @default(now())
 
   @@index([complaintId, createdAt])
 }
@@ -659,34 +668,34 @@ model DayClose {
 
 // A job that comes back every few weeks or months (tank cleaning, pest control, gas, RO service...).
 model RecurringJob {
-  id         String    @id @default(cuid())
-  ownerId    String
-  owner      Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  propertyId String?
-  title      String
+  id            String       @id @default(cuid())
+  ownerId       String
+  owner         Owner        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  propertyId    String?
+  title         String
   // How often, in days. 0 = no regular service (a machine kept only for its warranty / service contract)
-  everyDays  Int
-  nextDue    DateTime
-  lastDone   DateTime?
-  lastDoneBy String?
-  active     Boolean   @default(true)
+  everyDays     Int
+  nextDue       DateTime
+  lastDone      DateTime?
+  lastDoneBy    String?
+  active        Boolean      @default(true)
   // WATER | PEST | HOUSEKEEPING | KITCHEN | APPLIANCE | ELECTRICAL | SAFETY | BUILDING | OTHER
-  category   String    @default("OTHER")
+  category      String       @default("OTHER")
   // Who does it, and what it usually costs (pre-fills "Done")
-  vendorName  String?
-  vendorPhone String?
-  cost        Int?
+  vendorName    String?
+  vendorPhone   String?
+  cost          Int?
   // Show a heads-up on Today this many days before it is due (0 = only when due)
-  remindDays  Int       @default(0)
-  notes       String?
+  remindDays    Int          @default(0)
+  notes         String?
   // What it is (RO, GEYSER, PEST, TANK...): picks the icon and the usual gap. Null for one typed in by hand.
   kind          String?
   location      String?
   // Machines: warranty and service contract (AMC) end dates, with reminders to the owner
   warrantyUntil DateTime?
   amcUntil      DateTime?
-  createdAt  DateTime  @default(now())
-  logs       ServiceLog[]
+  createdAt     DateTime     @default(now())
+  logs          ServiceLog[]
 
   @@index([ownerId, nextDue])
 }
@@ -955,22 +964,22 @@ model PaymentProof {
 // Every exact amount (rupees and paise) shown to a tenant to pay. Within a rupee and a half of what they owe, so the
 // same amount is never shown to two people who could still pay it, nor to the same tenant twice. Kept 10 years.
 model PayAmount {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   ownerId     String
-  owner       Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner       Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   tenantId    String
-  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   // YYYY-MM it was issued in, what the tenant owed (rupees) and the exact amount shown, in paise
   period      String
   baseRupees  Int
   amountPaise Int
   offsetPaise Int
   // What it is for: a month ("2026-11", the oldest unpaid) or "ALL" (everything owed)
-  label       String   @default("ALL")
+  label       String    @default("ALL")
   // OPEN (can still be paid) | PAID | CLOSED (no longer owed)
-  status      String   @default("OPEN")
+  status      String    @default("OPEN")
   paymentId   Int?
-  issuedAt    DateTime @default(now())
+  issuedAt    DateTime  @default(now())
   paidAt      DateTime?
 
   @@unique([tenantId, amountPaise])
@@ -994,4 +1003,17 @@ model BankCheckRun {
   createdAt   DateTime @default(now())
 
   @@index([ownerId, createdAt])
+}
+
+/// The fixers a PG works with regularly (plumber, electrician...). Saved the first time one is forwarded a problem, so next time it is one tap.
+model Fixer {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String
+  trade     String?
+  createdAt DateTime @default(now())
+
+  @@unique([ownerId, phone])
 }
