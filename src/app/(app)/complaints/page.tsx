@@ -16,7 +16,7 @@ import { MaintenanceTicketActions } from "@/components/maintenance-ticket-action
 import { TellTenantButton } from "@/components/tell-tenant-button";
 import { WhatsAppIcon } from "@/components/icons";
 
-export const metadata = { title: "Complaints" };
+export const metadata = { title: "Repairs" };
 
 export default async function ComplaintsPage() {
   const { owner, role } = await requireActor();
