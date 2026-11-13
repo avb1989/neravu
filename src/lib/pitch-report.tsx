@@ -90,7 +90,7 @@ function page1(p: PitchRecord, by: { name: string; phone: string | null }) {
 }
 
 function page2(p: PitchRecord, by: { name: string; phone: string | null }) {
-  const points = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ t: safe(t(`pitchP${n}t` as MsgKey)), b: safe(t(`pitchP${n}b` as MsgKey)) }));
+  const points = [1, 2, 9, 3, 4, 5, 6, 7, 8].map((n) => ({ t: safe(t(`pitchP${n}t` as MsgKey)), b: safe(t(`pitchP${n}b` as MsgKey)) }));
   return (
     <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: "white", fontFamily: "sans-serif", padding: "64px 80px" }}>
       <div style={{ display: "flex", fontSize: 40, color: C.ink }}>What you told us</div>

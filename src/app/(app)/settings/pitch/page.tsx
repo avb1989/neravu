@@ -11,7 +11,7 @@ import { deletePitch } from "@/app/actions/pitch";
 
 export const metadata = { title: "Pitch to a PG owner" };
 
-const POINTS = [1, 2, 3, 4, 5, 6, 7, 8];
+const POINTS = [1, 2, 9, 3, 4, 5, 6, 7, 8];
 
 export default async function PitchPage() {
   const owner = await requireOwner();
