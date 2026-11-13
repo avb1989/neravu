@@ -141,17 +141,17 @@ export function CloseRepair({ id, pg }: { id: string; pg: string }) {
 }
 
 /** Small reversible buttons: back to Open, reopen, and (owner only) delete. */
-export function RepairQuick({ id, status, canDelete }: { id: string; status: string; canDelete: boolean }) {
+export function RepairQuick({ id, status, canManage, canDelete }: { id: string; status: string; canManage: boolean; canDelete: boolean }) {
   const t = useT();
   const [pending, start] = useTransition();
   return (
     <>
-      {status === "FIXER_ASSIGNED" && (
+      {canManage && status === "FIXER_ASSIGNED" && (
         <button type="button" className="btn-secondary btn-sm" disabled={pending} onClick={() => start(async () => void (await markRepairOpen(id)))} data-testid={`back-open-${id}`}>
           {t("rpBackOpen")}
         </button>
       )}
-      {status === "CLOSED" && (
+      {canManage && status === "CLOSED" && (
         <button type="button" className="btn-secondary btn-sm" disabled={pending} onClick={() => start(async () => void (await reopenRepair(id)))} data-testid={`reopen-${id}`}>
           {t("rpReopen")}
         </button>

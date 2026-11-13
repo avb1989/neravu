@@ -58,11 +58,10 @@ const ACTOR_FILES = new Set([
   "actions/complaints.ts",
   "actions/leads.ts",
   "actions/expenses.ts",
-  "actions/repairs.ts",
 ]);
 
 /** Actions a caretaker may call. Anything else that changes data must use requireOwner(). */
-const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "forwardRepair", "markRepairOpen", "closeRepair", "closeRepairNoCost", "reopenRepair", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed", "payRefund", "skipTask", "assignMaintenance", "addMaintenanceUpdate", "verifyMaintenanceCompletion"]);
+const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed", "payRefund", "skipTask", "assignMaintenance", "addMaintenanceUpdate", "verifyMaintenanceCompletion"]);
 
 /** Actions anyone may call without signing in (they protect themselves another way). */
 const PUBLIC_ACTIONS = new Set([

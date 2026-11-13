@@ -17,7 +17,8 @@ export type Cap =
   | "expenses.manage" // delete and fix expenses
   | "staff.manage" // the Caretakers page
   | "reports.view" // reports and data exports
-  | "messaging.manage"; // announcements and automatic reminders
+  | "messaging.manage" // announcements and automatic reminders
+  | "repairs.manage"; // forward a repair to a fixer, close it with the bill, reopen it
 
 const MATRIX: Record<Cap, StaffRole[]> = {
   "tenants.manage": ["MANAGER", "CO_OWNER"],
@@ -28,6 +29,8 @@ const MATRIX: Record<Cap, StaffRole[]> = {
   "staff.manage": ["MANAGER", "CO_OWNER"],
   "reports.view": ["ACCOUNTANT", "CO_OWNER", "MANAGER"],
   "messaging.manage": ["MANAGER", "CO_OWNER"],
+  // Repairs are run by the people on the ground. An accountant or co-owner can look but not close.
+  "repairs.manage": ["CARETAKER", "MANAGER"],
 };
 
 export const CAPS = Object.keys(MATRIX) as Cap[];
