@@ -36,6 +36,13 @@ export const pitch = {
   pitchP7b: { en: "Everyone's ID ready to print. Deposit, deductions and refund on one sheet. No arguments.", kn: "ಎಲ್ಲರ ಐಡಿ ಪ್ರಿಂಟ್‌ಗೆ ಸಿದ್ಧ. Deposit, ಕಡಿತ, ವಾಪಸಾತಿ ಒಂದೇ ಶೀಟ್‌ನಲ್ಲಿ. ಜಗಳ ಇಲ್ಲ.", te: "అందరి ఐడి ప్రింట్‌కు సిద్ధం. Deposit, కోతలు, రిఫండ్ ఒకే షీట్‌లో. గొడవలు లేవు.", hi: "सबकी ID प्रिंट को तैयार। Deposit, कटौती और वापसी एक शीट पर। कोई झगड़ा नहीं।" },
   pitchP8t: { en: "Any phone, four languages", kn: "ಯಾವುದೇ ಫೋನ್, ನಾಲ್ಕು ಭಾಷೆ", te: "ఏ ఫోన్ అయినా, నాలుగు భాషలు", hi: "कोई भी फ़ोन, चार भाषाएं" },
   pitchP8b: { en: "English, Kannada, Telugu and Hindi. Nothing to install for tenants: everything reaches them on WhatsApp.", kn: "ಇಂಗ್ಲಿಷ್, ಕನ್ನಡ, ತೆಲುಗು, ಹಿಂದಿ. Tenants ಏನೂ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಬೇಕಿಲ್ಲ: ಎಲ್ಲವೂ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ.", te: "ఇంగ్లీష్, కన్నడ, తెలుగు, హిందీ. Tenants ఏమీ ఇన్‌స్టాల్ చేయనక్కర్లేదు: అన్నీ వాట్సాప్‌లో.", hi: "अंग्रेज़ी, कन्नड़, तेलुगु और हिंदी। Tenants को कुछ इंस्टॉल नहीं करना: सब WhatsApp पर।" },
+  pitchP9t: { en: "No 2% payment-gateway fee", kn: "Payment gateway ಗೆ 2% fee ಇಲ್ಲ", te: "Payment gateway కి 2% fee లేదు", hi: "Payment gateway का 2% fee नहीं" },
+  pitchP9b: {
+    en: "Tenants pay your own UPI directly, so the full rent reaches your bank. Payment gateways usually take about 2%: on Rs 4.5 lakh of rent that is about Rs 9,000 every month.",
+    kn: "Tenants ನಿಮ್ಮ UPI ಗೆ ನೇರವಾಗಿ ಹಣ ಕಳುಹಿಸುತ್ತಾರೆ, ನಿಮ್ಮ bank ಗೆ ಪೂರ್ತಿ ಹಣ ಬರುತ್ತದೆ. Payment gateway ಸಾಮಾನ್ಯವಾಗಿ ಸುಮಾರು 2% ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ: Rs 4.5 ಲಕ್ಷ Rent ಗೆ ತಿಂಗಳಿಗೆ ಸುಮಾರು Rs 9,000.",
+    te: "Tenants మీ UPI కే నేరుగా పంపుతారు, మీ bank కి పూర్తి డబ్బు వస్తుంది. Payment gateway లు సాధారణంగా సుమారు 2% తీసుకుంటాయి: Rs 4.5 లక్షల Rent కి నెలకు సుమారు Rs 9,000.",
+    hi: "Tenants सीधे आपके UPI में भेजते हैं, आपके bank में पूरा पैसा आता है। Payment gateway आमतौर पर करीब 2% लेते हैं: Rs 4.5 लाख Rent पर हर महीने करीब Rs 9,000।",
+  },
   pitchSayAsk: { en: "Ask: “Try it free with one PG for a month. I'll set it up with you in 30 minutes.”", kn: "ಕೇಳಿ: “ಒಂದು PG ಯಲ್ಲಿ ಒಂದು ತಿಂಗಳು ಉಚಿತವಾಗಿ ಬಳಸಿ ನೋಡಿ. 30 ನಿಮಿಷದಲ್ಲಿ ನಿಮ್ಮ ಜೊತೆ ಹೊಂದಿಸುತ್ತೇನೆ.”", te: "అడగండి: “ఒక PG తో ఒక నెల ఉచితంగా వాడి చూడండి. 30 నిమిషాల్లో మీతో కలిసి సెటప్ చేస్తాను.”", hi: "पूछें: “एक PG के साथ एक महीना मुफ्त चलाकर देखिए। 30 मिनट में आपके साथ सेट कर दूँगा।”" },
 
   pitchCalcTitle: { en: "Savings calculator", kn: "ಉಳಿತಾಯದ ಲೆಕ್ಕ", te: "ఆదా లెక్క", hi: "बचत कैलकुलेटर" },
