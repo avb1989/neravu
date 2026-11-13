@@ -58,10 +58,11 @@ const ACTOR_FILES = new Set([
   "actions/complaints.ts",
   "actions/leads.ts",
   "actions/expenses.ts",
+  "actions/repairs.ts",
 ]);
 
 /** Actions a caretaker may call. Anything else that changes data must use requireOwner(). */
-const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "setComplaintStatus", "shareFixerUpdate", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed", "payRefund", "skipTask", "assignMaintenance", "addMaintenanceUpdate", "verifyMaintenanceCompletion"]);
+const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "createComplaint", "forwardRepair", "markRepairOpen", "closeRepair", "closeRepairNoCost", "reopenRepair", "createLead", "setLeadStatus", "setLeadFollowUp", "createExpense", "jobDone", "jobLater", "resendReceipt", "serviceDone", "tickChecklist", "addCareEntry", "addBillToEntry", "thingDone", "reportProblem", "problemFixed", "payRefund", "skipTask", "assignMaintenance", "addMaintenanceUpdate", "verifyMaintenanceCompletion"]);
 
 /** Actions anyone may call without signing in (they protect themselves another way). */
 const PUBLIC_ACTIONS = new Set([
@@ -69,7 +70,7 @@ const PUBLIC_ACTIONS = new Set([
   "requestPasswordReset", "resetPassword", "resendVerification", "verifyEmailToken", "sendVerificationEmail",
   "setLanguage", "setTextSize",
   // Tenant (My PG link): the secret token in the link is the key, and the query is tied to it.
-  "tenantConfirmMaintenance", "setTenantMaintenancePreference",
+  "tenantReopenRepair",
 ]);
 
 /** API routes a signed-in caretaker may call. They return nothing stored in the database. */
@@ -128,6 +129,11 @@ describe("caretaker access", () => {
       // A tenant's own page: the secret link (payToken) is the key, and the query must be tied to it.
       if (f.startsWith("(public)/pay/[token]/")) {
         expect(/payToken: token/.test(src), f).toBe(true);
+        continue;
+      }
+      // A fixer opens the link from the WhatsApp message: the unguessable share token is the key, and the query is tied to it.
+      if (f.startsWith("(public)/r/[token]/")) {
+        expect(/shareToken: token/.test(src), f).toBe(true);
         continue;
       }
       // Reading a bill photo returns only what is on the photo, so caretakers may use it.

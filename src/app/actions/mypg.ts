@@ -48,7 +48,7 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
   if (!tn || tn.status === "MOVED_OUT") return { error: t("errBadLink") };
   const title = str(fd, "title").slice(0, 200);
   if (!title) return { error: t("mpComplaintNeedTitle") };
-  const open = await db.complaint.count({ where: { tenantId: tn.id, status: { not: "RESOLVED" }, source: "TENANT" } });
+  const open = await db.complaint.count({ where: { tenantId: tn.id, status: { not: "CLOSED" }, source: "TENANT" } });
   if (open >= 10) return { error: t("tryAgainLater") };
   const file = fd.get("photo");
   const photo = file instanceof File && file.size > 0 ? await shrinkPhoto(file) : null;

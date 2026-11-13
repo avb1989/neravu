@@ -33,7 +33,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
     isOwner ? db.paymentClaim.findMany({ where: { ownerId, status: "PENDING" }, include: { tenant: { select: { name: true } } }, orderBy: { createdAt: "asc" } }) : [],
     isOwner ? db.bankCredit.findMany({ where: { ownerId, status: "UNMATCHED" }, orderBy: { createdAt: "asc" }, take: 20 }) : [],
     isOwner ? db.tenantRequest.findMany({ where: { ownerId, status: "PENDING", kind: "NOTICE" }, include: { tenant: { select: { name: true } } } }) : [],
-    db.complaint.count({ where: { ownerId, status: { not: "RESOLVED" } } }),
+    db.complaint.count({ where: { ownerId, status: { not: "CLOSED" } } }),
     isOwner ? db.joinRequest.count({ where: { ownerId, status: "PENDING" } }) : 0,
     cashWithStaff(ownerId, isOwner ? undefined : (staffId ?? "-")),
     ownerRow ? ladder(ownerRow) : { items: [], calls: [] },

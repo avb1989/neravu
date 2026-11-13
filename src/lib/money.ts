@@ -296,7 +296,7 @@ export async function briefingView(ownerId: string, asOf: Date) {
   const [newLeads, moveOuts, complaints] = await Promise.all([
     db.lead.count({ where: { ownerId, status: "NEW" } }),
     db.tenant.findMany({ where: { ownerId, status: "NOTICE", moveOutDate: { lte: asOf } }, select: { id: true, name: true } }),
-    db.complaint.findMany({ where: { ownerId, status: { in: ["OPEN", "IN_PROGRESS"] } }, select: { id: true, title: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+    db.complaint.findMany({ where: { ownerId, status: { in: ["OPEN", "FIXER_ASSIGNED"] } }, select: { id: true, title: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
   ]);
   const overdue = [...balances.values()].filter((b) => b.outstanding > 0 && b.overdueDays > 0);
   const stale = complaints.filter((c) => Date.now() - c.createdAt.getTime() > 48 * 3600_000);

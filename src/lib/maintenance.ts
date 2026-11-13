@@ -21,7 +21,7 @@ export async function maintenanceState(ownerId: string, asOf = today()) {
   ]);
   const open = problemEntries.length
     ? new Set(
-        (await db.complaint.findMany({ where: { ownerId, id: { in: problemEntries.map((p) => p.complaintId!) }, status: { not: "RESOLVED" } }, select: { id: true } })).map(
+        (await db.complaint.findMany({ where: { ownerId, id: { in: problemEntries.map((p) => p.complaintId!) }, status: { not: "CLOSED" } }, select: { id: true } })).map(
           (c) => c.id,
         ),
       )
