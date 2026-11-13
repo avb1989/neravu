@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { requireActor } from "@/lib/auth";
+import { can, requireActor } from "@/lib/auth";
 import { fmtDate } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import type { MsgKey } from "@/lib/i18n";
@@ -18,7 +18,10 @@ import { CloseRepair, ForwardRepair, RepairQuick } from "@/components/repair-act
 export const metadata = { title: "Repairs" };
 
 export default async function ComplaintsPage() {
-  const { owner, role } = await requireActor();
+  const actor = await requireActor();
+  const { owner, role } = actor;
+  // Forwarding, closing and reopening are for the owner, managers and caretakers.
+  const canManage = can(actor, "repairs.manage");
   const { t, lang } = await getT();
   const origin = await appOrigin();
   const [complaints, tenants, properties, fixers] = await Promise.all([
@@ -175,9 +178,9 @@ export default async function ComplaintsPage() {
                           )}
                         </div>
                         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-                          {c.status !== "CLOSED" && <ForwardRepair id={c.id} message={message(c)} fixers={fixers} again={c.status === "FIXER_ASSIGNED"} />}
-                          {c.status !== "CLOSED" && <CloseRepair id={c.id} pg={c.property?.name ?? owner.businessName ?? owner.name} />}
-                          <RepairQuick id={c.id} status={c.status} canDelete={role === "OWNER"} />
+                          {canManage && c.status !== "CLOSED" && <ForwardRepair id={c.id} message={message(c)} fixers={fixers} again={c.status === "FIXER_ASSIGNED"} />}
+                          {canManage && c.status !== "CLOSED" && <CloseRepair id={c.id} pg={c.property?.name ?? owner.businessName ?? owner.name} />}
+                          <RepairQuick id={c.id} status={c.status} canManage={canManage} canDelete={role === "OWNER"} />
                         </div>
                       </div>
                     </Card>

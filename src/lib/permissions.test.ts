@@ -5,8 +5,16 @@ describe("roles and what they may do", () => {
   it("the owner may do everything", () => {
     for (const c of CAPS) expect(allowed({ owner: true, roles: [] }, c)).toBe(true);
   });
-  it("a plain caretaker gets none of the extra capabilities", () => {
-    for (const c of CAPS) expect(allowed({ owner: false, roles: ["CARETAKER"] }, c)).toBe(false);
+  it("a plain caretaker gets none of the extra capabilities, only the repairs they always ran", () => {
+    for (const c of CAPS) expect(allowed({ owner: false, roles: ["CARETAKER"] }, c)).toBe(c === "repairs.manage");
+  });
+  it("repairs are forwarded and closed by the owner, a manager or a caretaker, not by an accountant or co-owner", () => {
+    expect(allowed({ owner: true, roles: [] }, "repairs.manage")).toBe(true);
+    expect(allowed({ owner: false, roles: ["MANAGER"] }, "repairs.manage")).toBe(true);
+    expect(allowed({ owner: false, roles: ["CARETAKER"] }, "repairs.manage")).toBe(true);
+    expect(allowed({ owner: false, roles: ["ACCOUNTANT"] }, "repairs.manage")).toBe(false);
+    expect(allowed({ owner: false, roles: ["CO_OWNER"] }, "repairs.manage")).toBe(false);
+    expect(allowed({ owner: false, roles: ["ACCOUNTANT", "CARETAKER"] }, "repairs.manage")).toBe(true);
   });
   it("the manager runs tenants, rooms, staff and messages but not the money", () => {
     const m = { owner: false, roles: ["MANAGER" as const] };

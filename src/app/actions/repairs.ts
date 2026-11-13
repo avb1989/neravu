@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireActor } from "@/lib/auth";
+import { requireCapActor } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { asLang, makeT } from "@/lib/i18n";
 import { today } from "@/lib/dates";
@@ -41,7 +41,7 @@ async function tellTenant(complaintId: string, key: "rpTenantAssigned" | "rpTena
  * (that part needs no server); this records it: the fixer is saved for next time and the repair becomes "Fixer assigned".
  */
 export async function forwardRepair(id: string, _: FormState, fd: FormData): Promise<FormState> {
-  const { owner, role, staff } = await requireActor();
+  const { owner, role, staff } = await requireCapActor("repairs.manage");
   const { t } = await getT();
   const name = clean(fd.get("name"), 120);
   const phone = clean(fd.get("phone"), 30).replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
@@ -61,7 +61,7 @@ export async function forwardRepair(id: string, _: FormState, fd: FormData): Pro
 
 /** Manual: put a "Fixer assigned" repair back to Open (the fixer fell through, the situation changed). */
 export async function markRepairOpen(id: string): Promise<{ ok?: string; error?: string }> {
-  const { owner, role, staff } = await requireActor();
+  const { owner, role, staff } = await requireCapActor("repairs.manage");
   const { t } = await getT();
   const r = await db.complaint.updateMany({ where: { id, ownerId: owner.id, status: "FIXER_ASSIGNED" }, data: { status: "OPEN" } });
   if (r.count) await log(id, staff?.name ?? owner.name, role, "Moved back to Open.", "OPEN", false);
@@ -74,7 +74,7 @@ export async function markRepairOpen(id: string): Promise<{ ok?: string; error?:
  * photo attached, so the PG's costs and profit stay right.
  */
 export async function closeRepair(id: string, _: FormState, fd: FormData): Promise<FormState> {
-  const { owner, role, staff } = await requireActor();
+  const { owner, role, staff } = await requireCapActor("repairs.manage");
   const { t } = await getT();
   const comment = clean(fd.get("comment"), 500);
   const amount = Math.round(Number(clean(fd.get("amount"), 12).replace(/[,₹\s]/g, "")));
@@ -127,7 +127,7 @@ export async function closeRepair(id: string, _: FormState, fd: FormData): Promi
 
 /** Close a repair that cost nothing. The comment is still needed; the screen has already warned about the profit. */
 export async function closeRepairNoCost(id: string, _: FormState, fd: FormData): Promise<FormState> {
-  const { owner, role, staff } = await requireActor();
+  const { owner, role, staff } = await requireCapActor("repairs.manage");
   const { t } = await getT();
   const comment = clean(fd.get("comment"), 500);
   if (!comment) return { error: t("rpErrComment") };
@@ -143,7 +143,7 @@ export async function closeRepairNoCost(id: string, _: FormState, fd: FormData):
 
 /** Closing is never final: staff can reopen. The expense it made stays (the money was paid); a second visit adds another. */
 export async function reopenRepair(id: string): Promise<{ ok?: string; error?: string }> {
-  const { owner, role, staff } = await requireActor();
+  const { owner, role, staff } = await requireCapActor("repairs.manage");
   const { t } = await getT();
   const r = await db.complaint.updateMany({ where: { id, ownerId: owner.id, status: "CLOSED" }, data: { status: "OPEN", resolvedAt: null } });
   if (r.count) await log(id, staff?.name ?? owner.name, role, "Reopened.", "OPEN", true);
