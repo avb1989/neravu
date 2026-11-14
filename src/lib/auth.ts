@@ -77,6 +77,7 @@ const OWNER_FIELDS = {
   autoReceipts: true,
   remindBefore: true,
   remindOverdueEvery: true,
+  blockedAt: true,
 } as const;
 
 export type Role = "OWNER" | "STAFF";
@@ -90,6 +91,8 @@ export const currentActor = cache(async () => {
   if (!session) return null;
   const owner = await db.owner.findUnique({ where: { id: session.ownerId }, select: OWNER_FIELDS });
   if (!owner) return null;
+  // A paused account (from the admin panel) is signed out at once, owner and caretakers alike.
+  if (owner.blockedAt) return null;
   if (!session.staffId) {
     // A password reset signs out every session issued before it.
     if (owner.passwordChangedAt && Math.floor(owner.passwordChangedAt.getTime() / 1000) > session.iat) return null;

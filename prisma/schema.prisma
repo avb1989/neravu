@@ -92,6 +92,13 @@ model Owner {
   recurringJobs            RecurringJob[]
   complaints               Complaint[]
   fixers                   Fixer[]
+  // For the person who runs Neravu (the /admin panel). Never shown to the owner.
+  lastLoginAt              DateTime?
+  adminStage               String?
+  adminNote                String?
+  onboardedBy              String?
+  // The account is paused: nobody on it can sign in until it is switched back on.
+  blockedAt                DateTime?
 }
 
 model Property {
@@ -1016,4 +1023,16 @@ model Fixer {
   createdAt DateTime @default(now())
 
   @@unique([ownerId, phone])
+}
+
+/// What was done in the admin panel (sign-ins, edits, resets, pauses): a plain, append-only trail.
+model AdminLog {
+  id     String   @id @default(cuid())
+  at     DateTime @default(now())
+  action String
+  target String?
+  detail String?
+  ip     String?
+
+  @@index([at])
 }
