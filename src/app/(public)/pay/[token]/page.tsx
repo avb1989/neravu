@@ -1,8 +1,7 @@
 import { ReceiptDownload } from "@/components/receipt-download";
-import { waBillNumber } from "@/lib/whatsapp";
 import { tenantCodeText } from "@/lib/ids";
 import { notFound } from "next/navigation";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { paymentRef } from "@/lib/ids";
 import { summarizeLedger } from "@/lib/billing";
@@ -11,10 +10,7 @@ import { toDateInput, today, addDays } from "@/lib/dates";
 import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/format";
 import { parseElectricityDescription } from "@/lib/electricity";
 import { openChargeStates } from "@/lib/charge-pay";
-import { taggedRupees } from "@/lib/paycode";
-import { qrDataUrl } from "@/lib/qr";
-import { isIos, upiAppLinks, upiLink } from "@/lib/upi";
-import { claimPayment } from "@/app/actions/paylink";
+import { uploadPaymentScreenshot } from "@/app/actions/payproof";
 import { tenantReopenRepair } from "@/app/actions/repairs";
 import { ActionButton } from "@/components/today-actions";
 import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
@@ -28,7 +24,6 @@ import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
-import { StepHead } from "@/components/step-head";
 import { AppIcon, WhatsAppIcon } from "@/components/icons";
 import { MyPgShell, type MyPgSection } from "@/components/mypg-shell";
 
@@ -69,12 +64,11 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   });
   if (!tenant) notFound();
   await syncRentCharges(tenant.ownerId, tenant.id);
-  const [ledger, claim, leave, depositAsked, receipts, maintenanceTickets] = await Promise.all([
+  const [ledger, leave, depositAsked, receipts, maintenanceTickets] = await Promise.all([
     db.tenant.findUnique({ where: { id: tenant.id }, select: { charges: true, payments: { select: { amount: true, chargeId: true } } } }),
-    db.paymentClaim.findFirst({ where: { tenantId: tenant.id, status: "PENDING" }, orderBy: { createdAt: "desc" } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "NOTICE", status: "PENDING" } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "DEPOSIT", status: "PENDING" } }),
-    db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 12 }),
+    db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 12, include: { screenshot: { select: { id: true } } } }),
     db.complaint.findMany({
       where: { tenantId: tenant.id },
       select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true, audioMime: true, verifiedAt: true,
@@ -99,18 +93,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const rzp = (o.paymentMode === "RAZORPAY" && o.razorpayEnabled) || (o.paymentMode === "CASHFREE" && o.cashfreeEnabled);
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
   const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
-  const bankMode = o.payConfirm === "BANK";
-  const waNum = waBillNumber();
-  const ios = isIos((await headers()).get("user-agent"));
-  const claimsByCharge = new Map<string, NonNullable<typeof claim>>();
-  for (const cl of await db.paymentClaim.findMany({ where: { tenantId: tenant.id, status: "PENDING" } })) if (cl.chargeId) claimsByCharge.set(cl.chargeId, cl);
-  const pays = await Promise.all(
-    open.map(async (c) => {
-      const note = `${c.ref} ${first}`.slice(0, 50);
-      const link = upiId ? upiLink({ upiId, name: payee, amount: String(c.open), note }) : "";
-      return { c, link, apps: upiId ? upiAppLinks({ upiId, name: payee, amount: String(c.open), note }) : [], qr: link ? await qrDataUrl(link, 320) : "", claim: claimsByCharge.get(c.id) ?? (claim && !claim.chargeId ? claim : null) };
-    }),
-  );
+  const room = tenant.bed?.room.number ?? null;
+  const pays = open.map((c) => ({ c }));
   const label = (c: { type: string; period: string | null; description: string }) => {
     const e = parseElectricityDescription(c.description);
     if (e) return t("elecChargeLabel", { month: fmtPeriod(e.period, lang), room: e.room, days: e.days, total: e.total });
@@ -170,81 +154,39 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       body: (
         <div className="space-y-4">
           {open.length === 0 && <Card><p className="rounded-xl bg-brand-50 px-4 py-3 text-base font-semibold text-brand-700">{t("payAllPaid", { name: first })}</p></Card>}
-          {open.length > 1 && <p className="px-1 text-sm text-muted">{t("mpPaySeparately")}</p>}
-          {pays.map(({ c, link, apps, qr, claim: cl }) => (
+          {upiId && open.length > 0 && !rzp && (
+            <Card>
+              <div className="text-center" data-testid="upi-id-card">
+                <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("pxPayTo")}</p>
+                <p className="mt-1 text-xl font-bold break-all text-brand-900" data-testid="owner-upi">{upiId}</p>
+                <div className="mt-2 flex justify-center"><CopyButton text={upiId} label={t("mpCopyId")} /></div>
+                <p className="mt-3 text-sm text-muted">{t("pxIntro")}</p>
+              </div>
+            </Card>
+          )}
+          {pays.map(({ c }) => (
           <Card key={c.id}>
             <div data-testid="due-card" data-ref={c.ref} data-open={c.open}>
               <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono text-sm font-semibold text-brand-700" data-testid="due-ref">{c.ref}</p>
+                <div className="min-w-0">
                   <p className="text-base font-semibold text-brand-900">{label(c)}</p>
-                  <p className="text-xs text-muted">{t("mpDueOn", { date: fmtDate(c.dueDate, lang) })}{c.paid > 0 ? ` · ${t("mpPaidSoFar", { amt: rupees(c.paid) })}` : ""}</p>
+                  <p className="text-sm text-muted">{t("pxRoom", { room: room ?? "-", pg: tenant.property.name })}</p>
+                  <p className="text-xs text-muted">{t("pxRef")} <span className="font-mono font-semibold text-brand-700" data-testid="due-ref">{c.ref}</span></p>
                 </div>
                 <p className="text-2xl font-bold text-brand-900">{rupees(c.open)}</p>
               </div>
-              {cl && !bankMode ? (
-                <p className="mt-3 rounded-xl bg-marigold-100 px-4 py-3 text-sm text-marigold-700">{t("mpWaiting", { amt: rupees(c.open), date: fmtDate(cl.createdAt, lang), pg: payee })}</p>
-              ) : rzp ? (
+              {rzp ? (
                 <div className="mt-3">
                   <PayOnlineButton token={token} chargeId={c.id} amount={rupees(c.open)} />
                   <p className="mt-2 text-xs text-muted">{t("mpRzpAuto")}</p>
                 </div>
               ) : upiId ? (
-                <ol className="mt-4 space-y-5" data-testid="pay-steps">
-                  <li data-testid="step-1">
-                    <StepHead n={1} title={t("stStep1", { amt: rupees(c.open) })} sub={t("stStep1Sub")} />
-                    <div className="mt-3 text-center">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={qr} alt={t("qrAlt")} className="mx-auto h-44 w-44" />
-                      <p className="text-xs text-muted">{upiId}</p>
-                      {ios ? (
-                        // On an iPhone, upi:// is claimed by WhatsApp and others, so each UPI app has its own button.
-                        <div className="mt-3" data-testid="upi-apps">
-                          <p className="mb-2 text-sm font-semibold text-brand-900">{t("mpPickApp")}</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            {apps.map((a) => (
-                              <a key={a.key} href={a.href} className="btn-secondary justify-center" data-testid={`app-${a.key}`}>
-                                {a.name}
-                              </a>
-                            ))}
-                          </div>
-                        </div>
-                      ) : (
-                        <a href={link} className="btn-secondary mt-3 w-full justify-center">
-                          {t("payWithUpi")}
-                        </a>
-                      )}
-                      {/* Some UPI apps refuse a payment link ("limit exceeded", "cannot pay") that a scanned QR or a typed UPI ID goes through. */}
-                      <div className="mt-3 flex flex-wrap justify-center gap-2" data-testid="upi-help">
-                        <a href={qr} download={`neravu-pay-${c.ref}.png`} className="btn-secondary btn-sm" data-testid="save-qr">{t("mpSaveQr")}</a>
-                        <CopyButton text={upiId} label={t("mpCopyId")} />
-                        <CopyButton text={String(c.open)} label={t("mpCopyAmt")} />
-                      </div>
-                    </div>
-                  </li>
-                  <li data-testid="send-screenshot">
-                    <StepHead n={2} title={t("stStep2")} sub={t("stStep2Sub")} />
-                    <div className="mt-3">
-                      {waNum ? (
-                        <a className="btn-wa w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
-                          <WhatsAppIcon className="h-4 w-4" /> {t("mpOpenWa")}
-                        </a>
-                      ) : (
-                        <p className="text-sm text-muted">{t("mpSendShotNoNum")}</p>
-                      )}
-                    </div>
-                  </li>
-                  <li>
-                    <StepHead n={3} title={bankMode ? t("stStep3Bank") : t("stStep3")} sub={bankMode ? undefined : t("stStep3Sub")} />
-                    {!bankMode && (
-                      <ActionForm action={claimPayment.bind(null, token, c.id)} submitLabel={t("payIPaid")} submitClassName="btn-secondary w-full justify-center" className="mt-3 space-y-2">
-                        <Field label={t("mpUtr")}>
-                          <input name="utr" className="input" inputMode="numeric" maxLength={30} />
-                        </Field>
-                      </ActionForm>
-                    )}
-                  </li>
-                </ol>
+                <div className="mt-3 space-y-2">
+                  <div className="flex flex-wrap gap-2"><CopyButton text={String(c.open)} label={t("mpCopyAmt")} /></div>
+                  <ActionForm action={uploadPaymentScreenshot.bind(null, token, c.id)} submitLabel={t("pxUpload")} submitClassName="btn-primary w-full justify-center" className="space-y-2">
+                    <input name="screenshot" type="file" accept="image/*" required className="input" data-testid="shot-file" aria-label={t("pxUpload")} />
+                  </ActionForm>
+                </div>
               ) : (
                 <p className="mt-3 text-sm text-muted">{t("payDirect", { pg: payee })}</p>
               )}
@@ -269,7 +211,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                 <li key={p.id} className="flex justify-between gap-3 py-2">
                   <span>
                     {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)}
-                    <span className="block text-xs text-muted">{paymentRef(p.id)}{p.reference ? ` · ${p.reference}` : ""}</span>
+                    <span className="block text-xs text-muted">{p.forLabel ? `${p.forLabel} · ` : ""}{paymentRef(p.id)}{p.reference ? ` · UTR ${p.reference}` : ""}</span>
+                    {p.screenshot && <a href={`/pay/${token}/proof/${p.id}`} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline" data-testid="shot-link">{t("pxViewShot")}</a>}
                   </span>
                   <span className="text-right">
                     <span className={`block font-semibold ${p.amount < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.amount)}</span>
@@ -444,6 +387,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           <Card>
             <div data-testid="just-paid">
               <p className="text-base font-semibold text-brand-700">✓ {t("mpJustPaid", { amt: rupees(justPaid.amount), name: first })}</p>
+              {justPaid.reference && <p className="mt-1 text-sm text-muted" data-testid="just-paid-utr">{justPaid.forLabel ? `${justPaid.forLabel} · ` : ""}UTR {justPaid.reference}</p>}
               {justPaid.reconciledAt ? (
                 <>
                   <a href={`/pay/${token}/receipt/${justPaid.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 w-full justify-center" data-testid="open-receipt">

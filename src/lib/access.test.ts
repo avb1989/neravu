@@ -67,7 +67,7 @@ const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "
 const PUBLIC_ACTIONS = new Set([
   "signup", "login", "logout", "claimPayment", "startOnlinePayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave", "requestDeposit",
   "requestPasswordReset", "resetPassword", "resendVerification", "verifyEmailToken", "sendVerificationEmail",
-  "setLanguage", "setTextSize",
+  "setLanguage", "setTextSize", "uploadPaymentScreenshot",
   // Admin panel: sign-in has its own rate limit; sign-out only clears the admin cookie.
   "adminSignIn", "adminSignOut",
   // Tenant (My PG link): the secret token in the link is the key, and the query is tied to it.
