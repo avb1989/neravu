@@ -16,7 +16,7 @@ import { clientIp } from "./throttle";
 const COOKIE = "neravu_admin";
 const MAX_AGE = 60 * 60 * 8; // 8 hours: a working day, then sign in again
 const START_USER = "ajinkya";
-const START_HASH = "$2b$12$8tCcWdAw/l/7rvhd0nl.T.QlYvxSkfGeMpU/GzPSDVKsBuSUzCcue";
+const START_HASH = "$2b$12$3PeDg.EEUpJoCryHXzXOZufI1EJjlRiT.jkVWdHJjVXyc0pqR9UMm";
 
 const adminUser = () => (process.env.ADMIN_USER?.trim() || START_USER).toLowerCase();
 const adminHash = () => process.env.ADMIN_PASSWORD_HASH?.trim() || START_HASH;
