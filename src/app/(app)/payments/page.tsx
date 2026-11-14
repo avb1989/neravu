@@ -24,16 +24,22 @@ export const metadata = { title: "Payments" };
 export default async function PaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{ month?: string; q?: string }>;
 }) {
   const sp = await searchParams;
   const { owner, staff } = await requireActor();
   const { t, lang } = await getT();
   const month = sp.month && monthRange(sp.month) ? sp.month : periodKey(today());
   const range = monthRange(month)!;
+  const q = (sp.q ?? "").trim().slice(0, 60);
+  const num = /^\d{2,9}$/.test(q) ? Number(q) : null;
   const [payments, tenants] = await Promise.all([
     db.payment.findMany({
-      where: { tenant: { ownerId: owner.id }, paidOn: { gte: range.start, lt: range.end } },
+      where: {
+        tenant: { ownerId: owner.id },
+        paidOn: { gte: range.start, lt: range.end },
+        ...(q ? { OR: [{ tenant: { name: { contains: q, mode: "insensitive" as const } } }, { reference: { contains: q, mode: "insensitive" as const } }, { forLabel: { contains: q, mode: "insensitive" as const } }, ...(num !== null ? [{ amount: num }] : [])] } : {}),
+      },
       include: { tenant: { include: { property: true } }, charge: { select: { type: true, chargeNo: true } }, screenshot: { select: { id: true, verdict: true, bankChecked: true } } },
       orderBy: [{ paidOn: "desc" }, { id: "desc" }],
     }),
@@ -71,18 +77,9 @@ export default async function PaymentsPage({
                 <p className="text-sm text-muted">{t("addTenantsFirst")}</p>
               )}
             </SheetButton>
-            {isOwner && <a href={`/payments/export?month=${month}`} className="btn-secondary" data-testid="export-xlsx">{t("bcExport")}</a>}
-            <Link href="/reminders" className="btn-secondary">
-              {t("remindOverdue")}
-            </Link>
-            <MonthPicker base="/payments" month={month} />
-          </>
-        }
-      />
-      <div className="space-y-4">
-        <div className="space-y-4">
-          {isOwner && (
-            <Card title={t("bcTitle")}>
+              {isOwner && (
+              <SheetButton label={t("bcTitle")} title={t("bcTitle")} className="btn-secondary" wide testid="bank-check-open">
+                <div>
               <div className="mb-3 space-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm" data-testid="bank-log">
                 {last ? (
                   <>
@@ -101,8 +98,24 @@ export default async function PaymentsPage({
                 )}
               </div>
               <BankCheckForm from={toDateInput(nextFrom && nextFrom <= today() ? nextFrom : (last ? today() : new Date(Date.UTC(today().getUTCFullYear(), today().getUTCMonth(), 1))))} to={toDateInput(today())} pending={pending} />
-            </Card>
-          )}
+                </div>
+              </SheetButton>
+            )}
+            {isOwner && <a href={`/payments/export?month=${month}`} className="btn-secondary" data-testid="export-xlsx">{t("bcExport")}</a>}
+            <Link href="/reminders" className="btn-secondary">
+              {t("remindOverdue")}
+            </Link>
+            <MonthPicker base="/payments" month={month} />
+          </>
+        }
+      />
+      <div className="space-y-4">
+        <div className="space-y-4">
+          <form role="search" className="flex gap-2" data-testid="payments-search">
+            <input type="hidden" name="month" value={month} />
+            <input type="search" name="q" defaultValue={q} className="input min-w-0 flex-1" placeholder={t("pySearchPh")} aria-label={t("pySearchPh")} enterKeyHint="search" />
+            <button type="submit" className="btn-primary shrink-0">{t("hsSearch")}</button>
+          </form>
           <div className="card flex flex-wrap items-center gap-x-8 gap-y-2 p-4">
             <div>
               <p className="text-xs text-muted uppercase">{t("netReceived")}</p>
