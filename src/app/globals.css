@@ -77,12 +77,17 @@
   @apply rounded-2xl border border-line bg-white shadow-xs;
 }
 @utility table {
-  @apply w-full text-left text-sm;
+  @apply w-full border-collapse text-left text-sm;
+  /* Every column is set apart by a line, and the header row is a filled, bold band, so columns are easy to follow across a row. */
   & th {
-    @apply border-b border-line px-3 py-2.5 text-xs font-semibold text-muted;
+    @apply border-b-2 border-line bg-brand-50 px-3 py-2.5 text-xs font-bold text-brand-900;
   }
   & td {
     @apply border-b border-line/70 px-3 py-3 align-middle;
+  }
+  & th + th,
+  & td + td {
+    @apply border-l border-line;
   }
   & tr:last-child td {
     @apply border-b-0;
