@@ -230,12 +230,12 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               </ul>
             </Section>
             <Section title={t("mnSecProperties")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
-              <table className="w-full text-sm" data-testid="property-profit">
+              <table className="table" data-testid="property-profit">
                 <thead>
-                  <tr className="text-left text-xs text-muted">
-                    <th className="pb-1 font-medium">{t("mnColProperty")}</th>
-                    <th className="pb-1 text-right font-medium">{t("mnTOccupancy")}</th>
-                    <th className="pb-1 text-right font-medium">{t("mnColProfit")}</th>
+                  <tr>
+                    <th>{t("mnColProperty")}</th>
+                    <th className="text-right whitespace-nowrap">{t("mnTOccupancy")}</th>
+                    <th className="text-right whitespace-nowrap">{t("mnColProfit")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -244,8 +244,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                       <td className="max-w-0 truncate py-1.5 pr-2">
                         <Link href={`/properties/${p.id}`} className="hover:underline">{p.name}</Link>
                       </td>
-                      <td className="py-1.5 text-right text-muted">{p.beds ? Math.round((p.occupied / p.beds) * 100) : 0}</td>
-                      <td className={`py-1.5 text-right font-semibold ${p.profit < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.profit)}</td>
+                      <td className="whitespace-nowrap py-1.5 text-right text-muted">{p.beds ? Math.round((p.occupied / p.beds) * 100) : 0}</td>
+                      <td className={`whitespace-nowrap py-1.5 text-right font-semibold ${p.profit < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.profit)}</td>
                     </tr>
                   ))}
                 </tbody>

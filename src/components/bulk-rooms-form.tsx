@@ -205,13 +205,13 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
         <div className="space-y-2">
           <p className="text-sm font-semibold text-brand-900" data-testid="bulk-count">{t("bulkCount", { rooms: rows.length, beds: totalBeds })}</p>
           <div className="max-h-80 overflow-y-auto rounded-xl border border-line">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-canvas text-left text-xs text-muted">
+            <table className="table">
+              <thead className="sticky top-0">
                 <tr>
-                  <th className="px-2 py-1.5">{t("bulkColRoom")}</th>
-                  <th className="px-2 py-1.5">{t("bulkColFloor")}</th>
-                  <th className="px-2 py-1.5">{t("bulkColBeds")}</th>
-                  <th className="px-2 py-1.5">{t("bulkColRent")}</th>
+                  <th>{t("bulkColRoom")}</th>
+                  <th>{t("bulkColFloor")}</th>
+                  <th>{t("bulkColBeds")}</th>
+                  <th>{t("bulkColRent")}</th>
                   <th />
                 </tr>
               </thead>
