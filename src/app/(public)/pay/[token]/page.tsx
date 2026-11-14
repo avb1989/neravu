@@ -28,6 +28,7 @@ import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
+import { StepHead } from "@/components/step-head";
 import { AppIcon, WhatsAppIcon } from "@/components/icons";
 import { MyPgShell, type MyPgSection } from "@/components/mypg-shell";
 
@@ -189,63 +190,61 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   <p className="mt-2 text-xs text-muted">{t("mpRzpAuto")}</p>
                 </div>
               ) : upiId ? (
-                <div className="text-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={qr} alt={t("qrAlt")} className="mx-auto mt-3 h-44 w-44" />
-                  <p className="text-xs text-muted">{t("payScan")} · {upiId}</p>
-                  {/* Some UPI apps refuse a payment link ("limit exceeded", "cannot pay") that a scanned QR or a typed UPI ID goes through. */}
-                  <div className="mt-3 rounded-xl border border-line p-3 text-left" data-testid="upi-help">
-                    <p className="text-sm font-semibold text-brand-900">{t("mpTrouble")}</p>
-                    <p className="mt-1 text-xs text-muted">{t("mpTroubleBody", { amt: rupees(c.open) })}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <a href={qr} download={`neravu-pay-${c.ref}.png`} className="btn-secondary btn-sm" data-testid="save-qr">{t("mpSaveQr")}</a>
-                      <CopyButton text={upiId} label={t("mpCopyId")} />
-                      <CopyButton text={String(c.open)} label={t("mpCopyAmt")} />
-                    </div>
-                  </div>
-                  {ios ? (
-                    // On an iPhone, upi:// is claimed by WhatsApp and others, so each UPI app has its own button.
-                    <div className="mt-4" data-testid="upi-apps">
-                      <p className="mb-2 text-sm font-semibold text-brand-900">{t("mpPickApp")}</p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {apps.map((a) => (
-                          <a key={a.key} href={a.href} className="btn-secondary justify-center" data-testid={`app-${a.key}`}>
-                            {a.name}
-                          </a>
-                        ))}
+                <ol className="mt-4 space-y-5" data-testid="pay-steps">
+                  <li data-testid="step-1">
+                    <StepHead n={1} title={t("stStep1", { amt: rupees(c.open) })} sub={t("stStep1Sub")} />
+                    <div className="mt-3 text-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={qr} alt={t("qrAlt")} className="mx-auto h-44 w-44" />
+                      <p className="text-xs text-muted">{upiId}</p>
+                      {ios ? (
+                        // On an iPhone, upi:// is claimed by WhatsApp and others, so each UPI app has its own button.
+                        <div className="mt-3" data-testid="upi-apps">
+                          <p className="mb-2 text-sm font-semibold text-brand-900">{t("mpPickApp")}</p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {apps.map((a) => (
+                              <a key={a.key} href={a.href} className="btn-secondary justify-center" data-testid={`app-${a.key}`}>
+                                {a.name}
+                              </a>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <a href={link} className="btn-secondary mt-3 w-full justify-center">
+                          {t("payWithUpi")}
+                        </a>
+                      )}
+                      {/* Some UPI apps refuse a payment link ("limit exceeded", "cannot pay") that a scanned QR or a typed UPI ID goes through. */}
+                      <div className="mt-3 flex flex-wrap justify-center gap-2" data-testid="upi-help">
+                        <a href={qr} download={`neravu-pay-${c.ref}.png`} className="btn-secondary btn-sm" data-testid="save-qr">{t("mpSaveQr")}</a>
+                        <CopyButton text={upiId} label={t("mpCopyId")} />
+                        <CopyButton text={String(c.open)} label={t("mpCopyAmt")} />
                       </div>
                     </div>
-                  ) : (
-                    <a href={link} className="btn-secondary mt-4 w-full justify-center">
-                      {t("payWithUpi")}
-                    </a>
-                  )}
-                  <p className="mt-3 rounded-xl bg-brand-50 px-4 py-3 text-left text-sm font-semibold text-brand-700" data-testid="send-screenshot">
-                    📷 {waNum ? t("mpSendShot", { num: waNum }) : t("mpSendShotNoNum")}
-                    <span className="mt-2 block rounded-lg bg-white px-3 py-2 text-marigold-700" data-testid="utr-note">
-                      ⚠ {t("mpUtrVisible")}
-                    </span>
-                    <span className="mt-2 block rounded-lg bg-white px-3 py-2 text-xs font-normal text-muted" data-testid="other-phone">
-                      {t("mpWriteRef", { ref: c.ref, code: tenantCodeText(tenant.code) })}
-                    </span>
-                    {waNum && (
-                      <a className="btn-wa btn-sm mt-2 w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
-                        <WhatsAppIcon className="h-4 w-4" /> {t("mpOpenWa")}
-                      </a>
-                    )}
-                  </p>
-                  <div className="mt-4 border-t border-line pt-4 text-left">
-                    {bankMode ? (
-                      <p className="text-sm text-brand-700">{t("mpBankAuto")}</p>
-                    ) : (
-                      <ActionForm action={claimPayment.bind(null, token, c.id)} submitLabel={t("payIPaid")} submitClassName="btn-secondary w-full justify-center" className="space-y-2">
-                        <Field label={t("mpUtr")} hint={t("mpUtrHint")}>
+                  </li>
+                  <li data-testid="send-screenshot">
+                    <StepHead n={2} title={t("stStep2")} sub={t("stStep2Sub")} />
+                    <div className="mt-3">
+                      {waNum ? (
+                        <a className="btn-wa w-full justify-center" href={`https://wa.me/${waNum.replace(/\D/g, "")}?text=${encodeURIComponent(t("mpShotMsg", { name: first }))}`} target="_blank" rel="noreferrer">
+                          <WhatsAppIcon className="h-4 w-4" /> {t("mpOpenWa")}
+                        </a>
+                      ) : (
+                        <p className="text-sm text-muted">{t("mpSendShotNoNum")}</p>
+                      )}
+                    </div>
+                  </li>
+                  <li>
+                    <StepHead n={3} title={bankMode ? t("stStep3Bank") : t("stStep3")} sub={bankMode ? undefined : t("stStep3Sub")} />
+                    {!bankMode && (
+                      <ActionForm action={claimPayment.bind(null, token, c.id)} submitLabel={t("payIPaid")} submitClassName="btn-secondary w-full justify-center" className="mt-3 space-y-2">
+                        <Field label={t("mpUtr")}>
                           <input name="utr" className="input" inputMode="numeric" maxLength={30} />
                         </Field>
                       </ActionForm>
                     )}
-                  </div>
-                </div>
+                  </li>
+                </ol>
               ) : (
                 <p className="mt-3 text-sm text-muted">{t("payDirect", { pg: payee })}</p>
               )}
