@@ -18,12 +18,17 @@ import { Icon } from "@/components/nav";
 import { navIcon } from "@/lib/nav-items";
 import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
+import { HomeSearch, HomeTiles, type HomeTile } from "@/components/home-tiles";
+import { moreFor } from "@/lib/nav-items";
 
 export const metadata = { title: "Dashboard" };
 
+/** The areas on Home, in the order people reach for them. Reminders, exports and settings stay on More. */
+const HOME_ORDER = ["/tenants", "/payments", "/expenses", "/properties", "/complaints", "/maintenance", "/leads", "/electricity", "/reports", "/announce", "/staff", "/cashbook"];
+
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
   const sp = await searchParams;
-  const { owner, role, staff } = await requireActor();
+  const { owner, role, roles, staff } = await requireActor();
   const isOwner = role === "OWNER";
   const { t, lang } = await getT();
   const asOf = today();
@@ -70,6 +75,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       })
     : [];
   const spent = monthExpenses._sum.amount ?? 0;
+
+  // The numbers written on the home tiles.
+  const [toConfirm, openRepairs, newLeads, staffCount] = await Promise.all([
+    db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: null } }),
+    db.complaint.count({ where: { ownerId: owner.id, status: { not: "CLOSED" } } }),
+    db.lead.count({ where: { ownerId: owner.id, status: "NEW" } }),
+    isOwner ? db.staff.count({ where: { ownerId: owner.id, active: true } }) : Promise.resolve(0),
+  ]);
 
   // Dues include tenants who already moved out but still owe money.
   const allTenants = await db.tenant.findMany({
@@ -130,6 +143,32 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
+      />
+      <HomeSearch placeholder={t("hsSearchPh")} label={t("hsSearch")} />
+      <HomeTiles
+        tiles={HOME_ORDER.map((h) => moreFor({ owner: isOwner, roles: roles ?? [] }).find((n) => n.href === h))
+          .filter((n): n is NonNullable<typeof n> => !!n)
+          .map((n): HomeTile => {
+            const base = { href: n.href, title: t(n.key), icon: n.icon as HomeTile["icon"] };
+            switch (n.href) {
+              case "/tenants":
+                return { ...base, status: dues.length ? t("hsTenants", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }), needs: dues.length > 0 };
+              case "/payments":
+                return { ...base, status: isOwner ? (toConfirm ? t("hsPayWait", { amt: rupees(collected), n: toConfirm }) : t("hsPay", { amt: rupees(collected) })) : toConfirm ? t("hsPayWaitN", { n: toConfirm }) : undefined, needs: toConfirm > 0 };
+              case "/expenses":
+                return { ...base, status: isOwner ? t("hsPay", { amt: rupees(spent) }) : undefined };
+              case "/properties":
+                return { ...base, status: t("hsProps", { n: properties.length, pct: occupancy }) };
+              case "/complaints":
+                return { ...base, status: openRepairs ? t("hsOpen", { n: openRepairs }) : t("hsClear"), needs: openRepairs > 0 };
+              case "/leads":
+                return { ...base, status: newLeads ? t("hsNew", { n: newLeads }) : t("hsClear"), needs: newLeads > 0 };
+              case "/staff":
+                return { ...base, status: t("hsPeople", { n: staffCount }) };
+              default:
+                return base;
+            }
+          })}
       />
       {/* The first thing anyone sees: today's jobs, in order. Neravu closes each one when it sees the evidence. */}
       <TaskBoard owner={owner} isOwner={isOwner} />
