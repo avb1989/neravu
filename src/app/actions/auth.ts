@@ -64,19 +64,22 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (overLimit(keys[0], 8, 15 * 60 * 1000) || overLimit(keys[1], 40, 15 * 60 * 1000)) return { error: t("errTooManyLogin") };
 
   const [owner, staff] = await Promise.all([
-    db.owner.findUnique({ where: { phoneKey: phone }, select: { id: true, name: true, passwordHash: true, language: true } }),
-    db.staff.findUnique({ where: { phone }, include: { owner: { select: { language: true } } } }),
+    db.owner.findUnique({ where: { phoneKey: phone }, select: { id: true, name: true, passwordHash: true, language: true, blockedAt: true } }),
+    db.staff.findUnique({ where: { phone }, include: { owner: { select: { language: true, blockedAt: true } } } }),
   ]);
   const setLang = async (l: string) =>
     (await cookies()).set(LANG_COOKIE, asLang(l), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
 
   if (owner && nameMatches(name, owner.name) && (await bcrypt.compare(password, owner.passwordHash))) {
+    if (owner.blockedAt) return { error: t("errPaused") };
+    await db.owner.update({ where: { id: owner.id }, data: { lastLoginAt: new Date() } });
     // Open in the language the owner last chose, on any device.
     await setLang(owner.language);
     await startSession(owner.id);
     redirect("/dashboard");
   }
   if (staff && staff.active && nameMatches(name, staff.name) && (await bcrypt.compare(password, staff.passwordHash))) {
+    if (staff.owner.blockedAt) return { error: t("errPaused") };
     await db.staff.update({ where: { id: staff.id }, data: { lastLoginAt: new Date() } });
     await setLang(staff.owner.language);
     await startSession(staff.ownerId, staff.id);

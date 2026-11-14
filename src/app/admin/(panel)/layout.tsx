@@ -1,0 +1,41 @@
+import Link from "next/link";
+import { adminSignOut } from "@/app/actions/admin";
+import { requireAdmin } from "@/lib/admin-auth";
+import { LogoMark } from "@/components/logo";
+
+const LINKS = [
+  { href: "/admin", label: "Overview" },
+  { href: "/admin/owners", label: "Owners" },
+  { href: "/admin/health", label: "Health" },
+  { href: "/admin/log", label: "Log" },
+];
+
+/** Every page in the panel sits under this layout, so none of them can be opened without signing in. */
+export default async function PanelLayout({ children }: { children: React.ReactNode }) {
+  const who = await requireAdmin();
+  return (
+    <>
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-2 font-bold text-brand-900">
+              <LogoMark className="h-7 w-7" /> Admin
+            </span>
+            <nav className="flex gap-1" aria-label="Admin">
+              {LINKS.map((l) => (
+                <Link key={l.href} href={l.href} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50">
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <form action={adminSignOut} className="flex items-center gap-3 text-sm text-muted">
+            <span>{who}</span>
+            <button type="submit" className="btn-secondary btn-sm" data-testid="admin-signout">Sign out</button>
+          </form>
+        </div>
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+    </>
+  );
+}

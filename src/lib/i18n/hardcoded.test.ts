@@ -22,6 +22,7 @@ describe("hard-coded screen text", () => {
   it("has no English written straight into attributes", () => {
     const found: string[] = [];
     for (const f of walk("src")) {
+      if (f.replaceAll("\\", "/").startsWith("src/app/admin/")) continue; // founder-only panel, English by design
       if (SKIP_FILES.some((s) => f.replaceAll("\\", "/").endsWith(s))) continue;
       const src = readFileSync(f, "utf8");
       for (const m of src.matchAll(/\b(placeholder|aria-label|alt|title)="([A-Za-z][^"]*)"/g)) {

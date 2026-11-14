@@ -1,0 +1,152 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { ownerUsage, STAGES } from "@/lib/admin-stats";
+import { ownerCode, propertyCode } from "@/lib/ids";
+import { rupees } from "@/lib/format";
+import { resetOwnerPassword, saveOwnerAdmin, setOwnerPaused } from "@/app/actions/admin";
+import { ActionForm } from "@/components/action-form";
+import { ActionButton } from "@/components/today-actions";
+import { Badge, Card } from "@/components/ui";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "Admin owner" };
+
+const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 16).replace("T", " ") : "never");
+
+export default async function AdminOwnerPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const o = await db.owner.findUnique({
+    where: { id },
+    select: {
+      id: true, ownerNo: true, name: true, businessName: true, phone: true, email: true, createdAt: true, lastLoginAt: true, language: true, upiId: true, paymentMode: true,
+      autoReminders: true, autoReceipts: true, payConfirm: true, adminStage: true, adminNote: true, onboardedBy: true, blockedAt: true, emailVerifiedAt: true,
+    },
+  });
+  if (!o) notFound();
+  const [usage, properties, staff, logs] = await Promise.all([
+    ownerUsage(),
+    db.property.findMany({ where: { ownerId: id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, city: true, propertyNo: true, _count: { select: { rooms: true } } } }),
+    db.staff.findMany({ where: { ownerId: id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, phone: true, roles: true, active: true, lastLoginAt: true } }),
+    db.adminLog.findMany({ where: { target: id }, orderBy: { at: "desc" }, take: 8 }),
+  ]);
+  const u = usage(id);
+  const checks: [string, boolean][] = [
+    ["Added a property", u.properties > 0],
+    ["Added tenants", u.tenants > 0],
+    ["Set a UPI ID", !!o.upiId],
+    ["Added a caretaker", u.staff > 0],
+    ["Recorded a payment", u.payments > 0],
+    ["Recorded an expense", u.expenses > 0],
+    ["Sent a reminder", u.reminders > 0],
+    ["Automatic reminders on", o.autoReminders],
+  ];
+  return (
+    <div className="space-y-5">
+      <div>
+        <Link href="/admin/owners" className="text-sm text-brand-600 hover:underline">← Owners</Link>
+        <h1 className="mt-1 text-xl font-bold text-brand-900">
+          {o.businessName ?? o.name} <span className="font-mono text-sm font-normal text-muted">{ownerCode(o.ownerNo)}</span>{" "}
+          {o.blockedAt && <Badge tone="red">paused</Badge>}
+        </h1>
+        <p className="text-sm text-muted">{o.name} · {o.phone ?? "no phone"}{o.email ? ` · ${o.email}` : ""} · signed up {day(o.createdAt)} · last sign-in {day(o.lastLoginAt)}</p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card title="Numbers">
+          <dl className="grid grid-cols-2 gap-y-2 text-sm">
+            {([["Properties", u.properties], ["Beds", u.beds], ["Tenants", u.tenants], ["Caretakers", u.staff], ["Payments", u.payments], ["Rent, 30 days", rupees(u.paid30)], ["Expenses", u.expenses], ["Reminders sent", u.reminders]] as [string, string | number][]).map(([k, v]) => (
+              <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="text-right font-semibold">{v}</dd></div>
+            ))}
+          </dl>
+        </Card>
+        <Card title="Set-up">
+          <ul className="space-y-1.5 text-sm" data-testid="checks">
+            {checks.map(([label, done]) => (
+              <li key={label} className="flex items-center gap-2">
+                <span className={done ? "text-brand-700" : "text-muted"} aria-hidden>{done ? "✓" : "○"}</span>
+                <span className={done ? "" : "text-muted"}>{label}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted">Pays by {o.paymentMode.toLowerCase()} · confirmation {o.payConfirm.toLowerCase()} · language {o.language}{o.emailVerifiedAt ? " · email verified" : ""}</p>
+        </Card>
+        <Card title="Account">
+          <div className="space-y-3">
+            <ActionButton
+              action={async () => {
+                "use server";
+                await setOwnerPaused(o.id, !o.blockedAt);
+              }}
+              label={o.blockedAt ? "Resume this account" : "Pause this account"}
+              confirm={o.blockedAt ? "Let this owner and their caretakers sign in again?" : "Pause this account? The owner and caretakers are signed out and cannot sign in."}
+              className={o.blockedAt ? "btn-primary btn-sm" : "btn-danger btn-sm"}
+            />
+            <ActionForm action={async () => { "use server"; return resetOwnerPassword(o.id); }} submitLabel="Give a new temporary password" submitClassName="btn-secondary btn-sm" confirm="Make a new temporary password for this owner? Their old password and sign-ins stop working.">
+              <p className="text-xs text-muted">For an owner who lost their password and has no email to reset it.</p>
+            </ActionForm>
+          </div>
+        </Card>
+      </div>
+
+      <Card title="Your notes (private)">
+        <ActionForm action={saveOwnerAdmin.bind(null, o.id)} submitLabel="Save" cols="pairs">
+          <label className="block">
+            <span className="label">Stage</span>
+            <select name="stage" className="input" defaultValue={o.adminStage ?? ""}>
+              <option value="">not set</option>
+              {STAGES.map((s) => <option key={s} value={s}>{s.toLowerCase()}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label">Onboarded by</span>
+            <input name="onboardedBy" className="input" defaultValue={o.onboardedBy ?? ""} maxLength={80} placeholder="Who visited them" />
+          </label>
+          <label className="col-span-full block">
+            <span className="label">Note</span>
+            <textarea name="note" className="input min-h-24" defaultValue={o.adminNote ?? ""} maxLength={2000} placeholder="What they said, what they need, when to call back" />
+          </label>
+        </ActionForm>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card title={`Properties (${properties.length})`}>
+          {properties.length === 0 ? (
+            <p className="text-sm text-muted">None yet.</p>
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {properties.map((p) => (
+                <li key={p.id} className="flex justify-between gap-3 py-2">
+                  <span>{p.name} <span className="font-mono text-xs text-muted">{propertyCode(p.propertyNo)}</span></span>
+                  <span className="text-muted">{p.city ?? ""} · {p._count.rooms} rooms</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+        <Card title={`Caretaker accounts (${staff.length})`}>
+          {staff.length === 0 ? (
+            <p className="text-sm text-muted">None yet.</p>
+          ) : (
+            <ul className="divide-y divide-line text-sm">
+              {staff.map((s) => (
+                <li key={s.id} className="flex justify-between gap-3 py-2">
+                  <span>{s.name} <span className="text-xs text-muted">{s.roles.toLowerCase().replaceAll(",", ", ")}</span>{!s.active && <Badge tone="amber">off</Badge>}</span>
+                  <span className="text-muted">{s.phone} · {day(s.lastLoginAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      {logs.length > 0 && (
+        <Card title="What was done here">
+          <ul className="space-y-1 text-sm text-muted">
+            {logs.map((l) => <li key={l.id}>{day(l.at)} · {l.action}{l.detail ? ` · ${l.detail}` : ""}</li>)}
+          </ul>
+        </Card>
+      )}
+    </div>
+  );
+}
