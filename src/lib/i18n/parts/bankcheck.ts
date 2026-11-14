@@ -31,7 +31,7 @@ export const bankcheck = {
   bcColAdded: { en: "Added to dues", kn: "Dues ಗೆ ಸೇರಿಸಿದ್ದು", te: "Dues కి చేర్చినది", hi: "Dues में जोड़ा" },
   bcNone: { en: "No UPI payments in these dates.", kn: "ಈ ದಿನಾಂಕಗಳಲ್ಲಿ UPI payments ಇಲ್ಲ.", te: "ఈ తేదీల్లో UPI payments లేవు.", hi: "इन तारीखों में कोई UPI payment नहीं।" },
   bcNotChecked: { en: "Not checked", kn: "Check ಆಗಿಲ್ಲ", te: "Check కాలేదు", hi: "Check नहीं हुआ" },
-  rcWaiting: { en: "Not reconciled yet", kn: "ಇನ್ನೂ reconcile ಆಗಿಲ್ಲ", te: "ఇంకా reconcile కాలేదు", hi: "अभी reconcile नहीं हुआ" },
+  rcWaiting: { en: "Waiting for the PG to confirm", kn: "PG confirm ಮಾಡುವವರೆಗೆ ಕಾಯಿರಿ", te: "PG confirm చేసే వరకు వేచి ఉండండి", hi: "PG के confirm करने का इंतज़ार" },
   rcMarkBtn: { en: "Mark reconciled", kn: "Reconcile ಎಂದು ಗುರುತಿಸಿ", te: "Reconcile గా గుర్తించండి", hi: "Reconcile करें" },
   rcConfirm: { en: "Have you checked that this money reached you? The tenant's receipt is sent as soon as you confirm.", kn: "ಈ ಹಣ ನಿಮಗೆ ತಲುಪಿದೆ ಎಂದು ಪರಿಶೀಲಿಸಿದ್ದೀರಾ? ನೀವು ಖಚಿತಪಡಿಸಿದ ತಕ್ಷಣ tenant ಗೆ receipt ಹೋಗುತ್ತದೆ.", te: "ఈ డబ్బు మీకు చేరిందని చూసుకున్నారా? మీరు నిర్ధారించిన వెంటనే tenant కి receipt వెళ్తుంది.", hi: "क्या आपने देख लिया कि यह पैसा आप तक पहुंचा? आपके पुष्टि करते ही tenant को receipt चली जाएगी।" },
   reconciledOk: { en: "Reconciled. The receipt is on its way to the tenant.", kn: "Reconcile ಆಗಿದೆ. Receipt tenant ಗೆ ಹೋಗುತ್ತಿದೆ.", te: "Reconcile అయింది. Receipt tenant కి వెళ్తోంది.", hi: "Reconcile हो गया। Receipt tenant को जा रही है।" },

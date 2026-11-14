@@ -10,6 +10,7 @@ import { toDateInput, today, addDays } from "@/lib/dates";
 import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/format";
 import { parseElectricityDescription } from "@/lib/electricity";
 import { openChargeStates } from "@/lib/charge-pay";
+import { ShotFile } from "@/components/shot-file";
 import { uploadPaymentScreenshot } from "@/app/actions/payproof";
 import { tenantReopenRepair } from "@/app/actions/repairs";
 import { ActionButton } from "@/components/today-actions";
@@ -170,7 +171,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-base font-semibold text-brand-900">{label(c)}</p>
-                  <p className="text-sm text-muted">{t("pxRoom", { room: room ?? "-", pg: tenant.property.name })}</p>
+                  <p className="text-sm text-muted">{room ? t("pxRoom", { room, pg: tenant.property.name }) : tenant.property.name}</p>
                   <p className="text-xs text-muted">{t("pxRef")} <span className="font-mono font-semibold text-brand-700" data-testid="due-ref">{c.ref}</span></p>
                 </div>
                 <p className="text-2xl font-bold text-brand-900">{rupees(c.open)}</p>
@@ -184,7 +185,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                 <div className="mt-3 space-y-2">
                   <div className="flex flex-wrap gap-2"><CopyButton text={String(c.open)} label={t("mpCopyAmt")} /></div>
                   <ActionForm action={uploadPaymentScreenshot.bind(null, token, c.id)} submitLabel={t("pxUpload")} submitClassName="btn-primary w-full justify-center" className="space-y-2">
-                    <input name="screenshot" type="file" accept="image/*" required className="input" data-testid="shot-file" aria-label={t("pxUpload")} />
+                    <ShotFile label={t("pxUpload")} />
                   </ActionForm>
                 </div>
               ) : (
