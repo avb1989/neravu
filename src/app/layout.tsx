@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Neravu", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#1f4a82" };
+export const viewport: Viewport = { themeColor: "#1f4a82", viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();

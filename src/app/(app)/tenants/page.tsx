@@ -91,7 +91,7 @@ export default async function TenantsPage({
         </Link>
       )}
       <div className="mb-3 flex flex-col gap-2 sm:mb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-1 overflow-x-auto rounded-xl bg-white p-1 ring-1 ring-line">
+        <div className="flex flex-wrap gap-1 rounded-xl bg-white p-1 ring-1 ring-line">
           {TABS.map((tab) => (
             <Link
               key={tab.key}

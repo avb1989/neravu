@@ -44,7 +44,19 @@ export function BankCheckForm({ from, to, pending }: { from: string; to: string;
               <p className="rounded-lg bg-marigold-50 px-3 py-2 font-semibold text-marigold-900" data-testid="bank-discrepancies">
                 {t("bcDiscrepancies", { n: String(bad.length), total: String(state.checked ?? 0), amt: rupees(state.added ?? 0) })}
               </p>
-              <div className="overflow-x-auto">
+              <ul className="space-y-2 md:hidden" data-testid="bank-bad-cards">
+                {bad.map((r) => (
+                  <li key={r.id} className="rounded-xl border border-line p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <Link href={`/tenants/${r.tenantId}`} className="font-semibold text-brand-900 hover:underline">{r.tenant}</Link>
+                      <span className="shrink-0 text-sm font-semibold text-red-700">{r.added ? rupees(r.added) : "-"}</span>
+                    </div>
+                    <p className="mt-1 text-sm text-muted">{t(`bcStatus_${r.status}` as MsgKey)}</p>
+                    <p className="font-mono text-xs text-muted">{r.utr ?? "-"} · {r.exact}{r.bank ? ` → ${r.bank}` : ""}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="hidden md:block">
                 <table className="table">
                   <thead>
                     <tr>

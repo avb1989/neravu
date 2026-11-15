@@ -18,6 +18,7 @@ import { Icon } from "@/components/nav";
 import { navIcon } from "@/lib/nav-items";
 import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
+import { taskBoard } from "@/lib/tasks";
 import { HomeSearch, HomeTiles, type HomeTile } from "@/components/home-tiles";
 import { moreFor } from "@/lib/nav-items";
 
@@ -26,8 +27,9 @@ export const metadata = { title: "Dashboard" };
 /** The areas on Home, in the order people reach for them. Reminders, exports and settings stay on More. */
 const HOME_ORDER = ["/tenants", "/payments", "/expenses", "/properties", "/complaints", "/maintenance", "/leads", "/electricity", "/reports", "/announce", "/staff", "/cashbook"];
 
-export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; v?: string }> }) {
   const sp = await searchParams;
+  const view = sp.v === "today" || sp.v === "money" || sp.v === "coming" ? sp.v : "home";
   const { owner, role, roles, staff } = await requireActor();
   const isOwner = role === "OWNER";
   const { t, lang } = await getT();
@@ -58,9 +60,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ]);
 
   // Every money number comes from lib/money, so the page behind each tile adds up to it.
-  const m = isOwner ? await moneyOverview(owner.id, asOf) : null;
+  const m = isOwner && (view === "money" || view === "today") ? await moneyOverview(owner.id, asOf) : null;
   const beds = m?.beds ?? (await bedsView(owner.id));
-  const todayClose = isOwner ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
+  const todayClose = isOwner && view === "money" ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
   const totalBeds = beds.total;
   const occupied = beds.occupied;
   const occupancy = beds.occupancy;
@@ -76,6 +78,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     : [];
   const spent = monthExpenses._sum.amount ?? 0;
 
+  const board = view === "home" ? await taskBoard(owner.id, undefined, new Date()) : { open: [] as unknown[] };
   // The numbers written on the home tiles.
   const [toConfirm, openRepairs, newLeads, staffCount] = await Promise.all([
     db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: null } }),
@@ -140,13 +143,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {t("deniedBanner")}
         </p>
       )}
+      {view === "home" && (
+        <>
       <PageHeader
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
       />
       <HomeSearch placeholder={t("hsSearchPh")} label={t("hsSearch")} />
       <HomeTiles
-        tiles={HOME_ORDER.map((h) => moreFor({ owner: isOwner, roles: roles ?? [] }).find((n) => n.href === h))
+        tiles={[
+          { href: "/dashboard?v=today", title: t("todayTitle"), icon: "checkcircle" as HomeTile["icon"], status: board.open.length ? t("hsTaskS", { n: board.open.length }) : t("hsClear"), needs: board.open.length > 0 },
+          ...(isOwner ? [{ href: "/dashboard?v=money", title: t("hsMoney"), icon: "coin" as HomeTile["icon"], status: t("hsMoneyS", { recv: rupees(collected) }) }] : []),
+          { href: "/dashboard?v=coming", title: t("hsComing"), icon: "door" as HomeTile["icon"], status: t("hsComingS", { n: dues.length, m: leaving.length }), needs: dues.length > 0 },
+          ...HOME_ORDER.map((h) => moreFor({ owner: isOwner, roles: roles ?? [] }).find((n) => n.href === h))
           .filter((n): n is NonNullable<typeof n> => !!n)
           .map((n): HomeTile => {
             const base = { href: n.href, title: t(n.key), icon: n.icon as HomeTile["icon"] };
@@ -168,8 +177,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               default:
                 return base;
             }
-          })}
+          }),
+        ]}
       />
+        </>
+      )}
+      {view !== "home" && (
+        <PageHeader
+          title={view === "today" ? t("todayTitle") : view === "money" ? t("hsMoney") : t("hsComing")}
+          back={{ href: "/dashboard", label: t("navDashboard") }}
+        />
+      )}
+      {view === "today" && (
+        <>
       {/* The first thing anyone sees: today's jobs, in order. Neravu closes each one when it sees the evidence. */}
       <TaskBoard owner={owner} isOwner={isOwner} />
 
@@ -212,6 +232,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </Section>
       </div>
 
+        </>
+      )}
+      {view === "money" && (
+        <>
       {/* Every number is a link to the rows behind it; tiles carry numbers only, the unit is in the label. */}
       {m ? (
         <div className="mb-4 space-y-3 sm:mb-6" data-testid="kpis">
@@ -299,6 +323,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       )}
 
+        </>
+      )}
+      {view === "coming" && (
+        <>
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <Card
           className="lg:col-span-2"
@@ -412,6 +440,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         </div>
       </div>
 
+        </>
+      )}
     </>
   );
 }
