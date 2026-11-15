@@ -434,7 +434,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             {justPaid && (
           <Card>
             <div data-testid="just-paid">
-              <p className="text-base font-semibold text-brand-700">✓ {t("mpJustPaid", { amt: rupees(justPaid.amount), name: first })}</p>
+              <p className="text-base font-semibold text-brand-700">✓ {t(justPaid.reconciledAt ? "mpJustPaid" : "pxJustRecorded", { amt: rupees(justPaid.amount), name: first })}</p>
               {justPaid.reference && <p className="mt-1 text-sm text-muted" data-testid="just-paid-utr">{what(justPaid)} · UTR {justPaid.reference}</p>}
               {justPaid.reconciledAt ? (
                 <>

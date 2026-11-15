@@ -120,6 +120,7 @@ export const tasks = {
   pxConfirmed: { en: "Confirmed", kn: "Confirm ಆಗಿದೆ", te: "Confirm అయింది", hi: "Confirm हो गया" },
   pxNotFound: { en: "Not found in the bank statement, added back to your dues", kn: "Bank statement ನಲ್ಲಿ ಸಿಗಲಿಲ್ಲ, ನಿಮ್ಮ dues ಗೆ ಮರಳಿ ಸೇರಿಸಲಾಗಿದೆ", te: "Bank statement లో కనబడలేదు, మీ dues కి తిరిగి చేర్చబడింది", hi: "Bank statement में नहीं मिला, आपके dues में वापस जोड़ा गया" },
   pxRefund: { en: "Refund", kn: "Refund", te: "Refund", hi: "Refund" },
+  pxJustRecorded: { en: "{name}, your payment of {amt} is recorded.", kn: "{name}, ನಿಮ್ಮ {amt} payment ದಾಖಲಾಗಿದೆ.", te: "{name}, మీ {amt} payment నమోదైంది.", hi: "{name}, आपका {amt} का payment दर्ज हो गया।" },
   pxViewShot: { en: "View screenshot", kn: "Screenshot ನೋಡಿ", te: "Screenshot చూడండి", hi: "Screenshot देखें" },
   mpPickApp: { en: "Choose your UPI app", kn: "ನಿಮ್ಮ UPI app ಆರಿಸಿ", te: "మీ UPI app ఎంచుకోండి", hi: "अपना UPI app चुनें" },
   mpUtrVisible: { en: "Your screenshot must show the UTR number. Open your rent payment in the “Transactions” section of your UPI app and take the screenshot from there.", kn: "ನಿಮ್ಮ screenshot ನಲ್ಲಿ UTR number ಕಾಣಬೇಕು. ನಿಮ್ಮ UPI app ನ “Transactions” ವಿಭಾಗದಲ್ಲಿ ಈ Rent payment ತೆರೆದು ಅಲ್ಲಿಂದ screenshot ತೆಗೆಯಿರಿ.", te: "మీ screenshot లో UTR number కనిపించాలి. మీ UPI app లోని “Transactions” విభాగంలో ఈ Rent payment తెరిచి అక్కడ నుండి screenshot తీయండి.", hi: "आपके screenshot में UTR number दिखना चाहिए। अपने UPI app के “Transactions” सेक्शन में यह Rent payment खोलें और वहीं से screenshot लें।" },
