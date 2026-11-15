@@ -8,7 +8,8 @@ import { useT } from "@/lib/i18n/client";
 import { Logo } from "@/components/logo";
 
 /** The screens of the bottom bar: they show the logo (Home) or their own name, never a back arrow. */
-const ROOTS = ["/dashboard", "/tenants", "/payments", "/expenses", "/more"];
+// Home is the only top screen now that the tiles replace the bottom tabs: every other screen has a back arrow.
+const ROOTS = ["/dashboard"];
 
 /**
  * The top bar of the phone app. On a main screen it shows the logo or the area's name; one level deeper it shows a back arrow and
@@ -24,12 +25,10 @@ export function AppBar({ items, right }: { items: NavItem[]; right: ReactNode })
   const title = path === "/more" ? t("navMore") : area ? t(area.key) : "";
   return (
     <header className="no-print sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-white/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden" data-testid="app-bar">
-      {path === "/dashboard" || !title ? (
+      {isRoot ? (
         <Link href="/dashboard">
           <Logo />
         </Link>
-      ) : isRoot ? (
-        <h1 className="truncate px-1 text-lg font-bold text-brand-900">{title}</h1>
       ) : (
         <button
           type="button"
@@ -41,10 +40,20 @@ export function AppBar({ items, right }: { items: NavItem[]; right: ReactNode })
           <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 5l-7 7 7 7" />
           </svg>
-          <span className="truncate text-lg font-bold">{title}</span>
+          <span className="truncate text-lg font-bold">{title || t("tileBack")}</span>
         </button>
       )}
-      <div className="flex shrink-0 items-center gap-1">{right}</div>
+      <div className="flex shrink-0 items-center gap-1">
+        {path !== "/dashboard" && (
+          <Link href="/dashboard" className="grid h-10 w-10 place-items-center rounded-full text-brand-800 active:bg-brand-50" aria-label={t("navDashboard")} data-testid="app-home">
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M3 11.5 12 4l9 7.5" />
+              <path d="M5.5 10v9.5A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V10" />
+            </svg>
+          </Link>
+        )}
+        {right}
+      </div>
     </header>
   );
 }

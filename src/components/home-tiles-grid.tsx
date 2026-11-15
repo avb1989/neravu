@@ -5,7 +5,28 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/nav";
 import type { NavIcon } from "@/lib/nav-items";
 
-export type HomeTile = { id: string; href: string; title: string; icon: NavIcon; status?: string; needs?: boolean };
+export type HomeTile = { id: string; href: string; title: string; icon: NavIcon; status?: string; needs?: boolean; keywords?: string };
+export type HomePerson = { id: string; name: string; phone: string; place: string };
+
+/** Lower-case words a query is matched against: letters and digits in any script. */
+const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/** How well a tile answers the query: every word typed must start a word of the tile (or sit inside one, 3+ letters). */
+function score(tile: HomeTile, q: string): number {
+  const qs = words(q);
+  if (!qs.length) return 0;
+  const title = words(tile.title);
+  const rest = words(`${tile.status ?? ""} ${tile.keywords ?? ""}`);
+  let total = 0;
+  for (const w of qs) {
+    const inTitle = title.some((t) => t.startsWith(w)) ? 3 : 0;
+    const inRest = rest.some((t) => t.startsWith(w)) ? 2 : w.length >= 3 && [...title, ...rest].some((t) => t.includes(w)) ? 1 : 0;
+    const best = Math.max(inTitle, inRest);
+    if (!best) return 0;
+    total += best;
+  }
+  return total;
+}
 
 const HOLD_MS = 450;
 const MOVE_TOLERANCE = 10;
@@ -18,7 +39,18 @@ const EDGE = 110; // px from the top or bottom of the screen where a dragged til
  *   by its grip (or with the arrows), and dragging near the top or bottom edge scrolls the page. One button at the bottom, Done,
  *   saves and finishes. The order is saved for the person signed in.
  */
-export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; defaultOrder: string[]; labels: { hint: string; arranging: string; done: string; reset: string; earlier: string; later: string; drag: string } }) {
+export function HomeTiles({
+  tiles,
+  defaultOrder,
+  people = [],
+  labels,
+}: {
+  tiles: HomeTile[];
+  defaultOrder: string[];
+  people?: HomePerson[];
+  labels: { hint: string; arranging: string; done: string; reset: string; earlier: string; later: string; drag: string; search: string; tenants: string; noMatch: string; allTenants: string };
+}) {
+  const [q, setQ] = useState("");
   const byId = new Map(tiles.map((t) => [t.id, t]));
   const [order, setOrder] = useState<string[]>(tiles.map((t) => t.id));
   const [editing, setEditing] = useState(false);
@@ -108,7 +140,7 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
 
   // A long press on the tile itself starts arranging (and that same finger can carry on dragging).
   const onTileDown = (id: string) => (e: React.PointerEvent) => {
-    if (editing) return; // while arranging, the tile body is for scrolling; the grip moves it
+    if (editing || q.trim()) return; // while arranging, the tile body is for scrolling; the grip moves it
     hold.current = { timer: null, x: e.clientX, y: e.clientY, fired: false };
     hold.current.timer = setTimeout(() => {
       hold.current.fired = true;
@@ -129,13 +161,75 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
   };
 
   // Out of arranging, the tiles that need the person come first; their own order is kept within each group.
-  const shown = editing ? order : [...order.filter((id) => byId.get(id)?.needs), ...order.filter((id) => !byId.get(id)?.needs)];
+  const grouped = editing ? order : [...order.filter((id) => byId.get(id)?.needs), ...order.filter((id) => !byId.get(id)?.needs)];
+  // Searching: only the tiles that do what was typed, best first; and the tenants whose name, number or room match.
+  const query = q.trim();
+  const shown = query
+    ? grouped.map((id) => ({ id, s: score(byId.get(id)!, query) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.id)
+    : grouped;
+  const qd = query.replace(/\s/g, "");
+  const ql = query.toLowerCase();
+  const found = query
+    ? people.filter((p) => p.name.toLowerCase().includes(ql) || (qd.length >= 3 && /^\d+$/.test(qd) && p.phone.includes(qd)) || p.place.toLowerCase().includes(ql)).slice(0, 5)
+    : [];
 
   return (
     <div className={editing ? "mb-3 pb-24" : "mb-3"}>
+      {!editing && (
+        <form
+          role="search"
+          className="mb-3"
+          data-testid="home-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            // Enter opens the one clear answer: a single tile, else the first tenant, else the tenant list searched.
+            if (shown.length === 1) window.location.href = byId.get(shown[0])!.href;
+            else if (found.length) window.location.href = `/tenants/${found[0].id}`;
+            else if (query) window.location.href = `/tenants?q=${encodeURIComponent(query)}`;
+          }}
+        >
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className="input w-full"
+            placeholder={labels.search}
+            aria-label={labels.search}
+            enterKeyHint="search"
+            autoComplete="off"
+            data-testid="home-search-input"
+          />
+        </form>
+      )}
+      {query && found.length > 0 && (
+        <div className="card mb-3 p-2" data-testid="search-people">
+          <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{labels.tenants}</p>
+          <ul className="divide-y divide-line">
+            {found.map((p) => (
+              <li key={p.id}>
+                <Link href={`/tenants/${p.id}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 active:bg-canvas">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-brand-900">{p.name}</span>
+                    <span className="block truncate text-xs text-muted">{p.place}</span>
+                  </span>
+                  <span aria-hidden className="text-muted">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {query && shown.length === 0 && found.length === 0 && (
+        <div className="card mb-3 p-4 text-sm" data-testid="search-none">
+          <p className="text-muted">{labels.noMatch}</p>
+          <Link href={`/tenants?q=${encodeURIComponent(query)}`} className="mt-2 inline-block font-semibold text-brand-700 underline">
+            {labels.allTenants}
+          </Link>
+        </div>
+      )}
       <div
         ref={grid}
-        className="grid grid-cols-2 gap-2 select-none sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 [-webkit-touch-callout:none]"
+        className={`grid grid-cols-2 gap-2 select-none sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 [-webkit-touch-callout:none] ${editing ? "auto-rows-[9rem]" : "auto-rows-[6.5rem]"}`}
         data-testid="home-tiles"
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -146,11 +240,11 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
           const x = byId.get(id);
           if (!x) return null;
           const lifted = dragId === id;
-          const cls = `card relative flex min-h-[4.5rem] min-w-0 items-center gap-2.5 overflow-hidden p-3 text-left transition ${
+          const cls = `card relative flex h-full min-w-0 items-center gap-2.5 overflow-hidden p-3 text-left transition ${
             lifted ? "z-10 scale-105 pb-10 shadow-lg ring-2 ring-brand-500" : editing ? "pb-10 ring-1 ring-brand-200" : "hover:bg-brand-50 active:scale-[0.99]"
           }`;
           return (
-            <div key={id} data-tile-id={id} data-needs={x.needs ? "1" : undefined} className={`relative ${editing && !lifted ? "animate-[wiggle_0.35s_ease-in-out_infinite_alternate]" : ""}`} onPointerDown={onTileDown(id)}>
+            <div key={id} data-tile-id={id} data-needs={x.needs ? "1" : undefined} className={`relative h-full ${editing && !lifted ? "animate-[wiggle_0.35s_ease-in-out_infinite_alternate]" : ""}`} onPointerDown={onTileDown(id)}>
               <Link
                 href={x.href}
                 className={cls}
@@ -168,8 +262,8 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
                   <Icon name={x.icon} className="h-8 w-8" />
                 </span>
                 <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="block text-[15px] leading-tight font-semibold text-brand-900">{x.title}</span>
-                  {x.status && <span className="mt-0.5 block text-xs leading-snug font-normal text-muted">{x.status}</span>}
+                  <span className="line-clamp-2 block text-[15px] leading-tight font-semibold text-brand-900">{x.title}</span>
+                  {x.status && <span className="mt-0.5 line-clamp-2 block text-xs leading-snug font-normal text-muted">{x.status}</span>}
                 </span>
                 {x.needs && !editing && <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-marigold-400" aria-hidden />}
               </Link>
@@ -199,10 +293,10 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
           );
         })}
       </div>
-      {!editing && <p className="mt-2 text-center text-xs text-muted" data-testid="arrange-hint">{labels.hint}</p>}
+      {!editing && !query && <p className="mt-2 text-center text-xs text-muted" data-testid="arrange-hint">{labels.hint}</p>}
       {editing && (
         // Always within reach, wherever the page is scrolled: one button finishes.
-        <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-brand-900 p-2 pl-4 text-sm text-white shadow-xl lg:bottom-6" data-testid="arrange-bar">
+        <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-brand-900 p-2 pl-4 text-sm text-white shadow-xl lg:bottom-6" data-testid="arrange-bar">
           <span className="min-w-0 flex-1 leading-tight">{labels.arranging}</span>
           <button
             type="button"

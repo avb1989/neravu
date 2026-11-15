@@ -18,6 +18,7 @@ import { chargeRef } from "@/lib/ids";
 import { chargeLabel, openChargesOfOwner } from "@/lib/charge-pay-db";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
+import { ActionsSheet } from "@/components/actions-sheet";
 
 export const metadata = { title: "Payments" };
 
@@ -70,7 +71,7 @@ export default async function PaymentsPage({
         subtitle={t("paymentsSub")}
         actions={
           <>
-            <SheetButton label={"+ " + t("recordPaymentCard")} title={t("recordPaymentCard")} className="btn-primary" wide testid="record-payment">
+            <SheetButton label={"+ " + t("recordPaymentCard")} title={t("recordPaymentCard")} className="btn-primary max-md:hidden" wide testid="record-payment">
           {tenants.length ? (
                 <PaymentForm wide charges={payOptions} />
               ) : (
@@ -101,14 +102,18 @@ export default async function PaymentsPage({
                 </div>
               </SheetButton>
             )}
-            {isOwner && <a href={`/payments/export?month=${month}`} className="btn-secondary" data-testid="export-xlsx">{t("bcExport")}</a>}
-            <Link href="/reminders" className="btn-secondary">
+            {isOwner && <a href={`/payments/export?month=${month}`} className="btn-secondary max-md:hidden" data-testid="export-xlsx">{t("bcExport")}</a>}
+            <Link href="/reminders" className="btn-secondary max-md:hidden">
               {t("remindOverdue")}
             </Link>
+            <ActionsSheet label={`⋯ ${t("moreActions")}`} title={t("moreActions")} items={[...(isOwner ? [{ href: `/payments/export?month=${month}`, label: t("bcExport") }] : []), { href: "/reminders", label: t("remindOverdue") }]} />
             <MonthPicker base="/payments" month={month} />
           </>
         }
       />
+      <SheetButton label={<><span aria-hidden className="text-2xl leading-none">+</span> {t("recordPaymentCard")}</>} title={t("recordPaymentCard")} className="fab" wide testid="fab">
+        {tenants.length ? <PaymentForm wide charges={payOptions} /> : <p className="text-sm text-muted">{t("addTenantsFirst")}</p>}
+      </SheetButton>
       <div className="space-y-4">
         <div className="space-y-4">
           <form role="search" className="flex gap-2" data-testid="payments-search">

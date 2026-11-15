@@ -70,6 +70,10 @@
 @utility btn-danger {
   @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50;
 }
+/* The main action of a phone screen: a round button floating above the bottom bar. */
+@utility fab {
+  @apply fixed right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-600 px-5 text-base font-bold text-white shadow-lg transition active:scale-95 md:hidden;
+}
 @utility btn-sm {
   @apply min-h-9 px-3 py-1.5 text-sm sm:min-h-0 sm:text-xs;
 }

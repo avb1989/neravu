@@ -19,8 +19,9 @@ import { navIcon } from "@/lib/nav-items";
 import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
 import { taskBoard } from "@/lib/tasks";
-import { HomeHero, HomeSearch } from "@/components/home-tiles";
-import { HomeTiles, type HomeTile } from "@/components/home-tiles-grid";
+import { HomeHero } from "@/components/home-tiles";
+import { TILE_KEYWORDS } from "@/lib/tile-keywords";
+import { HomeTiles, type HomeTile, type HomePerson } from "@/components/home-tiles-grid";
 import { cashWithStaff } from "@/lib/cash";
 import { allowed } from "@/lib/permissions";
 import { moreFor } from "@/lib/nav-items";
@@ -29,7 +30,7 @@ export const metadata = { title: "Dashboard" };
 
 /** The areas on Home, in the order people reach for them. Electricity, reports, WhatsApp, caretakers, the cash book, reminders and settings stay on More. */
 /** The tiles on Home, in the order a pilot owner needs them. Each person can rearrange them (long press and drag). */
-const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads"];
+const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads", "more"];
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; v?: string }> }) {
   const sp = await searchParams;
@@ -172,8 +173,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     navTile("properties", "/properties", { status: t("hsProps", { n: properties.length, pct: occupancy }) }),
     navTile("maintenance", "/maintenance"),
     navTile("leads", "/leads", { status: newLeads ? t("hsNew", { n: newLeads }) : t("hsClear"), needs: newLeads > 0 }),
+    { id: "more", href: "/more", title: t("navMore"), icon: "grid", status: t("hsMoreS") },
   ];
-  const tilesList = all.filter((x): x is HomeTile => !!x);
+  const tilesList = all.filter((x): x is HomeTile => !!x).map((x) => ({ ...x, keywords: TILE_KEYWORDS[x.id] ?? "" }));
+  // Tenants for the search box: name, number and where they stay.
+  const people: HomePerson[] = view === "home" ? tenants.map((tn) => ({ id: tn.id, name: tn.name, phone: tn.phone, place: bedText(tn) })) : [];
   let saved: string[] = [];
   try {
     saved = savedRow?.homeTiles ? (JSON.parse(savedRow.homeTiles) as string[]) : [];
@@ -204,11 +208,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           { href: "/reminders", label: t("qaRemind"), icon: navIcon("/reminders") },
         ]}
       />
-      <HomeSearch placeholder={t("hsSearchPh")} label={t("hsSearch")} />
       <HomeTiles
         tiles={homeTiles}
         defaultOrder={DEFAULT_TILES}
-        labels={{ hint: t("hsMoveHint"), arranging: t("hsArranging"), done: t("hsDone"), reset: t("hsReset"), earlier: t("hsEarlier"), later: t("hsLater"), drag: t("hsDrag") }}
+        labels={{ hint: t("hsMoveHint"), arranging: t("hsArranging"), done: t("hsDone"), reset: t("hsReset"), earlier: t("hsEarlier"), later: t("hsLater"), drag: t("hsDrag"), search: t("hsSearchAll"), tenants: t("navTenants"), noMatch: t("hsNoMatch"), allTenants: t("hsAllTenants") }}
+        people={people}
       />
         </>
       )}
