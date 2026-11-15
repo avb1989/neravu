@@ -9,27 +9,33 @@ export type HomeTile = { id: string; href: string; title: string; icon: NavIcon;
 
 const HOLD_MS = 450;
 const MOVE_TOLERANCE = 10;
+const EDGE = 110; // px from the top or bottom of the screen where a dragged tile scrolls the page
 
 /**
- * The tiles on Home. A long press on any tile starts "arrange" mode: drag a tile to a new place (or use the arrows),
- * then tap Done. The order is saved for the person signed in, so each owner or caretaker sees their own first.
+ * The tiles on Home.
+ * - Tiles that need the person (a dot) come first; the rest follow. Within each group, the person's own order is kept.
+ * - A long press on any tile starts arranging. While arranging the page still scrolls normally; a tile moves when it is dragged
+ *   by its grip (or with the arrows), and dragging near the top or bottom edge scrolls the page. One button at the bottom, Done,
+ *   saves and finishes. The order is saved for the person signed in.
  */
-export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; defaultOrder: string[]; labels: { hint: string; arranging: string; done: string; reset: string; earlier: string; later: string } }) {
+export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; defaultOrder: string[]; labels: { hint: string; arranging: string; done: string; reset: string; earlier: string; later: string; drag: string } }) {
   const byId = new Map(tiles.map((t) => [t.id, t]));
   const [order, setOrder] = useState<string[]>(tiles.map((t) => t.id));
   const [editing, setEditing] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
-  const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; id: string | null; fired: boolean }>({ timer: null, x: 0, y: 0, id: null, fired: false });
+  const hold = useRef<{ timer: ReturnType<typeof setTimeout> | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false });
   const grid = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  const dragging = useRef<string | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  const raf = useRef<number | null>(null);
 
-  // New tiles from the server (a new feature, a role change) join the end of the saved order.
+  // New tiles from the server (a new feature, a role change) join the end of the person's order.
   useEffect(() => {
     setOrder((prev) => [...prev.filter((id) => byId.has(id)), ...tiles.map((t) => t.id).filter((id) => !prev.includes(id))]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tiles.map((t) => t.id).join(",")]);
 
-  // While a tile is being dragged with a finger, the page must not scroll.
+  // While a tile is being dragged with a finger, the page must not scroll under it (it scrolls at the edges instead).
   useEffect(() => {
     const el = grid.current;
     if (!el) return;
@@ -68,35 +74,30 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
     });
   };
 
-  const onPointerDown = (id: string) => (e: React.PointerEvent) => {
-    hold.current = { timer: null, x: e.clientX, y: e.clientY, id, fired: false };
-    if (editing) {
-      dragging.current = true;
-      setDragId(id);
-      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  // Follow the finger: place the dragged tile where it is, and scroll the page when it is near an edge.
+  const follow = () => {
+    const id = dragging.current;
+    if (!id) {
+      raf.current = null;
       return;
     }
-    hold.current.timer = setTimeout(() => {
-      hold.current.fired = true;
-      dragging.current = true;
-      setEditing(true);
-      setDragId(id);
-      navigator.vibrate?.(25);
-    }, HOLD_MS);
+    const { x, y } = pointer.current;
+    if (y > window.innerHeight - EDGE) window.scrollBy(0, Math.min(18, (y - (window.innerHeight - EDGE)) / 4 + 4));
+    else if (y < EDGE) window.scrollBy(0, -Math.min(18, (EDGE - y) / 4 + 4));
+    const over = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-tile-id]");
+    if (over?.dataset.tileId) moveTo(id, over.dataset.tileId);
+    raf.current = requestAnimationFrame(follow);
   };
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragging.current) {
-      if (hold.current.timer && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > MOVE_TOLERANCE) clearHold();
-      return;
-    }
-    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-tile-id]");
-    const target = over?.dataset.tileId;
-    if (dragId && target) moveTo(dragId, target);
+  const startDrag = (id: string, e: React.PointerEvent) => {
+    dragging.current = id;
+    setDragId(id);
+    pointer.current = { x: e.clientX, y: e.clientY };
+    if (raf.current === null) raf.current = requestAnimationFrame(follow);
   };
-  const onPointerUp = () => {
+  const endDrag = () => {
     clearHold();
     if (dragging.current) {
-      dragging.current = false;
+      dragging.current = null;
       setDragId(null);
       setOrder((cur) => {
         save(cur);
@@ -105,60 +106,51 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
     }
   };
 
+  // A long press on the tile itself starts arranging (and that same finger can carry on dragging).
+  const onTileDown = (id: string) => (e: React.PointerEvent) => {
+    if (editing) return; // while arranging, the tile body is for scrolling; the grip moves it
+    hold.current = { timer: null, x: e.clientX, y: e.clientY, fired: false };
+    hold.current.timer = setTimeout(() => {
+      hold.current.fired = true;
+      setEditing(true);
+      startDrag(id, e);
+      navigator.vibrate?.(25);
+    }, HOLD_MS);
+  };
+  const onGripDown = (id: string) => (e: React.PointerEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    startDrag(id, e);
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    pointer.current = { x: e.clientX, y: e.clientY };
+    if (!dragging.current && hold.current.timer && Math.hypot(e.clientX - hold.current.x, e.clientY - hold.current.y) > MOVE_TOLERANCE) clearHold();
+  };
+
+  // Out of arranging, the tiles that need the person come first; their own order is kept within each group.
+  const shown = editing ? order : [...order.filter((id) => byId.get(id)?.needs), ...order.filter((id) => !byId.get(id)?.needs)];
+
   return (
-    <div className="mb-3">
-      {editing && (
-        <div className="mb-2 flex items-center justify-between gap-2 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-900" data-testid="arrange-bar">
-          <span className="font-semibold">{labels.arranging}</span>
-          <span className="flex gap-2">
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              data-testid="arrange-reset"
-              onClick={() => {
-                const next = [...defaultOrder.filter((id) => byId.has(id)), ...order.filter((id) => !defaultOrder.includes(id))];
-                setOrder(next);
-                save([]);
-              }}
-            >
-              {labels.reset}
-            </button>
-            <button type="button" className="btn-primary btn-sm" data-testid="arrange-done" onClick={() => setEditing(false)}>
-              {labels.done}
-            </button>
-          </span>
-        </div>
-      )}
+    <div className={editing ? "mb-3 pb-24" : "mb-3"}>
       <div
         ref={grid}
-        className={`grid grid-cols-2 gap-2 select-none sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 [-webkit-touch-callout:none] ${editing ? "touch-none" : ""}`}
+        className="grid grid-cols-2 gap-2 select-none sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 [-webkit-touch-callout:none]"
         data-testid="home-tiles"
         onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {order.map((id) => {
+        {shown.map((id) => {
           const x = byId.get(id);
           if (!x) return null;
           const lifted = dragId === id;
-          const inner = (
-            <>
-              <span className="shrink-0 text-brand-700">
-                <Icon name={x.icon} className="h-8 w-8" />
-              </span>
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                <span className="block text-[15px] leading-tight font-semibold text-brand-900">{x.title}</span>
-                {x.status && <span className="mt-0.5 block text-xs leading-snug font-normal text-muted">{x.status}</span>}
-              </span>
-              {x.needs && !editing && <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-marigold-400" aria-hidden />}
-            </>
-          );
           const cls = `card relative flex min-h-[4.5rem] min-w-0 items-center gap-2.5 overflow-hidden p-3 text-left transition ${
-            lifted ? "z-10 scale-105 pb-10 shadow-lg ring-2 ring-brand-500" : editing ? "animate-[wiggle_0.35s_ease-in-out_infinite_alternate] pb-10 ring-1 ring-brand-200" : "hover:bg-brand-50 active:scale-[0.99]"
+            lifted ? "z-10 scale-105 pb-10 shadow-lg ring-2 ring-brand-500" : editing ? "pb-10 ring-1 ring-brand-200" : "hover:bg-brand-50 active:scale-[0.99]"
           }`;
           return (
-            <div key={id} data-tile-id={id} className="relative" onPointerDown={onPointerDown(id)}>
+            <div key={id} data-tile-id={id} data-needs={x.needs ? "1" : undefined} className={`relative ${editing && !lifted ? "animate-[wiggle_0.35s_ease-in-out_infinite_alternate]" : ""}`} onPointerDown={onTileDown(id)}>
               <Link
                 href={x.href}
                 className={cls}
@@ -172,16 +164,35 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
                   }
                 }}
               >
-                {inner}
+                <span className="shrink-0 text-brand-700">
+                  <Icon name={x.icon} className="h-8 w-8" />
+                </span>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  <span className="block text-[15px] leading-tight font-semibold text-brand-900">{x.title}</span>
+                  {x.status && <span className="mt-0.5 block text-xs leading-snug font-normal text-muted">{x.status}</span>}
+                </span>
+                {x.needs && !editing && <span className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full bg-marigold-400" aria-hidden />}
               </Link>
               {editing && (
-                <span className="absolute right-1 bottom-1 flex gap-1">
-                  <button type="button" className="grid h-7 w-7 place-items-center rounded-full bg-white text-sm shadow ring-1 ring-line" aria-label={`${labels.earlier}: ${x.title}`} data-testid={`tile-earlier-${id}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => step(id, -1)}>
-                    ‹
-                  </button>
-                  <button type="button" className="grid h-7 w-7 place-items-center rounded-full bg-white text-sm shadow ring-1 ring-line" aria-label={`${labels.later}: ${x.title}`} data-testid={`tile-later-${id}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => step(id, 1)}>
-                    ›
-                  </button>
+                <span className="absolute inset-x-1 bottom-1 flex items-center justify-between">
+                  <span
+                    role="button"
+                    tabIndex={-1}
+                    aria-label={`${labels.drag}: ${x.title}`}
+                    data-testid={`tile-grip-${id}`}
+                    className="grid h-8 w-10 cursor-grab touch-none place-items-center rounded-full bg-brand-600 text-base leading-none text-white shadow active:cursor-grabbing"
+                    onPointerDown={onGripDown(id)}
+                  >
+                    ⠿
+                  </span>
+                  <span className="flex gap-1">
+                    <button type="button" className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm shadow ring-1 ring-line" aria-label={`${labels.earlier}: ${x.title}`} data-testid={`tile-earlier-${id}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => step(id, -1)}>
+                      ‹
+                    </button>
+                    <button type="button" className="grid h-8 w-8 place-items-center rounded-full bg-white text-sm shadow ring-1 ring-line" aria-label={`${labels.later}: ${x.title}`} data-testid={`tile-later-${id}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => step(id, 1)}>
+                      ›
+                    </button>
+                  </span>
                 </span>
               )}
             </div>
@@ -189,6 +200,35 @@ export function HomeTiles({ tiles, defaultOrder, labels }: { tiles: HomeTile[]; 
         })}
       </div>
       {!editing && <p className="mt-2 text-center text-xs text-muted" data-testid="arrange-hint">{labels.hint}</p>}
+      {editing && (
+        // Always within reach, wherever the page is scrolled: one button finishes.
+        <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-md items-center gap-2 rounded-2xl bg-brand-900 p-2 pl-4 text-sm text-white shadow-xl lg:bottom-6" data-testid="arrange-bar">
+          <span className="min-w-0 flex-1 leading-tight">{labels.arranging}</span>
+          <button
+            type="button"
+            className="rounded-xl px-3 py-2 font-semibold text-brand-100 active:bg-white/10"
+            data-testid="arrange-reset"
+            onClick={() => {
+              const next = [...defaultOrder.filter((id) => byId.has(id)), ...order.filter((id) => !defaultOrder.includes(id))];
+              setOrder(next);
+              save([]);
+            }}
+          >
+            {labels.reset}
+          </button>
+          <button
+            type="button"
+            className="rounded-xl bg-marigold-400 px-5 py-2.5 text-base font-bold text-brand-900 active:scale-95"
+            data-testid="arrange-done"
+            onClick={() => {
+              save(order);
+              setEditing(false);
+            }}
+          >
+            {labels.done}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
