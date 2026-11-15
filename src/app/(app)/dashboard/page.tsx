@@ -208,7 +208,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <HomeTiles
         tiles={homeTiles}
         defaultOrder={DEFAULT_TILES}
-        labels={{ hint: t("hsMoveHint"), arranging: t("hsArranging"), done: t("hsDone"), reset: t("hsReset"), earlier: t("hsEarlier"), later: t("hsLater") }}
+        labels={{ hint: t("hsMoveHint"), arranging: t("hsArranging"), done: t("hsDone"), reset: t("hsReset"), earlier: t("hsEarlier"), later: t("hsLater"), drag: t("hsDrag") }}
       />
         </>
       )}
