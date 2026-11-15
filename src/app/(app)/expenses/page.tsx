@@ -58,7 +58,7 @@ export default async function ExpensesPage({
         }
         actions={
           <>
-            <SheetButton label={"+ " + t("addExpenseCard")} title={t("addExpenseCard")} className="btn-primary" wide testid="add-expense">
+            <SheetButton label={"+ " + t("addExpenseCard")} title={t("addExpenseCard")} className="btn-primary max-md:hidden" wide testid="add-expense">
           <ExpenseForm
                 properties={properties.map((p) => ({ id: p.id, name: p.name }))}
                 groups={EXPENSE_GROUPS.map((g) => ({ label: t(`catgrp_${g.key}`), options: g.cats.map((c) => ({ value: c, label: categoryText(t, c) })) }))}
@@ -71,6 +71,15 @@ export default async function ExpensesPage({
           </>
         }
       />
+            <SheetButton label={<><span aria-hidden className="text-2xl leading-none">+</span> {t("addExpenseCard")}</>} title={t("addExpenseCard")} className="fab" wide testid="fab">
+          <ExpenseForm
+                properties={properties.map((p) => ({ id: p.id, name: p.name }))}
+                groups={EXPENSE_GROUPS.map((g) => ({ label: t(`catgrp_${g.key}`), options: g.cats.map((c) => ({ value: c, label: categoryText(t, c) })) }))}
+                defaultDate={toDateInput(today())}
+                scanEnabled={scanEnabled()}
+                currentMonth={month}
+              />
+            </SheetButton>
       <div className="space-y-4">
         <div className="space-y-4">
           {isOwner && (

@@ -1,6 +1,7 @@
 import { settle } from "@/lib/settlement";
 import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
+import { ActionsSheet } from "@/components/actions-sheet";
 import { db } from "@/lib/db";
 import { parseCode } from "@/lib/ids";
 import { requireActor } from "@/lib/auth";
@@ -68,19 +69,25 @@ export default async function TenantsPage({
         actions={
           isOwner ? (
             <>
-              <Link href="/tenants/new" className="btn-primary">
+              <Link href="/tenants/new" className="btn-primary max-md:hidden">
                 {t("addTenant")}
               </Link>
-              <Link href="/tenants/import" className="btn-secondary">
+              <Link href="/tenants/import" className="btn-secondary max-md:hidden">
                 {t("impBtn")}
               </Link>
-              <Link href="/tenants/register" className="btn-secondary">
+              <Link href="/tenants/register" className="btn-secondary max-md:hidden">
                 {t("regBtn")}
               </Link>
+              <ActionsSheet label={`⋯ ${t("moreActions")}`} title={t("moreActions")} items={[{ href: "/tenants/import", label: t("impBtn") }, { href: "/tenants/register", label: t("regBtn") }]} />
             </>
           ) : undefined
         }
       />
+      {isOwner && (
+        <Link href="/tenants/new" className="fab" data-testid="fab">
+          <span aria-hidden className="text-2xl leading-none">+</span> {t("addTenant")}
+        </Link>
+      )}
       {joining > 0 && (
         <Link
           href="/tenants/joining"

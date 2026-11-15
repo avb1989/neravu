@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { Logo } from "@/components/logo";
-import { BottomNav, SideNav } from "@/components/nav";
+import { SideNav } from "@/components/nav";
 import { LanguageButton, LanguageSwitcher } from "@/components/language-switcher";
 import { TextSizeToggle } from "@/components/text-size-toggle";
 import { requireActor } from "@/lib/auth";
-import { BOTTOM, STAFF_BOTTOM, moreFor, navFor } from "@/lib/nav-items";
+import { moreFor, navFor } from "@/lib/nav-items";
 import { AppBar } from "@/components/app-bar";
 import { emailEnabled } from "@/lib/email";
 import { VerifyBanner } from "@/components/verify-banner";
@@ -57,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </>
         }
       />
-      <main className="mx-auto max-w-[100rem] px-4 pt-4 pb-28 sm:px-6 sm:pt-6 lg:px-8 lg:pt-10 lg:pb-12">
+      <main className="mx-auto max-w-[100rem] px-4 pt-4 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:pt-10 lg:pb-12">
         <div className="no-print mb-4 hidden items-center justify-end gap-3 lg:flex">
           <NotificationTray notes={notes} />
           <TextSizeToggle large={large} />
@@ -73,7 +73,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {isOwner && emailEnabled() && owner.email && !owner.emailVerifiedAt && <VerifyBanner email={owner.email} />}
         {children}
       </main>
-      <BottomNav items={isOwner ? BOTTOM : STAFF_BOTTOM} />
     </div>
   );
 }
