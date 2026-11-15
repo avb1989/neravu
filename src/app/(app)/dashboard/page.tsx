@@ -19,17 +19,22 @@ import { navIcon } from "@/lib/nav-items";
 import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
 import { taskBoard } from "@/lib/tasks";
-import { HomeHero, HomeSearch, HomeTiles, type HomeTile } from "@/components/home-tiles";
+import { HomeHero, HomeSearch } from "@/components/home-tiles";
+import { HomeTiles, type HomeTile } from "@/components/home-tiles-grid";
+import { cashWithStaff } from "@/lib/cash";
+import { allowed } from "@/lib/permissions";
 import { moreFor } from "@/lib/nav-items";
 
 export const metadata = { title: "Dashboard" };
 
 /** The areas on Home, in the order people reach for them. Electricity, reports, WhatsApp, caretakers, the cash book, reminders and settings stay on More. */
-const HOME_ORDER = ["/tenants", "/payments", "/expenses", "/properties", "/complaints", "/maintenance", "/leads"];
+/** The tiles on Home, in the order a pilot owner needs them. Each person can rearrange them (long press and drag). */
+const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads"];
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; v?: string }> }) {
   const sp = await searchParams;
-  const view = sp.v === "today" || sp.v === "money" || sp.v === "coming" ? sp.v : "home";
+  const view = sp.v === "today" || sp.v === "money" || sp.v === "coming" || sp.v === "full" ? sp.v : "home";
+  const show = (part: "today" | "money" | "coming") => view === part || view === "full";
   const { owner, role, roles, staff } = await requireActor();
   const isOwner = role === "OWNER";
   const { t, lang } = await getT();
@@ -60,9 +65,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ]);
 
   // Every money number comes from lib/money, so the page behind each tile adds up to it.
-  const m = isOwner && (view === "money" || view === "today") ? await moneyOverview(owner.id, asOf) : null;
+  const m = isOwner && (view === "money" || view === "today" || view === "full") ? await moneyOverview(owner.id, asOf) : null;
   const beds = m?.beds ?? (await bedsView(owner.id));
-  const todayClose = isOwner && view === "money" ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
+  const todayClose = isOwner && (view === "money" || view === "full") ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
   const totalBeds = beds.total;
   const occupied = beds.occupied;
   const occupancy = beds.occupancy;
@@ -136,6 +141,48 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     );
   }
 
+  // ---- Home tiles: one tile per job an owner reaches for, each opening straight on that job. ----
+  const who = { owner: isOwner, roles: roles ?? [] };
+  const nav = new Set(moreFor(who).map((n) => n.href));
+  const [held, joiners, savedRow] = view === "home"
+    ? await Promise.all([
+        isOwner ? cashWithStaff(owner.id) : Promise.resolve([]),
+        isOwner || allowed(who, "tenants.manage") ? db.joinRequest.count({ where: { ownerId: owner.id, status: "PENDING" } }) : Promise.resolve(0),
+        isOwner ? db.owner.findUnique({ where: { id: owner.id }, select: { homeTiles: true } }) : staff ? db.staff.findUnique({ where: { id: staff.id }, select: { homeTiles: true } }) : Promise.resolve(null),
+      ])
+    : [[], 0, null];
+  const heldTotal = held.reduce((n, h) => n + h.amount, 0);
+  const navTile = (id: string, href: string, extra: Partial<HomeTile> = {}): HomeTile | null => {
+    const n = moreFor(who).find((x) => x.href === href);
+    return n ? { id, href, title: t(n.key), icon: n.icon as HomeTile["icon"], ...extra } : null;
+  };
+  const all: (HomeTile | null)[] = [
+    isOwner ? { id: "dash", href: "/dashboard?v=full", title: t("hsDash"), icon: "chart", status: t("hsDashS", { recv: rupees(collected), dues: rupees(totalDues) }) } : null,
+    { id: "today", href: "/dashboard?v=today", title: t("todayTitle"), icon: "checkcircle", status: board.open.length ? t("hsTaskS", { n: board.open.length }) : t("hsClear"), needs: board.open.length > 0 },
+    { id: "collect", href: "/dashboard?v=coming", title: t("hsCollect"), icon: "wallet", status: totalDues ? t("hsCollectS", { amt: rupees(totalDues) }) : t("hsHeroNoDues"), needs: totalDues > 0 },
+    nav.has("/reminders") ? { id: "remind", href: "/reminders", title: t("remindOverdue"), icon: "bell", status: dues.length ? t("hsRemindS", { n: dues.length }) : t("hsClear") } : null,
+    navTile("tenants", "/tenants", { status: dues.length ? t("hsTenants", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }) }),
+    navTile("payments", "/payments", { status: isOwner ? t("hsPay", { amt: rupees(collected) }) : undefined }),
+    navTile("expenses", "/expenses", { status: isOwner ? t("hsPay", { amt: rupees(spent) }) : undefined }),
+    isOwner ? { id: "bank", href: "/payments?bank=1", title: t("bcTitle"), icon: "bank", status: toConfirm ? t("hsPayWaitN", { n: toConfirm }) : t("hsClear"), needs: toConfirm > 0 } : null,
+    isOwner ? { id: "cash", href: "/money/caretaker", title: t("hsCash"), icon: "cash", status: heldTotal ? t("hsCashS", { amt: rupees(heldTotal) }) : t("hsCashNone"), needs: heldTotal > 0 } : null,
+    isOwner ? { id: "beds", href: "/money/vacancy", title: t("hsBeds"), icon: "bed", status: beds.vacant ? t("hsBedsS", { n: beds.vacant, amt: rupees(beds.vacantRent) }) : t("hsBedsNone"), needs: beds.vacant > 0 } : null,
+    isOwner || allowed(who, "tenants.manage") ? { id: "joiners", href: "/tenants/joining", title: t("joiningTitle"), icon: "userplus", status: joiners ? t("hsJoinS", { n: joiners }) : t("hsJoinNone"), needs: joiners > 0 } : null,
+    navTile("repairs", "/complaints", { status: openRepairs ? t("hsOpen", { n: openRepairs }) : t("hsClear"), needs: openRepairs > 0 }),
+    navTile("properties", "/properties", { status: t("hsProps", { n: properties.length, pct: occupancy }) }),
+    navTile("maintenance", "/maintenance"),
+    navTile("leads", "/leads", { status: newLeads ? t("hsNew", { n: newLeads }) : t("hsClear"), needs: newLeads > 0 }),
+  ];
+  const tilesList = all.filter((x): x is HomeTile => !!x);
+  let saved: string[] = [];
+  try {
+    saved = savedRow?.homeTiles ? (JSON.parse(savedRow.homeTiles) as string[]) : [];
+  } catch {
+    saved = [];
+  }
+  const rank = (id: string) => (saved.includes(id) ? saved.indexOf(id) : saved.length + DEFAULT_TILES.indexOf(id));
+  const homeTiles = [...tilesList].sort((a, b) => rank(a.id) - rank(b.id));
+
   return (
     <>
       {sp.denied && (
@@ -159,44 +206,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       />
       <HomeSearch placeholder={t("hsSearchPh")} label={t("hsSearch")} />
       <HomeTiles
-        tiles={[
-          { href: "/dashboard?v=today", title: t("todayTitle"), icon: "checkcircle" as HomeTile["icon"], status: board.open.length ? t("hsTaskS", { n: board.open.length }) : t("hsClear"), needs: board.open.length > 0 },
-          ...(isOwner ? [{ href: "/dashboard?v=money", title: t("hsMoney"), icon: "coin" as HomeTile["icon"], status: t("hsMoneyS", { recv: rupees(collected) }) }] : []),
-          { href: "/dashboard?v=coming", title: t("hsComing"), icon: "door" as HomeTile["icon"], status: t("hsComingS", { n: dues.length, m: leaving.length }), needs: dues.length > 0 },
-          ...HOME_ORDER.map((h) => moreFor({ owner: isOwner, roles: roles ?? [] }).find((n) => n.href === h))
-          .filter((n): n is NonNullable<typeof n> => !!n)
-          .map((n): HomeTile => {
-            const base = { href: n.href, title: t(n.key), icon: n.icon as HomeTile["icon"] };
-            switch (n.href) {
-              case "/tenants":
-                return { ...base, status: dues.length ? t("hsTenants", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }), needs: dues.length > 0 };
-              case "/payments":
-                return { ...base, status: isOwner ? (toConfirm ? t("hsPayWait", { amt: rupees(collected), n: toConfirm }) : t("hsPay", { amt: rupees(collected) })) : toConfirm ? t("hsPayWaitN", { n: toConfirm }) : undefined, needs: toConfirm > 0 };
-              case "/expenses":
-                return { ...base, status: isOwner ? t("hsPay", { amt: rupees(spent) }) : undefined };
-              case "/properties":
-                return { ...base, status: t("hsProps", { n: properties.length, pct: occupancy }) };
-              case "/complaints":
-                return { ...base, status: openRepairs ? t("hsOpen", { n: openRepairs }) : t("hsClear"), needs: openRepairs > 0 };
-              case "/leads":
-                return { ...base, status: newLeads ? t("hsNew", { n: newLeads }) : t("hsClear"), needs: newLeads > 0 };
-              case "/staff":
-                return { ...base, status: t("hsPeople", { n: staffCount }) };
-              default:
-                return base;
-            }
-          }),
-        ]}
+        tiles={homeTiles}
+        defaultOrder={DEFAULT_TILES}
+        labels={{ hint: t("hsMoveHint"), arranging: t("hsArranging"), done: t("hsDone"), reset: t("hsReset"), earlier: t("hsEarlier"), later: t("hsLater") }}
       />
         </>
       )}
       {view !== "home" && (
         <PageHeader
-          title={view === "today" ? t("todayTitle") : view === "money" ? t("hsMoney") : t("hsComing")}
+          title={view === "today" ? t("todayTitle") : view === "money" ? t("hsMoney") : view === "full" ? t("hsDash") : t("hsComing")}
           back={{ href: "/dashboard", label: t("navDashboard") }}
         />
       )}
-      {view === "today" && (
+      {show("today") && (
         <>
       {/* The first thing anyone sees: today's jobs, in order. Neravu closes each one when it sees the evidence. */}
       <TaskBoard owner={owner} isOwner={isOwner} />
@@ -242,7 +264,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
         </>
       )}
-      {view === "money" && (
+      {show("money") && (
         <>
       {/* Every number is a link to the rows behind it; tiles carry numbers only, the unit is in the label. */}
       {m ? (
@@ -333,7 +355,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
         </>
       )}
-      {view === "coming" && (
+      {show("coming") && (
         <>
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         <Card

@@ -167,3 +167,12 @@
   .mypg-splash { animation-duration: 0.9s; }
   .mypg-splash-logo, .mypg-splash-word { animation: none; }
 }
+
+@keyframes wiggle {
+  from {
+    transform: rotate(-0.6deg);
+  }
+  to {
+    transform: rotate(0.6deg);
+  }
+}

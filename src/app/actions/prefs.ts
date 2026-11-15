@@ -23,3 +23,4 @@ export async function setTextSize(size: "normal" | "lg"): Promise<void> {
   (await cookies()).set(TEXT_COOKIE, size === "lg" ? "lg" : "normal", { path: "/", maxAge: YEAR, sameSite: "lax" });
   revalidatePath("/", "layout");
 }
+

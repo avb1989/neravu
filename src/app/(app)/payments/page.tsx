@@ -24,7 +24,7 @@ export const metadata = { title: "Payments" };
 export default async function PaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; q?: string }>;
+  searchParams: Promise<{ month?: string; q?: string; bank?: string }>;
 }) {
   const sp = await searchParams;
   const { owner, staff } = await requireActor();
@@ -78,7 +78,7 @@ export default async function PaymentsPage({
               )}
             </SheetButton>
               {isOwner && (
-              <SheetButton label={t("bcTitle")} title={t("bcTitle")} className="btn-secondary" wide testid="bank-check-open">
+              <SheetButton label={t("bcTitle")} title={t("bcTitle")} className="btn-secondary" wide testid="bank-check-open" openByDefault={sp.bank === "1"}>
                 <div>
               <div className="mb-3 space-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm" data-testid="bank-log">
                 {last ? (

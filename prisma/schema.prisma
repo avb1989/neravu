@@ -68,6 +68,8 @@ model Owner {
   cashfreeEnabled          Boolean           @default(false)
   // Automatic WhatsApp reminders (needs WhatsApp to be connected by whoever runs Neravu)
   autoReminders            Boolean           @default(false)
+  // Order of the tiles on Home, chosen by long-pressing and dragging (JSON list of tile ids)
+  homeTiles                String?
   // Days before the due date to send a heads-up (0 = never)
   remindBefore             Int               @default(2)
   // Repeat overdue reminders every N days (0 = never)
@@ -530,6 +532,8 @@ model Staff {
   whatsappPhone     String?
   // en | kn | te | hi: language for staff WhatsApp communication
   language          String    @default("en")
+  // Order of the tiles on Home, chosen by long-pressing and dragging (JSON list of tile ids)
+  homeTiles         String?
   passwordHash      String
   // Switching this off signs them out immediately
   active            Boolean   @default(true)
