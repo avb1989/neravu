@@ -19,13 +19,13 @@ import { navIcon } from "@/lib/nav-items";
 import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components/ui";
 import { WhatsAppIcon } from "@/components/icons";
 import { taskBoard } from "@/lib/tasks";
-import { HomeSearch, HomeTiles, type HomeTile } from "@/components/home-tiles";
+import { HomeHero, HomeSearch, HomeTiles, type HomeTile } from "@/components/home-tiles";
 import { moreFor } from "@/lib/nav-items";
 
 export const metadata = { title: "Dashboard" };
 
-/** The areas on Home, in the order people reach for them. Reminders, exports and settings stay on More. */
-const HOME_ORDER = ["/tenants", "/payments", "/expenses", "/properties", "/complaints", "/maintenance", "/leads", "/electricity", "/reports", "/announce", "/staff", "/cashbook"];
+/** The areas on Home, in the order people reach for them. Electricity, reports, WhatsApp, caretakers, the cash book, reminders and settings stay on More. */
+const HOME_ORDER = ["/tenants", "/payments", "/expenses", "/properties", "/complaints", "/maintenance", "/leads"];
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; v?: string }> }) {
   const sp = await searchParams;
@@ -148,6 +148,14 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
+      />
+      <HomeHero
+        money={isOwner ? { title: t("hsHeroTitle"), received: rupees(collected), of: t("hsHeroOf", { amt: rupees(expected) }), pct: expected ? Math.round((collected / expected) * 100) : 0, dues: totalDues ? t("hsHeroDues", { amt: rupees(totalDues) }) : t("hsHeroNoDues"), duesHref: "/dashboard?v=coming" } : undefined}
+        actions={[
+          { href: "/payments", label: t("qaCollect"), icon: navIcon("/payments"), primary: true },
+          ...(isOwner ? [{ href: "/tenants/new", label: t("qaAddTenant"), icon: navIcon("/tenants") }, { href: "/expenses", label: t("qaExpense"), icon: navIcon("/expenses") }] : []),
+          { href: "/reminders", label: t("qaRemind"), icon: navIcon("/reminders") },
+        ]}
       />
       <HomeSearch placeholder={t("hsSearchPh")} label={t("hsSearch")} />
       <HomeTiles
