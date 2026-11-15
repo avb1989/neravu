@@ -75,7 +75,7 @@ const PUBLIC_ACTIONS = new Set([
 ]);
 
 /** API routes a signed-in caretaker may call. They return nothing stored in the database. */
-const CARETAKER_ROUTES = new Set(["api/expenses/scan/route.ts", "api/care/scan/route.ts"]);
+const CARETAKER_ROUTES = new Set(["api/expenses/scan/route.ts", "api/care/scan/route.ts", "api/home-tiles/route.ts"]);
 
 /** Pages under (app) with no check of their own: they only show static help text. */
 const NO_CHECK_PAGES = new Set(["(app)/help/page.tsx"]);
