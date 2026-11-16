@@ -114,3 +114,25 @@ export async function reconcilePayment(id: number): Promise<{ ok?: string; error
   revalidatePath("/", "layout");
   return { ok: t("reconciledOk") };
 }
+
+/**
+ * The owner did not find this money in their bank or UPI app (a tenant's screenshot, or a UPI payment someone noted down):
+ * the payment is taken off, so the amount is back on the tenant's dues, and no receipt goes out. The screenshot is kept,
+ * marked rejected, so the same picture cannot be sent again. Only payments still waiting to be confirmed.
+ */
+export async function rejectPayment(id: number): Promise<{ ok?: string; error?: string }> {
+  const owner = await requireOwner();
+  const { t } = await getT();
+  const p = await db.payment.findFirst({
+    where: { id, amount: { gt: 0 }, tenant: { ownerId: owner.id } },
+    select: { id: true, reconciledAt: true, amount: true, tenant: { select: { name: true } } },
+  });
+  if (!p) return { error: t("errPaymentNotFound") };
+  if (p.reconciledAt) return { error: t("rejectAlreadyConfirmed") };
+  await db.$transaction([
+    db.paymentProof.updateMany({ where: { paymentId: p.id }, data: { paymentId: null, verdict: "REJECT" } }),
+    db.payment.delete({ where: { id: p.id } }),
+  ]);
+  revalidatePath("/", "layout");
+  return { ok: t("paymentRejected", { amt: rupees(p.amount), name: p.tenant.name.split(" ")[0] }) };
+}

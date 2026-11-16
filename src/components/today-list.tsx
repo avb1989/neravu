@@ -14,6 +14,7 @@ import { acceptLeave, dismissRequest } from "@/app/actions/requests";
 import { ActionButton, AssignCredit } from "@/components/today-actions";
 import { SheetButton } from "@/components/sheet";
 import { ScreenshotLink } from "@/components/screenshot-link";
+import { PaymentConfirm } from "@/components/payment-confirm";
 import { AppIcon, Glyph } from "@/components/icons";
 import { WhatsAppIcon } from "@/components/icons";
 
@@ -26,11 +27,20 @@ type Props = { ownerId: string; isOwner: boolean; staffId: string | null; autoRe
 export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare = false }: Props) {
   const { t, lang } = await getT();
   const ownerRow = await db.owner.findUnique({ where: { id: ownerId }, select: ownerSelect });
-  const [m, depReqs, claims, credits, leaves, complaints, joining, cash, lad, bills, tenants] = await Promise.all([
+  const [m, depReqs, claims, waiting, credits, leaves, complaints, joining, cash, lad, bills, tenants] = await Promise.all([
     maintenanceState(ownerId),
     // A tenant asked for the deposit back: the owner and the caretaker both see it and either can pay it.
     db.tenantRequest.findMany({ where: { ownerId, kind: "DEPOSIT", status: "PENDING" }, include: { tenant: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
     isOwner ? db.paymentClaim.findMany({ where: { ownerId, status: "PENDING" }, include: { tenant: { select: { name: true } } }, orderBy: { createdAt: "asc" } }) : [],
+    // Payments a tenant already sent (a screenshot on My PG or WhatsApp, or UPI someone noted down) that the owner has not checked yet.
+    isOwner
+      ? db.payment.findMany({
+          where: { tenant: { ownerId }, amount: { gt: 0 }, reconciledAt: null, method: { not: "CASH" } },
+          include: { tenant: { select: { name: true } }, screenshot: { select: { id: true, verdict: true, bankChecked: true } } },
+          orderBy: { createdAt: "asc" },
+          take: 50,
+        })
+      : [],
     isOwner ? db.bankCredit.findMany({ where: { ownerId, status: "UNMATCHED" }, orderBy: { createdAt: "asc" }, take: 20 }) : [],
     isOwner ? db.tenantRequest.findMany({ where: { ownerId, status: "PENDING", kind: "NOTICE" }, include: { tenant: { select: { name: true } } } }) : [],
     db.complaint.count({ where: { ownerId, status: { not: "CLOSED" } } }),
@@ -54,7 +64,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
   const cashTotal = cash.reduce((n, c) => n + c.amount, 0);
   const billIds = new Set(bills.map((b) => b.id));
   const remindOnly = remind.filter((r) => !billIds.has(r.tenantId));
-  const count = (mParts.length ? 1 : 0) + claims.length + credits.length + leaves.length + depReqs.length + (complaints ? 1 : 0) + (joining ? 1 : 0) + (cashTotal ? 1 : 0) + bills.length + remindOnly.length + lad.calls.length;
+  const count = (mParts.length ? 1 : 0) + claims.length + waiting.length + credits.length + leaves.length + depReqs.length + (complaints ? 1 : 0) + (joining ? 1 : 0) + (cashTotal ? 1 : 0) + bills.length + remindOnly.length + lad.calls.length;
 
   const Row = ({ children }: { children: React.ReactNode }) => <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">{children}</li>;
   const cardCls = (warm: boolean) => `card flex w-full flex-col items-start gap-1 p-3.5 text-left transition hover:shadow-sm active:scale-[0.99] ${warm ? "border-marigold-400/50 bg-marigold-100/70" : "bg-white"}`;
@@ -104,7 +114,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
               <span className="text-xs text-muted">{mParts.join(" · ")}</span>
             </Link>
           )}
-          <Group id="claims" n={claims.length} icon="coin" label={t("tdClaims")}>
+          <Group id="claims" n={claims.length + waiting.length} icon="coin" label={t("tdClaims")}>
             {claims.map((c) => (
               <Row key={c.id}>
                 <span className="min-w-0 text-base">
@@ -124,6 +134,21 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
                   <ActionButton action={confirmClaim.bind(null, c.id)} label={t("todayReceived")} className="btn-primary btn-sm" />
                   <ActionButton action={rejectClaim.bind(null, c.id)} label={t("todayNotReceived")} confirm={t("todayNotReceivedConfirm")} />
                 </span>
+              </Row>
+            ))}
+            {waiting.map((p) => (
+              <Row key={`p${p.id}`}>
+                <span className="min-w-0 text-base" data-testid="today-waiting-payment">
+                  <span className="font-semibold">{t("todayClaim", { name: p.tenant.name.split(" ")[0], amt: rupees(p.amount) })}</span>
+                  <span className="block text-sm text-muted">
+                    {fmtDate(p.paidOn, lang)}
+                    {p.reference ? ` · UTR ${p.reference}` : ""} · {t("todayClaimHint")}
+                  </span>
+                  <span className="mt-1 block text-sm">
+                    <ScreenshotLink proof={p.screenshot} />
+                  </span>
+                </span>
+                <PaymentConfirm id={p.id} />
               </Row>
             ))}
           </Group>

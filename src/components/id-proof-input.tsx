@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { shrinkImage } from "@/lib/image";
 import { useI18n } from "@/lib/i18n/client";
+import { AttachmentButton, PhotoThumb } from "@/components/photo-lightbox";
 import { AppIcon } from "@/components/icons";
 
 /** Photos bigger than this that cannot be made smaller in the browser are refused (the upload limit). */
@@ -194,12 +195,11 @@ export function IdProofInput({
       {!preview && current?.photoUrl && (
         <div className="flex items-center gap-3 rounded-xl bg-canvas p-3">
           {current.pdf ? (
-            <a href={current.photoUrl} target="_blank" rel="noreferrer" className="grid h-16 w-24 shrink-0 place-items-center rounded-lg border border-line bg-white text-sm font-bold text-red-700">
+            <AttachmentButton src={current.photoUrl} alt={t("idSeePhoto")} kind="pdf" className="grid h-16 w-24 shrink-0 place-items-center rounded-lg border border-line bg-white text-sm font-bold text-red-700">
               <AppIcon name="file" className="mr-1 inline h-4 w-4 align-text-bottom" />PDF
-            </a>
+            </AttachmentButton>
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={current.photoUrl} alt={t("idSeePhoto")} className="h-16 w-24 rounded-lg object-cover" />
+            <PhotoThumb src={current.photoUrl} alt={t("idSeePhoto")} className="h-16 w-24" />
           )}
           <div className="text-sm">
             <p className="text-xs text-muted">{t("idSaved")}</p>

@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
 import { fmtDate, whatsappNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
-import { PhotoThumb } from "@/components/photo-lightbox";
+import { AttachmentButton, PhotoThumb } from "@/components/photo-lightbox";
 import { ActionForm } from "@/components/action-form";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { rejectJoin } from "@/app/actions/join";
@@ -45,9 +45,9 @@ export default async function JoiningPage() {
                     <dt className="text-muted">{t("idProof")}</dt>
                     <dd className="flex flex-wrap items-center gap-2">
                       {r.idPhotoMime === "application/pdf" ? (
-                        <a href={`/tenants/joining/${r.id}/id-photo`} target="_blank" rel="noreferrer" className="grid h-12 w-16 place-items-center rounded-lg border border-line text-xs font-bold text-red-700">
+                        <AttachmentButton src={`/tenants/joining/${r.id}/id-photo`} alt={t("idSeePhoto")} kind="pdf" className="grid h-12 w-16 place-items-center rounded-lg border border-line text-xs font-bold text-red-700">
                           📄 PDF
-                        </a>
+                        </AttachmentButton>
                       ) : (
                         r.idPhotoMime && <PhotoThumb src={`/tenants/joining/${r.id}/id-photo`} alt={t("idSeePhoto")} className="h-12 w-16" />
                       )}

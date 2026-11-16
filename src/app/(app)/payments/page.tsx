@@ -12,7 +12,7 @@ import { parseDateInput, toDateInput } from "@/lib/dates";
 import type { MsgKey } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { MonthPicker } from "@/components/month-picker";
-import { ReconcileButton } from "@/components/reconcile-button";
+import { PaymentConfirm } from "@/components/payment-confirm";
 import { PaymentForm } from "@/components/payment-form";
 import { chargeRef } from "@/lib/ids";
 import { chargeLabel, openChargesOfOwner } from "@/lib/charge-pay-db";
@@ -25,7 +25,7 @@ export const metadata = { title: "Payments" };
 export default async function PaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; q?: string; bank?: string }>;
+  searchParams: Promise<{ month?: string; q?: string; bank?: string; wait?: string }>;
 }) {
   const sp = await searchParams;
   const { owner, staff } = await requireActor();
@@ -34,11 +34,15 @@ export default async function PaymentsPage({
   const range = monthRange(month)!;
   const q = (sp.q ?? "").trim().slice(0, 60);
   const num = /^\d{2,9}$/.test(q) ? Number(q) : null;
-  const [payments, tenants] = await Promise.all([
+  const isOwner = !staff;
+  // "Waiting to confirm": every payment the owner still has to check, whatever the month.
+  const wait = isOwner && sp.wait === "1";
+  const waitingWhere = { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: null };
+  const [payments, tenants, waitingCount] = await Promise.all([
     db.payment.findMany({
       where: {
         tenant: { ownerId: owner.id },
-        paidOn: { gte: range.start, lt: range.end },
+        ...(wait ? { amount: { gt: 0 }, reconciledAt: null } : { paidOn: { gte: range.start, lt: range.end } }),
         ...(q ? { OR: [{ tenant: { name: { contains: q, mode: "insensitive" as const } } }, { reference: { contains: q, mode: "insensitive" as const } }, { forLabel: { contains: q, mode: "insensitive" as const } }, ...(num !== null ? [{ amount: num }] : [])] } : {}),
       },
       include: { tenant: { include: { property: true } }, charge: { select: { type: true, chargeNo: true } }, screenshot: { select: { id: true, verdict: true, bankChecked: true } } },
@@ -49,8 +53,8 @@ export default async function PaymentsPage({
       include: { property: true, bed: { include: { room: true } } },
       orderBy: { name: "asc" },
     }),
+    isOwner ? db.payment.count({ where: waitingWhere }) : 0,
   ]);
-  const isOwner = !staff;
   const payOptions = (await openChargesOfOwner(owner.id)).map(({ tenantName, c }) => ({ id: c.id, open: c.open, label: `${tenantName} · ${c.ref} · ${chargeLabel(t, lang, c)} · ${rupees(c.open)}` }));
   const [runs, pending] = isOwner
     ? await Promise.all([
@@ -107,7 +111,7 @@ export default async function PaymentsPage({
               {t("remindOverdue")}
             </Link>
             <ActionsSheet label={`⋯ ${t("moreActions")}`} title={t("moreActions")} items={[...(isOwner ? [{ href: `/payments/export?month=${month}`, label: t("bcExport") }] : []), { href: "/reminders", label: t("remindOverdue") }]} />
-            <MonthPicker base="/payments" month={month} />
+            {!wait && <MonthPicker base="/payments" month={month} />}
           </>
         }
       />
@@ -119,8 +123,21 @@ export default async function PaymentsPage({
           <form role="search" className="flex gap-2" data-testid="payments-search">
             <input type="hidden" name="month" value={month} />
             <input type="search" name="q" defaultValue={q} className="input min-w-0 flex-1" placeholder={t("pySearchPh")} aria-label={t("pySearchPh")} enterKeyHint="search" />
+            {wait && <input type="hidden" name="wait" value="1" />}
             <button type="submit" className="btn-primary shrink-0">{t("hsSearch")}</button>
           </form>
+          {isOwner && (waitingCount > 0 || wait) && (
+            <div className={`flex flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm ${wait ? "bg-marigold-100/70" : "bg-canvas"}`} data-testid="pay-wait-bar">
+              {wait ? (
+                <>
+                  <span className="font-semibold text-brand-900">{waitingCount ? t("payWaitHint") : t("payWaitNone")}</span>
+                  <Link href={`/payments?month=${month}`} className="font-semibold text-brand-600 underline">{t("payWaitAll")}</Link>
+                </>
+              ) : (
+                <Link href="/payments?wait=1" className="font-semibold text-marigold-700 underline" data-testid="pay-wait-link">{t("payWaitFilter", { n: waitingCount })}</Link>
+              )}
+            </div>
+          )}
           <div className="card flex flex-wrap items-center gap-x-8 gap-y-2 p-4">
             <div>
               <p className="text-xs text-muted uppercase">{t("netReceived")}</p>
@@ -149,6 +166,12 @@ export default async function PaymentsPage({
                     </p>
                     {p.reference && <p className="truncate text-xs text-muted">{p.reference}</p>}
                     <ScreenshotLink proof={p.screenshot} />
+                    {!p.reconciledAt && p.amount > 0 && (
+                      <>
+                        <p className="text-xs font-semibold text-marigold-700" data-testid="not-reconciled">{t("rcWaiting")}</p>
+                        {isOwner && <PaymentConfirm id={p.id} compact />}
+                      </>
+                    )}
                   </div>
                   <div className="shrink-0 text-right">
                     <p className={`text-base font-bold ${p.amount < 0 ? "text-red-700" : "text-brand-900"}`}>{rupees(p.amount)}</p>
@@ -208,7 +231,7 @@ export default async function PaymentsPage({
                         <td className="text-sm">{p.bankStatus ? t(`bcStatus_${p.bankStatus}` as MsgKey) : p.method === "UPI" ? t("bcNotChecked") : "-"}</td>
                         <td className="text-sm">
                           {p.reconciledAt ? (p.receiptStatus === "SENT" ? t("bcSent") : t("bcNotSent")) : <span className="font-semibold text-marigold-700" data-testid="not-reconciled">{t("rcWaiting")}</span>}
-                          {!p.reconciledAt && isOwner && <ReconcileButton id={p.id} />}
+                          {!p.reconciledAt && isOwner && p.amount > 0 && <PaymentConfirm id={p.id} compact />}
                         </td>
                         <td className="text-right">
                           <Link href={`/payments/${p.id}/receipt`} className="text-xs text-brand-600 hover:underline">
