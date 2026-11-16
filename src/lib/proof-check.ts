@@ -71,6 +71,26 @@ export function samePayee(owner: string, shown: string): boolean {
   return tail.length >= 3 && oName.endsWith(tail);
 }
 
+export type FieldProblem =
+  | { field: "payee"; code: "WRONG_PAYEE"; shown: string }
+  | { field: "utr"; code: "NO_UTR" }
+  | { field: "amount"; code: "NO_AMOUNT" }
+  | { field: "amount"; code: "WRONG_AMOUNT"; shown: number };
+
+/**
+ * The tenant's own checks on a payment screenshot for one due: paid to the owner's UPI id, a readable transaction id, and exactly
+ * the due's amount. Each is checked on its own and every one that fails is returned, so the tenant can fix them all in one go.
+ * The payee is judged only when the screenshot shows a full UPI ID (with an @).
+ */
+export function checkProofFields(read: Pick<PaymentRead, "amount" | "utr" | "payeeUpi">, ownerUpi: string | null, duePaise: number): FieldProblem[] {
+  const out: FieldProblem[] = [];
+  if (ownerUpi && read.payeeUpi && read.payeeUpi.includes("@") && !samePayee(ownerUpi, read.payeeUpi)) out.push({ field: "payee", code: "WRONG_PAYEE", shown: read.payeeUpi });
+  if (!read.utr || !/^[A-Za-z0-9]{8,24}$/.test(read.utr)) out.push({ field: "utr", code: "NO_UTR" });
+  if (read.amount === null) out.push({ field: "amount", code: "NO_AMOUNT" });
+  else if (Math.round(read.amount * 100) !== duePaise) out.push({ field: "amount", code: "WRONG_AMOUNT", shown: read.amount });
+  return out;
+}
+
 /** Put every signal together. Hard facts reject; doubts add points; a bank alert takes points off. */
 export function judge(i: JudgeInput): Judgement {
   const reasons: string[] = [];

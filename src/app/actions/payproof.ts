@@ -12,7 +12,7 @@ import { closePendingClaims } from "@/lib/claims";
 import { normalizeBill } from "@/lib/image-hash";
 import { scanEnabled } from "@/lib/receipt-ai";
 import { readPaymentScreenshot } from "@/lib/pay-ai";
-import { samePayee, type PaymentRead } from "@/lib/proof-check";
+import { checkProofFields, type FieldProblem, type PaymentRead } from "@/lib/proof-check";
 import type { FormState } from "@/components/action-form";
 
 const PER_DAY = 8;
@@ -50,16 +50,21 @@ export async function uploadPaymentScreenshot(token: string, chargeId: string, _
     return { error: t("wtFailed") };
   }
   if (!read.isPayment) return { error: t("wtNotPayment") };
-  if (read.amount === null) return { error: t("pxNoAmount") };
-  // Paid to somebody else (a friend, another PG): not this PG's money. Only judged when the screenshot shows a full UPI ID.
-  const upi = tenant.owner.upiId;
-  if (upi && read.payeeUpi && read.payeeUpi.includes("@") && !samePayee(upi, read.payeeUpi)) return { error: t("pxWrongPayee", { shown: read.payeeUpi, upi }) };
-  if (!read.utr || !/^[A-Za-z0-9]{8,24}$/.test(read.utr)) return { error: t("wtNoUtr") };
-  const paidPaise = Math.round(read.amount * 100);
-  // Every due is paid in full and on its own: the amount on the screenshot must be exactly this due.
-  if (paidPaise !== due.open * 100) return { error: t("pxWrongAmount", { shown: rupees(read.amount), amt: rupees(due.open) }) };
+  // Payee, transaction id and amount are checked on their own, and every one that is wrong is shown at once (one per line).
+  const problems = checkProofFields(read, tenant.owner.upiId, due.open * 100);
+  if (problems.length > 0) {
+    const upi = tenant.owner.upiId ?? "";
+    const msg = (p: FieldProblem) =>
+      p.code === "WRONG_PAYEE" ? t("pxWrongPayee", { shown: p.shown, upi })
+      : p.code === "NO_UTR" ? t("wtNoUtr")
+      : p.code === "NO_AMOUNT" ? t("pxNoAmount")
+      : t("pxWrongAmount", { shown: rupees(p.shown), amt: rupees(due.open) });
+    return { error: problems.map(msg).join("\n") };
+  }
+  // Every due is paid in full and on its own: the checks above made sure the amount is exactly this due and the UTR is there.
+  const paidPaise = due.open * 100;
 
-  const utr = read.utr;
+  const utr = read.utr as string;
   const [sameImage, usedUtr] = await Promise.all([
     db.paymentProof.findFirst({ where: { ownerId: tenant.ownerId, sha256: img.sha256 }, select: { id: true } }),
     db.payment.findFirst({ where: { reference: utr, tenant: { ownerId: tenant.ownerId } }, select: { id: true } }),
