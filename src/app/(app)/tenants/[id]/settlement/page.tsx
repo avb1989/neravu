@@ -1,3 +1,4 @@
+import { AttachmentButton } from "@/components/photo-lightbox";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
@@ -27,7 +28,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
   await syncRentCharges(owner.id, id);
   const tn = await db.tenant.findFirst({
     where: { id, ownerId: owner.id },
-    include: { property: true, bed: { include: { room: true } }, charges: true, payments: { select: { id: true, amount: true, paidOn: true, method: true, reference: true, recordedByName: true, refundProof: { select: { paymentId: true } } } } },
+    include: { property: true, bed: { include: { room: true } }, charges: true, payments: { select: { id: true, amount: true, paidOn: true, method: true, reference: true, recordedByName: true, refundProof: { select: { paymentId: true, mime: true } } } } },
   });
   if (!tn) notFound();
   const asOf = today();
@@ -159,7 +160,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
                     <span className="block text-xs text-muted">{fmtDate(r.paidOn, lang)} · {methodText(t, r.reference ?? "CASH")}{r.recordedByName ? ` · ${r.recordedByName}` : ""}</span>
                   </span>
                   {r.refundProof ? (
-                    <a href={`/payments/${r.id}/proof`} target="_blank" rel="noreferrer" className="row-link font-semibold text-brand-600 underline">{t("setViewProof")}</a>
+                    <AttachmentButton src={`/payments/${r.id}/proof`} alt={t("setViewProof")} kind={r.refundProof.mime === "application/pdf" ? "pdf" : "image"} className="font-semibold text-brand-600 underline">{t("setViewProof")}</AttachmentButton>
                   ) : (
                     <span className="text-xs text-muted">{t("setNoProof")}</span>
                   )}

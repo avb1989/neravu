@@ -1,3 +1,4 @@
+import { PaymentConfirm } from "@/components/payment-confirm";
 import { ScreenshotLink } from "@/components/screenshot-link";
 import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
@@ -114,7 +115,7 @@ export default async function TenantPage({
   // Merge charges and payments into one statement with a running balance.
   type Row =
     | { kind: "charge"; date: Date; id: string; label: string; type: string; amount: number; future: boolean; shot: null }
-    | { kind: "payment"; date: Date; id: number; label: string; amount: number; method: string; receiptStatus: string | null; shot: { id: string; verdict: string; bankChecked: boolean } | null };
+    | { kind: "payment"; date: Date; id: number; label: string; amount: number; method: string; receiptStatus: string | null; waiting: boolean; shot: { id: string; verdict: string; bankChecked: boolean } | null };
   const rows: Row[] = [
     ...t.charges.map((c) => ({
       kind: "charge" as const,
@@ -137,6 +138,7 @@ export default async function TenantPage({
       amount: p.amount,
       method: p.method,
       receiptStatus: p.receiptStatus,
+      waiting: p.amount > 0 && !p.reconciledAt,
       shot: p.screenshot,
     })),
   ].sort((a, b) => a.date.getTime() - b.date.getTime() || (a.kind === "charge" ? -1 : 1));
@@ -308,6 +310,8 @@ export default async function TenantPage({
                           </Link>
                         )}
                         <ScreenshotLink proof={r.shot} />
+                        {r.waiting && <span className="text-xs font-semibold text-marigold-700">{tr("rcWaiting")}</span>}
+                        {r.waiting && isOwner && <PaymentConfirm id={r.id} />}
                         <Link href={`/payments/${r.id}/receipt`} className="text-sm text-brand-600 underline">
                           {tr("receipt")}
                         </Link>
@@ -359,6 +363,12 @@ export default async function TenantPage({
                         <td className="text-sm">
                           {r.label}
                           {r.kind === "payment" && <div><ScreenshotLink proof={r.shot} /></div>}
+                          {r.kind === "payment" && r.waiting && (
+                            <div className="mt-1">
+                              <span className="text-xs font-semibold text-marigold-700">{tr("rcWaiting")}</span>
+                              {isOwner && <PaymentConfirm id={r.id} compact />}
+                            </div>
+                          )}
                           {r.kind === "payment" && r.receiptStatus && r.amount > 0 && (
                             <Link href={`/payments/${r.id}/receipt`} className={`mt-1 block w-fit rounded-full px-2 py-0.5 text-xs font-semibold ${r.receiptStatus === "SENT" ? "bg-brand-50 text-brand-700" : "bg-red-50 text-red-700"}`} data-testid="receipt-badge">
                               {r.receiptStatus === "SENT" ? tr("receiptBadgeSent") : tr("receiptBadgeFailed")}
