@@ -72,9 +72,18 @@ export function ActionForm({
     >
       {children}
       {state?.error && (
-        <p role="alert" className="col-span-full rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-          {state.error}
-        </p>
+        <div role="alert" className="col-span-full rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          {/* Several problems come one per line and are shown as a list, so they can all be fixed at once. */}
+          {state.error.includes("\n") ? (
+            <ul className="list-disc space-y-1 pl-4">
+              {state.error.split("\n").map((line, k) => (
+                <li key={k}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            state.error
+          )}
+        </div>
       )}
       {state?.ok && !state.error && (
         <p role="status" className="col-span-full rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">

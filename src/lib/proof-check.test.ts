@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { judge, samePayee, scanMetadata, type JudgeInput, type PaymentRead } from "./proof-check";
+import { checkProofFields, judge, samePayee, scanMetadata, type JudgeInput, type PaymentRead } from "./proof-check";
 
 const read = (o: Partial<PaymentRead> = {}): PaymentRead => ({ isPayment: true, status: "success", amount: 7000.09, utr: "412345678901", date: "2026-11-08", payeeUpi: "pg@okbank", payeeName: "Sunrise PG", payerName: "Ravi", app: "PhonePe", signs: [], likelihood: 5, ...o });
 const input = (o: Partial<JudgeInput> = {}): JudgeInput => ({ meta: scanMetadata(Buffer.from("plain png"), 1080, 2340), read: read(), ownerUpi: "pg@okbank", today: new Date("2026-11-08T00:00:00Z"), duplicateImage: false, duplicateUtr: false, bankSeen: false, codeOk: true, ...o });
@@ -62,5 +62,28 @@ describe("tamper signs", () => {
   });
   it("signs together with doubt do", () => {
     expect(judge(input({ read: read({ signs: ["font looks different"], likelihood: 30 }) })).verdict).toBe("REVIEW");
+  });
+});
+
+describe("tenant's screenshot field checks", () => {
+  const ok = { amount: 7000, utr: "412345678901", payeeUpi: "pg@okbank" };
+  it("all good: no problems", () => {
+    expect(checkProofFields(ok, "pg@okbank", 700000)).toEqual([]);
+  });
+  it("reports payee, UTR and amount together when all three are wrong", () => {
+    const p = checkProofFields({ amount: 6500, utr: null, payeeUpi: "friend@okaxis" }, "pg@okbank", 700000);
+    expect(p.map((x) => x.code)).toEqual(["WRONG_PAYEE", "NO_UTR", "WRONG_AMOUNT"]);
+  });
+  it("checks each one on its own", () => {
+    expect(checkProofFields({ ...ok, utr: "12" }, "pg@okbank", 700000).map((x) => x.code)).toEqual(["NO_UTR"]);
+    expect(checkProofFields({ ...ok, amount: null }, "pg@okbank", 700000).map((x) => x.code)).toEqual(["NO_AMOUNT"]);
+    expect(checkProofFields({ ...ok, payeeUpi: "x@y" }, "pg@okbank", 700000).map((x) => x.code)).toEqual(["WRONG_PAYEE"]);
+  });
+  it("keeps the old rules: masked or missing payee, no owner UPI, paise rounding", () => {
+    expect(checkProofFields({ ...ok, payeeUpi: "••••okbank" }, "pg@okbank", 700000)).toEqual([]);
+    expect(checkProofFields({ ...ok, payeeUpi: null }, "pg@okbank", 700000)).toEqual([]);
+    expect(checkProofFields({ ...ok, payeeUpi: "x@y" }, null, 700000)).toEqual([]);
+    expect(checkProofFields({ ...ok, amount: 7000.001 }, "pg@okbank", 700000)).toEqual([]);
+    expect(checkProofFields({ ...ok, amount: 7000.09 }, "pg@okbank", 700000).map((x) => x.code)).toEqual(["WRONG_AMOUNT"]);
   });
 });
