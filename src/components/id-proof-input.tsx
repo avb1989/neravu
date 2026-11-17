@@ -8,6 +8,8 @@ import { AppIcon } from "@/components/icons";
 
 /** Photos bigger than this that cannot be made smaller in the browser are refused (the upload limit). */
 const MAX_RAW = 3_500_000;
+/** A PDF is sent as it is, so it must stay under the upload limit. */
+const MAX_PDF = 2 * 1024 * 1024;
 
 /** In-app browsers (WhatsApp, Instagram, Facebook...) often cannot hand a photo to a web page. */
 export const inAppBrowser = (ua: string) => /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(ua);
@@ -52,10 +54,13 @@ const toBase64 = (f: Blob) =>
     r.readAsDataURL(f);
   });
 
+/** Marks the preview as a PDF (there is no picture to show). */
+const PDF_PREVIEW = "pdf";
+
 type ReadResult = { status: "ok" | "unreadable" | "off"; type: string | null; number: string | null; sig: string } | { error: string };
 
 /**
- * ID proof as a photo. The type and number are read from the photo and shown for a check; they cannot
+ * ID proof as a photo or a PDF. The type and number are read from the photo and shown for a check; they cannot
  * be typed. Hidden fields carry the photo and the signed reading to the form's save step.
  */
 export function IdProofInput({
@@ -124,7 +129,8 @@ export function IdProofInput({
         const j = await r.json().catch(() => ({}));
         if (r.ok && j && typeof j.status === "string") return j as ReadResult;
         if (r.status === 429) return { error: t("tryAgainLater") };
-        if (r.status === 413) return { error: t("idErrBig") };
+        if (r.status === 413) return { error: t(mediaType === "application/pdf" ? "idPdfBig" : "idErrBig") };
+        if (r.status === 422) return { error: t("idPdfLocked") };
         if (r.status >= 500 && tries === 0) continue; // the server had a hiccup: once more
         return { error: t("idBadPhoto") };
       } catch (e) {
@@ -152,11 +158,28 @@ export function IdProofInput({
         setRes({ error: t("idErrOpen") });
         return;
       }
-      // Photos only: a PDF is refused with a clear message.
+      // A PDF (e.g. from DigiLocker) goes as it is, if it is small enough and not locked with a password.
       const head = String.fromCharCode(...new Uint8Array(bytes.slice(0, 5)));
-      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name) || head === "%PDF-") {
+      if (head === "%PDF-") {
+        if (bytes.byteLength > MAX_PDF) {
+          setPreview(null);
+          setRes({ error: t("idPdfBig") });
+          return;
+        }
+        if (new TextDecoder("latin1").decode(bytes).includes("/Encrypt")) {
+          setPreview(null);
+          setRes({ error: t("idPdfLocked") });
+          return;
+        }
+        const b64 = await toBase64(new Blob([bytes], { type: "application/pdf" }));
+        setCarry(b64);
+        setPreview(PDF_PREVIEW);
+        setRes(await readId(b64, "application/pdf"));
+        return;
+      }
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
         setPreview(null);
-        setRes({ error: t("idPhotoOnly") });
+        setRes({ error: t("idBadPhoto") });
         return;
       }
       const raw = new Blob([bytes], { type: file.type || "image/jpeg" });
@@ -214,8 +237,8 @@ export function IdProofInput({
           <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-take" />
         </label>
         <label className={btn} onClick={openPicker}>
-          <AppIcon name="image" className="h-4 w-4" /> {t("idChoose")}
-          <input type="file" accept="image/*" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
+          <AppIcon name="file" className="h-4 w-4" /> {t("idChoose")}
+          <input type="file" accept="image/*,application/pdf,.pdf" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
         </label>
       </div>
 
@@ -226,8 +249,14 @@ export function IdProofInput({
 
       {preview && (
         <div className="flex items-start gap-3 rounded-xl border border-line bg-white p-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={preview} alt="" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
+          {preview === PDF_PREVIEW ? (
+            <span className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-line bg-canvas text-sm font-bold text-red-700" data-testid="id-pdf">
+              <span><AppIcon name="file" className="mr-1 inline h-4 w-4 align-text-bottom" />PDF</span>
+            </span>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={preview} alt="" className="h-20 w-28 shrink-0 rounded-lg object-cover" />
+          )}
           <div className="min-w-0 text-sm" role="status" data-testid="id-result">
             {busy && <p className="text-muted">{t("idReading")}</p>}
             {ok?.status === "ok" && (

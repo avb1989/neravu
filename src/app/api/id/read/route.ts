@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentOwner } from "@/lib/auth";
-import { ID_PHOTO_MAX, isPdf, readIdBytes } from "@/lib/id-proof";
+import { ID_PDF_MAX, ID_PHOTO_MAX, isLockedPdf, isPdf, readIdBytes } from "@/lib/id-proof";
 import { tooMany } from "@/lib/throttle";
 
 export const maxDuration = 60;
 
-const TYPES = ["image/jpeg", "image/png", "image/webp"];
+const TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 
 /**
- * POST { image: base64, mediaType, propertyId? } -> the ID type and number read from the photo, signed so
+ * POST { image: base64, mediaType, propertyId? } -> the ID type and number read from the photo or PDF, signed so
  * the form's save step can trust them. With propertyId: the public Join page. Without: the signed-in owner.
  * Sent as plain JSON (not a file upload): it gets through on every phone and network we have seen.
  */
@@ -36,6 +36,9 @@ export async function POST(req: Request) {
   }
   if (image.length > ID_PHOTO_MAX * 1.37) return NextResponse.json({ error: "big" }, { status: 413 });
   const bytes = new Uint8Array(Buffer.from(image, "base64"));
-  if (isPdf(bytes)) return NextResponse.json({ error: "bad" }, { status: 400 });
+  // A PDF must really be one, small enough, and not locked with a password; a photo must not be a PDF.
+  if (isPdf(bytes) !== (mediaType === "application/pdf")) return NextResponse.json({ error: "bad" }, { status: 400 });
+  if (isPdf(bytes) && bytes.length > ID_PDF_MAX) return NextResponse.json({ error: "big" }, { status: 413 });
+  if (isPdf(bytes) && isLockedPdf(bytes)) return NextResponse.json({ error: "locked" }, { status: 422 });
   return NextResponse.json(await readIdBytes(bytes, mediaType));
 }
