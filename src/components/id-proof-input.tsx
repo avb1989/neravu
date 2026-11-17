@@ -10,6 +10,8 @@ import { AppIcon } from "@/components/icons";
 const MAX_RAW = 3_500_000;
 /** A PDF is sent as it is, so it must stay under the upload limit. */
 const MAX_PDF = 2 * 1024 * 1024;
+/** An image this phone cannot open (TIFF, some HEIC...) is sent as it is for the server to convert: it must fit the upload limit. */
+const MAX_SEND = 2_800_000;
 
 /** In-app browsers (WhatsApp, Instagram, Facebook...) often cannot hand a photo to a web page. */
 export const inAppBrowser = (ua: string) => /WhatsApp|FBAN|FBAV|Instagram|Line\/|; wv\)/i.test(ua);
@@ -54,8 +56,9 @@ const toBase64 = (f: Blob) =>
     r.readAsDataURL(f);
   });
 
-/** Marks the preview as a PDF (there is no picture to show). */
+/** Marks the preview as a PDF, or an image this phone cannot show (there is no picture to show). */
 const PDF_PREVIEW = "pdf";
+const FILE_PREVIEW = "file";
 
 type ReadResult = { status: "ok" | "unreadable" | "off"; type: string | null; number: string | null; sig: string } | { error: string };
 
@@ -131,6 +134,7 @@ export function IdProofInput({
         if (r.status === 429) return { error: t("tryAgainLater") };
         if (r.status === 413) return { error: t(mediaType === "application/pdf" ? "idPdfBig" : "idErrBig") };
         if (r.status === 422) return { error: t("idPdfLocked") };
+        if (r.status === 415) return { error: t("idErrHeic") };
         if (r.status >= 500 && tries === 0) continue; // the server had a hiccup: once more
         return { error: t("idBadPhoto") };
       } catch (e) {
@@ -182,20 +186,29 @@ export function IdProofInput({
         setRes({ error: t("idBadPhoto") });
         return;
       }
-      const raw = new Blob([bytes], { type: file.type || "image/jpeg" });
+      // Any image: the phone makes it a small JPEG when it can open it. If it cannot (TIFF, HEIC on some
+      // phones...), it goes as it is and the server converts it.
+      const raw = new Blob([bytes], { type: file.type || "application/octet-stream" });
       const small = await shrinkAny(raw);
       const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
-      if (!small && (heic || bytes.byteLength > MAX_RAW)) {
+      if (!small && bytes.byteLength > MAX_SEND) {
         setPreview(null);
         setRes({ error: t(heic ? "idErrHeic" : "idErrBig") });
         return;
       }
       const b64 = small ?? (await toBase64(raw));
-      const mediaType = small ? "image/jpeg" : raw.type;
+      const mediaType = small ? "image/jpeg" : heic ? "image/heic" : raw.type.startsWith("image/") ? raw.type : "application/octet-stream";
       // The photo goes with the form as text, not as a file upload: that gets through everywhere.
       setCarry(b64);
-      setPreview(`data:${mediaType};base64,${b64}`);
-      setRes(await readId(b64, mediaType));
+      setPreview(small ? `data:image/jpeg;base64,${b64}` : FILE_PREVIEW);
+      const answer = await readId(b64, mediaType);
+      // The server could not open it either: nothing to send with the form.
+      if ("error" in answer) {
+        setCarry(null);
+        setPreview(null);
+      }
+      setRes(answer);
+      return;
     } finally {
       setBusy(false);
     }
@@ -238,7 +251,7 @@ export function IdProofInput({
         </label>
         <label className={btn} onClick={openPicker}>
           <AppIcon name="file" className="h-4 w-4" /> {t("idChoose")}
-          <input type="file" accept="image/*,application/pdf,.pdf" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
+          <input type="file" accept="image/*,.heic,.heif,.tif,.tiff,.avif,application/pdf,.pdf" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
         </label>
       </div>
 
@@ -249,9 +262,9 @@ export function IdProofInput({
 
       {preview && (
         <div className="flex items-start gap-3 rounded-xl border border-line bg-white p-3">
-          {preview === PDF_PREVIEW ? (
-            <span className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-line bg-canvas text-sm font-bold text-red-700" data-testid="id-pdf">
-              <span><AppIcon name="file" className="mr-1 inline h-4 w-4 align-text-bottom" />PDF</span>
+          {preview === PDF_PREVIEW || preview === FILE_PREVIEW ? (
+            <span className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-line bg-canvas text-sm font-bold text-red-700" data-testid={preview === PDF_PREVIEW ? "id-pdf" : "id-file"}>
+              <span><AppIcon name={preview === PDF_PREVIEW ? "file" : "image"} className="mr-1 inline h-4 w-4 align-text-bottom" />{preview === PDF_PREVIEW ? "PDF" : "✓"}</span>
             </span>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
