@@ -14,6 +14,23 @@ export async function step(id: string, text: string) {
   }
 }
 
+/** Append a step to the latest message from this number: for answers (Yes / No taps) handled after the message itself. */
+export async function stepLast(from: string, text: string) {
+  try {
+    const row = await db.waInbound.findFirst({ where: { waFrom: from }, orderBy: { createdAt: "desc" }, select: { id: true } });
+    if (row) await step(row.id, text);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** For the trace: did this expense get its bill photo? */
+export async function photoNote(expenseId: string | null | undefined) {
+  if (!expenseId) return "";
+  const r = await db.expenseReceipt.findUnique({ where: { expenseId }, select: { expenseId: true } }).catch(() => null);
+  return r ? " with bill photo" : " WITHOUT bill photo";
+}
+
 export type Sender = { ownerId: string; staffId: string | null; name: string; lang: Lang; pg: string };
 
 /**

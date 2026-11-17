@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { makeT, type Lang } from "./i18n";
-import { findSender, step, type Sender } from "./wa-sender";
+import { findSender, photoNote, step, stepLast, type Sender } from "./wa-sender";
 import { canonicalCategory, categoryText, fmtDate, rupees } from "./format";
 import { today, parseDateInput } from "./dates";
 import { scanEnabled } from "./receipt-ai";
@@ -169,11 +169,18 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
   const pending = pendingId
     ? await db.pendingExpense.findFirst({ where: { id: pendingId, waFrom: from, ownerId: sender.ownerId } })
     : await db.pendingExpense.findFirst({ where: { waFrom: from, ownerId: sender.ownerId, status: "PENDING" }, orderBy: { createdAt: "desc" } });
-  if (!pending) return void (await sendText(from, t("waBillNoPending")));
-  if (pending.status !== "PENDING") return void (await sendText(from, t("waBillAlready")));
+  if (!pending) {
+    await stepLast(from, "answer: nothing waiting");
+    return void (await sendText(from, t("waBillNoPending")));
+  }
+  if (pending.status !== "PENDING") {
+    await stepLast(from, `answer: already ${pending.status.toLowerCase()}`);
+    return void (await sendText(from, t("waBillAlready")));
+  }
 
   if (answer === "no") {
     const done = await db.pendingExpense.updateMany({ where: { id: pending.id, status: "PENDING" }, data: { status: "CANCELLED", image: new Uint8Array(0) } });
+    await stepLast(from, "answer: No, not added");
     return void (await sendText(from, t(done.count ? "waBillCancelled" : "waBillAlready")));
   }
 
@@ -213,7 +220,11 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
     await tx.pendingExpense.update({ where: { id: pending.id }, data: { expenseId: exp.id, image: new Uint8Array(0) } });
     return exp.id;
   });
-  if (!expenseId) return void (await sendText(from, t("waBillAlready")));
+  if (!expenseId) {
+    await stepLast(from, "answer: already added");
+    return void (await sendText(from, t("waBillAlready")));
+  }
+  await stepLast(from, `answer: Yes, expense added ${amount}${await photoNote(expenseId)}`);
   await logExpenseEntry({
     ownerId: sender.ownerId,
     staffId: pending.staffId,

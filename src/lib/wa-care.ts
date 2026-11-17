@@ -12,7 +12,7 @@ import { amountIn, careOptions, clock, guessCare, jobsToMention, type CareGuess,
 import { careTemplates, sendButtons, sendImage, sendList, sendTemplate, sendText, uploadMedia, type SendResult } from "./whatsapp";
 import { waNumber } from "./whatsapp-utils";
 import { appOrigin } from "./url";
-import { step, type Sender } from "./wa-sender";
+import { photoNote, step, stepLast, type Sender } from "./wa-sender";
 import type { Inbound } from "./wa-inbound";
 import type { ReceiptData } from "./receipt";
 
@@ -342,9 +342,12 @@ async function finish(to: string, s: Sender, t: T, id: string, d: Pending): Prom
   const saved = await saveCare(input);
   await db.pendingCare.update({ where: { id }, data: { image: null } });
   if ("error" in saved) {
+    await stepLast(to, `care save failed: ${saved.error}`);
     await sendText(to, t("wcGone"));
     return true;
   }
+  const exp = saved.expenseAdded ? (await db.careEntry.findUnique({ where: { id: saved.entryId }, select: { expenseId: true } }))?.expenseId : null;
+  await stepLast(to, `care saved: ${saved.kind.toLowerCase()}${exp ? `, expense added ${saved.amount ?? ""}${await photoNote(exp)}` : ""}`);
   await replySaved(to, s, t, saved);
   return true;
 }

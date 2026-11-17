@@ -9,6 +9,12 @@ import { checkConnection, checkInboundLink, checkTemplates, linkInbound, sendTex
 import { receiptTemplate } from "@/lib/payment-receipt";
 import { waNumber } from "@/lib/whatsapp-utils";
 
+/** The last 10 digits of the owner's number and every active caretaker's number. */
+async function ownNumbers(ownerId: string, ownerPhone: string | null) {
+  const staff = await db.staff.findMany({ where: { ownerId, active: true }, select: { phone: true } });
+  return new Set([ownerPhone, ...staff.map((x) => x.phone)].filter((x): x is string => !!x).map((x) => phoneKey(x)).filter((k) => k.length === 10));
+}
+
 export type CheckLine = { label: string; ok: boolean; detail?: string; fix?: "link" };
 
 /** Owner-only self-test of the WhatsApp set-up. Shows what is wrong on screen; never shows secret values. */
@@ -56,14 +62,21 @@ export async function checkWhatsApp(sendTest: boolean): Promise<CheckLine[]> {
 
   try {
     const since = new Date(Date.now() - 24 * 3600 * 1000);
-    const [n, last] = await Promise.all([db.waInbound.count({ where: { createdAt: { gte: since } } }), db.waInbound.findFirst({ orderBy: { createdAt: "desc" }, select: { createdAt: true } })]);
-    lines.push({ label: "Messages received from WhatsApp in the last 24 hours", ok: n > 0, detail: `${n}${last ? `, latest at ${last.createdAt.toISOString().replace("T", " ").slice(0, 16)} UTC` : ""}` });
+    // Only messages from this owner's own number and their caretakers' numbers: never other PGs' messages.
+    const mineN = await ownNumbers(owner.id, owner.phone);
+    const ours = (await db.waInbound.findMany({ where: { createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 500, select: { waFrom: true, createdAt: true } })).filter((r) => r.waFrom && mineN.has(phoneKey(r.waFrom)));
+    const n = ours.length;
+    const last = ours[0];
+    lines.push({ label: "Messages from you and your caretakers in the last 24 hours", ok: n > 0, detail: `${n}${last ? `, latest at ${last.createdAt.toISOString().replace("T", " ").slice(0, 16)} UTC` : ""}` });
   } catch {
     lines.push({ label: "Database has the WhatsApp tables", ok: false, detail: "The latest database update was not applied. Redeploy on Vercel." });
   }
 
   try {
-    const recent = await db.waInbound.findMany({ orderBy: { createdAt: "desc" }, take: 4, select: { createdAt: true, trace: true } });
+    const mineN = await ownNumbers(owner.id, owner.phone);
+    const recent = (await db.waInbound.findMany({ orderBy: { createdAt: "desc" }, take: 500, select: { waFrom: true, createdAt: true, trace: true } }))
+      .filter((r) => r.waFrom && mineN.has(phoneKey(r.waFrom)))
+      .slice(0, 10);
     for (const r of recent) {
       lines.push({ label: `Message at ${r.createdAt.toISOString().replace("T", " ").slice(5, 16)} UTC`, ok: !!r.trace && !/FAILED|unknown|ambiguous/.test(r.trace), detail: r.trace ?? "(nothing recorded: older version)" });
     }
