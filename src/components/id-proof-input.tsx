@@ -236,7 +236,7 @@ export function IdProofInput({
                 <p className="text-xs text-muted">{t("idReadOk")}</p>
               </>
             )}
-            {ok?.status === "unreadable" && <p className="text-red-700">{t("idUnreadable")}</p>}
+            {ok?.status === "unreadable" && <p className="text-amber-700">{t("idUnreadable")}</p>}
             {ok?.status === "off" && <p className="text-muted">{t("idOffSaved")}</p>}
             {res && "error" in res && <p className="text-red-700">{res.error}</p>}
           </div>
