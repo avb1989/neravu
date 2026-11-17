@@ -179,6 +179,14 @@ Owners switch the feature on in the app. Sending uses **one WhatsApp Business ac
 
    If a template is missing in a tenant's language, Neravu sends the English one instead, so messages still go out.
 
+6. **Welcome message**: when a tenant is added (directly, or from New joiners), Neravu sends them a welcome with their My PG link. Create a Utility template `tenant_welcome` (en, kn, te, hi; or set `WHATSAPP_TEMPLATE_WELCOME`) with **4 variables**: `{{1}}` first name, `{{2}}` PG name, `{{3}}` My PG link, `{{4}}` manager's number. Suggested text:
+   - en: `Welcome to {{2}}, {{1}}! Your page for rent, receipts and complaints: {{3}} For any help, call the manager: {{4}}.`
+   - kn: `{{2}} ಗೆ ಸ್ವಾಗತ, {{1}}! Rent, Receipt ಮತ್ತು ದೂರುಗಳಿಗೆ ನಿಮ್ಮ ಪುಟ: {{3}} ಸಹಾಯಕ್ಕಾಗಿ ಮ್ಯಾನೇಜರ್‌ಗೆ ಕರೆ ಮಾಡಿ: {{4}}.`
+   - te: `{{2}} కు స్వాగతం, {{1}}! Rent, Receipts, ఫిర్యాదుల కోసం మీ పేజీ: {{3}} సహాయం కోసం మేనేజర్‌కు కాల్ చేయండి: {{4}}.`
+   - hi: `{{2}} में स्वागत है, {{1}}! Rent, Receipt और शिकायत के लिए आपका पेज: {{3}} किसी भी मदद के लिए मैनेजर को फ़ोन करें: {{4}}।`
+
+   Until Meta approves it, the same welcome goes out through the `pg_announcement` template. If neither works, the tenant's page says so and keeps the "Send welcome on WhatsApp" button.
+
    Receipts go out after every payment (cash, UPI, Razorpay) while the owner keeps "Send a WhatsApp receipt" ticked on the Auto reminders page.
 
 Meta charges per conversation after a free monthly allowance; check their current pricing.

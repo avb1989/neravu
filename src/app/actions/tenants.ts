@@ -17,6 +17,7 @@ import { CHARGE_TYPES, PAYMENT_METHODS, chargeLabel } from "@/lib/format";
 import type { FormState } from "@/components/action-form";
 import { tooMany } from "@/lib/throttle";
 import { idFromForm } from "@/lib/id-proof";
+import { sendWelcome } from "@/lib/welcome";
 
 const OCCUPYING = { in: ["ACTIVE", "NOTICE"] };
 
@@ -127,6 +128,8 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   if (leadId) await db.lead.updateMany({ where: { id: leadId, ownerId: owner.id }, data: { status: "WON" } });
 
   await syncRentCharges(owner.id, tenant.id);
+  // Welcome them on WhatsApp straight away (with their My PG link), before any receipt for money paid at move-in.
+  await sendWelcome(owner.id, tenant.id);
   const paidNow = int(fd, "paidNow") ?? 0;
   if (paidNow > 0) {
     // Collected at move-in: each charge (deposit, first rent...) is paid on its own, so the money is split between them,

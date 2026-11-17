@@ -481,7 +481,7 @@ model ReminderLog {
   owner    Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   tenantId String?
   tenant   Tenant?  @relation(fields: [tenantId], references: [id], onDelete: SetNull)
-  // DUE_SOON | OVERDUE | TEST
+  // DUE_SOON | OVERDUE | TEST | ANNOUNCEMENT | WELCOME
   kind     String
   // SENT | FAILED
   status   String

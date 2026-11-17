@@ -92,6 +92,8 @@ export default async function TenantPage({
     payUrl,
     lang: asLang(t.language ?? lang),
   });
+  // Was the automatic welcome sent when they were added?
+  const welcome = justAdded ? await db.reminderLog.findFirst({ where: { ownerId: owner.id, tenantId: t.id, kind: "WELCOME" }, orderBy: { sentAt: "desc" }, select: { status: true } }) : null;
   const rcpt = (r: { id: string | number; amount: number; date: Date; method?: string }) =>
     receiptLink({
       phone: t.phone,
@@ -151,12 +153,16 @@ export default async function TenantPage({
 
   return (
     <>
-      {isOwner && justAdded && t.status !== "MOVED_OUT" && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3">
-          <p className="text-base font-semibold text-brand-900">{tr("welcomeAdded", { name: t.name.split(" ")[0] })}</p>
-          <a className="btn-wa" target="_blank" rel="noreferrer" href={welcomeUrl}>
-            <WhatsAppIcon className="h-4 w-4" /> {tr("welcomeBtn")}
-          </a>
+      {justAdded && t.status !== "MOVED_OUT" && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3" data-testid="welcome-banner">
+          <p className="text-base font-semibold text-brand-900">
+            {tr(welcome?.status === "SENT" ? "welSentAuto" : welcome ? "welSendFailed" : "welcomeAdded", { name: t.name.split(" ")[0] })}
+          </p>
+          {welcome?.status !== "SENT" && (
+            <a className="btn-wa" target="_blank" rel="noreferrer" href={welcomeUrl}>
+              <WhatsAppIcon className="h-4 w-4" /> {tr("welcomeBtn")}
+            </a>
+          )}
         </div>
       )}
       <PageHeader
