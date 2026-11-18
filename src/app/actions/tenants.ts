@@ -3,6 +3,7 @@
 import { isLang } from "@/lib/i18n";
 import { revalidatePath } from "next/cache";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
+import { sendWelcome } from "@/lib/welcome";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
@@ -130,6 +131,8 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   if (leadId) await db.lead.updateMany({ where: { id: leadId, ownerId: owner.id }, data: { status: "WON" } });
 
   await syncRentCharges(owner.id, tenant.id);
+  // Welcome them on WhatsApp straight away (with their My PG link), before any receipt for money paid at move-in.
+  await sendWelcome(owner.id, tenant.id);
   const paidNow = int(fd, "paidNow") ?? 0;
   if (paidNow > 0) {
     // Collected at move-in: each charge (deposit, first rent...) is paid on its own, so the money is split between them,

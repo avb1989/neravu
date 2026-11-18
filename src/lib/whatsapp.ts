@@ -11,6 +11,7 @@ export const templateNames = () => ({
   announcement: process.env.WHATSAPP_TEMPLATE_ANNOUNCEMENT ?? "pg_announcement",
   maintenanceUpdate: process.env.WHATSAPP_TEMPLATE_MAINTENANCE_UPDATE ?? "maintenance_update",
   fixerJob: process.env.WHATSAPP_TEMPLATE_FIXER_JOB ?? "fixer_job",
+  welcome: process.env.WHATSAPP_TEMPLATE_WELCOME ?? "tenant_welcome",
 });
 
 export type SendResult = { ok: true } | { ok: false; reason: "auth" | "rejected" | "number" | "network" | "off"; detail: string };
