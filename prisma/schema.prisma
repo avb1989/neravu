@@ -67,7 +67,9 @@ model Owner {
   cashfreeEnv              String            @default("TEST")
   cashfreeEnabled          Boolean           @default(false)
   // Automatic WhatsApp reminders (needs WhatsApp to be connected by whoever runs Neravu)
-  autoReminders            Boolean           @default(false)
+  autoReminders            Boolean           @default(true)
+  // Switched on by Neravu (reminders became the default): show the owner a one-time note on Home
+  remindersTurnedOn        Boolean           @default(false)
   // Order of the tiles on Home, chosen by long-pressing and dragging (JSON list of tile ids)
   homeTiles                String?
   // Days before the due date to send a heads-up (0 = never)

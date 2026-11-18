@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { TodayList } from "@/components/today-list";
+import { ActionButton } from "@/components/today-actions";
+import { dismissRemindersNote } from "@/app/actions/auto-reminders";
 import { TaskBoard } from "@/components/task-board";
 import { requireActor } from "@/lib/auth";
 import { nextDueDate } from "@/lib/billing";
@@ -193,6 +195,15 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <p role="alert" className="mb-4 rounded-lg bg-marigold-100 px-4 py-2.5 text-sm text-marigold-700">
           {t("deniedBanner")}
         </p>
+      )}
+      {view === "home" && isOwner && owner.remindersTurnedOn && (
+        <div className="mb-4 rounded-xl bg-brand-50 px-4 py-3" data-testid="reminders-on-note">
+          <p className="text-sm font-semibold text-brand-900">{t("remOnNote")}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <ActionButton action={dismissRemindersNote} label={t("remOnOk")} className="btn-primary btn-sm" />
+            <Link href="/auto-reminders" className="btn-secondary btn-sm">{t("remOnChange")}</Link>
+          </div>
+        </div>
       )}
       {view === "home" && (
         <>
