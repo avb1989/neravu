@@ -37,7 +37,7 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
     db.tenant.findMany({ where: { ownerId, status: "NOTICE", moveOutDate: { lte: asOf } }, select: { id: true, name: true } }),
     // Payments dated today and entered today: an old payment typed in late is not evidence of today's work.
     db.payment.findMany({ where: { tenant: { ownerId }, amount: { gt: 0 }, paidOn: { gte: asOf }, createdAt: { gte: dayStart } }, select: { tenantId: true, createdAt: true, recordedByName: true }, orderBy: { createdAt: "asc" } }),
-    db.reminderLog.findMany({ where: { ownerId, status: "SENT", kind: { notIn: ["WELCOME", "UPDATE"] }, sentAt: { gte: dayStart } }, select: { tenantId: true, sentAt: true }, orderBy: { sentAt: "asc" } }),
+    db.reminderLog.findMany({ where: { ownerId, status: "SENT", kind: { not: "WELCOME" }, sentAt: { gte: dayStart } }, select: { tenantId: true, sentAt: true }, orderBy: { sentAt: "asc" } }),
   ]);
 
   // Dues: remind or collect. Done by a payment today, a WhatsApp reminder (by hand or automatic), nothing else.
