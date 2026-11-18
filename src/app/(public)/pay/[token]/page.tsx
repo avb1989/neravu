@@ -1,8 +1,7 @@
 import { ReceiptDownload } from "@/components/receipt-download";
 import { tenantCodeText } from "@/lib/ids";
 import { notFound } from "next/navigation";
-import { cookies, headers } from "next/headers";
-import { isBusinessUpi, isIos, isPhone, upiAppLinks, upiLink } from "@/lib/upi";
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { paymentRef } from "@/lib/ids";
 import { summarizeLedger } from "@/lib/billing";
@@ -95,15 +94,6 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const rzp = (o.paymentMode === "RAZORPAY" && o.razorpayEnabled) || (o.paymentMode === "CASHFREE" && o.cashfreeEnabled);
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
   const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
-  // Pay straight from a UPI app: the amount and the due's reference are filled in and cannot be changed there.
-  const ua = (await headers()).get("user-agent");
-  const phone = isPhone(ua);
-  const ios = isIos(ua);
-  const business = isBusinessUpi(upiId);
-  const payLink = (c: { ref: string; open: number }) => {
-    const opts = { upiId: upiId ?? "", name: payee, amount: c.open, note: `${c.ref} ${first}`, ...(business ? { ref: c.ref } : {}) };
-    return ios ? upiAppLinks(opts) : [{ key: "upi", name: "", href: upiLink(opts) }];
-  };
   const room = tenant.bed?.room.number ?? null;
   const pays = open.map((c) => ({ c }));
   const label = (c: { type: string; period: string | null; description: string }) => {
@@ -193,24 +183,6 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                 </div>
               ) : upiId ? (
                 <div className="mt-3 space-y-2">
-                  {phone && (
-                    <div className="space-y-1.5" data-testid="pay-app">
-                      {ios ? (
-                        <div className="grid grid-cols-2 gap-2">
-                          {payLink(c).map((l) => (
-                            <a key={l.key} href={l.href} className="btn-primary justify-center" data-testid={`pay-app-${l.key}`}>
-                              {l.name}
-                            </a>
-                          ))}
-                        </div>
-                      ) : (
-                        <a href={payLink(c)[0].href} className="btn-primary w-full justify-center" data-testid="pay-app-upi">
-                          {t("pxPayApp", { amt: rupees(c.open) })}
-                        </a>
-                      )}
-                      <p className="text-xs text-muted">{t(business ? "pxAppAfter" : "pxAppAfterP2p")}</p>
-                    </div>
-                  )}
                   <div className="flex flex-wrap gap-2"><CopyButton text={String(c.open)} label={t("mpCopyAmt")} /></div>
                   <ActionForm action={uploadPaymentScreenshot.bind(null, token, c.id)} submitLabel={t("pxUpload")} submitClassName="btn-primary w-full justify-center" className="space-y-2">
                     <ShotFile label={t("pxUpload")} />
