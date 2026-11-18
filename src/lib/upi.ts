@@ -23,6 +23,18 @@ export function upiAppLinks(opts: LinkOpts): { key: string; name: string; href: 
   ];
 }
 
+/**
+ * A shop / business UPI ID (from a printed merchant QR): Paytm for Business, PhonePe and BharatPe business IDs.
+ * Apps pay these straight from a link; a personal ID opened from a link is often stopped by the app or the bank.
+ */
+export const isBusinessUpi = (v: string | null | undefined): boolean => {
+  const [name = "", handle = ""] = (v ?? "").toLowerCase().split("@");
+  return /^(paytmqr|q\d{6,}|bharatpe|mab\.|gpay-)/.test(name) || handle === "ptys";
+};
+
+/** A phone, where a UPI app can open (not a computer). */
+export const isPhone = (userAgent: string | null): boolean => /Android|iPhone|iPad|iPod/i.test(userAgent ?? "");
+
 /** An iPhone or iPad (not Android, not a computer). */
 export const isIos = (userAgent: string | null): boolean => /iPhone|iPad|iPod/i.test(userAgent ?? "");
 
