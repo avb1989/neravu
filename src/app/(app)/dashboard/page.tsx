@@ -84,7 +84,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     : [];
   const spent = monthExpenses._sum.amount ?? 0;
 
-  const board = view === "home" ? await taskBoard(owner.id, undefined, new Date()) : { open: [] as unknown[] };
+  const board = view === "home" ? await taskBoard(owner.id, undefined, new Date(), { staff: !isOwner }) : { open: [] as unknown[] };
   // The numbers written on the home tiles.
   const [toConfirm, openRepairs, newLeads, staffCount] = await Promise.all([
     db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: null } }),
