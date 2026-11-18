@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { reminderLink, rupees } from "@/lib/format";
+import { fmtDate, reminderLink, rupees } from "@/lib/format";
 import { tenantBalances } from "@/lib/ledger";
 import { payTokens } from "@/lib/paylink";
 import { payLinksOn } from "@/lib/pay-mode";
@@ -13,7 +13,7 @@ import { QuickCollect } from "@/components/quick-collect";
 import { Glyph } from "@/components/icons";
 import { RemindNow, SkipTask } from "@/components/task-actions";
 
-const ICON: Record<string, string> = { REMIND: "coin", CLEAN: "broom", SERVICE: "wrench", BILL: "receipt", DEPOSIT: "key", COMPLAINT: "alertchat", LEAD: "phone", CASH: "cash", MOVEOUT: "door" };
+const ICON: Record<string, string> = { REMIND: "coin", CLEAN: "broom", SERVICE: "wrench", BILL: "receipt", DEPOSIT: "key", COMPLAINT: "alertchat", LEAD: "phone", CASH: "cash", MOVEOUT: "door", CONFIRM: "bank", JOINER: "user", NOTICE: "door" };
 type P = Record<string, string | number | boolean>;
 const time = (d: Date, lang: Lang) => d.toLocaleTimeString(lang === "en" ? "en-IN" : `${lang}-IN`, { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -26,7 +26,7 @@ type Owner = { id: string; businessName: string | null; name: string; paymentMod
 export async function TaskBoard({ owner, isOwner }: { owner: Owner; isOwner: boolean }) {
   const { t, lang } = await getT();
   const now = new Date();
-  const { open, skipped, done, summary } = await taskBoard(owner.id, undefined, now);
+  const { open, skipped, done, summary } = await taskBoard(owner.id, undefined, now, { staff: !isOwner });
   const remindIds = open.filter((x) => x.kind === "REMIND" && x.ref).map((x) => x.ref!);
   const [tenants, balances, tokens, origin] = await Promise.all([
     remindIds.length ? db.tenant.findMany({ where: { ownerId: owner.id, id: { in: remindIds } }, select: { id: true, name: true, phone: true, language: true, property: { select: { name: true } } } }) : [],
@@ -35,7 +35,10 @@ export async function TaskBoard({ owner, isOwner }: { owner: Owner; isOwner: boo
     appOrigin(),
   ]);
 
-  const title = (x: TaskRow) => t(`tk_${x.kind}` as Parameters<TFn>[0], { ...((x.params ?? {}) as P), amt: rupees(Number((x.params as P)?.amt ?? 0)), days: Number((x.params as P)?.days ?? 0) } as Record<string, string | number>);
+  const title = (x: TaskRow) => {
+    const p = (x.params ?? {}) as P;
+    return t(`tk_${x.kind}` as Parameters<TFn>[0], { ...p, amt: rupees(Number(p.amt ?? 0)), days: Number(p.days ?? 0), date: p.date ? fmtDate(new Date(String(p.date)), lang) : "" } as Record<string, string | number>);
+  };
   const href = (x: TaskRow): string | null => {
     const p = (x.params ?? {}) as P;
     switch (x.kind) {
@@ -48,6 +51,9 @@ export async function TaskBoard({ owner, isOwner }: { owner: Owner; isOwner: boo
       case "LEAD": return "/leads";
       case "CASH": return isOwner ? "/money/caretaker" : null;
       case "MOVEOUT": return `/tenants/${x.ref}/settlement`;
+      case "CONFIRM": return "/payments?wait=1";
+      case "JOINER": return "/tenants/joining";
+      case "NOTICE": return "/dashboard?v=today";
       default: return null;
     }
   };
