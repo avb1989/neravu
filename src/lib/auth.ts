@@ -74,6 +74,7 @@ const OWNER_FIELDS = {
   cashfreeAppId: true,
   cashfreeEnv: true,
   autoReminders: true,
+  remindersTurnedOn: true,
   autoReceipts: true,
   remindBefore: true,
   remindOverdueEvery: true,

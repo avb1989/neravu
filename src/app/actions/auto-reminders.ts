@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { requireCap } from "@/lib/auth";
+import { requireCap, requireOwner } from "@/lib/auth";
 import { ownerSelect, runForOwner } from "@/lib/auto-reminders";
 import { rupees } from "@/lib/format";
 import { asLang } from "@/lib/i18n";
@@ -23,7 +23,7 @@ export async function saveAutoReminders(_: FormState, fd: FormData): Promise<For
   const every = Number(fd.get("every"));
   if (!BEFORE.includes(before) || !EVERY.includes(every)) return { error: t("autoNotConnected") };
   if (enabled && !whatsappConfigured()) return { error: t("autoNeedWhatsapp") };
-  await db.owner.update({ where: { id: owner.id }, data: { autoReminders: enabled, remindBefore: before, remindOverdueEvery: every, autoReceipts: fd.get("receipts") === "on" } });
+  await db.owner.update({ where: { id: owner.id }, data: { autoReminders: enabled, remindersTurnedOn: false, remindBefore: before, remindOverdueEvery: every, autoReceipts: fd.get("receipts") === "on" } });
   revalidatePath("/", "layout");
   return { ok: t("autoSaved"), at: Date.now() };
 }
@@ -60,4 +60,12 @@ export async function sendTestMessage(): Promise<{ ok?: string; error?: string }
   });
   revalidatePath("/auto-reminders");
   return res.ok ? { ok: t("autoTestOk") } : { error: t("autoTestFail", { why: res.detail }) };
+}
+
+/** The owner has seen the note that rent reminders were switched on for them. */
+export async function dismissRemindersNote(): Promise<{ ok?: string; error?: string }> {
+  const owner = await requireOwner();
+  await db.owner.update({ where: { id: owner.id }, data: { remindersTurnedOn: false } });
+  revalidatePath("/dashboard");
+  return {};
 }
