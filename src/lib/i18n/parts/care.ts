@@ -98,6 +98,7 @@ export const care = {
   wcBillAttached: { en: "✓ Bill added to {title}.", kn: "✓ {title} ಗೆ ಬಿಲ್ ಸೇರಿಸಲಾಗಿದೆ.", te: "✓ {title} కి బిల్లు చేర్చాం.", hi: "✓ {title} में बिल जोड़ा।" },
   wcBillNone: { en: "OK. {owner} will see there was no bill.", kn: "ಸರಿ. ಬಿಲ್ ಇರಲಿಲ್ಲ ಎಂದು {owner} ಅವರಿಗೆ ಕಾಣುತ್ತದೆ.", te: "సరే. బిల్లు లేదని {owner} గారికి కనిపిస్తుంది.", hi: "ठीक है। {owner} को दिखेगा कि बिल नहीं था।" },
   wcCancelled: { en: "OK, not saved.", kn: "ಸರಿ, ಉಳಿಸಲಿಲ್ಲ.", te: "సరే, సేవ్ చేయలేదు.", hi: "ठीक है, सेव नहीं किया।" },
+  wcFailed: { en: "Sorry, this could not be saved. Please try again in a minute.", kn: "ಕ್ಷಮಿಸಿ, ಇದನ್ನು ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಒಂದು ನಿಮಿಷದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", te: "క్షమించండి, ఇది సేవ్ కాలేదు. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.", hi: "माफ़ कीजिए, यह सेव नहीं हो सका। एक मिनट बाद फिर कोशिश करें।" },
   wcGone: { en: "This was already answered.", kn: "ಇದಕ್ಕೆ ಈಗಾಗಲೇ ಉತ್ತರಿಸಲಾಗಿದೆ.", te: "దీనికి ఇప్పటికే సమాధానం ఇచ్చారు.", hi: "इसका जवाब पहले ही दे दिया है।" },
   wcCkNone: {
     en: "No housekeeping checklist yet. Your owner can add one in Neravu.",

@@ -394,7 +394,7 @@ export async function attachBill(ownerId: string, entryId: string, photo: PhotoI
   await db.$transaction(async (tx) => {
     await tx.carePhoto.create({ data: { entryId: e.id, ownerId, mime: photo.mime, data: bytes(photo.data), sha256: photo.sha256, phash: photo.phash, isBill: true } });
     await tx.careEntry.update({ where: { id: e.id }, data: { proof: "BILL", billState: null } });
-    if (e.expenseId) {
+    if (e.expenseId && (await tx.expense.findUnique({ where: { id: e.expenseId }, select: { id: true } }))) {
       const has = await tx.expenseReceipt.findUnique({ where: { expenseId: e.expenseId }, select: { expenseId: true } });
       if (!has) await tx.expenseReceipt.create({ data: { expenseId: e.expenseId, mime: photo.mime, data: bytes(photo.data), sha256: photo.sha256, phash: photo.phash } });
     }
