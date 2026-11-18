@@ -186,4 +186,7 @@ export const care = {
   wcInDays: { en: "in {n} days", kn: "{n} ದಿನದಲ್ಲಿ", te: "{n} రోజుల్లో", hi: "{n} दिन में" },
   wcToday: { en: "today", kn: "ಇಂದು", te: "ఈరోజు", hi: "आज" },
   wcRptSoon: { en: "Coming up: {title} in {n} days", kn: "ಮುಂದೆ: {title} {n} ದಿನದಲ್ಲಿ", te: "రాబోయేది: {title} {n} రోజుల్లో", hi: "आगे: {title} {n} दिन में" },
+  alProblem: { en: "{name} (Room {room}) reported a problem: {what}. Open: {url}", kn: "{name} (Room {room}) ಸಮಸ್ಯೆ ತಿಳಿಸಿದ್ದಾರೆ: {what}. ತೆರೆಯಿರಿ: {url}", te: "{name} (Room {room}) సమస్య చెప్పారు: {what}. తెరవండి: {url}", hi: "{name} (Room {room}) ने समस्या बताई: {what}. खोलें: {url}" },
+  alDeposit: { en: "{name} (Room {room}) asked for the deposit back. Open: {url}", kn: "{name} (Room {room}) deposit ವಾಪಸ್ ಕೇಳಿದ್ದಾರೆ. ತೆರೆಯಿರಿ: {url}", te: "{name} (Room {room}) deposit తిరిగి అడిగారు. తెరవండి: {url}", hi: "{name} (Room {room}) ने deposit वापस माँगा है। खोलें: {url}" },
+  alEnquiry: { en: "New enquiry for {pg}: {name}, {phone}. Call them. Open: {url}", kn: "{pg} ಗೆ ಹೊಸ enquiry: {name}, {phone}. Call ಮಾಡಿ. ತೆರೆಯಿರಿ: {url}", te: "{pg} కి కొత్త enquiry: {name}, {phone}. Call చేయండి. తెరవండి: {url}", hi: "{pg} के लिए नई enquiry: {name}, {phone}. Call करें। खोलें: {url}" },
 } satisfies Part;
