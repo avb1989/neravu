@@ -3,6 +3,7 @@
 import { isLang } from "@/lib/i18n";
 import { revalidatePath } from "next/cache";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
+import { sendWelcome } from "@/lib/welcome";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
@@ -17,7 +18,6 @@ import { CHARGE_TYPES, PAYMENT_METHODS, chargeLabel } from "@/lib/format";
 import type { FormState } from "@/components/action-form";
 import { tooMany } from "@/lib/throttle";
 import { idFromForm } from "@/lib/id-proof";
-import { sendWelcome } from "@/lib/welcome";
 
 const OCCUPYING = { in: ["ACTIVE", "NOTICE"] };
 
