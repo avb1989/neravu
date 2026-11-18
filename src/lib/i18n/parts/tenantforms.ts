@@ -48,10 +48,10 @@ export const tenantforms = {
     hi: "इस PDF पर पासवर्ड लगा है। कार्ड की फ़ोटो लें, या बिना पासवर्ड वाली PDF अपलोड करें।",
   },
   idPdfBig: {
-    en: "This PDF is too big. Upload one under 2 MB, or take a photo of the card.",
-    kn: "ಈ PDF ತುಂಬಾ ದೊಡ್ಡದು. 2 MB ಗಿಂತ ಚಿಕ್ಕದನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ, ಅಥವಾ ಕಾರ್ಡ್‌ನ ಫೋಟೋ ತೆಗೆಯಿರಿ.",
-    te: "ఈ PDF చాలా పెద్దది. 2 MB లోపు దాన్ని అప్‌లోడ్ చేయండి, లేదా కార్డ్ ఫోటో తీయండి.",
-    hi: "यह PDF बहुत बड़ी है। 2 MB से छोटी अपलोड करें, या कार्ड की फ़ोटो लें।",
+    en: "This PDF is too big. Upload one under 3 MB, or take a photo of the card.",
+    kn: "ಈ PDF ತುಂಬಾ ದೊಡ್ಡದು. 3 MB ಗಿಂತ ಚಿಕ್ಕದನ್ನು ಅಪ್‌ಲೋಡ್ ಮಾಡಿ, ಅಥವಾ ಕಾರ್ಡ್‌ನ ಫೋಟೋ ತೆಗೆಯಿರಿ.",
+    te: "ఈ PDF చాలా పెద్దది. 3 MB లోపు దాన్ని అప్‌లోడ్ చేయండి, లేదా కార్డ్ ఫోటో తీయండి.",
+    hi: "यह PDF बहुत बड़ी है। 3 MB से छोटी अपलोड करें, या कार्ड की फ़ोटो लें।",
   },
   idErrSend: {
     en: "The photo did not reach Neravu. Check the internet and try again.",

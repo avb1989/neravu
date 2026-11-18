@@ -13,7 +13,8 @@ export const ID_PHOTO_MAX = 6 * 1024 * 1024;
 /** A PDF, by its first bytes (not its name). */
 export const isPdf = (b: Uint8Array) => b.length > 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d;
 /** ID proof can also be a PDF (e.g. downloaded from DigiLocker), up to this size. */
-export const ID_PDF_MAX = 2 * 1024 * 1024;
+// 3 MB: sent as text (base64, a third bigger), it still fits the 4 MB form limit and Vercel's 4.5 MB request limit.
+export const ID_PDF_MAX = 3_000_000;
 /** A password-locked PDF (e-Aadhaar downloads are): nobody could open it later, so it is refused. */
 export const isLockedPdf = (b: Uint8Array) => Buffer.from(b.buffer, b.byteOffset, b.byteLength).includes("/Encrypt");
 

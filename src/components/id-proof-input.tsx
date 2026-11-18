@@ -9,7 +9,7 @@ import { AppIcon } from "@/components/icons";
 /** Photos bigger than this that cannot be made smaller in the browser are refused (the upload limit). */
 const MAX_RAW = 3_500_000;
 /** A PDF is sent as it is, so it must stay under the upload limit. */
-const MAX_PDF = 2 * 1024 * 1024;
+const MAX_PDF = 3_000_000;
 /** An image this phone cannot open (TIFF, some HEIC...) is sent as it is for the server to convert: it must fit the upload limit. */
 const MAX_SEND = 2_800_000;
 
