@@ -9,7 +9,7 @@ import { syncRentCharges } from "@/lib/ledger";
 import { toDateInput, today, addDays } from "@/lib/dates";
 import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/format";
 import { parseElectricityDescription } from "@/lib/electricity";
-import { openChargeStates } from "@/lib/charge-pay";
+import { chargeStates, openChargeStates } from "@/lib/charge-pay";
 import { ShotFile } from "@/components/shot-file";
 import { uploadPaymentScreenshot } from "@/app/actions/payproof";
 import { tenantReopenRepair } from "@/app/actions/repairs";
@@ -69,7 +69,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
     db.tenant.findUnique({ where: { id: tenant.id }, select: { charges: true, payments: { select: { amount: true, chargeId: true } } } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "NOTICE", status: "PENDING" } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "DEPOSIT", status: "PENDING" } }),
-    db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 12, include: { screenshot: { select: { id: true } } } }),
+    db.payment.findMany({ where: { tenantId: tenant.id }, orderBy: { paidOn: "desc" }, take: 60, include: { screenshot: { select: { id: true } } } }),
     db.complaint.findMany({
       where: { tenantId: tenant.id },
       select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true, audioMime: true, verifiedAt: true,
@@ -104,6 +104,30 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
     return c.description;
   };
 
+
+  // What each payment was for, and where it stands: the tenant sees the same words everywhere.
+  const chargeOf = new Map((ledger?.charges ?? []).map((c) => [c.id, c]));
+  const what = (p: (typeof receipts)[number]) => {
+    const c = p.chargeId ? chargeOf.get(p.chargeId) : null;
+    return c ? label(c) : p.amount < 0 ? t("pxRefund") : p.forLabel ?? methodText(t, p.method);
+  };
+  const standing = (p: (typeof receipts)[number]) =>
+    p.amount < 0 ? "" : p.reconciledAt ? t("pxConfirmed") : p.bankStatus === "MISSING" || p.bankStatus === "SHORT" ? t("pxNotFound") : t("rcWaiting");
+  const txLine = (p: (typeof receipts)[number]) => (
+    <li key={p.id} className="flex items-start justify-between gap-3" data-testid="tx-line">
+      <span className="min-w-0 text-xs text-muted">
+        {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)}{p.reference ? ` · UTR ${p.reference}` : ""}
+        {standing(p) && <span className="block font-semibold text-brand-700">{standing(p)}</span>}
+      </span>
+      <span className="shrink-0 text-sm font-semibold text-brand-900">{rupees(p.amount)}</span>
+    </li>
+  );
+  const byCharge = new Map<string, typeof receipts>();
+  for (const p of receipts) if (p.chargeId) byCharge.set(p.chargeId, [...(byCharge.get(p.chargeId) ?? []), p]);
+  const paidDues = chargeStates(ledger?.charges ?? [], ledger?.payments ?? [], asOf)
+    .filter((c) => c.open <= 0 && c.paid > 0)
+    .sort((x, y) => y.dueDate.getTime() - x.dueDate.getTime())
+    .slice(0, 8);
 
   // One tile per flow. A yellow dot says "look here": something to do (needs) or something new since they last opened it (stamp).
   const rcOk = receipts.filter((p) => p.amount > 0 && p.reconciledAt);
@@ -191,9 +215,31 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               ) : (
                 <p className="mt-3 text-sm text-muted">{t("payDirect", { pg: payee })}</p>
               )}
+              {(byCharge.get(c.id) ?? []).length > 0 && (
+                <div className="mt-3 border-t border-line pt-3" data-testid="due-tx">
+                  <p className="mb-1 text-xs font-semibold text-brand-900">{t("pxTx")}</p>
+                  <ul className="space-y-1">{(byCharge.get(c.id) ?? []).map(txLine)}</ul>
+                </div>
+              )}
             </div>
           </Card>
         ))}
+          {paidDues.length > 0 && (
+            <Card>
+              <p className="mb-2 text-sm font-semibold text-brand-900">{t("pxPaidDues")}</p>
+              <ul className="divide-y divide-line" data-testid="paid-dues">
+                {paidDues.map((c) => (
+                  <li key={c.id} className="py-2">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-semibold text-brand-900">{label(c)} <span className="whitespace-nowrap font-mono text-xs font-normal text-muted">{c.ref}</span></span>
+                      <span className="shrink-0 text-sm font-semibold text-brand-700">{rupees(c.amount)}</span>
+                    </div>
+                    <ul className="mt-1 space-y-1">{(byCharge.get(c.id) ?? []).map(txLine)}</ul>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
         </div>
       ),
     },
@@ -211,13 +257,14 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               {receipts.map((p) => (
                 <li key={p.id} className="flex justify-between gap-3 py-2">
                   <span>
+                    <span className="block font-semibold text-brand-900" data-testid="rc-what">{what(p)}</span>
                     {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)}
                     <span className="block text-xs text-muted">{p.forLabel ? `${p.forLabel} · ` : ""}{paymentRef(p.id)}{p.reference ? ` · UTR ${p.reference}` : ""}</span>
                     {p.screenshot && <a href={`/pay/${token}/proof/${p.id}`} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline" data-testid="shot-link">{t("pxViewShot")}</a>}
                   </span>
                   <span className="text-right">
                     <span className={`block font-semibold ${p.amount < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.amount)}</span>
-                    {p.amount > 0 && !p.reconciledAt && <span className="block text-xs text-muted" data-testid="receipt-waiting">{t("rcWaiting")}</span>}
+                    {p.amount > 0 && !p.reconciledAt && <span className="block text-xs text-muted" data-testid="receipt-waiting">{standing(p)}</span>}
                     {p.amount > 0 && p.reconciledAt && (
                       <a href={`/pay/${token}/receipt/${p.id}`} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline" data-testid="receipt-link">
                         {t("mpReceiptOpen")}
@@ -387,8 +434,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             {justPaid && (
           <Card>
             <div data-testid="just-paid">
-              <p className="text-base font-semibold text-brand-700">✓ {t("mpJustPaid", { amt: rupees(justPaid.amount), name: first })}</p>
-              {justPaid.reference && <p className="mt-1 text-sm text-muted" data-testid="just-paid-utr">{justPaid.forLabel ? `${justPaid.forLabel} · ` : ""}UTR {justPaid.reference}</p>}
+              <p className="text-base font-semibold text-brand-700">✓ {t(justPaid.reconciledAt ? "mpJustPaid" : "pxJustRecorded", { amt: rupees(justPaid.amount), name: first })}</p>
+              {justPaid.reference && <p className="mt-1 text-sm text-muted" data-testid="just-paid-utr">{what(justPaid)} · UTR {justPaid.reference}</p>}
               {justPaid.reconciledAt ? (
                 <>
                   <a href={`/pay/${token}/receipt/${justPaid.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 w-full justify-center" data-testid="open-receipt">
