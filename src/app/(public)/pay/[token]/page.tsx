@@ -11,6 +11,7 @@ import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/fo
 import { parseElectricityDescription } from "@/lib/electricity";
 import { chargeStates, openChargeStates } from "@/lib/charge-pay";
 import { ShotFile } from "@/components/shot-file";
+import { genderKey } from "@/components/gender-field";
 import { uploadPaymentScreenshot } from "@/app/actions/payproof";
 import { tenantReopenRepair } from "@/app/actions/repairs";
 import { ActionButton } from "@/components/today-actions";
@@ -48,6 +49,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
     where: { payToken: token },
     select: {
       id: true,
+      gender: true,
       code: true,
       ownerId: true,
       name: true,
@@ -154,6 +156,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           <dl className="divide-y divide-line text-sm" data-testid="profile">
             {([
               [t("prPhone"), tenant.phone],
+              ...(genderKey(tenant.gender) ? [[t("gender"), t(genderKey(tenant.gender)!)]] : []),
               [t("prPg"), tenant.property.name],
               ...(tenant.bed ? [[t("prRoom"), t("prRoomBed", { room: tenant.bed.room.number, bed: tenant.bed.label })]] : []),
               [t("prJoined"), fmtDate(tenant.moveInDate, lang)],

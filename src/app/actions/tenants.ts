@@ -17,6 +17,7 @@ import { CHARGE_TYPES, PAYMENT_METHODS, chargeLabel } from "@/lib/format";
 import type { FormState } from "@/components/action-form";
 import { tooMany } from "@/lib/throttle";
 import { idFromForm } from "@/lib/id-proof";
+import { asGender } from "@/components/gender-field";
 
 const OCCUPYING = { in: ["ACTIVE", "NOTICE"] };
 
@@ -46,6 +47,7 @@ function profile(fd: FormData) {
     phone: str(fd, "phone"),
     email: optStr(fd, "email"),
     occupation: optStr(fd, "occupation"),
+    gender: asGender(str(fd, "gender")),
     emergencyName: optStr(fd, "emergencyName"),
     emergencyPhone: optStr(fd, "emergencyPhone"),
     permanentAddress: optStr(fd, "permanentAddress")?.slice(0, 300) ?? null,
@@ -66,6 +68,7 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   const p = profile(fd);
   const problem = checkProfile(p);
   if (problem) return { error: problem };
+  if (!p.gender) return { error: tr("errJoinGender") };
   const result = await vacantBed(owner.id, str(fd, "bedId"), tr);
   if ("error" in result) return { error: result.error };
   const { bed } = result;

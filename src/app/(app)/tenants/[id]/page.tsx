@@ -34,6 +34,7 @@ import { getT } from "@/lib/i18n/server";
 import { TenantStatusBadge } from "@/components/tenant-status";
 import { LANGS, asLang } from "@/lib/i18n";
 import { IdProofInput } from "@/components/id-proof-input";
+import { GenderField } from "@/components/gender-field";
 import { parseElectricityDescription } from "@/lib/electricity";
 import { CopyButton } from "@/components/copy-button";
 import { ActionForm } from "@/components/action-form";
@@ -452,6 +453,7 @@ export default async function TenantPage({
                 <Field label={tr("email")}>
                   <input className="input" name="email" type="email" defaultValue={t.email ?? ""} />
                 </Field>
+                <GenderField label={tr("gender")} options={[{ value: "MALE", label: tr("genderMale") }, { value: "FEMALE", label: tr("genderFemale") }, { value: "OTHER", label: tr("genderOther") }]} defaultValue={t.gender} />
                 <Field label={tr("occupation")}>
                   <input className="input" name="occupation" defaultValue={t.occupation ?? ""} />
                 </Field>

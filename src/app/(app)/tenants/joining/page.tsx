@@ -1,3 +1,4 @@
+import { genderKey } from "@/components/gender-field";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
@@ -53,6 +54,12 @@ export default async function JoiningPage() {
                       )}
                       <span>{r.idNumber ? `${r.idType ?? "ID"} · ${r.idNumber}` : r.idPhotoMime ? t("idNotRead") : "—"}</span>
                     </dd>
+                    {genderKey(r.gender) && (
+                      <>
+                        <dt className="text-muted">{t("gender")}</dt>
+                        <dd data-testid="joiner-gender">{t(genderKey(r.gender)!)}</dd>
+                      </>
+                    )}
                     {r.occupation && (
                       <>
                         <dt className="text-muted">{t("occupation")}</dt>

@@ -1,3 +1,4 @@
+import { genderKey } from "@/components/gender-field";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
@@ -97,7 +98,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
                     <Link href={`/tenants/${r.id}`} className="font-medium text-brand-900 hover:underline print:no-underline">
                       {r.name}
                     </Link>
-                    <div className="text-xs text-muted">{r.phone}</div>
+                    <div className="text-xs text-muted">{r.phone}{genderKey(r.gender) ? ` · ${t(genderKey(r.gender)!)}` : ""}</div>
                     {r.occupation && <div className="text-xs text-muted">{r.occupation}</div>}
                   </td>
                   <td className={r.idNumber ? "" : "text-red-700"}>
