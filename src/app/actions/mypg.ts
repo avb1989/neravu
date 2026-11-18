@@ -1,5 +1,6 @@
 "use server";
 
+import { alertStaff } from "@/lib/wa-staff";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { addDays, parseDateInput, today } from "@/lib/dates";
@@ -12,7 +13,7 @@ async function tenantFor(token: string) {
   if (!/^[a-f0-9]{32}$/.test(token)) return null;
   return db.tenant.findUnique({
     where: { payToken: token },
-    select: { id: true, ownerId: true, propertyId: true, status: true, moveInDate: true },
+    select: { id: true, ownerId: true, propertyId: true, status: true, moveInDate: true, name: true, bed: { select: { room: { select: { number: true } } } } },
   });
 }
 
@@ -88,6 +89,7 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
       audioMime: audio?.mime,
     },
   });
+  await alertStaff(tn.ownerId, (tt, origin) => tt("alProblem", { name: tn.name, room: tn.bed?.room.number ?? "-", what: title, url: `${origin}/complaints` }));
   revalidatePath("/", "layout");
   return { ok: t("mpComplaintSent"), at: Date.now() };
 }
@@ -115,7 +117,10 @@ export async function requestDeposit(token: string, _: FormState): Promise<FormS
   const tn = await tenantFor(token);
   if (!tn || tn.status === "ACTIVE") return { error: t("errBadLink") };
   const pending = await db.tenantRequest.findFirst({ where: { tenantId: tn.id, kind: "DEPOSIT", status: "PENDING" } });
-  if (!pending) await db.tenantRequest.create({ data: { ownerId: tn.ownerId, tenantId: tn.id, kind: "DEPOSIT" } });
+  if (!pending) {
+    await db.tenantRequest.create({ data: { ownerId: tn.ownerId, tenantId: tn.id, kind: "DEPOSIT" } });
+    await alertStaff(tn.ownerId, (tt, origin) => tt("alDeposit", { name: tn.name, room: tn.bed?.room.number ?? "-", url: `${origin}/tenants/${tn.id}/settlement` }));
+  }
   revalidatePath("/", "layout");
   return { ok: t("mpDepositSent"), at: Date.now() };
 }
