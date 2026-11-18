@@ -9,6 +9,7 @@ import { closePendingClaims } from "./claims";
 import { reconciledNow } from "./reconcile";
 import { today } from "./dates";
 import { sendPaymentReceipt } from "./payment-receipt";
+import { paymentByUtr } from "./utr";
 
 export type InboxResult =
   | "no-owner" | "off" | "forwarding-saved" | "not-genuine" | "not-a-credit" | "other-account" | "duplicate" | "matched" | "unmatched";
@@ -61,6 +62,9 @@ export async function handleBankEmailFor(
     throw e;
   }
 
+  // The tenant already told us about this payment (screenshot, or typed in with its UTR): the bank email confirms that one.
+  const known = await confirmKnownUtr(credit.id);
+  if (known) return { result: "matched", paymentId: known };
   // Auto-record only when the account is confirmed (last 4 digits match) and exactly one tenant has this paise tag.
   const accountOk = !!owner.bankLast4 && alert.last4 === owner.bankLast4;
   // The exact amount (rupees and paise) belongs to one tenant: that is how it is matched, with no phone number needed.
@@ -70,8 +74,31 @@ export async function handleBankEmailFor(
   return paymentId ? { result: "matched", paymentId } : { result: "duplicate" };
 }
 
+/**
+ * A bank credit whose UTR is already on a payment never becomes a second payment: it confirms that payment
+ * instead (when the bank got at least the amount recorded) and the receipt goes. Returns that payment, or null
+ * when no payment has this UTR.
+ */
+export async function confirmKnownUtr(creditId: string): Promise<number | null> {
+  const c = await db.bankCredit.findUnique({ where: { id: creditId } });
+  if (!c || c.status !== "UNMATCHED") return null;
+  const p = await paymentByUtr(c.ownerId, c.utr);
+  if (!p) return null;
+  const enough = c.amountPaise >= p.amount * 100 + p.roundingPaise;
+  const confirmNow = enough && !p.reconciledAt;
+  await db.$transaction([
+    db.bankCredit.update({ where: { id: c.id }, data: { status: "MATCHED", tenantId: p.tenantId, paymentId: p.id } }),
+    ...(confirmNow ? [db.payment.update({ where: { id: p.id }, data: reconciledNow("bank alert") })] : []),
+  ]);
+  if (confirmNow) await sendPaymentReceipt(p.id);
+  return p.id;
+}
+
 /** Turn a bank credit into a payment for a tenant (automatically, or when the owner picks the tenant). */
 export async function recordBankCredit(creditId: string, tenantId: string, by: string): Promise<number | null> {
+  // Already a payment with this UTR (whoever's it is): confirm that one, never add a second.
+  const known = await confirmKnownUtr(creditId);
+  if (known) return known;
   const c = await db.bankCredit.findUnique({ where: { id: creditId } });
   if (!c || c.status !== "UNMATCHED") return null;
   // A tagged amount (7998.52 against 8,000) settles what it was asked for; the small difference is kept on the payment.

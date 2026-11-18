@@ -14,6 +14,8 @@ import { openChargesOfTenant, tenantChargeStates } from "@/lib/charge-pay-db";
 import { getT } from "@/lib/i18n/server";
 import type { FormState } from "@/components/action-form";
 
+import { paymentByUtr } from "@/lib/utr";
+
 export async function recordPayment(_: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
   const { owner, staff } = await requireActor();
@@ -31,6 +33,10 @@ export async function recordPayment(_: FormState, fd: FormData): Promise<FormSta
   if (!PAYMENT_METHODS.includes(method as never)) return { error: tr("errPickMethod") };
   const paidOn = parseDateInput(str(fd, "paidOn")) ?? today();
   if (paidOn > today()) return { error: tr("errFutureDate") };
+  // One UTR is one bank transaction: it can only ever be recorded once.
+  const reference = optStr(fd, "reference");
+  const used = reference ? await paymentByUtr(owner.id, reference) : null;
+  if (used) return { error: tr("errUtrUsed", { utr: reference!, name: used.tenant.name, id: String(used.id) }) };
   const created = await db.payment.create({
     data: {
       tenantId,
@@ -38,7 +44,7 @@ export async function recordPayment(_: FormState, fd: FormData): Promise<FormSta
       amount,
       paidOn,
       method,
-      reference: optStr(fd, "reference"),
+      reference,
       note: optStr(fd, "note"),
       recordedByStaffId: staff?.id ?? null,
       recordedByName: staff?.name ?? null,
