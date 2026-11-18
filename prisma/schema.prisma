@@ -167,6 +167,8 @@ model Tenant {
   phone                String
   email                String?
   occupation           String?
+  // MALE | FEMALE | OTHER
+  gender               String?
   idType               String?
   // Read from the ID photo, never typed in
   idNumber             String?
@@ -353,6 +355,8 @@ model JoinRequest {
   phone            String
   email            String?
   occupation       String?
+  // MALE | FEMALE | OTHER
+  gender           String?
   idType           String?
   idNumber         String?
   // Photo of the ID proof; carried to the tenant when the owner approves

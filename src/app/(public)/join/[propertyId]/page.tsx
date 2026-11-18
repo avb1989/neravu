@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { submitJoin } from "@/app/actions/join";
 import { IdProofInput } from "@/components/id-proof-input";
+import { GenderField } from "@/components/gender-field";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
@@ -37,6 +38,7 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
           <input name="phone" type="tel" inputMode="numeric" className="input" required maxLength={20} autoComplete="tel" placeholder="98xxxxxxxx" />
         </Field>
         {/* Not a <label>: the box holds its own buttons. The number is read from the photo, never typed. */}
+        <GenderField label={t("gender")} options={[{ value: "MALE", label: t("genderMale") }, { value: "FEMALE", label: t("genderFemale") }, { value: "OTHER", label: t("genderOther") }]} required />
         <div>
           <span className="label">{t("idPhotoLabel")}</span>
           <IdProofInput propertyId={propertyId} />

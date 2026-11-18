@@ -21,6 +21,7 @@ export async function submitJoin(propertyId: string, _: FormState, fd: FormData)
     phone: str(fd, "phone"),
     email: str(fd, "email"),
     occupation: str(fd, "occupation"),
+    gender: str(fd, "gender"),
     emergencyName: str(fd, "emergencyName"),
     emergencyPhone: str(fd, "emergencyPhone"),
     permanentAddress: str(fd, "permanentAddress"),

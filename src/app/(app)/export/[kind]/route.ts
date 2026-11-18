@@ -1,3 +1,4 @@
+import { genderWord } from "@/components/gender-field";
 import { db } from "@/lib/db";
 import { tenantCodeText } from "@/lib/ids";
 import { requireCap } from "@/lib/auth";
@@ -39,8 +40,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
       return csv(
         "tenants",
         toCsv(
-          ["Tenant ID", "Name", "Phone", "Email", "Property", "Room", "Bed", "Status", "Move-in", "Notice given", "Move-out", "Monthly rent", "Rent due day", "Deposit", "ID type", "ID number", "Emergency contact", "Emergency phone", "Occupation", "Notes"],
-          rows.map((t): Cell[] => [tenantCodeText(t.code), t.name, t.phone, t.email, t.property.name, t.bed?.room.number, t.bed?.label, t.status, t.moveInDate, t.noticeDate, t.moveOutDate, t.monthlyRent, t.rentDueDay, t.deposit, t.idType, t.idNumber, t.emergencyName, t.emergencyPhone, t.occupation, t.notes]),
+          ["Tenant ID", "Name", "Phone", "Gender", "Email", "Property", "Room", "Bed", "Status", "Move-in", "Notice given", "Move-out", "Monthly rent", "Rent due day", "Deposit", "ID type", "ID number", "Emergency contact", "Emergency phone", "Occupation", "Notes"],
+          rows.map((t): Cell[] => [tenantCodeText(t.code), t.name, t.phone, genderWord(t.gender), t.email, t.property.name, t.bed?.room.number, t.bed?.label, t.status, t.moveInDate, t.noticeDate, t.moveOutDate, t.monthlyRent, t.rentDueDay, t.deposit, t.idType, t.idNumber, t.emergencyName, t.emergencyPhone, t.occupation, t.notes]),
         ),
       );
     }

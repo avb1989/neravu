@@ -6,6 +6,7 @@ const ok = {
   phone: "98450 11122",
   email: "",
   occupation: "Student",
+  gender: "MALE",
   emergencyName: "",
   emergencyPhone: "",
   language: "kn",
@@ -14,7 +15,7 @@ const ok = {
 describe("cleanJoin", () => {
   it("trims and normalises a good form", () => {
     const r = cleanJoin(ok);
-    expect("value" in r && r.value).toMatchObject({ name: "Ravi Kumar", email: null, language: "kn" });
+    expect("value" in r && r.value).toMatchObject({ name: "Ravi Kumar", email: null, language: "kn", gender: "MALE" });
     // The ID is never typed: it comes from the photo, not from this form.
     expect("value" in r && "idNumber" in r.value).toBe(false);
   });
@@ -22,6 +23,8 @@ describe("cleanJoin", () => {
     expect(cleanJoin({ ...ok, name: "R" })).toEqual({ error: "errJoinName" });
     expect(cleanJoin({ ...ok, phone: "12345" })).toEqual({ error: "errJoinPhone" });
     expect(cleanJoin({ ...ok, email: "nope" })).toEqual({ error: "errJoinEmail" });
+    expect(cleanJoin({ ...ok, gender: "" })).toEqual({ error: "errJoinGender" });
+    expect(cleanJoin({ ...ok, gender: "robot" })).toEqual({ error: "errJoinGender" });
   });
   it("ignores unknown languages", () => {
     const r = cleanJoin({ ...ok, language: "xx" });

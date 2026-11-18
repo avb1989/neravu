@@ -7,6 +7,7 @@ import { ID_TYPES, PAYMENT_METHODS, methodText } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { LANGS } from "@/lib/i18n";
 import { IdProofInput } from "@/components/id-proof-input";
+import { GenderField } from "@/components/gender-field";
 import { ActionForm } from "@/components/action-form";
 import { BedBoard } from "@/components/bed-board";
 import { pickRooms } from "@/lib/rooms";
@@ -67,6 +68,7 @@ export default async function NewTenantPage({
               <Field label={t("email")}>
                 <input className="input" name="email" type="email" defaultValue={jr?.email ?? ""} />
               </Field>
+              <GenderField label={t("gender")} options={[{ value: "MALE", label: t("genderMale") }, { value: "FEMALE", label: t("genderFemale") }, { value: "OTHER", label: t("genderOther") }]} defaultValue={jr?.gender} required />
               <Field label={t("occupation")}>
                 <input className="input" name="occupation" defaultValue={jr?.occupation ?? ""} />
               </Field>

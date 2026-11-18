@@ -19,6 +19,7 @@ export async function registerRows(ownerId: string, f: RegisterFilter) {
       idNumber: true,
       permanentAddress: true,
       occupation: true,
+      gender: true,
       emergencyName: true,
       emergencyPhone: true,
       moveInDate: true,
