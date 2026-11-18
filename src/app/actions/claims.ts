@@ -10,6 +10,7 @@ import { pickChargeFor } from "@/lib/charge-pay-db";
 import { reconciledNow } from "@/lib/reconcile";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { getT } from "@/lib/i18n/server";
+import { paymentByUtr } from "@/lib/utr";
 
 /** The owner saw the money in their UPI app and taps OK: this records the payment and sends the receipt. */
 export async function confirmClaim(id: string): Promise<{ ok?: string; error?: string }> {
@@ -17,6 +18,9 @@ export async function confirmClaim(id: string): Promise<{ ok?: string; error?: s
   const { t } = await getT();
   const c = await db.paymentClaim.findFirst({ where: { id, ownerId: owner.id, status: "PENDING" }, include: { tenant: { select: { name: true } } } });
   if (!c) return { error: t("claimGone") };
+  // One UTR is one bank transaction: never record it twice.
+  const used = c.utr ? await paymentByUtr(owner.id, c.utr) : null;
+  if (used) return { error: t("errUtrUsed", { utr: c.utr!, name: used.tenant.name, id: String(used.id) }) };
   // A claim is for one charge. If it was made before charges were paid one by one, find the charge it fits.
   let chargeId = c.chargeId;
   if (chargeId && !(await db.charge.findFirst({ where: { id: chargeId, tenantId: c.tenantId }, select: { id: true } }))) chargeId = null;
