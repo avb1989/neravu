@@ -23,6 +23,7 @@ export const tenants = {
   nothingToPay: { en: "Nothing is due. Add a charge first, then record its payment.", kn: "ಬಾಕಿ ಇಲ್ಲ. ಮೊದಲು Charge ಸೇರಿಸಿ, ನಂತರ payment ದಾಖಲಿಸಿ.", te: "బాకీ లేదు. ముందు Charge జోడించి, తర్వాత payment నమోదు చేయండి.", hi: "कुछ बाकी नहीं है। पहले Charge जोड़ें, फिर payment दर्ज करें।" },
   errChooseCharge: { en: "Choose what the payment is for.", kn: "ಯಾವುದಕ್ಕೆ payment ಎಂದು ಆರಿಸಿ.", te: "payment దేనికో ఎంచుకోండి.", hi: "चुनें कि payment किसके लिए है।" },
   errMoreThanDue: { en: "That is more than is due for this charge ({amt}). Record the rest against its own charge.", kn: "ಈ Charge ಗೆ ಬಾಕಿ ({amt}) ಗಿಂತ ಹೆಚ್ಚು. ಉಳಿದದ್ದನ್ನು ಅದರದೇ Charge ಗೆ ದಾಖಲಿಸಿ.", te: "ఈ Charge కి బాకీ ({amt}) కంటే ఎక్కువ. మిగతాది దాని సొంత Charge కి నమోదు చేయండి.", hi: "यह इस Charge की बाकी ({amt}) से ज़्यादा है। बाकी रकम उसके अपने Charge में दर्ज करें।" },
+  errUtrUsed: { en: "UTR {utr} is already recorded (payment #{id}, {name}). One UTR can be recorded only once.", kn: "UTR {utr} ಈಗಾಗಲೇ ದಾಖಲಾಗಿದೆ (Payment #{id}, {name}). ಒಂದು UTR ಒಮ್ಮೆ ಮಾತ್ರ ದಾಖಲಿಸಬಹುದು.", te: "UTR {utr} ఇప్పటికే నమోదైంది (Payment #{id}, {name}). ఒక UTR ఒక్కసారి మాత్రమే నమోదు చేయవచ్చు.", hi: "UTR {utr} पहले से दर्ज है (Payment #{id}, {name})। एक UTR सिर्फ़ एक बार दर्ज हो सकता है।" },
   colRoom: { en: "Room", kn: "Room", te: "Room", hi: "Room" },
   colTenantId: { en: "Tenant ID", kn: "Tenant ID", te: "Tenant ID", hi: "Tenant ID" },
   colBed: { en: "Bed", kn: "ಹಾಸಿಗೆ", te: "మంచం", hi: "बेड" },
