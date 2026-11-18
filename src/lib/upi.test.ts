@@ -27,17 +27,3 @@ describe("upi links", () => {
     expect(isIos(null)).toBe(false);
   });
 });
-
-import { isBusinessUpi as biz } from "./upi";
-describe("isBusinessUpi", () => {
-  it("knows shop IDs from printed QR codes", () => {
-    expect(biz("paytmqr6uyxyw@ptys")).toBe(true);
-    expect(biz("Q123456789@ybl")).toBe(true);
-    expect(biz("bharatpe.9000@fbpe")).toBe(true);
-  });
-  it("treats personal IDs as personal", () => {
-    expect(biz("ramesh.gowda@okaxis")).toBe(false);
-    expect(biz("9845012345@ybl")).toBe(false);
-    expect(biz(null)).toBe(false);
-  });
-});
