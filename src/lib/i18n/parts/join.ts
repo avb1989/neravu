@@ -96,5 +96,6 @@ export const join = {
   welSentAuto: { en: "{name} is added. A welcome message with their My PG link went to them on WhatsApp.", kn: "{name} ಅವರನ್ನು ಸೇರಿಸಲಾಗಿದೆ. My PG ಲಿಂಕ್ ಜೊತೆ ಸ್ವಾಗತ ಸಂದೇಶ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹೋಗಿದೆ.", te: "{name} ను చేర్చాం. My PG లింక్‌తో స్వాగత సందేశం వాట్సాప్‌లో వెళ్లింది.", hi: "{name} जुड़ गए। My PG लिंक के साथ स्वागत संदेश उन्हें WhatsApp पर चला गया।" },
   welSendFailed: { en: "{name} is added, but the welcome message could not be sent automatically. Send it from your WhatsApp.", kn: "{name} ಅವರನ್ನು ಸೇರಿಸಲಾಗಿದೆ, ಆದರೆ ಸ್ವಾಗತ ಸಂದೇಶ ತಾನಾಗಿ ಹೋಗಲಿಲ್ಲ. ನಿಮ್ಮ ವಾಟ್ಸಾಪ್‌ನಿಂದ ಕಳುಹಿಸಿ.", te: "{name} ను చేర్చాం, కానీ స్వాగత సందేశం ఆటోమేటిక్‌గా వెళ్లలేదు. మీ వాట్సాప్ నుండి పంపండి.", hi: "{name} जुड़ गए, पर स्वागत संदेश अपने आप नहीं जा सका। अपने WhatsApp से भेजें।" },
   logWelcome: { en: "Welcome", kn: "ಸ್ವಾಗತ", te: "స్వాగతం", hi: "स्वागत" },
+  logUpdate: { en: "Update", kn: "ಮಾಹಿತಿ", te: "సమాచారం", hi: "जानकारी" },
   welRules: { en: "\n\nHouse rules:\n{rules}", kn: "\n\nಮನೆ ನಿಯಮಗಳು:\n{rules}", te: "\n\nఇంటి నియమాలు:\n{rules}", hi: "\n\nघर के नियम:\n{rules}" },
 } satisfies Part;

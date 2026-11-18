@@ -9,7 +9,8 @@ import { getT } from "@/lib/i18n/server";
 import { compareWithStatement, type CheckStatus } from "@/lib/bank-statement";
 import { readStatementFile } from "@/lib/bank-file";
 import { fmtAmount } from "@/lib/payamount";
-import { rupeesExact } from "@/lib/format";
+import { fmtDate, rupees, rupeesExact } from "@/lib/format";
+import { tellTenant } from "@/lib/tell-tenant";
 import { reconciledNow } from "@/lib/reconcile";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 
@@ -73,6 +74,14 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
     });
     added += r.addRupees;
     rows.push({ id: p.id, tenant: p.tenant.name, tenantId: p.tenantId, utr: p.reference, exact: rupeesExact(p.amount * 100 + p.roundingPaise), bank: r.bankPaise === null ? null : rupeesExact(r.bankPaise), status: r.status, added: r.addRupees });
+  }
+  // Money that did not reach the bank is due again: tell each tenant, with what was not found and what is due now.
+  for (const r of rows) {
+    if (r.added <= 0) continue;
+    const p = byId.get(r.id)!;
+    await tellTenant(owner.id, p.tenantId, (tt, c) =>
+      tt(r.status === "MISSING" ? "ttMissing" : "ttShort", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, bank: r.bank ?? "", due: rupees(r.added), url: c.url }),
+    );
   }
   const matched = rows.filter((r) => r.status === "MATCHED").length;
   await db.bankCheckRun.create({ data: { ownerId: owner.id, periodFrom: from, periodTo: to, fileName: file.name.slice(0, 120), checked: rows.length, matched, addedRupees: added } });
