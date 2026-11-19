@@ -13,6 +13,10 @@ import { BedBoard } from "@/components/bed-board";
 import { pickRooms } from "@/lib/rooms";
 import { Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { createTenant } from "@/app/actions/tenants";
+import { CopyButton } from "@/components/copy-button";
+import { WhatsAppIcon } from "@/components/icons";
+import { qrDataUrl } from "@/lib/qr";
+import { appOrigin } from "@/lib/url";
 
 // Reading an ID photo can take a few seconds.
 export const maxDuration = 60;
@@ -33,6 +37,42 @@ export default async function NewTenantPage({
   const pre = jr ?? (ld ? { name: ld.name, phone: ld.phone, propertyId: ld.propertyId } : null);
   const defaultBed = bed ?? beds.find((b) => b.propertyId === (property ?? pre?.propertyId))?.id;
 
+  // The other way in: the tenant fills the Join form themselves (QR at the reception, or the link on WhatsApp).
+  const properties = await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } });
+  const pick = properties.find((p) => p.id === (property ?? pre?.propertyId ?? beds.find((b) => b.id === bed)?.propertyId)) ?? properties[0];
+  const joinUrl = pick ? `${await appOrigin()}/join/${pick.id}` : null;
+  const joinQr = joinUrl ? await qrDataUrl(joinUrl, 360) : null;
+  const selfFill = !jr && pick && joinUrl && joinQr && (
+    <Card title={t("selfFillTitle")}>
+      <div data-testid="self-fill">
+        <p className="text-sm text-muted">{t("selfFillSub")}</p>
+        {properties.length > 1 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {properties.map((p) => (
+              <Link key={p.id} href={`/tenants/new?property=${p.id}`} className={`rounded-lg px-3 py-2 text-sm font-semibold ${p.id === pick.id ? "bg-brand-600 text-white" : "bg-white text-muted ring-1 ring-line"}`}>
+                {p.name}
+              </Link>
+            ))}
+          </div>
+        )}
+        <div className="mt-3 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={joinQr} alt={t("joinQrScan")} className="h-40 w-40 shrink-0 rounded-lg ring-1 ring-line" data-testid="self-fill-qr" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="font-mono text-sm break-all text-brand-900" data-testid="self-fill-link">{joinUrl}</p>
+            <div className="flex flex-wrap gap-2">
+              <a className="btn-wa" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(t("selfFillShare", { pg: pick.name, url: joinUrl }))}`}>
+                <WhatsAppIcon className="h-4 w-4" /> {t("selfFillSend")}
+              </a>
+              <CopyButton text={joinUrl} />
+              <Link href={`/properties/${pick.id}/qr`} className="btn-secondary">{t("selfFillPrint")}</Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+
   return (
     <>
       <PageHeader
@@ -40,6 +80,7 @@ export default async function NewTenantPage({
         title={t("addATenant")}
         subtitle={t("onboardSub")}
       />
+      {selfFill && <div className="mb-6">{selfFill}</div>}
       {beds.length === 0 ? (
         <EmptyState
           title={t("noVacantTitle")}

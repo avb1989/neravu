@@ -5,6 +5,7 @@ import { ActionsSheet } from "@/components/actions-sheet";
 import { db } from "@/lib/db";
 import { parseCode } from "@/lib/ids";
 import { requireActor } from "@/lib/auth";
+import { allowed } from "@/lib/permissions";
 import { fmtDate, rupees } from "@/lib/format";
 import { syncRentCharges, tenantBalances } from "@/lib/ledger";
 import { Badge, EmptyState, PageHeader } from "@/components/ui";
@@ -27,8 +28,9 @@ export default async function TenantsPage({
   searchParams: Promise<{ tab?: string; q?: string }>;
 }) {
   const { tab = "current", q = "" } = await searchParams;
-  const { owner, role } = await requireActor();
+  const { owner, role, roles } = await requireActor();
   const isOwner = role === "OWNER";
+  const canAdd = isOwner || allowed({ owner: isOwner, roles }, "tenants.manage");
   const { t, lang } = await getT();
   const active = TABS.find((t) => t.key === tab) ?? TABS[0];
   await syncRentCharges(owner.id);
@@ -67,9 +69,9 @@ export default async function TenantsPage({
         title={t("tenantsTitle")}
         subtitle={t("tenantsSub")}
         actions={
-          isOwner ? (
+          canAdd ? (
             <>
-              <Link href="/tenants/new" className="btn-primary max-md:hidden">
+              <Link href="/tenants/new" className="btn-primary" data-testid="tenants-add">
                 {t("addTenant")}
               </Link>
               <Link href="/tenants/import" className="btn-secondary max-md:hidden">
@@ -83,7 +85,7 @@ export default async function TenantsPage({
           ) : undefined
         }
       />
-      {isOwner && (
+      {canAdd && (
         <Link href="/tenants/new" className="fab" data-testid="fab">
           <span aria-hidden className="text-2xl leading-none">+</span> {t("addTenant")}
         </Link>

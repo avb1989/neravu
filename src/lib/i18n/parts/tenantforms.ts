@@ -133,4 +133,9 @@ export const tenantforms = {
   bed: { en: "Bed", kn: "ಹಾಸಿಗೆ", te: "మంచం", hi: "बेड" },
   chooseBed: { en: "Choose a vacant bed", kn: "ಖಾಲಿ ಹಾಸಿಗೆ ಆರಿಸಿ", te: "ఖాళీ మంచాన్ని ఎంచుకోండి", hi: "खाली बेड चुनें" },
   noVacantBeds: { en: "No vacant beds", kn: "ಖಾಲಿ ಹಾಸಿಗೆ ಇಲ್ಲ", te: "ఖాళీ మంచాలు లేవు", hi: "कोई खाली बेड नहीं" },
+  selfFillTitle: { en: "Or let the tenant fill the form", kn: "ಅಥವಾ tenant ಅವರೇ ಫಾರ್ಮ್ ತುಂಬಲಿ", te: "లేదా tenant స్వయంగా ఫారం నింపనివ్వండి", hi: "या tenant खुद फ़ॉर्म भरें" },
+  selfFillSub: { en: "They scan this QR or open the link, fill their details and ID on their phone. You check and add them from New joiners.", kn: "ಅವರು ಈ QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ಲಿಂಕ್ ತೆರೆದು, ತಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ವಿವರ ಮತ್ತು ID ತುಂಬುತ್ತಾರೆ. ನೀವು New joiners ನಲ್ಲಿ ನೋಡಿ ಸೇರಿಸಿ.", te: "వారు ఈ QR స్కాన్ చేసి లేదా లింక్ తెరిచి, తమ ఫోన్‌లో వివరాలు, ID నింపుతారు. మీరు New joiners లో చూసి చేర్చండి.", hi: "वे यह QR स्कैन करें या लिंक खोलें, और अपने फ़ोन पर विवरण और ID भरें। आप New joiners में देखकर उन्हें जोड़ें।" },
+  selfFillShare: { en: "Please fill your details to join {pg}: {url}", kn: "{pg} ಗೆ ಸೇರಲು ನಿಮ್ಮ ವಿವರ ತುಂಬಿ: {url}", te: "{pg} లో చేరడానికి మీ వివరాలు నింపండి: {url}", hi: "{pg} में जुड़ने के लिए अपना विवरण भरें: {url}" },
+  selfFillSend: { en: "Send link on WhatsApp", kn: "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಲಿಂಕ್ ಕಳುಹಿಸಿ", te: "వాట్సాప్‌లో లింక్ పంపండి", hi: "WhatsApp पर लिंक भेजें" },
+  selfFillPrint: { en: "Print QR", kn: "QR ಮುದ್ರಿಸಿ", te: "QR ప్రింట్", hi: "QR प्रिंट करें" },
 } satisfies Part;
