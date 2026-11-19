@@ -3,6 +3,7 @@
     { "path": "/api/cron/reminders", "schedule": "30 3 * * *" },
     { "path": "/api/cron/care/morning", "schedule": "0 2 * * *" },
     { "path": "/api/cron/care/evening", "schedule": "0 12 * * *" },
-    { "path": "/api/cron/care/report", "schedule": "0 14 * * *" }
+    { "path": "/api/cron/care/report", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/care/night", "schedule": "30 15 * * *" }
   ]
 }

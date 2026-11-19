@@ -1,0 +1,66 @@
+import "server-only";
+import { db } from "./db";
+import { rupees } from "./format";
+import { asLang, makeT } from "./i18n";
+import { tenantBalances } from "./ledger";
+import { caretakerCash, cashPosition, earnedIn } from "./money";
+import { alertOwner } from "./wa-care";
+
+/**
+ * Short WhatsApp nudges to the owner about money, each sent at most once (a key per day or month):
+ * cash a caretaker has held for 3+ days, the cash book not closed at 9 PM, and last month in numbers on the 1st.
+ */
+type Owner = { id: string; language: string };
+
+async function once(key: string): Promise<boolean> {
+  try {
+    await db.careNotice.create({ data: { key } });
+    return true;
+  } catch {
+    return false; // already sent
+  }
+}
+const origin = () => (process.env.APP_URL ?? "").replace(/\/$/, "");
+const day = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Morning: a caretaker has held tenants' cash for 3 days or more. */
+export async function heldCashNudge(o: Owner, asOf: Date): Promise<number> {
+  const t = makeT(asLang(o.language));
+  let sent = 0;
+  for (const h of await caretakerCash(o.id, asOf)) {
+    if (h.oldestDays < 3 || !(await once(`held:${o.id}:${h.staffId}:${day(asOf)}`))) continue;
+    const r = await alertOwner(o.id, t("onHeldCash", { name: h.name.split(" ")[0], amt: rupees(h.amount), n: h.oldestDays, url: `${origin()}/money/caretaker` }));
+    if (r.ok) sent++;
+  }
+  return sent;
+}
+
+/** 9 PM: there was cash in or out today and the day is not closed. */
+export async function cashBookNudge(o: Owner, asOf: Date): Promise<number> {
+  const [closed, pos] = await Promise.all([db.dayClose.findUnique({ where: { ownerId_day: { ownerId: o.id, day: asOf } } }), cashPosition(o.id, asOf)]);
+  if (closed || (!pos.cashIn && !pos.cashOut)) return 0;
+  if (!(await once(`cashbook:${o.id}:${day(asOf)}`))) return 0;
+  const t = makeT(asLang(o.language));
+  const r = await alertOwner(o.id, t("onCashBook", { amt: rupees(pos.expected), url: `${origin()}/cashbook` }));
+  return r.ok ? 1 : 0;
+}
+
+/** The 1st of the month: last month collected, spent, profit, and what tenants owe now. */
+export async function monthSummaryNudge(o: Owner, asOf: Date): Promise<number> {
+  if (asOf.getUTCDate() !== 1) return 0;
+  const from = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() - 1, 1));
+  if (!(await once(`monthsum:${o.id}:${day(from).slice(0, 7)}`))) return 0;
+  const [inc, out, balances] = await Promise.all([
+    earnedIn(o.id, from, asOf),
+    db.expense.aggregate({ where: { ownerId: o.id, spentOn: { gte: from, lt: asOf } }, _sum: { amount: true } }),
+    tenantBalances(o.id),
+  ]);
+  const spent = out._sum.amount ?? 0;
+  const dues = [...balances.values()].reduce((s, b) => s + Math.max(0, b.outstanding), 0);
+  const lang = asLang(o.language);
+  const t = makeT(lang);
+  const month = from.toLocaleDateString(lang === "en" ? "en-IN" : `${lang}-IN`, { month: "long", year: "numeric", timeZone: "UTC" });
+  const r = await alertOwner(o.id, t("onMonth", { month, inAmt: rupees(inc.earned), out: rupees(spent), profit: rupees(inc.earned - spent), dues: rupees(dues), url: `${origin()}/dashboard?v=money` }));
+  return r.ok ? 1 : 0;
+}
+

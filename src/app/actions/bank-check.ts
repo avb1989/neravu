@@ -83,6 +83,11 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
       tt(r.status === "MISSING" ? "ttMissing" : "ttShort", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, bank: r.bank ?? "", due: rupees(r.added), url: c.url }),
     );
   }
+  // Confirmed by this check: the receipts go now. The "Send receipts" button stays for any that could not be sent.
+  for (const r of results) {
+    const p = byId.get(r.id)!;
+    if ((r.status === "MATCHED" || r.status === "MORE") && !p.reconciledAt) await sendPaymentReceipt(p.id).catch(() => null);
+  }
   const matched = rows.filter((r) => r.status === "MATCHED").length;
   await db.bankCheckRun.create({ data: { ownerId: owner.id, periodFrom: from, periodTo: to, fileName: file.name.slice(0, 120), checked: rows.length, matched, addedRupees: added } });
   revalidatePath("/", "layout");

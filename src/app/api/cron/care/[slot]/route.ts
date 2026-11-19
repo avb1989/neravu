@@ -5,7 +5,7 @@ import { whatsappConfigured } from "@/lib/whatsapp";
 
 export const maxDuration = 300;
 
-const SLOTS: Slot[] = ["morning", "evening", "report"];
+const SLOTS: Slot[] = ["morning", "evening", "report", "night"];
 
 function authorised(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
