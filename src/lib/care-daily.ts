@@ -13,6 +13,7 @@ import { syncTasks } from "./tasks";
 import { bankCheckNudge, cashBookNudge, electricityNudge, heldCashNudge, leadFollowUpNudge, monthSummaryNudge } from "./owner-nudges";
 import { visibleKind } from "./tasks-rules";
 import { summarize, taskState } from "./tasks-rules";
+import { inFlow } from "./wa-flow-context";
 
 // The daily care messages: the morning list of jobs (caretakers), one 6 PM reminder for what is left
 // (caretakers), the 8 PM care report (owner), and alerts when a job slips (owner). Each goes at most once
@@ -98,6 +99,7 @@ function jobLine(t: T, j: Ctx["jobs"][number], asOf: Date) {
 
 /** Morning: today's jobs to each caretaker (or to the owner, if there is no caretaker). */
 async function morning(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number> {
+  return inFlow("staff-morning", async () => {
   if (!owner.careMorning) return 0;
   const lang = asLang(owner.language);
   const people = c.staff.length ? c.staff.map((s) => ({ ...s, staffId: s.id as string | null })) : owner.phone ? [{ id: owner.id, name: owner.name, phone: owner.phone, staffId: null }] : [];
@@ -153,12 +155,14 @@ async function morning(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<numbe
     if (photos.length) await db.careEntry.updateMany({ where: { id: { in: photos.map((x) => x.id) } }, data: { photoAsked: false } });
   }
   return sent;
+  });
 }
 
 const doneLeft = (c: Ctx, k: Ctx["checklists"][number], day: Date) => k.items.length - c.doneCount(k, day);
 
 /** Morning alerts to the owner: a service now 3 days late, a daily checklist missed 3 days in a row. */
 async function alerts(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number> {
+  return inFlow("owner-late", async () => {
   const pg = owner.businessName ?? owner.name;
   const out: { key: string; text: string }[] = [];
   for (const j of c.jobs) {
@@ -185,10 +189,12 @@ async function alerts(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number
     }
   }
   return sent;
+  });
 }
 
 /** 6 PM: what is still left today, to each caretaker. Only if something is left. */
 async function evening(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number> {
+  return inFlow("staff-evening", async () => {
   if (!owner.careMorning) return 0;
   const lang = asLang(owner.language);
   const openTasks = (await syncTasks(owner.id, asOf)).filter((x) => x.status === "OPEN" && visibleKind(x.kind, { staff: true, finance: false })).length;
@@ -219,6 +225,7 @@ async function evening(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<numbe
     } else console.error(`Care 6 PM list not sent (${r.reason}): ${r.detail}`);
   }
   return sent;
+  });
 }
 
 /** The lines of today's care report for the owner. Empty when there is nothing worth saying. */
@@ -334,6 +341,7 @@ export async function moneyLines(owner: OwnerRow, asOf: Date, t: T): Promise<str
 
 /** 8 PM: the owner's care report, skipped on quiet days. */
 async function report(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number> {
+  return inFlow("owner-report", async () => {
   if (!owner.careReport || !owner.phone) return 0;
   const key = `report:${owner.id}:${asOf.toISOString().slice(0, 10)}`;
   if (!(await once(key))) return 0;
@@ -365,6 +373,7 @@ async function report(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number
   }
   await mark(key);
   return 1;
+  });
 }
 
 /** Run one daily slot for every owner. */

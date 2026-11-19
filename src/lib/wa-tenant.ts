@@ -17,6 +17,7 @@ import type { PaymentRead } from "./proof-check";
 import { fetchMedia, sendText as sendRaw } from "./whatsapp";
 import { step } from "./wa-sender";
 import type { Inbound } from "./wa-inbound";
+import { inFlow } from "./wa-flow-context";
 
 /**
  * A tenant sends their payment screenshot to the PG's WhatsApp number. This month's paise code in the amount
@@ -94,6 +95,7 @@ const reasonText = (lang: string, reasons: string[]) => reasons.map((r) => makeT
  * Returns true when the message was dealt with.
  */
 export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Promise<boolean> {
+  return inFlow("reply-tenant", async () => {
   const first: Candidate | undefined = tenants[0];
   const t = first ? tr(first) : makeT("en");
   if (m.kind !== "image" && !(m.kind === "document" && m.mime?.startsWith("image/"))) {
@@ -215,4 +217,5 @@ export async function handleTenantInbound(m: Inbound, tenants: Candidate[]): Pro
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") { await sendText(m.from, tt("wtDup")); return true; }
     throw e;
   }
+  });
 }

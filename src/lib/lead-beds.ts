@@ -7,6 +7,7 @@ import { appOrigin } from "./url";
 import { inWindow } from "./wa-care";
 import { sendTemplate, sendText, templateNames, whatsappConfigured } from "./whatsapp";
 import { waNumber } from "./whatsapp-utils";
+import { inFlow } from "./wa-flow-context";
 
 /**
  * A bed is coming free (a tenant on notice, leaving within 60 days): tell the people who enquired for that PG in
@@ -15,6 +16,7 @@ import { waNumber } from "./whatsapp-utils";
  * if they wrote to the number in the last 24 hours). Logged as "Lead".
  */
 export async function tellLeadsAboutBeds(asOf: Date = today()): Promise<number> {
+  return inFlow("lead-beds", async () => {
   if (!whatsappConfigured()) return 0;
   const leaving = await db.tenant.findMany({
     where: { status: "NOTICE", moveOutDate: { gt: asOf, lte: addDays(asOf, 60) }, bedId: { not: null } },
@@ -66,4 +68,5 @@ export async function tellLeadsAboutBeds(asOf: Date = today()): Promise<number> 
     }
   }
   return sent;
+  });
 }

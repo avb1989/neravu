@@ -10,6 +10,7 @@ import { payTokens } from "./paylink";
 import { needsCall, planReminders, type PlanItem, type PlanLog, type PlanTenant, type ReminderKind } from "./reminder-plan";
 import { appOrigin } from "./url";
 import { sendTemplate, templateNames, whatsappConfigured } from "./whatsapp";
+import { inFlow } from "./wa-flow-context";
 
 const MAX_PER_OWNER = 200;
 
@@ -88,6 +89,7 @@ export type RunSummary = { planned: number; sent: number; failed: number; stoppe
 
 /** Send today's reminders for one owner and log every attempt. */
 export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
+  return inFlow("rent-reminder", async () => {
   if (!whatsappConfigured()) return { planned: 0, sent: 0, failed: 0, stopped: "WhatsApp is not connected" };
   // Never message people at night, whoever starts the run.
   if (isQuietHours()) return { planned: 0, sent: 0, failed: 0, stopped: "Quiet hours (9 pm - 8 am)" };
@@ -122,6 +124,7 @@ export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
     }
   }
   return { planned: plan.length, sent, failed };
+  });
 }
 
 export type { PlanItem };

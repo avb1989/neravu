@@ -14,6 +14,7 @@ import { sendTemplate, templateNames } from "@/lib/whatsapp";
 import { alertOwner } from "@/lib/wa-care";
 import { tellCaretakers } from "@/lib/wa-staff";
 import type { FormState } from "@/components/action-form";
+import { inFlow } from "@/lib/wa-flow-context";
 
 const MAX_PHOTO_BASE64 = 3_500_000;
 const clean = (v: FormDataEntryValue | null, max = 500) => (typeof v === "string" ? v.trim().slice(0, max) : "");
@@ -25,6 +26,7 @@ async function log(complaintId: string, who: string, role: string, message: stri
 
 /** A short WhatsApp message to the tenant, in their own language. Best effort: the repair never waits for it. */
 async function tellTenant(complaintId: string, key: "rpTenantAssigned" | "rpTenantClosed") {
+  return inFlow("repair-updates", async () => {
   const c = await db.complaint.findUnique({ where: { id: complaintId }, select: { title: true, tenant: { select: { name: true, phone: true, language: true } }, owner: { select: { language: true } } } });
   if (!c?.tenant?.phone) return;
   const t = makeT(asLang(c.tenant.language ?? c.owner.language));
@@ -34,6 +36,7 @@ async function tellTenant(complaintId: string, key: "rpTenantAssigned" | "rpTena
     language: c.tenant.language ?? c.owner.language,
     params: [c.tenant.name.split(" ")[0], t(key, { what: c.title }).slice(0, 900)],
   }).catch(() => undefined);
+  });
 }
 
 /**
@@ -118,7 +121,7 @@ export async function closeRepair(id: string, _: FormState, fd: FormData): Promi
   // The price was agreed on the call, so a high one is told to the owner afterwards, not asked for beforehand.
   if (amount > owner.maintenanceApprovalLimit) {
     const ot = makeT(asLang(owner.language));
-    await alertOwner(owner.id, ot("rpOwnerCost", { pg: c.property?.name ?? owner.businessName ?? owner.name, amt: String(amount), what: c.title, limit: String(owner.maintenanceApprovalLimit), who }), { complaintId: id }).catch(() => undefined);
+    await inFlow("owner-repair-cost", () => alertOwner(owner.id, ot("rpOwnerCost", { pg: c.property?.name ?? owner.businessName ?? owner.name, amt: String(amount), what: c.title, limit: String(owner.maintenanceApprovalLimit), who }), { complaintId: id }).catch(() => undefined));
   }
   await tellTenant(id, "rpTenantClosed");
   revalidatePath("/", "layout");
