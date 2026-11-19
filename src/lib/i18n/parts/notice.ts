@@ -119,4 +119,35 @@ export const notice = {
   agrStatusAccepted: { en: "Accepted the agreement on {date}.", kn: "{date} ರಂದು agreement ಒಪ್ಪಿದ್ದಾರೆ.", te: "{date} న agreement అంగీకరించారు.", hi: "{date} को agreement माना।" },
   agrRemind: { en: "Remind on WhatsApp", kn: "WhatsApp ನಲ್ಲಿ ನೆನಪಿಸಿ", te: "WhatsApp లో గుర్తు చేయండి", hi: "WhatsApp पर याद दिलाएँ" },
   agrReminded: { en: "Reminder sent.", kn: "ನೆನಪಿಸಲಾಗಿದೆ.", te: "గుర్తు చేశాం.", hi: "याद दिला दिया।" },
+  // Join form: read and accept the rent agreement before sending
+  agrJoin1: {
+    en: "The Owner allows the Occupant to stay at {place}. The room, bed and move-in date are the ones the Owner confirms when adding the Occupant.",
+    kn: "{place} ನಲ್ಲಿ ಉಳಿಯಲು Owner ಅವರು Occupant ಗೆ ಅನುಮತಿ ನೀಡುತ್ತಾರೆ. Room, bed ಮತ್ತು ಸೇರುವ ದಿನಾಂಕವನ್ನು Occupant ಅನ್ನು ಸೇರಿಸುವಾಗ Owner ಖಚಿತಪಡಿಸುತ್ತಾರೆ.",
+    te: "{place} లో ఉండటానికి Owner, Occupant కు అనుమతి ఇస్తారు. Room, bed మరియు చేరే తేదీని Occupant ను చేర్చేటప్పుడు Owner నిర్ధారిస్తారు.",
+    hi: "Owner, Occupant को {place} में रहने की अनुमति देता है। Room, bed और आने की तारीख वही होगी जो Occupant को जोड़ते समय Owner पक्का करता है।",
+  },
+  agrJoin2: {
+    en: "Monthly rent is the amount agreed with the Owner at move-in, payable on or before the due day of every month.",
+    kn: "ಮಾಸಿಕ Rent ಎಂದರೆ ಸೇರುವಾಗ Owner ಜೊತೆ ಒಪ್ಪಿದ ಮೊತ್ತ, ಪ್ರತಿ ತಿಂಗಳ ಗಡುವು ದಿನ ಅಥವಾ ಅದಕ್ಕೂ ಮೊದಲು Pay ಮಾಡಬೇಕು.",
+    te: "నెలవారీ Rent అంటే చేరేటప్పుడు Owner తో అంగీకరించిన మొత్తం, ప్రతి నెలా గడువు రోజు లేదా అంతకు ముందే చెల్లించాలి.",
+    hi: "महीने का Rent वही है जो आने पर Owner से तय होगा, हर महीने की due तारीख तक या उससे पहले देना होगा।",
+  },
+  agrJoin3: {
+    en: "The Occupant pays a refundable security deposit, as agreed with the Owner. It is refunded at move-out after adjusting unpaid rent, damages and other dues.",
+    kn: "Owner ಜೊತೆ ಒಪ್ಪಿದಂತೆ Occupant ಹಿಂತಿರುಗಿಸುವ security deposit ನೀಡುತ್ತಾರೆ. ಖಾಲಿ ಮಾಡುವಾಗ ಬಾಕಿ Rent, ಹಾನಿ ಮತ್ತು ಇತರ ಬಾಕಿಗಳನ್ನು ಕಳೆದು ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ.",
+    te: "Owner తో అంగీకరించినట్లు Occupant తిరిగి ఇచ్చే security deposit ఇస్తారు. ఖాళీ చేసేటప్పుడు బాకీ Rent, నష్టాలు, ఇతర బాకీలు తీసివేసి తిరిగి ఇస్తారు.",
+    hi: "Occupant, Owner से तय हुई वापस मिलने वाली security deposit देगा। जाते समय बाकी Rent, नुकसान और दूसरी बाकी रकम काटकर वापस की जाएगी।",
+  },
+  agrJoinRules: { en: "House rules", kn: "ಮನೆ ನಿಯಮಗಳು", te: "ఇంటి నియమాలు", hi: "घर के नियम" },
+  agrJoinEnd: {
+    en: "By tapping “I accept” you confirm that you have read all of the above.",
+    kn: "“ನಾನು ಒಪ್ಪುತ್ತೇನೆ” ಒತ್ತುವ ಮೂಲಕ ಮೇಲಿನ ಎಲ್ಲವನ್ನೂ ಓದಿದ್ದೀರಿ ಎಂದು ಖಚಿತಪಡಿಸುತ್ತೀರಿ.",
+    te: "“నేను అంగీకరిస్తున్నాను” నొక్కడం ద్వారా పై వాటన్నిటినీ చదివినట్లు నిర్ధారిస్తున్నారు.",
+    hi: "“मैं मानता/मानती हूँ” दबाकर आप पुष्टि करते हैं कि आपने ऊपर सब कुछ पढ़ लिया है।",
+  },
+  jnAgrLink: { en: "Read and accept the rent agreement", kn: "Rent agreement ಓದಿ ಒಪ್ಪಿಕೊಳ್ಳಿ", te: "Rent agreement చదివి అంగీకరించండి", hi: "Rent agreement पढ़ें और मानें" },
+  jnAgrDone: { en: "✓ You accepted the rent agreement", kn: "✓ ನೀವು Rent agreement ಒಪ್ಪಿದ್ದೀರಿ", te: "✓ మీరు Rent agreement అంగీకరించారు", hi: "✓ आपने Rent agreement मान लिया" },
+  jnAgrNeed: { en: "Read and accept the agreement to send the form.", kn: "ಫಾರ್ಮ್ ಕಳುಹಿಸಲು agreement ಓದಿ ಒಪ್ಪಿಕೊಳ್ಳಿ.", te: "ఫారం పంపడానికి agreement చదివి అంగీకరించండి.", hi: "फ़ॉर्म भेजने के लिए agreement पढ़कर मानें।" },
+  jnAgrScroll: { en: "Scroll to the end to accept", kn: "ಒಪ್ಪಿಕೊಳ್ಳಲು ಕೊನೆಯವರೆಗೆ scroll ಮಾಡಿ", te: "అంగీకరించడానికి చివరి వరకు scroll చేయండి", hi: "मानने के लिए आखिर तक scroll करें" },
+  errJoinAgree: { en: "Please read and accept the rent agreement first.", kn: "ದಯವಿಟ್ಟು ಮೊದಲು Rent agreement ಓದಿ ಒಪ್ಪಿಕೊಳ್ಳಿ.", te: "దయచేసి ముందు Rent agreement చదివి అంగీకరించండి.", hi: "कृपया पहले Rent agreement पढ़कर मानें।" },
 } satisfies Part;

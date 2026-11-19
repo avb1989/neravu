@@ -375,6 +375,9 @@ model JoinRequest {
   emergencyPhone   String?
   permanentAddress String?
   language         String?
+  // Accepted the rent agreement before sending: when, and the notice days it said
+  agreementAt      DateTime?
+  agreementDays    Int?
   // PENDING | APPROVED | REJECTED
   status           String   @default("PENDING")
   tenantId         String?

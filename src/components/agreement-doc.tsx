@@ -49,3 +49,32 @@ export function AgreementDoc({ lang, ownerName, business, noticeDays, tenant: t,
     </article>
   );
 }
+
+/**
+ * The agreement as someone signing up through the Join form reads it: the room, rent and deposit are not known yet, so
+ * those clauses say "as agreed", and the notice period and the house rules are the owner's.
+ */
+export function AgreementTerms({ lang, ownerName, business, place, noticeDays, houseRules }: { lang: Lang; ownerName: string; business: string; place: string; noticeDays: number; houseRules: string | null }) {
+  const a = makeT(lang);
+  return (
+    <article lang={lang} className="space-y-4 text-sm leading-relaxed" data-testid="agreement-terms">
+      <h1 className="text-center text-base font-bold tracking-wide text-brand-900 uppercase">{a("agrTitle")}</h1>
+      <p>{a("agrIntro", { date: fmtDate(today(), lang), owner: ownerName, pg: business, tenant: "________", id: "________", phone: "________" })}</p>
+      <ol className="list-decimal space-y-2 pl-5">
+        <li>{a("agrJoin1", { place })}</li>
+        <li>{a("agrJoin2")}</li>
+        <li>{a("agrJoin3")}</li>
+        <li>{a("agr4")}</li>
+        <li data-testid="agreement-notice">{a("agr5", { days: noticeDays })}</li>
+        <li>{a("agr6")}</li>
+      </ol>
+      {houseRules && (
+        <div>
+          <p className="font-semibold text-brand-900">{a("agrJoinRules")}</p>
+          <p className="mt-1 whitespace-pre-line">{houseRules}</p>
+        </div>
+      )}
+      <p className="font-medium">{a("agrJoinEnd")}</p>
+    </article>
+  );
+}
