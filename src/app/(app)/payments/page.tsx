@@ -6,7 +6,9 @@ import { paymentRef } from "@/lib/ids";
 import { requireActor } from "@/lib/auth";
 import { monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, methodText, rupees } from "@/lib/format";
+import { allowed } from "@/lib/permissions";
 import { BankCheckForm } from "@/components/bank-check-form";
+import { bankCheckRange } from "@/lib/bank-range";
 import { rupeesExact } from "@/lib/format";
 import { parseDateInput, toDateInput } from "@/lib/dates";
 import type { MsgKey } from "@/lib/i18n";
@@ -28,13 +30,15 @@ export default async function PaymentsPage({
   searchParams: Promise<{ month?: string; q?: string; bank?: string; wait?: string }>;
 }) {
   const sp = await searchParams;
-  const { owner, staff } = await requireActor();
+  const { owner, staff, roles } = await requireActor();
   const { t, lang } = await getT();
   const month = sp.month && monthRange(sp.month) ? sp.month : periodKey(today());
   const range = monthRange(month)!;
   const q = (sp.q ?? "").trim().slice(0, 60);
   const num = /^\d{2,9}$/.test(q) ? Number(q) : null;
   const isOwner = !staff;
+  // The bank check is also for staff whose role can do it (accountant, co-owner): they get the 3-day reminder too.
+  const canBank = isOwner || allowed({ owner: false, roles }, "finance.edit");
   // "Waiting to confirm": every payment the owner still has to check, whatever the month.
   const wait = isOwner && sp.wait === "1";
   const waitingWhere = { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: null };
@@ -56,7 +60,7 @@ export default async function PaymentsPage({
     isOwner ? db.payment.count({ where: waitingWhere }) : 0,
   ]);
   const payOptions = (await openChargesOfOwner(owner.id)).map(({ tenantName, c }) => ({ id: c.id, open: c.open, label: `${tenantName} · ${c.ref} · ${chargeLabel(t, lang, c)} · ${rupees(c.open)}` }));
-  const [runs, pending] = isOwner
+  const [runs, pending] = canBank
     ? await Promise.all([
         db.bankCheckRun.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "desc" }, take: 6 }),
         db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: { not: null }, receiptAt: null } }),
@@ -64,6 +68,19 @@ export default async function PaymentsPage({
     : [[], 0];
   const last = runs[0];
   const nextFrom = last ? new Date(last.periodTo.getTime() + 86_400_000) : null;
+  // The bank check starts with the dates of the payments that are waiting: a day before the earliest to a day after the latest.
+  // Payments outside the dates the owner picks simply stay in the waiting tray.
+  const waitingDates = canBank
+    ? (await db.payment.findMany({
+        where: {
+          ...waitingWhere,
+          method: "UPI",
+          AND: [{ OR: [{ externalId: null }, { externalId: { startsWith: "wa:" } }] }, { OR: [{ bankStatus: null }, { bankStatus: "AMOUNT_UNREAD" }, { bankStatus: "NO_UTR" }] }],
+        },
+        select: { paidOn: true },
+      })).map((x) => x.paidOn)
+    : [];
+  const waitingRange = bankCheckRange(waitingDates);
   const total = payments.reduce((s, p) => s + p.amount, 0);
   const byMethod = new Map<string, number>();
   for (const p of payments) byMethod.set(p.method, (byMethod.get(p.method) ?? 0) + p.amount);
@@ -82,7 +99,7 @@ export default async function PaymentsPage({
                 <p className="text-sm text-muted">{t("addTenantsFirst")}</p>
               )}
             </SheetButton>
-              {isOwner && (
+              {canBank && (
               <SheetButton label={t("bcTitle")} title={t("bcTitle")} className="btn-secondary" wide testid="bank-check-open" openByDefault={sp.bank === "1"}>
                 <div>
               <div className="mb-3 space-y-1 rounded-lg bg-brand-50 px-3 py-2 text-sm" data-testid="bank-log">
@@ -102,7 +119,7 @@ export default async function PaymentsPage({
                   <p className="font-semibold text-brand-900">{t("bcNever")}</p>
                 )}
               </div>
-              <BankCheckForm from={toDateInput(nextFrom && nextFrom <= today() ? nextFrom : (last ? today() : new Date(Date.UTC(today().getUTCFullYear(), today().getUTCMonth(), 1))))} to={toDateInput(today())} pending={pending} />
+              <BankCheckForm from={toDateInput(waitingRange?.from ?? (nextFrom && nextFrom <= today() ? nextFrom : (last ? today() : new Date(Date.UTC(today().getUTCFullYear(), today().getUTCMonth(), 1)))))} to={toDateInput(waitingRange?.to ?? today())} pending={pending} auto={!!waitingRange} />
                 </div>
               </SheetButton>
             )}
