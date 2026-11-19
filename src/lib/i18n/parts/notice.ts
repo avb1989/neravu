@@ -134,9 +134,9 @@ export const notice = {
   },
   agrJoin3: {
     en: "The Occupant pays a refundable security deposit, as agreed with the Owner. It is refunded at move-out after adjusting unpaid rent, damages and other dues.",
-    kn: "Owner ಜೊತೆ ಒಪ್ಪಿದಂತೆ Occupant ಮರುಪಾವತಿಸಬಹುದಾದ security deposit ನೀಡುತ್ತಾರೆ. ಖಾಲಿ ಮಾಡುವಾಗ ಬಾಕಿ Rent, ಹಾನಿ ಮತ್ತು ಇತರ ಬಾಕಿಗಳನ್ನು ಕಳೆದು ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ.",
+    kn: "Owner ಜೊತೆ ಒಪ್ಪಿದಂತೆ Occupant ಹಿಂತಿರುಗಿಸುವ security deposit ನೀಡುತ್ತಾರೆ. ಖಾಲಿ ಮಾಡುವಾಗ ಬಾಕಿ Rent, ಹಾನಿ ಮತ್ತು ಇತರ ಬಾಕಿಗಳನ್ನು ಕಳೆದು ಹಿಂತಿರುಗಿಸಲಾಗುತ್ತದೆ.",
     te: "Owner తో అంగీకరించినట్లు Occupant తిరిగి ఇచ్చే security deposit ఇస్తారు. ఖాళీ చేసేటప్పుడు బాకీ Rent, నష్టాలు, ఇతర బాకీలు తీసివేసి తిరిగి ఇస్తారు.",
-    hi: "Occupant, Owner से तय हुई वापस मिलने वाली security deposit देगा। जाते समय बाकी Rent, नुकसान और दूसरी बकाया रकम काटकर वापस की जाएगी।",
+    hi: "Occupant, Owner से तय हुई वापस मिलने वाली security deposit देगा। जाते समय बाकी Rent, नुकसान और दूसरी बाकी रकम काटकर वापस की जाएगी।",
   },
   agrJoinRules: { en: "House rules", kn: "ಮನೆ ನಿಯಮಗಳು", te: "ఇంటి నియమాలు", hi: "घर के नियम" },
   agrJoinEnd: {
