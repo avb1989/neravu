@@ -36,7 +36,8 @@ export function BankCheckForm({ from, to, pending, auto = false }: { from: strin
         <button className="btn-primary" disabled={busy} data-testid="bank-run">{t("bcRun")}</button>
       </form>
       {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="bank-error">{state.error}</p>}
-      {state?.rows && (
+      {state?.note && <p className="rounded-lg bg-marigold-50 px-3 py-2 text-sm font-semibold text-marigold-900" data-testid="bank-outside">{state.note}</p>}
+      {state?.rows && state.rows.length > 0 && (
         <div className="space-y-3" data-testid="bank-result">
           {bad.length === 0 ? (
             <p className="rounded-lg bg-brand-50 px-3 py-2 font-semibold text-brand-900" data-testid="bank-all-matched">{t("bcAllMatched", { n: String(state.checked ?? 0) })}</p>
