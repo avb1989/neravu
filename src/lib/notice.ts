@@ -16,7 +16,7 @@ export function earliestMoveOut(noticeDays: number, from: Date): Date {
   return addDays(from, noticeDays);
 }
 
-/** The agreement is waiting for this tenant when they last agreed to a different number of days than today's. */
+/** The tenant has not yet seen the current agreement: the text they last saw said a different number of days. Used for the My PG notice; nothing is asked of them. */
 export function agreementPending(agreementDays: number | null | undefined, noticeDays: number): boolean {
   return agreementDays != null && agreementDays !== noticeDays;
 }
