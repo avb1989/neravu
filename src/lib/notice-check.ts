@@ -13,10 +13,20 @@ export type EarlyLeave = { moveOut: Date; earliest: Date; days: number; reason: 
  * ticked "Leave earlier than the notice period" and wrote a reason. Returns an error text, or the early-leave details
  * to pass to recordEarlyLeave once the move-out is saved (null when it is within the notice period).
  */
-export function noticeGate(noticeDays: number, date: Date, fd: FormData, t: TFn, lang: Lang = "en"): { error: string } | { early: EarlyLeave | null } {
-  const earliest = earliestMoveOut(noticeDays, today());
+export function noticeGate(
+  noticeDays: number,
+  date: Date,
+  fd: FormData,
+  t: TFn,
+  lang: Lang = "en",
+  /** `earliest` replaces today + notice days; `onNotice`: the tenant already gave notice for that date */
+  opts: { earliest?: Date; onNotice?: boolean } = {},
+): { error: string } | { early: EarlyLeave | null } {
+  const earliest = opts.earliest ?? earliestMoveOut(noticeDays, today());
   if (date >= earliest) return { early: null };
-  if (fd.get("early") !== "on") return { error: t("errNoticeEarly", { date: fmtDate(earliest, lang), n: noticeDays }) };
+  if (fd.get("early") !== "on") {
+    return { error: opts.onNotice ? t("errLeaveBeforeNotice", { date: fmtDate(earliest, lang) }) : t("errNoticeEarly", { date: fmtDate(earliest, lang), n: noticeDays }) };
+  }
   const reason = String(fd.get("earlyReason") ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
   if (reason.length < 3) return { error: t("errNoticeReason") };
   return { early: { moveOut: date, earliest, days: noticeDays, reason } };

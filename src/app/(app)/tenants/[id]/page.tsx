@@ -609,6 +609,9 @@ export default async function TenantPage({
                       {t.status === "ACTIVE" ? (
                         <NoticeDate name="moveOutDate" min={toDateInput(earliestOut)} defaultValue={toDateInput(earliestOut)} hint={earliestHint} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} />
                       ) : (
+                        t.status === "NOTICE" && t.moveOutDate ? (
+                          <NoticeDate name="moveOutDate" min={toDateInput(t.moveOutDate)} defaultValue={toDateInput(t.moveOutDate)} hint={tr("earliestOnNotice", { date: fmtDate(t.moveOutDate, lang) })} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} />
+                        ) : (
                         <input
                           className="input"
                           type="date"
@@ -616,6 +619,7 @@ export default async function TenantPage({
                           defaultValue={toDateInput(t.moveOutDate ?? asOf)}
                           required
                         />
+                        )
                       )}
                     </Field>
                   </ActionForm>
