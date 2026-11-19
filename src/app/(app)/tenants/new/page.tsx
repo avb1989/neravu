@@ -16,6 +16,8 @@ import { createTenant } from "@/app/actions/tenants";
 import { CopyButton } from "@/components/copy-button";
 import { WhatsAppIcon } from "@/components/icons";
 import { qrDataUrl } from "@/lib/qr";
+import { AgreementView } from "@/components/agreement-view";
+import { AgreementTerms } from "@/components/agreement-doc";
 import { appOrigin } from "@/lib/url";
 
 // Reading an ID photo can take a few seconds.
@@ -38,7 +40,7 @@ export default async function NewTenantPage({
   const defaultBed = bed ?? beds.find((b) => b.propertyId === (property ?? pre?.propertyId))?.id;
 
   // The other way in: the tenant fills the Join form themselves (QR at the reception, or the link on WhatsApp).
-  const properties = await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } });
+  const properties = await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true, address: true, city: true }, orderBy: { createdAt: "asc" } });
   const pick = properties.find((p) => p.id === (property ?? pre?.propertyId ?? beds.find((b) => b.id === bed)?.propertyId)) ?? properties[0];
   const joinUrl = pick ? `${await appOrigin()}/join/${pick.id}` : null;
   const joinQr = joinUrl ? await qrDataUrl(joinUrl, 360) : null;
@@ -181,6 +183,22 @@ export default async function NewTenantPage({
               </Field>
             </div>
           </Card>
+          {/* Shown to the new tenant by the staff member. Nothing is asked or signed in the app. */}
+          <div className="space-y-1">
+            <p className="text-sm text-muted">{t("agrStaffNote")}</p>
+            <AgreementView
+              agreement={
+                <AgreementTerms
+                  lang={lang}
+                  ownerName={owner.name}
+                  business={owner.businessName ?? pick?.name ?? owner.name}
+                  place={pick ? [pick.name, pick.address, pick.city].filter(Boolean).join(", ") : (owner.businessName ?? owner.name)}
+                  noticeDays={owner.noticeDays}
+                  houseRules={owner.houseRules}
+                />
+              }
+            />
+          </div>
         </ActionForm>
       )}
     </>

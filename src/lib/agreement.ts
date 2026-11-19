@@ -3,7 +3,7 @@ import { db } from "./db";
 import { agreementPending } from "./notice";
 import { tellTenant } from "./tell-tenant";
 
-/** Ask one tenant, on WhatsApp, to read and accept the agreement as it stands now. Never throws. */
+/** Tell one tenant, on WhatsApp, that the agreement changed and where to read it. Nothing is asked of them. Never throws. */
 export async function nudgeAgreement(ownerId: string, tenantId: string): Promise<void> {
   const [o, tn] = await Promise.all([
     db.owner.findUnique({ where: { id: ownerId }, select: { noticeDays: true } }),
@@ -15,15 +15,16 @@ export async function nudgeAgreement(ownerId: string, tenantId: string): Promise
 }
 
 /**
- * The notice period changed: everyone who is staying under the old text is now asked to accept the new one.
- * Tenants added from now on simply get the new text. Returns how many tenants were asked.
+ * The notice period changed: everyone who is staying is told (My PG shows a card, WhatsApp says to check the agreement there).
+ * Their approval is not asked, and the new number applies to them from now on. Tenants added from now on simply see the new text.
+ * Returns how many tenants were told.
  */
 export async function agreementChanged(ownerId: string, oldDays: number, newDays: number): Promise<number> {
   if (oldDays === newDays) return 0;
-  // Remember what each tenant who has not agreed to anything yet was signed up under.
+  // Remember which text each tenant has seen, so My PG can say what changed.
   await db.tenant.updateMany({ where: { ownerId, status: "ACTIVE", agreementDays: null }, data: { agreementDays: oldDays } });
   const tenants = await db.tenant.findMany({ where: { ownerId, status: "ACTIVE" }, select: { id: true, agreementDays: true } });
-  const ask = tenants.filter((t) => agreementPending(t.agreementDays, newDays));
-  for (const t of ask) await nudgeAgreement(ownerId, t.id);
-  return ask.length;
+  const tell = tenants.filter((t) => agreementPending(t.agreementDays, newDays));
+  for (const t of tell) await nudgeAgreement(ownerId, t.id);
+  return tell.length;
 }

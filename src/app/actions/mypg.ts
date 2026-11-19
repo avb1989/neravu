@@ -130,15 +130,3 @@ export async function requestDeposit(token: string, _: FormState): Promise<FormS
   revalidatePath("/", "layout");
   return { ok: t("mpDepositSent"), at: Date.now() };
 }
-
-/** Public: the tenant reads the changed rent agreement and accepts it. Kept on their record with the date. */
-export async function acceptAgreement(token: string, _: FormState): Promise<FormState> {
-  const { t } = await getT();
-  if (await tooMany("tenant-agree", 10, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
-  const tn = await tenantFor(token);
-  if (!tn || tn.status !== "ACTIVE") return { error: t("errBadLink") };
-  const o = await db.owner.findUnique({ where: { id: tn.ownerId }, select: { noticeDays: true } });
-  await db.tenant.update({ where: { id: tn.id }, data: { agreementDays: o?.noticeDays ?? 30, agreementAcceptedAt: new Date() } });
-  revalidatePath("/", "layout");
-  return { ok: t("agrAccepted"), at: Date.now() };
-}

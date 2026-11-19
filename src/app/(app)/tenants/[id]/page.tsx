@@ -3,8 +3,7 @@ import { ScreenshotLink } from "@/components/screenshot-link";
 import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
 import { NoticeDate } from "@/components/notice-date";
-import { agreementPending, earliestMoveOut } from "@/lib/notice";
-import { nudgeAgreementAction } from "@/app/actions/agreement";
+import { earliestMoveOut } from "@/lib/notice";
 import { settlementDraft } from "@/lib/refund";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -91,7 +90,6 @@ export default async function TenantPage({
   const earliestOut = earliestMoveOut(owner.noticeDays, today());
   const earliestHint = tr("earliestHint", { date: fmtDate(earliestOut, lang), n: owner.noticeDays });
   const overrides = await db.noticeOverride.findMany({ where: { tenantId: t.id }, orderBy: { createdAt: "desc" }, take: 3 });
-  const agrPending = t.status === "ACTIVE" && agreementPending(t.agreementDays, owner.noticeDays);
   // Every tenant has a My PG link (receipts, complaints, notice), even without online payment.
   const tokens = await payTokens(owner.id, [t.id]);
   const payUrl = tokens.get(t.id) ? `${await appOrigin()}/pay/${tokens.get(t.id)}` : undefined;
@@ -276,13 +274,7 @@ export default async function TenantPage({
           <Link href={`/tenants/${t.id}/settlement`} className="btn-secondary btn-sm mt-2">{tr("setBtn")}</Link>
         </div>
       )}
-      {agrPending && (
-        <div className="mb-4 rounded-xl border border-marigold-200 bg-marigold-100 px-4 py-3 text-sm text-marigold-700" data-testid="agreement-pending">
-          <p>{tr("agrStatusPending", { days: owner.noticeDays })}</p>
-          <ActionForm action={nudgeAgreementAction.bind(null, t.id)} submitLabel={tr("agrRemind")} submitClassName="btn-secondary btn-sm mt-2" />
-        </div>
-      )}
-      {t.status === "ACTIVE" && t.agreementAcceptedAt && !agrPending && (
+      {t.status === "ACTIVE" && t.agreementAcceptedAt && (
         <p className="mb-4 rounded-lg bg-canvas px-4 py-3 text-sm text-muted" data-testid="agreement-accepted">{tr("agrStatusAccepted", { date: fmtDate(t.agreementAcceptedAt, lang) })}</p>
       )}
       {overrides.length > 0 && (
