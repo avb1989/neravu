@@ -6,7 +6,7 @@ import { requireCap } from "@/lib/auth";
 import { today, parseDateInput } from "@/lib/dates";
 import { str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
-import { compareWithStatement, type CheckStatus } from "@/lib/bank-statement";
+import { compareWithStatement, statementCoverage, statementCovers, type CheckStatus } from "@/lib/bank-statement";
 import { readStatementFile } from "@/lib/bank-file";
 import { fmtAmount } from "@/lib/payamount";
 import { fmtDate, rupees, rupeesExact } from "@/lib/format";
@@ -15,7 +15,7 @@ import { reconciledNow } from "@/lib/reconcile";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 
 export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
-export type BankCheckState = { error?: string; at?: number; checked?: number; matched?: number; added?: number; rows?: BankRow[] } | undefined;
+export type BankCheckState = { error?: string; note?: string; at?: number; checked?: number; matched?: number; added?: number; rows?: BankRow[] } | undefined;
 
 const MAX_BYTES = 8_000_000;
 
@@ -54,11 +54,17 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   });
   if (payments.length === 0) return { error: t("bcErrNone") };
 
-  const results = compareWithStatement(
+  const cov = statementCoverage(st);
+  const allResults = compareWithStatement(
     payments.map((p) => ({ id: p.id, utr: p.reference ? p.reference.replace(/\s/g, "") : null, exactPaise: p.amount * 100 + p.roundingPaise, creditedRupees: p.amount })),
     st,
   );
   const byId = new Map(payments.map((p) => [p.id, p]));
+  // A payment the statement cannot speak for (its day is not in the statement) is not judged: it stays waiting, nothing is added to
+  // the tenant's dues and the tenant is not told. The person who downloaded the statement chose the wrong dates, not the tenant.
+  const outside = allResults.filter((r) => r.status === "MISSING" && !statementCovers(cov, byId.get(r.id)!.paidOn));
+  const outsideIds = new Set(outside.map((r) => r.id));
+  const results = allResults.filter((r) => !outsideIds.has(r.id));
   const now = new Date();
   const day = today();
   const rows: BankRow[] = [];
@@ -89,9 +95,16 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
     if ((r.status === "MATCHED" || r.status === "MORE") && !p.reconciledAt) await sendPaymentReceipt(p.id).catch(() => null);
   }
   const matched = rows.filter((r) => r.status === "MATCHED").length;
+  let note: string | undefined;
+  if (outside.length) {
+    const latest = outside.reduce((a, r) => (byId.get(r.id)!.paidOn > a ? byId.get(r.id)!.paidOn : a), byId.get(outside[0].id)!.paidOn);
+    note = cov
+      ? t("bcOutside", { n: String(outside.length), from: fmtDate(cov.first), to: fmtDate(cov.last), latest: fmtDate(new Date(latest.getTime() + 86_400_000)) })
+      : t("bcNoDates", { n: String(outside.length) });
+  }
   await db.bankCheckRun.create({ data: { ownerId: owner.id, periodFrom: from, periodTo: to, fileName: file.name.slice(0, 120), checked: rows.length, matched, addedRupees: added } });
   revalidatePath("/", "layout");
-  return { at: Date.now(), checked: rows.length, matched, added, rows };
+  return { at: Date.now(), checked: rows.length, matched, added, rows, note };
 }
 
 /** After a check: send the WhatsApp receipt (picture with a text caption) to every tenant whose payment the bank confirmed. */

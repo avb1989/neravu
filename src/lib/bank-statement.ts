@@ -37,7 +37,7 @@ export function toPaise(cell: string): number | null {
   return Math.round(Number(s) * 100);
 }
 
-export type StatementRow = { text: string; credit: number | null; numbers: number[] };
+export type StatementRow = { text: string; credit: number | null; numbers: number[]; date?: Date | null };
 export type Statement = { rows: StatementRow[]; creditColumn: boolean };
 
 /** Read a CSV statement. */
@@ -56,6 +56,7 @@ export function statementFromRows(all: string[][]): Statement {
   }
   const rows = all.slice(headerAt + 1).map((cells) => ({
     text: cells.join(" "),
+    date: findDate(cells.join(" ")),
     credit: creditCol >= 0 ? toPaise(cells[creditCol] ?? "") : null,
     numbers: cells.flatMap((c) => (cells.length === 1 ? c.split(/\s+/) : [c])).map(toPaise).filter((n): n is number => n !== null),
   }));
@@ -90,4 +91,48 @@ export function compareWithStatement(payments: CheckPayment[], st: Statement): C
     if (bank < p.exactPaise) return { id: p.id, status: "SHORT", bankPaise: bank, addRupees: Math.ceil((p.exactPaise - bank) / 100) };
     return { id: p.id, status: "MORE", bankPaise: bank, addRupees: 0 };
   });
+}
+
+
+const MONTHS: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const utc = (y: number, m: number, d: number): Date | null => {
+  if (y < 100) y += 2000;
+  if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCMonth() === m - 1 ? dt : null;
+};
+
+/** The first date written on a statement line: 2026-11-15, 15/11/2026, 15-11-26, 15.11.2026, 15 Nov 2026, 15-Nov-26. India writes the day first. */
+export function findDate(text: string): Date | null {
+  let m = /(?<!\d)(20\d{2})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(text);
+  if (m) return utc(+m[1], +m[2], +m[3]);
+  m = /(?<!\d)(\d{1,2})[/-](\d{1,2})[/-](20\d{2}|\d{2})(?!\d)/.exec(text);
+  if (m) return utc(+m[3], +m[2], +m[1]);
+  m = /(?<!\d)(\d{1,2})\.(\d{1,2})\.(20\d{2})(?!\d)/.exec(text);
+  if (m) return utc(+m[3], +m[2], +m[1]);
+  m = /(?<!\d)(\d{1,2})[ -]([A-Za-z]{3})[A-Za-z]*[ ,-]+(20\d{2}|\d{2})(?!\d)/.exec(text);
+  if (m && MONTHS[m[2].toLowerCase()]) return utc(+m[3], MONTHS[m[2].toLowerCase()], +m[1]);
+  return null;
+}
+
+/** The first and last dates the statement shows, or null when none could be read. */
+export function statementCoverage(st: Statement): { first: Date; last: Date } | null {
+  let first: Date | null = null;
+  let last: Date | null = null;
+  for (const r of st.rows) {
+    const d = r.date ?? null;
+    if (!d) continue;
+    if (!first || d < first) first = d;
+    if (!last || d > last) last = d;
+  }
+  return first && last ? { first, last } : null;
+}
+
+/**
+ * Can the statement tell us a payment made on `paidOn` is missing? Only when it covers that day and carries on past it
+ * (a statement that stops on the day itself may have been downloaded before the credit came). Otherwise the payment was
+ * simply not looked at: the person who downloaded the statement chose the wrong dates, not the tenant.
+ */
+export function statementCovers(cov: { first: Date; last: Date } | null, paidOn: Date): boolean {
+  return !!cov && paidOn >= cov.first && paidOn < cov.last;
 }

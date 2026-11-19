@@ -11,7 +11,7 @@ import { alertOwner, inWindow, pendingThanks } from "./wa-care";
 import { cashPosition, caretakerCash, earnedIn } from "./money";
 import { syncTasks } from "./tasks";
 import { bankCheckNudge, cashBookNudge, electricityNudge, heldCashNudge, leadFollowUpNudge, monthSummaryNudge } from "./owner-nudges";
-import { OWNER_ONLY_KINDS } from "./tasks-rules";
+import { visibleKind } from "./tasks-rules";
 import { summarize, taskState } from "./tasks-rules";
 
 // The daily care messages: the morning list of jobs (caretakers), one 6 PM reminder for what is left
@@ -106,7 +106,7 @@ async function morning(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<numbe
     .map((k) => t("wcLnCk", { title: k.title, n: k.items.length }));
   const jobLines = jobsToMention(c.jobs, asOf).map(({ j }) => jobLine(t, j, asOf));
   // Today's task list is made now, so it is ready (and the owner's evening report counts from it).
-  const taskCount = (await syncTasks(owner.id, asOf)).filter((x) => x.status === "OPEN" && !OWNER_ONLY_KINDS.includes(x.kind)).length;
+  const taskCount = (await syncTasks(owner.id, asOf)).filter((x) => x.status === "OPEN" && visibleKind(x.kind, { staff: true, finance: false })).length;
   let sent = 0;
   for (const p of people) {
     const key = `morning:${p.id}:${asOf.toISOString().slice(0, 10)}`;
@@ -191,7 +191,7 @@ async function alerts(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number
 async function evening(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number> {
   if (!owner.careMorning) return 0;
   const lang = asLang(owner.language);
-  const openTasks = (await syncTasks(owner.id, asOf)).filter((x) => x.status === "OPEN" && !OWNER_ONLY_KINDS.includes(x.kind)).length;
+  const openTasks = (await syncTasks(owner.id, asOf)).filter((x) => x.status === "OPEN" && visibleKind(x.kind, { staff: true, finance: false })).length;
   const lines = [
     ...(openTasks ? [t("tkWaNudge", { n: openTasks })] : []),
     ...c.checklists.filter((k) => k.frequency === "DAILY" && doneLeft(c, k, asOf) > 0).map((k) => t("wcLnCkLeft", { title: k.title, left: doneLeft(c, k, asOf), total: k.items.length })),
