@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { Badge, Card } from "@/components/ui";
+import { JOBS } from "@/lib/job-run";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin health" };
@@ -36,6 +37,10 @@ export default async function AdminHealth() {
     db.adminLog.findFirst({ orderBy: { at: "desc" }, select: { at: true } }).catch(() => null),
   ]);
   const t = (d?: Date | null) => (d ? d.toISOString().slice(0, 16).replace("T", " ") + " UTC" : "never");
+  const runs = new Map((await db.jobRun.findMany().catch(() => [])).map((r) => [r.name, r]));
+  // India time, for reading on a phone.
+  const ist = (d: Date) => d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const DAY = 26 * 3600_000;
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-brand-900">Health</h1>
@@ -55,6 +60,26 @@ export default async function AdminHealth() {
           </ul>
         </Card>
       </div>
+      <Card title="Scheduled jobs">
+        <ul className="divide-y divide-line text-sm" data-testid="jobs">
+          {JOBS.map((j) => {
+            const r = runs.get(j.name);
+            const late = r && Date.now() - r.lastAt.getTime() > DAY;
+            return (
+              <li key={j.name} className="py-2" data-testid={`job-${j.name}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-brand-900">{j.when} · {j.what}</span>
+                  {!r ? <Badge tone="amber">never ran</Badge> : !r.ok ? <Badge tone="red">failed</Badge> : late ? <Badge tone="amber">not run for a day</Badge> : <Badge tone="green">ok</Badge>}
+                </div>
+                <p className="text-xs text-muted">
+                  {r ? `Last run ${ist(r.lastAt)} · ${r.detail ?? ""}` : "No run recorded yet"}
+                  {r && !r.ok && r.lastOkAt ? ` · last good run ${ist(r.lastOkAt)}` : ""}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </Card>
       <Card title="Settings on the server">
         <ul className="divide-y divide-line text-sm" data-testid="settings">
           {SETTINGS.map(([k, why, must]) => {
