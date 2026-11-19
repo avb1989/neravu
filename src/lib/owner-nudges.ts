@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { rupees } from "./format";
+import { fmtDate, rupees } from "./format";
 import { asLang, makeT } from "./i18n";
 import { tenantBalances } from "./ledger";
 import { caretakerCash, cashPosition, earnedIn } from "./money";
@@ -88,5 +88,29 @@ export async function electricityNudge(o: Owner, asOf: Date): Promise<number> {
   const t = makeT(lang);
   const month = from.toLocaleDateString(lang === "en" ? "en-IN" : `${lang}-IN`, { month: "long", timeZone: "UTC" });
   const r = await alertOwner(o.id, t("onElec", { month, n: left, url: `${origin()}/electricity` }));
+  return r.ok ? 1 : 0;
+}
+
+/**
+ * Morning: leads whose follow-up date is today (or has passed and they are still open). One message listing them,
+ * so the owner calls them back. Once a day.
+ */
+export async function leadFollowUpNudge(o: Owner, asOf: Date): Promise<number> {
+  const leads = await db.lead.findMany({
+    where: { ownerId: o.id, status: { in: ["NEW", "CONTACTED", "VISIT"] }, followUpOn: { not: null, lt: new Date(asOf.getTime() + 86400_000), gte: new Date(asOf.getTime() - 14 * 86400_000) } },
+    select: { name: true, phone: true, followUpOn: true, createdAt: true },
+    orderBy: { followUpOn: "asc" },
+    take: 20,
+  });
+  if (!leads.length || !(await once(`leadfu:${o.id}:${day(asOf)}`))) return 0;
+  const lang = asLang(o.language);
+  const t = makeT(lang);
+  const lines = leads.slice(0, 5).map((l) =>
+    l.followUpOn! < asOf
+      ? t("onLeadLate", { name: l.name, phone: l.phone, date: fmtDate(l.followUpOn!, lang) })
+      : t("onLeadLine", { name: l.name, phone: l.phone, date: fmtDate(l.createdAt, lang) }),
+  );
+  const more = leads.length > 5 ? ` ${t("onLeadMore", { n: leads.length - 5 })}` : "";
+  const r = await alertOwner(o.id, t("onLeads", { n: leads.length, list: lines.join("; "), url: `${origin()}/leads` }) + more);
   return r.ok ? 1 : 0;
 }

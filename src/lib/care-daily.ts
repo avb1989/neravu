@@ -10,7 +10,7 @@ import { waNumber } from "./whatsapp-utils";
 import { alertOwner, inWindow, pendingThanks } from "./wa-care";
 import { cashPosition, caretakerCash, earnedIn } from "./money";
 import { syncTasks } from "./tasks";
-import { cashBookNudge, electricityNudge, heldCashNudge, monthSummaryNudge } from "./owner-nudges";
+import { cashBookNudge, electricityNudge, heldCashNudge, leadFollowUpNudge, monthSummaryNudge } from "./owner-nudges";
 import { OWNER_ONLY_KINDS } from "./tasks-rules";
 import { summarize, taskState } from "./tasks-rules";
 
@@ -379,7 +379,7 @@ export async function runCare(slot: Slot, now = new Date()): Promise<{ owners: n
         sent += await cashBookNudge(o, asOf);
         continue;
       }
-      if (slot === "morning") sent += (await heldCashNudge(o, asOf)) + (await monthSummaryNudge(o, asOf)) + (await electricityNudge(o, asOf));
+      if (slot === "morning") sent += (await heldCashNudge(o, asOf)) + (await monthSummaryNudge(o, asOf)) + (await electricityNudge(o, asOf)) + (await leadFollowUpNudge(o, asOf));
       if (slot !== "report" && !o.careMorning) continue;
       const c = await load(o, asOf);
       // The 8 PM message also carries the money lines, so it goes out even when there is no care to report.
