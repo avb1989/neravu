@@ -2,6 +2,9 @@ import { PaymentConfirm } from "@/components/payment-confirm";
 import { ScreenshotLink } from "@/components/screenshot-link";
 import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
+import { NoticeDate } from "@/components/notice-date";
+import { agreementPending, earliestMoveOut } from "@/lib/notice";
+import { nudgeAgreementAction } from "@/app/actions/agreement";
 import { settlementDraft } from "@/lib/refund";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -84,6 +87,11 @@ export default async function TenantPage({
   if (!t) notFound();
   // On notice: the settlement as it will stand on the move-out day.
   const draft = t.status === "NOTICE" ? await settlementDraft(owner.id, t.id) : null;
+  // The earliest move-out date: today + the notice period. Earlier needs a written reason.
+  const earliestOut = earliestMoveOut(owner.noticeDays, today());
+  const earliestHint = tr("earliestHint", { date: fmtDate(earliestOut, lang), n: owner.noticeDays });
+  const overrides = await db.noticeOverride.findMany({ where: { tenantId: t.id }, orderBy: { createdAt: "desc" }, take: 3 });
+  const agrPending = t.status === "ACTIVE" && agreementPending(t.agreementDays, owner.noticeDays);
   // Every tenant has a My PG link (receipts, complaints, notice), even without online payment.
   const tokens = await payTokens(owner.id, [t.id]);
   const payUrl = tokens.get(t.id) ? `${await appOrigin()}/pay/${tokens.get(t.id)}` : undefined;
@@ -266,6 +274,25 @@ export default async function TenantPage({
             <dd className="text-right font-bold text-brand-900">{rupees(draft.owes > 0 ? draft.owes : draft.refund)}</dd>
           </dl>
           <Link href={`/tenants/${t.id}/settlement`} className="btn-secondary btn-sm mt-2">{tr("setBtn")}</Link>
+        </div>
+      )}
+      {agrPending && (
+        <div className="mb-4 rounded-xl border border-marigold-200 bg-marigold-100 px-4 py-3 text-sm text-marigold-700" data-testid="agreement-pending">
+          <p>{tr("agrStatusPending", { days: owner.noticeDays })}</p>
+          <ActionForm action={nudgeAgreementAction.bind(null, t.id)} submitLabel={tr("agrRemind")} submitClassName="btn-secondary btn-sm mt-2" />
+        </div>
+      )}
+      {t.status === "ACTIVE" && t.agreementAcceptedAt && !agrPending && (
+        <p className="mb-4 rounded-lg bg-canvas px-4 py-3 text-sm text-muted" data-testid="agreement-accepted">{tr("agrStatusAccepted", { date: fmtDate(t.agreementAcceptedAt, lang) })}</p>
+      )}
+      {overrides.length > 0 && (
+        <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3 text-sm" data-testid="notice-overrides">
+          <p className="font-semibold text-brand-900">{tr("ovTitle")}</p>
+          <ul className="mt-1 space-y-1 text-muted">
+            {overrides.map((o) => (
+              <li key={o.id}>{tr("ovLine", { date: fmtDate(o.createdAt, lang), moveOut: fmtDate(o.moveOut, lang), earliest: fmtDate(o.earliest, lang), by: o.byName, reason: o.reason })}</li>
+            ))}
+          </ul>
         </div>
       )}
       {t.remindersPausedUntil && t.remindersPausedUntil > new Date() && (
@@ -551,7 +578,7 @@ export default async function TenantPage({
                 {t.status === "ACTIVE" ? (
                   <ActionForm action={giveNotice.bind(null, t.id)} submitLabel={tr("recordNotice")} submitClassName="btn-secondary">
                     <Field label={tr("expectedMoveOut")}>
-                      <input className="input" type="date" name="moveOutDate" required />
+                      <NoticeDate name="moveOutDate" min={toDateInput(earliestOut)} defaultValue={toDateInput(earliestOut)} hint={earliestHint} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} />
                     </Field>
                   </ActionForm>
                 ) : (
@@ -579,13 +606,17 @@ export default async function TenantPage({
                         tr("settlementHint", { dues: rupees(s.outstanding), dep: rupees(t.deposit) })
                       }
                     >
-                      <input
-                        className="input"
-                        type="date"
-                        name="moveOutDate"
-                        defaultValue={toDateInput(t.moveOutDate ?? asOf)}
-                        required
-                      />
+                      {t.status === "ACTIVE" ? (
+                        <NoticeDate name="moveOutDate" min={toDateInput(earliestOut)} defaultValue={toDateInput(earliestOut)} hint={earliestHint} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} />
+                      ) : (
+                        <input
+                          className="input"
+                          type="date"
+                          name="moveOutDate"
+                          defaultValue={toDateInput(t.moveOutDate ?? asOf)}
+                          required
+                        />
+                      )}
                     </Field>
                   </ActionForm>
                 </div>

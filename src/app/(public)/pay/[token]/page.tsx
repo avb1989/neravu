@@ -1,4 +1,5 @@
 import { ReceiptDownload } from "@/components/receipt-download";
+import { agreementPending, earliestMoveOut } from "@/lib/notice";
 import { tenantCodeText } from "@/lib/ids";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
@@ -60,8 +61,9 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       monthlyRent: true,
       deposit: true,
       moveInDate: true,
+      agreementDays: true,
       bed: { select: { label: true, room: { select: { number: true } } } },
-      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, cashfreeEnabled: true, payConfirm: true, houseRules: true } },
+      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, cashfreeEnabled: true, payConfirm: true, houseRules: true, noticeDays: true } },
       property: { select: { name: true } },
     },
   });
@@ -91,6 +93,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const o = tenant.owner;
   const payee = o.businessName ?? tenant.property.name;
   const first = tenant.name.split(" ")[0];
+  const earliestLeave = earliestMoveOut(o.noticeDays, asOf);
+  const agrPending = tenant.status === "ACTIVE" && agreementPending(tenant.agreementDays, o.noticeDays);
   // A payment recorded in the last 15 minutes: the tenant has just paid, show it and the receipt at once.
   const justPaid = receipts.find((p) => p.amount > 0 && Date.now() - p.createdAt.getTime() < 15 * 60_000) ?? null;
   const rzp = (o.paymentMode === "RAZORPAY" && o.razorpayEnabled) || (o.paymentMode === "CASHFREE" && o.cashfreeEnabled);
@@ -360,7 +364,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             ) : (
               <ActionForm action={requestLeave.bind(null, token)} submitLabel={t("mpLeaveSend")} submitClassName="btn-secondary" resetOnSuccess>
                 <Field label={t("mpLeaveDate")}>
-                  <input name="date" type="date" className="input" required min={toDateInput(asOf)} defaultValue={toDateInput(addDays(asOf, 30))} />
+                  <input name="date" type="date" className="input" required min={toDateInput(earliestLeave)} defaultValue={toDateInput(earliestLeave)} data-testid="leave-date" />
+                  <p className="mt-1 text-xs text-muted" data-testid="leave-earliest">{t("mpLeaveEarliest", { date: fmtDate(earliestLeave, lang), n: o.noticeDays })}</p>
                 </Field>
                 <Field label={t("note")}>
                   <input name="note" className="input" maxLength={300} />
@@ -407,6 +412,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             </div>
           )}
           {o.houseRules && <p className="mt-3 text-sm whitespace-pre-line text-muted">{o.houseRules}</p>}
+          {tenant.status === "ACTIVE" && <a href={`/pay/${token}/agreement`} className="mt-3 inline-block text-sm font-semibold text-brand-700 underline" data-testid="agreement-link">{t("agrViewTitle")}</a>}
         </Card> },
     { id: "phone", title: t("tilePhone"), status: t("tilePhoneSub"), icon: ic("smartphone"), body:         <Card>
           <p className="text-sm text-muted">{t("mpAddHomeBody")}</p>
@@ -434,6 +440,15 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
         }
         top={
           <div className="space-y-4">
+            {agrPending && (
+              <Card>
+                <div data-testid="agreement-card">
+                  <p className="text-base font-semibold text-brand-900">{t("agrCardTitle")}</p>
+                  <p className="mt-1 text-sm text-muted">{t("agrCardBody", { days: o.noticeDays, old: tenant.agreementDays ?? o.noticeDays })}</p>
+                  <a href={`/pay/${token}/agreement`} className="btn-primary mt-3 w-full justify-center" data-testid="agreement-read">{t("agrRead")}</a>
+                </div>
+              </Card>
+            )}
             {justPaid && (
           <Card>
             <div data-testid="just-paid">
