@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
+import { settlementDraft } from "@/lib/refund";
+import { rupees } from "@/lib/format";
 import { today } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 
@@ -17,7 +19,10 @@ export async function acceptLeave(id: string): Promise<{ ok?: string; error?: st
   }
   await db.tenantRequest.update({ where: { id }, data: { status: "DONE" } });
   revalidatePath("/", "layout");
-  return { ok: t("noticeRecorded") };
+  // The settlement draft is ready at once: say what it comes to.
+  const d = await settlementDraft(owner.id, r.tenantId);
+  if (!d) return { ok: t("noticeRecorded") };
+  return { ok: d.owes > 0 ? t("noticeDraftOwes", { amt: rupees(d.owes) }) : t("noticeDraftRefund", { amt: rupees(d.refund) }) };
 }
 
 export async function dismissRequest(id: string): Promise<{ ok?: string; error?: string }> {

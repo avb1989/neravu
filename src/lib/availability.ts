@@ -25,3 +25,27 @@ export async function availability(propertyId: string): Promise<Availability[]> 
   }
   return [...by.values()].sort((a, b) => a.sharing - b.sharing);
 }
+
+export type FreeingSoon = { sharing: number; date: Date; n: number; rent: number };
+
+/**
+ * Beds that come free soon: a tenant on notice with a move-out date in the next 60 days. Shown as "free from <date>"
+ * wherever empty beds are shared, so a new tenant can be found before the old one leaves.
+ */
+export async function freeingSoon(propertyId: string, asOf: Date = new Date()): Promise<FreeingSoon[]> {
+  const until = new Date(asOf.getTime() + 60 * 86400_000);
+  const leaving = await db.tenant.findMany({
+    where: { propertyId, status: "NOTICE", moveOutDate: { gt: asOf, lte: until }, bedId: { not: null } },
+    select: { moveOutDate: true, bed: { select: { room: { select: { sharing: true, rent: true } } } } },
+    orderBy: { moveOutDate: "asc" },
+  });
+  const by = new Map<string, FreeingSoon>();
+  for (const l of leaving) {
+    if (!l.bed || !l.moveOutDate) continue;
+    const key = `${l.bed.room.sharing}:${l.moveOutDate.toISOString().slice(0, 10)}`;
+    const cur = by.get(key);
+    if (cur) cur.n += 1;
+    else by.set(key, { sharing: l.bed.room.sharing, date: l.moveOutDate, n: 1, rent: l.bed.room.rent });
+  }
+  return [...by.values()];
+}
