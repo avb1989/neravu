@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { addDays, parseDateInput, today } from "@/lib/dates";
 import { optStr, str } from "@/lib/forms";
+import { fmtDate } from "@/lib/format";
+import { earliestMoveOut } from "@/lib/notice";
 import { tooMany } from "@/lib/throttle";
 import { getT } from "@/lib/i18n/server";
 import type { FormState } from "@/components/action-form";
@@ -96,12 +98,16 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
 
 /** Public: the tenant says they want to leave. It becomes a request the owner accepts; nothing changes by itself. */
 export async function requestLeave(token: string, _: FormState, fd: FormData): Promise<FormState> {
-  const { t } = await getT();
+  const { t, lang } = await getT();
   if (await tooMany("tenant-leave", 6, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
   const tn = await tenantFor(token);
   if (!tn || tn.status !== "ACTIVE") return { error: t("errBadLink") };
   const date = parseDateInput(str(fd, "date"));
   if (!date || date < today() || date > addDays(today(), 365)) return { error: t("mpLeaveBadDate") };
+  // The agreement's notice period. Leaving earlier is for the manager to allow (with a written reason), not for the tenant to pick.
+  const o = await db.owner.findUnique({ where: { id: tn.ownerId }, select: { noticeDays: true } });
+  const earliest = earliestMoveOut(o?.noticeDays ?? 30, today());
+  if (date < earliest) return { error: t("mpLeaveTooSoon", { date: fmtDate(earliest, lang), n: o?.noticeDays ?? 30 }) };
   const pending = await db.tenantRequest.findFirst({ where: { tenantId: tn.id, kind: "NOTICE", status: "PENDING" } });
   const data = { date, note: optStr(fd, "note")?.slice(0, 300) ?? null };
   if (pending) await db.tenantRequest.update({ where: { id: pending.id }, data });
@@ -123,4 +129,16 @@ export async function requestDeposit(token: string, _: FormState): Promise<FormS
   }
   revalidatePath("/", "layout");
   return { ok: t("mpDepositSent"), at: Date.now() };
+}
+
+/** Public: the tenant reads the changed rent agreement and accepts it. Kept on their record with the date. */
+export async function acceptAgreement(token: string, _: FormState): Promise<FormState> {
+  const { t } = await getT();
+  if (await tooMany("tenant-agree", 10, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
+  const tn = await tenantFor(token);
+  if (!tn || tn.status !== "ACTIVE") return { error: t("errBadLink") };
+  const o = await db.owner.findUnique({ where: { id: tn.ownerId }, select: { noticeDays: true } });
+  await db.tenant.update({ where: { id: tn.id }, data: { agreementDays: o?.noticeDays ?? 30, agreementAcceptedAt: new Date() } });
+  revalidatePath("/", "layout");
+  return { ok: t("agrAccepted"), at: Date.now() };
 }

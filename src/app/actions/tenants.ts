@@ -8,7 +8,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
-import { requireCap } from "@/lib/auth";
+import { requireCap, requireCapActor } from "@/lib/auth";
+import { noticeGate, recordEarlyLeave } from "@/lib/notice-check";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
 import { openChargesOfTenant } from "@/lib/charge-pay-db";
@@ -192,17 +193,21 @@ export async function changeBed(id: string, _: FormState, fd: FormData): Promise
 }
 
 export async function giveNotice(id: string, _: FormState, fd: FormData): Promise<FormState> {
-  const { t: tr } = await getT();
-  const owner = await requireCap("tenants.manage");
+  const { t: tr, lang } = await getT();
+  const { owner, staff } = await requireCapActor("tenants.manage");
   const t = await ownedTenant(owner.id, id);
   if (t.status !== "ACTIVE") return { error: tr("errNotActive") };
   const leaving = parseDateInput(str(fd, "moveOutDate"));
   if (!leaving) return { error: tr("errExpectedMoveOut") };
   if (leaving < t.moveInDate) return { error: tr("errMoveOutBefore") };
+  // At least the notice period from today, unless the reason for leaving earlier is written down.
+  const gate = noticeGate(owner.noticeDays, leaving, fd, tr, lang);
+  if ("error" in gate) return { error: gate.error };
   await db.tenant.update({
     where: { id },
     data: { status: "NOTICE", noticeDate: today(), moveOutDate: leaving },
   });
+  if (gate.early) await recordEarlyLeave(owner.id, id, t.name, staff?.name ?? owner.name, gate.early);
   revalidatePath(`/tenants/${id}`);
   return { ok: tr("noticeRecorded"), at: Date.now() };
 }
@@ -221,13 +226,17 @@ export async function cancelNotice(id: string, _: FormState): Promise<FormState>
 }
 
 export async function moveOut(id: string, _: FormState, fd: FormData): Promise<FormState> {
-  const { t: tr } = await getT();
-  const owner = await requireCap("tenants.manage");
+  const { t: tr, lang } = await getT();
+  const { owner, staff } = await requireCapActor("tenants.manage");
   const t = await ownedTenant(owner.id, id);
   if (t.status === "MOVED_OUT") return { error: tr("errAlreadyMovedOut") };
   const date = parseDateInput(str(fd, "moveOutDate"));
   if (!date) return { error: tr("errMoveOutDate") };
   if (date < t.moveInDate) return { error: tr("errMoveOutBefore") };
+  // Someone who never gave notice follows the notice period too; someone already on notice was checked then.
+  const gate = t.status === "ACTIVE" ? noticeGate(owner.noticeDays, date, fd, tr, lang) : { early: null };
+  if ("error" in gate) return { error: gate.error };
+  if (gate.early) await recordEarlyLeave(owner.id, id, t.name, staff?.name ?? owner.name, gate.early);
   // Bill everything up to the move-out date, then free the bed.
   await db.tenant.update({ where: { id }, data: { moveOutDate: date } });
   await syncRentCharges(owner.id, id);

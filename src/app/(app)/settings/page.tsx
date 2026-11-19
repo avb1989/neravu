@@ -11,7 +11,7 @@ import { db } from "@/lib/db";
 import { ownerCode } from "@/lib/ids";
 import { getT } from "@/lib/i18n/server";
 import { appOrigin } from "@/lib/url";
-import { saveSettings } from "@/app/actions/settings";
+import { saveNoticeDays, saveSettings } from "@/app/actions/settings";
 import { savePayConfirm, simulateBankAlert, uploadBankEmail } from "@/app/actions/pay-confirm";
 import { ActionButton } from "@/components/today-actions";
 import { taggedRupees } from "@/lib/paycode";
@@ -69,6 +69,14 @@ export default async function SettingsPage() {
                 <Field label={t("houseRulesLabel")} hint={t("houseRulesHint")}>
                   <textarea name="houseRules" className="input" rows={4} maxLength={800} defaultValue={owner.houseRules ?? ""} />
                 </Field>
+              </ActionForm>
+            </SheetButton>
+            <SheetButton label={<TileLabel icon="📅" title={t("noticeTile")} hint={t("noticeTileHint", { n: owner.noticeDays })} />} title={t("noticeTitle")} className={TILE_CLASS} testid="tile-notice">
+              <ActionForm action={saveNoticeDays} submitLabel={t("save")}>
+                <Field label={t("noticeLabel")} hint={t("noticeHint")}>
+                  <input name="noticeDays" type="number" inputMode="numeric" min={1} max={90} step={1} className="input" required defaultValue={owner.noticeDays} data-testid="notice-days" />
+                </Field>
+                <p className="text-sm text-muted">{t("noticeChangeNote")}</p>
               </ActionForm>
             </SheetButton>
             <SheetButton label={<TileLabel icon="🌐" title={t("appLanguage")} hint={t("textSizeHint")} />} title={t("appLanguage")} className={TILE_CLASS} testid="tile-language">

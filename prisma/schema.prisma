@@ -76,6 +76,8 @@ model Owner {
   remindBefore             Int               @default(2)
   // Repeat overdue reminders every N days (0 = never)
   remindOverdueEvery       Int               @default(3)
+  // Notice period in days: the earliest move-out date a tenant can ask for, and what the rent agreement says
+  noticeDays               Int               @default(30)
   reminderLogs             ReminderLog[]
   electricityBills         ElectricityBill[]
   staff                    Staff[]
@@ -202,6 +204,11 @@ model Tenant {
   notes                String?
   // Unguessable token for the public /pay/<token> page
   payToken             String?         @unique
+  // The notice days of the agreement this tenant last agreed to. Empty = signed up under the current one.
+  // Set to the old number when the owner changes the notice period, so the tenant is asked to accept the new one.
+  agreementDays        Int?
+  agreementAcceptedAt  DateTime?
+  noticeOverrides      NoticeOverride[]
   // Set when the tenant taps "I've paid"; cleared when the owner records a payment
   payClaimedAt         DateTime?
   lastRemindedAt       DateTime?
@@ -1054,4 +1061,20 @@ model JobRun {
   ok       Boolean
   detail   String?
   lastOkAt DateTime?
+}
+
+// A move-out date earlier than the notice period, allowed with a written reason (who, when, why).
+model NoticeOverride {
+  id        String   @id @default(cuid())
+  ownerId   String
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  moveOut   DateTime @db.Date
+  earliest  DateTime @db.Date
+  days      Int
+  reason    String
+  byName    String
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { asNoticeDays } from "@/lib/notice";
+import { agreementChanged } from "@/lib/agreement";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
@@ -25,4 +27,18 @@ export async function saveSettings(_: FormState, fd: FormData): Promise<FormStat
   });
   revalidatePath("/", "layout");
   return { ok: t("settingsSaved"), at: Date.now() };
+}
+
+/** The notice period (days). Changing it changes the rent agreement, so tenants who are staying are asked to accept it. */
+export async function saveNoticeDays(_: FormState, fd: FormData): Promise<FormState> {
+  const owner = await requireOwner();
+  const { t } = await getT();
+  const days = asNoticeDays(str(fd, "noticeDays"));
+  if (days === null) return { error: t("errNoticeDays") };
+  const old = owner.noticeDays;
+  if (days === old) return { ok: t("noticeSaved"), at: Date.now() };
+  await db.owner.update({ where: { id: owner.id }, data: { noticeDays: days } });
+  const asked = await agreementChanged(owner.id, old, days);
+  revalidatePath("/", "layout");
+  return { ok: asked > 0 ? t("noticeSavedAsk", { n: asked }) : t("noticeSaved"), at: Date.now() };
 }
