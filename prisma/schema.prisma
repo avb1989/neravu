@@ -1046,3 +1046,12 @@ model AdminLog {
 
   @@index([at])
 }
+
+/// The last run of each daily job, shown on the admin Health page.
+model JobRun {
+  name     String    @id
+  lastAt   DateTime
+  ok       Boolean
+  detail   String?
+  lastOkAt DateTime?
+}
