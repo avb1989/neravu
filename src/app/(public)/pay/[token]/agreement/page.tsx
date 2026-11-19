@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { asLang } from "@/lib/i18n";
 import { makeT } from "@/lib/i18n";
-import { agreementPending } from "@/lib/notice";
 import { AgreementDoc } from "@/components/agreement-doc";
 import { PrintButton } from "@/components/print-button";
 
@@ -17,7 +16,7 @@ export default async function MyAgreementPage({ params }: { params: Promise<{ to
     where: { payToken: token },
     select: {
       name: true, phone: true, idType: true, idNumber: true, moveInDate: true, monthlyRent: true, rentDueDay: true, deposit: true, status: true,
-      language: true, agreementDays: true, agreementAcceptedAt: true,
+      language: true,
       property: { select: { name: true, address: true, city: true } },
       bed: { select: { label: true, room: { select: { number: true } } } },
       owner: { select: { name: true, businessName: true, language: true, noticeDays: true } },
@@ -26,14 +25,10 @@ export default async function MyAgreementPage({ params }: { params: Promise<{ to
   if (!tn || tn.status === "MOVED_OUT") notFound();
   const lang = asLang(tn.language ?? tn.owner.language);
   const t = makeT(lang);
-  // Opening it is all that is needed: the "Agreement updated" card on My PG goes away. Nothing is asked of the tenant.
-  if (tn.status === "ACTIVE" && agreementPending(tn.agreementDays, tn.owner.noticeDays)) {
-    await db.tenant.update({ where: { payToken: token }, data: { agreementDays: null } });
-  }
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
       <div className="no-print flex items-center justify-between gap-2">
-        <Link href={`/pay/${token}`} className="text-sm text-brand-600 hover:underline">← {t("agrBack")}</Link>
+        <Link href={`/pay/${token}#agreement`} className="text-sm text-brand-600 hover:underline">← {t("agrBack")}</Link>
         <PrintButton />
       </div>
       <AgreementDoc lang={lang} ownerName={tn.owner.name} business={tn.owner.businessName ?? tn.property.name} noticeDays={tn.owner.noticeDays} tenant={tn} />

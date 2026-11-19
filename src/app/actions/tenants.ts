@@ -88,7 +88,7 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   const id = await idFromForm(fd);
   if (id && "error" in id) return { error: tr("idBadPhoto") };
   const joinId0 = str(fd, "joinId");
-  const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true, agreementDays: true } }) : null;
+  const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true } }) : null;
   const idData = id
     ? { idType: id.type, idNumber: id.number, idPhoto: id.photo, idPhotoMime: id.mime }
     : fromJoin
@@ -99,8 +99,8 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
     data: {
       ...p,
       ...idData,
-      // They accepted the agreement on the Join form: keep that, with the notice days it said (asked again only if that has changed since).
-      ...(fromJoin?.agreementAt ? { agreementAcceptedAt: fromJoin.agreementAt, agreementDays: fromJoin.agreementDays !== owner.noticeDays ? fromJoin.agreementDays : null } : {}),
+      // They accepted the agreement on the Join form: keep when.
+      ...(fromJoin?.agreementAt ? { agreementAcceptedAt: fromJoin.agreementAt } : {}),
       ownerId: owner.id,
       propertyId: bed.room.propertyId,
       bedId: bed.id,
