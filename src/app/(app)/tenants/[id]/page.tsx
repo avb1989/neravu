@@ -3,6 +3,7 @@ import { ScreenshotLink } from "@/components/screenshot-link";
 import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
 import { NoticeDate } from "@/components/notice-date";
+import { WaNote } from "@/components/wa-note";
 import { earliestMoveOut } from "@/lib/notice";
 import { settlementDraft } from "@/lib/refund";
 import { notFound } from "next/navigation";
@@ -564,6 +565,7 @@ export default async function TenantPage({
           {isOwner && t.status !== "MOVED_OUT" && (
             <SheetButton label={tr("noticeMoveOut")} title={tr("noticeMoveOut")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50">
               <div className="space-y-5">
+                <WaNote testid="moveout-wa">{tr("waNoteMoveOut")}</WaNote>
                 <Link href={`/tenants/${t.id}/settlement`} className="btn-secondary w-full sm:w-auto">
                   {tr("setBtn")}
                 </Link>

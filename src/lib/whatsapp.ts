@@ -1,5 +1,7 @@
 import "server-only";
 import { buildTemplatePayload, formatWaNumber, waNumber } from "./whatsapp-utils";
+import { db } from "./db";
+import { currentFlow } from "./wa-flow-context";
 
 // WhatsApp Business Cloud API. One platform account (whoever runs Neravu) sends to every owner's
 // tenants, using message templates that Meta has approved. See README for the template texts.
@@ -24,9 +26,20 @@ type TemplateMsg = { phone: string; template: string; language: string; params: 
  * is used instead, so the message still goes out.
  */
 export async function sendTemplate(o: TemplateMsg): Promise<SendResult> {
-  const res = await sendTemplateOnce(o);
-  if (!res.ok && o.language !== "en" && /#132001\b/.test(res.detail)) return sendTemplateOnce({ ...o, language: "en" });
+  let res = await sendTemplateOnce(o);
+  if (!res.ok && o.language !== "en" && /#132001\b/.test(res.detail)) res = await sendTemplateOnce({ ...o, language: "en" });
+  await recordSend("TEMPLATE", res, o.template);
   return res;
+}
+
+/** Count the send (which message, how, ok or not). No number and no text are kept. Never throws and never waits for the database to matter. */
+async function recordSend(via: "TEMPLATE" | "TEXT" | "BUTTONS" | "LIST" | "IMAGE", res: SendResult, template?: string): Promise<void> {
+  if (!res.ok && res.reason === "off") return; // WhatsApp is not connected: nothing was attempted
+  try {
+    await db.waSend.create({ data: { flow: currentFlow(), via, template: template ?? null, ok: res.ok, reason: res.ok ? null : res.reason } });
+  } catch (e) {
+    console.error("WhatsApp send not counted:", (e as Error).message);
+  }
 }
 
 async function sendTemplateOnce(o: TemplateMsg): Promise<SendResult> {
@@ -58,6 +71,14 @@ const apiBase = () => process.env.WHATSAPP_API_BASE ?? "https://graph.facebook.c
 
 /** POST one message object to the Cloud API. Never throws. */
 async function postMessage(body: Record<string, unknown>): Promise<SendResult> {
+  const res = await postMessageOnce(body);
+  const type = String(body.type);
+  const via = type === "text" ? "TEXT" : type === "image" ? "IMAGE" : (body.interactive as { type?: string } | undefined)?.type === "list" ? "LIST" : "BUTTONS";
+  await recordSend(via, res);
+  return res;
+}
+
+async function postMessageOnce(body: Record<string, unknown>): Promise<SendResult> {
   if (!whatsappConfigured()) return { ok: false, reason: "off", detail: "WhatsApp is not connected" };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 15_000);

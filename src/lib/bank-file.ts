@@ -34,12 +34,12 @@ async function pdfLines(buf: Buffer): Promise<string[]> {
 
 /** Every sheet of an Excel file as rows of text. Numbers are written in full, so a 12-digit UTR is not shortened to 6.3E+11. */
 function excelRows(buf: Buffer): string[][] {
-  const wb = XLSX.read(buf, { type: "buffer" });
+  const wb = XLSX.read(buf, { type: "buffer", cellDates: true });
   const rows: string[][] = [];
   for (const name of wb.SheetNames.slice(0, 5)) {
     const sheet = wb.Sheets[name];
     for (const r of XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: "" })) {
-      const cells = r.map((v) => (typeof v === "number" ? (Number.isInteger(v) ? v.toFixed(0) : String(v)) : String(v ?? "").trim()));
+      const cells = r.map((v) => (v instanceof Date ? `${v.getFullYear()}-${v.getMonth() + 1}-${v.getDate()}` : typeof v === "number" ? (Number.isInteger(v) ? v.toFixed(0) : String(v)) : String(v ?? "").trim()));
       if (cells.some((c) => c)) rows.push(cells);
     }
   }

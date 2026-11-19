@@ -86,7 +86,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     : [];
   const spent = monthExpenses._sum.amount ?? 0;
 
-  const board = view === "home" ? await taskBoard(owner.id, undefined, new Date(), { staff: !isOwner }) : { open: [] as unknown[] };
+  const board = view === "home" ? await taskBoard(owner.id, undefined, new Date(), { staff: !isOwner, finance: allowed({ owner: isOwner, roles: roles ?? [] }, "finance.edit") }) : { open: [] as unknown[] };
   // The numbers written on the home tiles.
   const [toConfirm, openRepairs, newLeads, staffCount] = await Promise.all([
     db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: null } }),
@@ -236,7 +236,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {show("today") && (
         <>
       {/* The first thing anyone sees: today's jobs, in order. Neravu closes each one when it sees the evidence. */}
-      <TaskBoard owner={owner} isOwner={isOwner} />
+      <TaskBoard owner={owner} isOwner={isOwner} finance={allowed({ owner: isOwner, roles: roles ?? [] }, "finance.edit")} />
 
       {/* Today: the briefing numbers, what to do first, and everything waiting for a tap, in one card. */}
       <div className="mb-3 grid gap-3 lg:grid-cols-3">

@@ -38,3 +38,18 @@ describe("daily task rules", () => {
     expect(hoursLate(new Date("2026-11-08T08:00:00Z"), new Date("2026-11-08T07:00:00Z"))).toBe(0);
   });
 });
+
+import { visibleKind } from "./tasks-rules";
+describe("who sees which job", () => {
+  it("the owner sees everything", () => {
+    for (const k of ["CONFIRM", "JOINER", "NOTICE", "BANK", "CLEAN"]) expect(visibleKind(k, { staff: false, finance: false })).toBe(true);
+  });
+  it("a caretaker sees neither the owner-only jobs nor the bank check", () => {
+    expect(visibleKind("CLEAN", { staff: true, finance: false })).toBe(true);
+    for (const k of ["CONFIRM", "JOINER", "NOTICE", "BANK"]) expect(visibleKind(k, { staff: true, finance: false })).toBe(false);
+  });
+  it("finance staff see the bank check but not the other owner-only jobs", () => {
+    expect(visibleKind("BANK", { staff: true, finance: true })).toBe(true);
+    for (const k of ["CONFIRM", "JOINER", "NOTICE"]) expect(visibleKind(k, { staff: true, finance: true })).toBe(false);
+  });
+});

@@ -11,6 +11,7 @@ import { tooMany } from "@/lib/throttle";
 import { isQuietHours } from "@/lib/dates";
 import { sendTemplate, templateNames, whatsappConfigured } from "@/lib/whatsapp";
 import type { FormState } from "@/components/action-form";
+import { inFlow } from "@/lib/wa-flow-context";
 
 const BEFORE = [0, 1, 2, 3, 5, 7];
 const EVERY = [0, 2, 3, 5, 7];
@@ -30,6 +31,7 @@ export async function saveAutoReminders(_: FormState, fd: FormData): Promise<For
 
 /** The owner runs today's reminders right now, instead of waiting for the daily job. */
 export async function sendRemindersNow(): Promise<{ ok?: string; error?: string }> {
+  return inFlow("rent-reminder", async () => {
   const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   if (!whatsappConfigured()) return { error: t("autoNeedWhatsapp") };
@@ -40,10 +42,12 @@ export async function sendRemindersNow(): Promise<{ ok?: string; error?: string 
   const r = await runForOwner(row);
   revalidatePath("/", "layout");
   return { ok: t("autoSentResult", { sent: r.sent, failed: r.failed }), ...(r.stopped ? { error: r.stopped } : {}) };
+  });
 }
 
 /** A sample message to the owner's own phone: proves WhatsApp and the templates work. */
 export async function sendTestMessage(): Promise<{ ok?: string; error?: string }> {
+  return inFlow("owner-test", async () => {
   const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   if (!whatsappConfigured()) return { error: t("autoNeedWhatsapp") };
@@ -60,6 +64,7 @@ export async function sendTestMessage(): Promise<{ ok?: string; error?: string }
   });
   revalidatePath("/auto-reminders");
   return res.ok ? { ok: t("autoTestOk") } : { error: t("autoTestFail", { why: res.detail }) };
+  });
 }
 
 /** The owner has seen the note that rent reminders were switched on for them. */

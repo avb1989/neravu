@@ -4,7 +4,7 @@ import { addDays, diffDays, today } from "./dates";
 import { syncRentCharges, tenantBalances } from "./ledger";
 import { caretakerCash } from "./money";
 import { periodFor } from "./upkeep";
-import { OWNER_ONLY_KINDS, dueAtFor, sortOpen, summarize, type TaskKind, type TaskSummary } from "./tasks-rules";
+import { dueAtFor, sortOpen, summarize, visibleKind, type TaskKind, type TaskSummary } from "./tasks-rules";
 
 /**
  * The daily task list. Neravu looks at what is really going on (dues, cleaning, services, bills, complaints,
@@ -21,7 +21,7 @@ const dayStartOf = (asOf: Date) => new Date(asOf.getTime() - 5.5 * 3600_000);
 async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<Cand[]> {
   const out: Cand[] = [];
   await syncRentCharges(ownerId);
-  const [balances, tenants, checklists, jobs, bills, depReqs, complaints, leads, held, moveOuts, paysToday, remindersToday, waiting, joiners, notices] = await Promise.all([
+  const [balances, tenants, checklists, jobs, bills, depReqs, complaints, leads, held, moveOuts, paysToday, remindersToday, waiting, joiners, notices, bankWaiting] = await Promise.all([
     tenantBalances(ownerId),
     db.tenant.findMany({ where: { ownerId, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, name: true, lastRemindedAt: true } }),
     db.checklist.findMany({
@@ -47,6 +47,17 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
     }),
     db.joinRequest.findMany({ where: { ownerId, status: "PENDING" }, select: { id: true, name: true }, orderBy: { createdAt: "asc" }, take: 30 }),
     db.tenantRequest.findMany({ where: { ownerId, kind: "NOTICE", status: "PENDING" }, select: { id: true, date: true, tenant: { select: { name: true } } }, orderBy: { createdAt: "asc" }, take: 30 }),
+    // UPI payments waiting for the bank check (the ones the bank check compares with a statement).
+    db.payment.findMany({
+      where: {
+        tenant: { ownerId },
+        amount: { gt: 0 },
+        reconciledAt: null,
+        method: "UPI",
+        AND: [{ OR: [{ externalId: null }, { externalId: { startsWith: "wa:" } }] }, { OR: [{ bankStatus: null }, { bankStatus: "AMOUNT_UNREAD" }, { bankStatus: "NO_UTR" }] }],
+      },
+      select: { paidOn: true, createdAt: true },
+    }),
   ]);
 
   // Dues: remind or collect. Done by a payment today, a WhatsApp reminder (by hand or automatic), nothing else.
@@ -88,6 +99,11 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
   for (const h of held) out.push({ key: `cash:${h.staffId}`, kind: "CASH", ref: h.staffId, params: { name: h.name, amt: h.amount, days: h.oldestDays }, priority: h.oldestDays >= 3 ? 1 : 2, done: null });
   for (const m of moveOuts) out.push({ key: `moveout:${m.id}`, kind: "MOVEOUT", ref: m.id, params: { name: m.name }, priority: 1, done: null });
   for (const p of waiting) out.push({ key: `confirm:${p.id}`, kind: "CONFIRM", ref: String(p.id), params: { name: p.tenant.name, amt: p.amount }, priority: 2, done: null });
+  if (bankWaiting.length) {
+    const oldest = bankWaiting.reduce((a, p) => (p.paidOn < a ? p.paidOn : a), bankWaiting[0].paidOn);
+    const oldDays = Math.floor((Date.now() - Math.min(...bankWaiting.map((p) => p.createdAt.getTime()))) / 86_400_000);
+    out.push({ key: "bank", kind: "BANK", ref: null, params: { n: bankWaiting.length, date: oldest.toISOString().slice(0, 10) }, priority: oldDays >= 3 ? 1 : 2, done: null });
+  }
   for (const j of joiners) out.push({ key: `joiner:${j.id}`, kind: "JOINER", ref: j.id, params: { name: j.name }, priority: 2, done: null });
   for (const n of notices) out.push({ key: `notice:${n.id}`, kind: "NOTICE", ref: n.id, params: { name: n.tenant.name, date: n.date ? n.date.toISOString().slice(0, 10) : "" }, priority: 2, done: null });
   return out;
@@ -160,9 +176,10 @@ export async function syncTasks(ownerId: string, asOf: Date = today(), now: Date
 export type TaskRow = Awaited<ReturnType<typeof syncTasks>>[number];
 
 /** Today's list, ready to show: what to do (in the order to do it), what is done, and the day in numbers. */
-export async function taskBoard(ownerId: string, asOf: Date = today(), now: Date = new Date(), opts: { staff?: boolean } = {}) {
-  // A caretaker does not see (or count) the jobs only the owner can do.
-  const rows = (await syncTasks(ownerId, asOf, now)).filter((r) => !opts.staff || !OWNER_ONLY_KINDS.includes(r.kind));
+export async function taskBoard(ownerId: string, asOf: Date = today(), now: Date = new Date(), opts: { staff?: boolean; finance?: boolean } = {}) {
+  // A caretaker does not see (or count) the jobs only the owner can do, nor the bank check (that is for the owner and the finance role).
+  const who = { staff: !!opts.staff, finance: !!opts.finance };
+  const rows = (await syncTasks(ownerId, asOf, now)).filter((r) => visibleKind(r.kind, who));
   const open = sortOpen(rows.filter((r) => r.status === "OPEN"), now);
   const skipped = rows.filter((r) => r.status === "SKIPPED");
   const done = rows.filter((r) => r.status === "DONE").sort((a, b) => (b.doneAt?.getTime() ?? 0) - (a.doneAt?.getTime() ?? 0));

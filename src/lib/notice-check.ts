@@ -5,6 +5,7 @@ import { fmtDate } from "./format";
 import { asLang, makeT, type Lang, type TFn } from "./i18n";
 import { earliestMoveOut } from "./notice";
 import { alertOwner } from "./wa-care";
+import { inFlow } from "./wa-flow-context";
 
 export type EarlyLeave = { moveOut: Date; earliest: Date; days: number; reason: string };
 
@@ -34,6 +35,7 @@ export function noticeGate(
 
 /** Keep the reason on the tenant's record and tell the owner on WhatsApp. Never throws. */
 export async function recordEarlyLeave(ownerId: string, tenantId: string, tenantName: string, byName: string, e: EarlyLeave): Promise<void> {
+  return inFlow("owner-early-leave", async () => {
   try {
     await db.noticeOverride.create({ data: { ownerId, tenantId, moveOut: e.moveOut, earliest: e.earliest, days: e.days, reason: e.reason, byName } });
     const o = await db.owner.findUnique({ where: { id: ownerId }, select: { language: true } });
@@ -44,4 +46,5 @@ export async function recordEarlyLeave(ownerId: string, tenantId: string, tenant
   } catch (err) {
     console.error("Early move-out record failed:", (err as Error).message);
   }
+  });
 }

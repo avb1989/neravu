@@ -11,7 +11,8 @@ import { db } from "@/lib/db";
 import { ownerCode } from "@/lib/ids";
 import { getT } from "@/lib/i18n/server";
 import { appOrigin } from "@/lib/url";
-import { saveNoticeDays, saveSettings } from "@/app/actions/settings";
+import { saveSettings } from "@/app/actions/settings";
+import { NoticeDaysForm } from "@/components/notice-days-form";
 import { savePayConfirm, simulateBankAlert, uploadBankEmail } from "@/app/actions/pay-confirm";
 import { ActionButton } from "@/components/today-actions";
 import { taggedRupees } from "@/lib/paycode";
@@ -41,6 +42,7 @@ export default async function SettingsPage() {
   const credits = full?.payConfirm === "BANK"
     ? await db.bankCredit.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "desc" }, take: 5 })
     : [];
+  const staying = await db.tenant.count({ where: { ownerId: owner.id, status: "ACTIVE" } });
   const hasTest = TESTING_PHASE ? await hasTestData(owner.id) : false;
   const mode = (["NONE", "UPI", "RAZORPAY", "CASHFREE"].includes(owner.paymentMode) ? owner.paymentMode : "UPI") as "NONE" | "UPI" | "RAZORPAY" | "CASHFREE";
   return (
@@ -72,12 +74,7 @@ export default async function SettingsPage() {
               </ActionForm>
             </SheetButton>
             <SheetButton label={<TileLabel icon="📅" title={t("noticeTile")} hint={t("noticeTileHint", { n: owner.noticeDays })} />} title={t("noticeTitle")} className={TILE_CLASS} testid="tile-notice">
-              <ActionForm action={saveNoticeDays} submitLabel={t("save")}>
-                <Field label={t("noticeLabel")} hint={t("noticeHint")}>
-                  <input name="noticeDays" type="number" inputMode="numeric" min={1} max={90} step={1} className="input" required defaultValue={owner.noticeDays} data-testid="notice-days" />
-                </Field>
-                <p className="text-sm text-muted">{t("noticeChangeNote")}</p>
-              </ActionForm>
+              <NoticeDaysForm current={owner.noticeDays} staying={staying} />
             </SheetButton>
             <SheetButton label={<TileLabel icon="🌐" title={t("appLanguage")} hint={t("textSizeHint")} />} title={t("appLanguage")} className={TILE_CLASS} testid="tile-language">
               <p className="mb-3 text-sm text-muted">{t("appLanguageHint")}</p>

@@ -7,6 +7,7 @@ import { asLang, makeT, type Lang } from "./i18n";
 import { today } from "./dates";
 import { receiptImageData, renderReceiptPng } from "./receipt-image";
 import { sendTemplate, templateHasImageHeader, uploadMedia, whatsappConfigured, type SendResult } from "./whatsapp";
+import { inFlow } from "./wa-flow-context";
 
 export const receiptTemplate = () => process.env.WHATSAPP_TEMPLATE_RECEIPT ?? "payment_receipt";
 
@@ -64,6 +65,7 @@ export function explainSendError(detail: string): string {
  * Awaited by every caller: background work after the response is not reliable on Vercel.
  */
 export async function sendPaymentReceipt(paymentId: number, opts: { force?: boolean } = {}): Promise<{ ok: boolean; status: string } | null> {
+  return inFlow("receipt", async () => {
   if (!whatsappConfigured()) return null;
   // No receipt before the payment is reconciled (confirmed): the tenant is not told "received" for money nobody has checked.
   const gate = await db.payment.findUnique({ where: { id: paymentId }, select: { reconciledAt: true } });
@@ -106,4 +108,5 @@ export async function sendPaymentReceipt(paymentId: number, opts: { force?: bool
   }
   await db.payment.update({ where: { id: paymentId }, data: { receiptStatus: status.slice(0, 300), receiptAt: new Date() } }).catch(() => {});
   return { ok: status === "SENT", status };
+  });
 }

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui";
 import { whatsappConfigured } from "@/lib/whatsapp";
 import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "WhatsApp messages" };
+export const metadata = { title: "Announcements" };
 export const maxDuration = 60;
 
 export default async function AnnouncePage() {

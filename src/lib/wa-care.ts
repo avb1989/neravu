@@ -15,6 +15,7 @@ import { appOrigin } from "./url";
 import { photoNote, step, stepLast, type Sender } from "./wa-sender";
 import type { Inbound } from "./wa-inbound";
 import type { ReceiptData } from "./receipt";
+import { inFlow } from "./wa-flow-context";
 
 // Upkeep over WhatsApp: photos and messages about housekeeping, servicing, equipment and problems.
 // Neravu reads them, guesses what they are, and asks once; nothing is saved until the person taps.
@@ -426,11 +427,13 @@ export async function alertOwner(ownerId: string, text: string, opts: { complain
 }
 
 export async function alertProblem(ownerId: string, entryId: string) {
+  return inFlow("owner-problem", async () => {
   const e = await db.careEntry.findUnique({ where: { id: entryId }, select: { title: true, byName: true, complaintId: true, photos: { select: { mime: true, data: true }, take: 1 } } });
   if (!e) return;
   const o = await db.owner.findUnique({ where: { id: ownerId }, select: { language: true } });
   const t = makeT((o?.language ?? "en") as Lang);
   await alertOwner(ownerId, t("wcAlertProblem", { name: e.byName, title: e.title }), { complaintId: e.complaintId ?? undefined, photo: e.photos[0] ?? null });
+  });
 }
 
 // ---------- Checklists ----------

@@ -9,6 +9,8 @@ import { ActionForm } from "@/components/action-form";
 import { AutoReminderButtons } from "@/components/auto-reminder-buttons";
 import { Badge, Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { WaCheck } from "@/components/wa-check";
+import { WA_FLOWS } from "@/lib/wa-flows";
+import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Automatic reminders" };
 
@@ -35,6 +37,17 @@ export default async function AutoRemindersPage() {
           <WaCheck />
         </Card>
       </div>
+      <Card title={t("waAutoTitle")} className="mb-6">
+        <p className="mb-3 text-sm text-muted">{t("waAutoSub")}</p>
+        <ul className="space-y-2 text-sm" data-testid="wa-auto-list">
+          {WA_FLOWS.filter((f) => f.group === "tenants" || f.group === "leads").map((f) => (
+            <li key={f.id} className="flex items-start gap-2">
+              <WhatsAppIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#128c7e]" />
+              <span><b>{f.title}</b>: {f.when} {f.who}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-6">
           <Card>

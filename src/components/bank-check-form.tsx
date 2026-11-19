@@ -7,6 +7,7 @@ import { rupees } from "@/lib/format";
 import type { MsgKey } from "@/lib/i18n";
 import { runBankCheck, sendCheckedReceipts, type BankCheckState } from "@/app/actions/bank-check";
 import { WhatsAppIcon } from "@/components/icons";
+import { WaNote } from "@/components/wa-note";
 
 /** Upload the bank statement, see what agrees and what does not (and who owes it back), and send receipts for what the bank confirmed. */
 export function BankCheckForm({ from, to, pending, auto = false }: { from: string; to: string; pending: number; auto?: boolean }) {
@@ -19,8 +20,9 @@ export function BankCheckForm({ from, to, pending, auto = false }: { from: strin
   return (
     <div className="space-y-3" data-testid="bank-check">
       <p className="text-sm text-muted">{t("bcUploadHelp")}</p>
+      <WaNote testid="bank-wa-note">{t("waNoteBank")}</WaNote>
       {auto && <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800" data-testid="bank-range-hint">{t("bcRangeAuto")}</p>}
-      <form action={dispatch} className="flex flex-wrap items-end gap-3">
+      <form action={dispatch} className="flex flex-wrap items-end gap-3" onSubmit={(e) => { if (!window.confirm(t("waConfirmBank"))) e.preventDefault(); }}>
         <label className="text-sm">
           <span className="mb-1 block text-xs text-muted">{t("bcFrom")}</span>
           <input type="date" name="from" defaultValue={from} className="input" />
@@ -36,7 +38,9 @@ export function BankCheckForm({ from, to, pending, auto = false }: { from: strin
         <button className="btn-primary" disabled={busy} data-testid="bank-run">{t("bcRun")}</button>
       </form>
       {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="bank-error">{state.error}</p>}
-      {state?.rows && (
+      {state?.rows && state.rows.length > 0 && (state.told !== undefined) && <p className="rounded-lg bg-[#e6f6f2] px-3 py-2 text-sm font-semibold text-[#0b5d52]" data-testid="bank-told">{t("bcToldLine", { told: String(state.told ?? 0), receipts: String(state.receipts ?? 0) })}</p>}
+      {state?.note && <p className="rounded-lg bg-marigold-50 px-3 py-2 text-sm font-semibold text-marigold-900" data-testid="bank-outside">{state.note}</p>}
+      {state?.rows && state.rows.length > 0 && (
         <div className="space-y-3" data-testid="bank-result">
           {bad.length === 0 ? (
             <p className="rounded-lg bg-brand-50 px-3 py-2 font-semibold text-brand-900" data-testid="bank-all-matched">{t("bcAllMatched", { n: String(state.checked ?? 0) })}</p>

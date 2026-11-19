@@ -4,6 +4,7 @@ import { asLang, makeT } from "./i18n";
 import { payTokens } from "./paylink";
 import { appOrigin } from "./url";
 import { sendTemplate, templateNames, whatsappConfigured, type SendResult } from "./whatsapp";
+import { inFlow } from "./wa-flow-context";
 
 /** Meta's "this template does not exist (in this language)". */
 const missingTemplate = (r: SendResult) => !r.ok && /#132001\b/.test(r.detail);
@@ -18,6 +19,7 @@ const oneLine = (s: string) => s.replace(/[\r\n\t]+/g, " · ").replace(/ {2,}/g,
  * so the tenant page and the message log can say whether it went. Never throws.
  */
 export async function sendWelcome(ownerId: string, tenantId: string): Promise<{ ok: boolean; detail: string } | null> {
+  return inFlow("welcome", async () => {
   if (!whatsappConfigured()) return null;
   try {
     const tn = await db.tenant.findFirst({
@@ -46,4 +48,5 @@ export async function sendWelcome(ownerId: string, tenantId: string): Promise<{ 
     console.error("Welcome message failed:", (e as Error).message);
     return { ok: false, detail: "error" };
   }
+  });
 }

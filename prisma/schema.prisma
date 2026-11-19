@@ -1081,3 +1081,19 @@ model NoticeOverride {
 
   @@index([tenantId])
 }
+
+// One row for every WhatsApp message Neravu tried to send: which message (the id in src/lib/wa-flows.ts), how, and whether WhatsApp took it.
+// No phone number and no text are kept. For the admin's counts, failures and cost estimate.
+model WaSend {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  flow      String
+  // TEMPLATE | TEXT | BUTTONS | LIST | IMAGE
+  via       String
+  template  String?
+  ok        Boolean
+  reason    String?
+
+  @@index([createdAt])
+  @@index([flow, createdAt])
+}
