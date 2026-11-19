@@ -64,10 +64,9 @@ export async function handleInbound(m: Inbound): Promise<void> {
   const sender = await findSender(m.from);
   console.log(`WhatsApp inbound: ${m.kind} from ...${m.from.slice(-4)} -> ${typeof sender === "string" ? sender : "known sender"}`);
   if (sender === "unknown" || sender === "ambiguous") {
-    // Not an owner or caretaker: any such number is a tenant paying rent (the exact amount says who).
+    // Not an owner or caretaker. A tenant is pointed to My PG (payments are made and proved there, not here).
     const tenants = sender === "unknown" ? await tenantsByPhone(m.from) : [];
-    const picture = m.kind === "image" || (m.kind === "document" && !!m.mime?.startsWith("image/"));
-    if (sender === "unknown" && (picture || tenants.length)) {
+    if (sender === "unknown" && tenants.length) {
       await handleTenantInbound(m, tenants);
       return;
     }
