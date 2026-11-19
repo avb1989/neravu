@@ -5,6 +5,7 @@ import { ownerSelect, runForOwner } from "@/lib/auto-reminders";
 import { whatsappConfigured } from "@/lib/whatsapp";
 import { recordRun } from "@/lib/job-run";
 import { moveOutReminders } from "@/lib/moveout-reminders";
+import { tellLeadsAboutBeds } from "@/lib/lead-beds";
 
 export const maxDuration = 300;
 
@@ -32,6 +33,11 @@ export async function GET(req: Request) {
     console.error("Move-out reminders failed:", (e as Error).message);
     return 0;
   });
+  // Beds coming free: tell recent enquiries for that PG.
+  const leadsTold = await tellLeadsAboutBeds().catch((e) => {
+    console.error("Lead bed messages failed:", (e as Error).message);
+    return 0;
+  });
 
   const owners = await db.owner.findMany({ where: { autoReminders: true }, select: ownerSelect });
   const results: Record<string, unknown> = {};
@@ -47,6 +53,6 @@ export async function GET(req: Request) {
     }
   }
   const failed = Object.values(results).filter((r) => (r as { error?: string })?.error).length;
-  await recordRun("reminders", failed === 0, `${owners.length} owners, ${sent} rent reminders, ${moveOuts} move-out reminders${failed ? `, ${failed} owners failed` : ""}`);
+  await recordRun("reminders", failed === 0, `${owners.length} owners, ${sent} rent reminders, ${moveOuts} move-out reminders, ${leadsTold} leads told about beds${failed ? `, ${failed} owners failed` : ""}`);
   return NextResponse.json({ ok: true, owners: owners.length, sent, moveOuts });
 }

@@ -101,9 +101,9 @@ export default async function AutoRemindersPage() {
               {logs.map((l) => (
                 <li key={l.id} className="flex items-start justify-between gap-3 px-5 py-2.5">
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{l.tenant?.name ?? t("logTest")}</p>
+                    <p className="truncate font-medium">{l.tenant?.name ?? (l.kind === "LEAD" ? (l.detail ?? "").split(":")[0] : t("logTest"))}</p>
                     <p className="text-xs text-muted">
-                      {fmtDate(l.sentAt, lang)} · {l.kind === "TEST" ? t("logTest") : l.kind === "ANNOUNCEMENT" ? t("logAnnouncement") : l.kind === "WELCOME" ? t("logWelcome") : l.kind === "UPDATE" ? t("logUpdate") : l.kind === "DUE_SOON" ? t("autoBefore") : t("autoEvery")}
+                      {fmtDate(l.sentAt, lang)} · {l.kind === "TEST" ? t("logTest") : l.kind === "ANNOUNCEMENT" ? t("logAnnouncement") : l.kind === "WELCOME" ? t("logWelcome") : l.kind === "UPDATE" ? t("logUpdate") : l.kind === "LEAD" ? t("logLead") : l.kind === "DUE_SOON" ? t("autoBefore") : t("autoEvery")}
                       {l.amount ? ` · ${rupees(l.amount)}` : ""}
                     </p>
                     {l.detail && <p className="text-xs text-red-700">{l.detail}</p>}
