@@ -36,7 +36,7 @@ export const settleMsgs = {
   ded_OTHER: { en: "Other", kn: "ಇತರೆ", te: "ఇతరాలు", hi: "अन्य" },
   charge_DEDUCTION: { en: "Deduction", kn: "ಕಡಿತ", te: "తగ్గింపు", hi: "कटौती" },
   setPayRefund: { en: "I gave the refund of {amt}", kn: "ನಾನು {amt} ಹಿಂತಿರುಗಿಸಿದ್ದೇನೆ", te: "నేను {amt} తిరిగి ఇచ్చాను", hi: "मैंने {amt} लौटा दिए" },
-  setPayRefundConfirm: { en: "Record that you gave {name} {amt}?", kn: "{name} ಅವರಿಗೆ {amt} ಕೊಟ್ಟಿರುವುದನ್ನು ದಾಖಲಿಸಬೇಕೇ?", te: "{name} కు {amt} ఇచ్చినట్టు నమోదు చేయాలా?", hi: "दर्ज करें कि आपने {name} को {amt} दिए?" },
+  setPayRefundConfirm: { en: "Record that you gave {name} {amt}? {name} will be told on WhatsApp.", kn: "{name} ಅವರಿಗೆ {amt} ಕೊಟ್ಟಿರುವುದನ್ನು ದಾಖಲಿಸಬೇಕೇ? {name} ಅವರಿಗೆ WhatsApp ನಲ್ಲಿ ತಿಳಿಸಲಾಗುತ್ತದೆ.", te: "{name} కు {amt} ఇచ్చినట్లు నమోదు చేయాలా? {name} కు WhatsApp లో చెబుతాం.", hi: "{name} को {amt} दिया, यह दर्ज करें? {name} को WhatsApp पर बताया जाएगा।" },
   setRefundDone: { en: "Refund of {amt} recorded", kn: "{amt} ಹಿಂತಿರುಗಿಸಿರುವುದು ದಾಖಲಾಗಿದೆ", te: "{amt} తిరిగి ఇచ్చినట్టు నమోదైంది", hi: "{amt} की वापसी दर्ज हुई" },
   setRefundHow: { en: "Given as", kn: "ಹೇಗೆ ಕೊಟ್ಟಿರಿ", te: "ఎలా ఇచ్చారు", hi: "कैसे दिया" },
   setSendWa: { en: "Send to tenant on WhatsApp", kn: "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ Tenants ಗೆ ಕಳುಹಿಸಿ", te: "వాట్సాప్‌లో Tenant కి పంపండి", hi: "Tenant को WhatsApp पर भेजें" },

@@ -75,8 +75,8 @@ export async function payRefund(tenantId: string, _: FormState, fd: FormData): P
   await db.tenantRequest.updateMany({ where: { tenantId, kind: "DEPOSIT", status: "PENDING" }, data: { status: "DONE" } });
   // Tell the tenant their deposit is on its way back.
   const refunded = s.refund;
-  await inFlow("refund-paid", () => tellTenant(owner.id, tenantId, (tt, c) => tt("ttRefund", { amt: rupees(refunded), date: fmtDate(today()), pg: c.pg, url: c.url })));
+  const told = await inFlow("refund-paid", () => tellTenant(owner.id, tenantId, (tt, c) => tt("ttRefund", { amt: rupees(refunded), date: fmtDate(today()), pg: c.pg, url: c.url })));
   await finishIfSettled(owner.id, tenantId);
   revalidatePath("/", "layout");
-  return { ok: t("setRefundDone", { amt: rupees(s.refund) }), at: Date.now() };
+  return { ok: t(told ? "setRefundDoneTold" : "setRefundDone", { amt: rupees(s.refund) }), at: Date.now() };
 }

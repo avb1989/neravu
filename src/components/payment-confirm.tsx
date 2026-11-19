@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { reconcilePayment, rejectPayment } from "@/app/actions/payments";
 import { useT } from "@/lib/i18n/client";
+import { toast } from "@/components/toast";
 
 /**
  * A tenant's payment waiting for the owner: one tap on "Received" confirms it (the receipt goes to the tenant), and
@@ -18,6 +19,8 @@ export function PaymentConfirm({ id, compact = false }: { id: number; compact?: 
     start(async () => {
       const r = await fn();
       setMsg(r);
+      // The row goes once the list refreshes, so the result (and who was told on WhatsApp) is also shown as a message that stays.
+      if (r.ok) toast(r.ok);
       router.refresh();
     });
   if (msg?.ok) return <span className="block text-xs font-semibold text-brand-700" role="status" data-testid="pay-confirm-done">{msg.ok}</span>;

@@ -7,6 +7,7 @@ import { TextSizeToggle } from "@/components/text-size-toggle";
 import { requireActor } from "@/lib/auth";
 import { moreFor, navFor } from "@/lib/nav-items";
 import { AppBar } from "@/components/app-bar";
+import { Toaster } from "@/components/toast";
 import { emailEnabled } from "@/lib/email";
 import { VerifyBanner } from "@/components/verify-banner";
 import { getT } from "@/lib/i18n/server";
@@ -72,6 +73,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         )}
         {isOwner && emailEnabled() && owner.email && !owner.emailVerifiedAt && <VerifyBanner email={owner.email} />}
         {children}
+        <Toaster />
       </main>
     </div>
   );

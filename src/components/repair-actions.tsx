@@ -8,6 +8,7 @@ import { useT } from "@/lib/i18n/client";
 import { closeRepair, closeRepairNoCost, forwardRepair, markRepairOpen, reopenRepair } from "@/app/actions/repairs";
 import { deleteComplaint } from "@/app/actions/complaints";
 import { waLink } from "@/lib/repairs";
+import { WaNote } from "@/components/wa-note";
 
 export type SavedFixer = { id: string; name: string; phone: string; trade: string | null };
 
@@ -46,6 +47,7 @@ export function ForwardRepair({ id, message, fixers, again = false }: { id: stri
           </div>
         </div>
       )}
+      <div className="mb-3"><WaNote testid="repair-fwd-wa">{t("waNoteRepairFwd")}</WaNote></div>
       <ActionForm
         action={forwardRepair.bind(null, id)}
         submitLabel={t("rpForwardBtn")}
@@ -90,6 +92,7 @@ export function CloseRepair({ id, pg }: { id: string; pg: string }) {
       {!noCost ? (
         <>
           <p className="mb-3 text-sm text-muted">{t("rpCloseHint")}</p>
+          <div className="mb-3"><WaNote testid="repair-close-wa">{t("waNoteRepairClose")}</WaNote></div>
           <ActionForm action={closeRepair.bind(null, id)} submitLabel={t("rpCloseBtn")} submitDisabled={!complete}>
             <div>
               <span className="label">{t("rpPhoto")}</span>
@@ -125,6 +128,7 @@ export function CloseRepair({ id, pg }: { id: string; pg: string }) {
           <p className="mb-3 rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700" role="alert" data-testid="nocost-warning">
             {t("rpNoCostWarn", { pg })}
           </p>
+          <div className="mb-3"><WaNote testid="repair-nocost-wa">{t("waNoteRepairClose")}</WaNote></div>
           <ActionForm action={closeRepairNoCost.bind(null, id)} submitLabel={t("rpNoCostBtn")} submitClassName="btn-secondary" submitDisabled={comment.trim().length === 0}>
             <label className="block">
               <span className="label">{t("rpComment")}</span>

@@ -16,7 +16,7 @@ import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { inFlow } from "@/lib/wa-flow-context";
 
 export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
-export type BankCheckState = { error?: string; note?: string; at?: number; checked?: number; matched?: number; added?: number; rows?: BankRow[] } | undefined;
+export type BankCheckState = { error?: string; note?: string; told?: number; receipts?: number; at?: number; checked?: number; matched?: number; added?: number; rows?: BankRow[] } | undefined;
 
 const MAX_BYTES = 8_000_000;
 
@@ -83,19 +83,24 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
     rows.push({ id: p.id, tenant: p.tenant.name, tenantId: p.tenantId, utr: p.reference, exact: rupeesExact(p.amount * 100 + p.roundingPaise), bank: r.bankPaise === null ? null : rupeesExact(r.bankPaise), status: r.status, added: r.addRupees });
   }
   // Money that did not reach the bank is due again: tell each tenant, with what was not found and what is due now.
+  let told = 0;
   for (const r of rows) {
     if (r.added <= 0) continue;
     const p = byId.get(r.id)!;
-    await inFlow("not-found", () =>
+    if (await inFlow("not-found", () =>
       tellTenant(owner.id, p.tenantId, (tt, c) =>
         tt(r.status === "MISSING" ? "ttMissing" : "ttShort", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, bank: r.bank ?? "", due: rupees(r.added), url: c.url, phone: c.phone }),
       ),
-    );
+    )) told++;
   }
   // Confirmed by this check: the receipts go now. The "Send receipts" button stays for any that could not be sent.
+  let receipts = 0;
   for (const r of results) {
     const p = byId.get(r.id)!;
-    if ((r.status === "MATCHED" || r.status === "MORE") && !p.reconciledAt) await sendPaymentReceipt(p.id).catch(() => null);
+    if ((r.status === "MATCHED" || r.status === "MORE") && !p.reconciledAt) {
+      const sent = await sendPaymentReceipt(p.id).catch(() => null);
+      if (sent?.ok) receipts++;
+    }
   }
   const matched = rows.filter((r) => r.status === "MATCHED").length;
   let note: string | undefined;
@@ -107,7 +112,7 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   }
   await db.bankCheckRun.create({ data: { ownerId: owner.id, periodFrom: from, periodTo: to, fileName: file.name.slice(0, 120), checked: rows.length, matched, addedRupees: added } });
   revalidatePath("/", "layout");
-  return { at: Date.now(), checked: rows.length, matched, added, rows, note };
+  return { at: Date.now(), checked: rows.length, matched, added, rows, note, told, receipts };
 }
 
 /** After a check: send the WhatsApp receipt (picture with a text caption) to every tenant whose payment the bank confirmed. */

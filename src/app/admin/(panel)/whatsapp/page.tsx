@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { Badge, Card, PageHeader } from "@/components/ui";
-import { WaFlowsView } from "@/components/wa-flows-view";
+import { WaFlowsTable } from "@/components/wa-flows-table";
 import { getT } from "@/lib/i18n/server";
 import { WA_FLOWS } from "@/lib/wa-flows";
 import { estimateCost, ratesFromEnv } from "@/lib/wa-cost";
@@ -50,7 +50,7 @@ export default async function AdminWhatsApp() {
 
   return (
     <>
-      <PageHeader title={t("waFlowsTitle")} subtitle="The list owners see, plus counts and cost (admin only)." actions={whatsappConfigured() ? undefined : <Badge tone="amber">{t("waOff")}</Badge>} />
+      <PageHeader title={t("waFlowsTitle")} subtitle="Every WhatsApp message Neravu sends or answers, with counts and cost. Admin only; owners are told on the screen where it happens." actions={whatsappConfigured() ? undefined : <Badge tone="amber">{t("waOff")}</Badge>} />
       <Card title="This month (admin only)" className="mb-4">
         <div className="space-y-2 text-sm" data-testid="wa-month">
           <p>
@@ -79,17 +79,14 @@ export default async function AdminWhatsApp() {
           )}
         </div>
       </Card>
-      <WaFlowsView
+      <WaFlowsTable
         t={t}
-        extra={(id) => {
+        last30={(id) => {
           const s = sent.get(id) ?? { ok: 0, failed: 0 };
           return (
-            <div className="grid gap-0.5 sm:grid-cols-[9rem_1fr] sm:gap-3" data-testid={`wa-stat-${id}`}>
-              <dt className="text-xs font-semibold tracking-wide text-muted uppercase">Last 30 days (admin)</dt>
-              <dd className="text-sm">
-                {s.ok} sent{s.failed ? <>, <span className="font-semibold text-red-700">{s.failed} failed</span></> : ", 0 failed"}
-              </dd>
-            </div>
+            <span>
+              {s.ok} sent{s.failed ? <>, <span className="font-semibold text-red-700">{s.failed} failed</span></> : ", 0 failed"}
+            </span>
           );
         }}
       />
