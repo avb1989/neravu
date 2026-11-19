@@ -13,6 +13,7 @@ import { fmtDate, rupees, rupeesExact } from "@/lib/format";
 import { tellTenant } from "@/lib/tell-tenant";
 import { reconciledNow } from "@/lib/reconcile";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
+import { inFlow } from "@/lib/wa-flow-context";
 
 export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
 export type BankCheckState = { error?: string; note?: string; at?: number; checked?: number; matched?: number; added?: number; rows?: BankRow[] } | undefined;
@@ -85,8 +86,10 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   for (const r of rows) {
     if (r.added <= 0) continue;
     const p = byId.get(r.id)!;
-    await tellTenant(owner.id, p.tenantId, (tt, c) =>
-      tt(r.status === "MISSING" ? "ttMissing" : "ttShort", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, bank: r.bank ?? "", due: rupees(r.added), url: c.url, phone: c.phone }),
+    await inFlow("not-found", () =>
+      tellTenant(owner.id, p.tenantId, (tt, c) =>
+        tt(r.status === "MISSING" ? "ttMissing" : "ttShort", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, bank: r.bank ?? "", due: rupees(r.added), url: c.url, phone: c.phone }),
+      ),
     );
   }
   // Confirmed by this check: the receipts go now. The "Send receipts" button stays for any that could not be sent.

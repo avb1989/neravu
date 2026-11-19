@@ -6,6 +6,7 @@ import { tenantBalances } from "./ledger";
 import { caretakerCash, cashPosition, earnedIn } from "./money";
 import { alertOwner } from "./wa-care";
 import { alertFinanceStaff } from "./wa-staff";
+import { inFlow } from "./wa-flow-context";
 
 /**
  * Short WhatsApp nudges to the owner about money, each sent at most once (a key per day or month):
@@ -26,6 +27,7 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Morning: a caretaker has held tenants' cash for 3 days or more. */
 export async function heldCashNudge(o: Owner, asOf: Date): Promise<number> {
+  return inFlow("owner-held-cash", async () => {
   const t = makeT(asLang(o.language));
   let sent = 0;
   for (const h of await caretakerCash(o.id, asOf)) {
@@ -34,20 +36,24 @@ export async function heldCashNudge(o: Owner, asOf: Date): Promise<number> {
     if (r.ok) sent++;
   }
   return sent;
+  });
 }
 
 /** 9 PM: there was cash in or out today and the day is not closed. */
 export async function cashBookNudge(o: Owner, asOf: Date): Promise<number> {
+  return inFlow("owner-cash-book", async () => {
   const [closed, pos] = await Promise.all([db.dayClose.findUnique({ where: { ownerId_day: { ownerId: o.id, day: asOf } } }), cashPosition(o.id, asOf)]);
   if (closed || (!pos.cashIn && !pos.cashOut)) return 0;
   if (!(await once(`cashbook:${o.id}:${day(asOf)}`))) return 0;
   const t = makeT(asLang(o.language));
   const r = await alertOwner(o.id, t("onCashBook", { amt: rupees(pos.expected), url: `${origin()}/cashbook` }));
   return r.ok ? 1 : 0;
+  });
 }
 
 /** The 1st of the month: last month collected, spent, profit, and what tenants owe now. */
 export async function monthSummaryNudge(o: Owner, asOf: Date): Promise<number> {
+  return inFlow("owner-month", async () => {
   if (asOf.getUTCDate() !== 1) return 0;
   const from = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() - 1, 1));
   if (!(await once(`monthsum:${o.id}:${day(from).slice(0, 7)}`))) return 0;
@@ -63,6 +69,7 @@ export async function monthSummaryNudge(o: Owner, asOf: Date): Promise<number> {
   const month = from.toLocaleDateString(lang === "en" ? "en-IN" : `${lang}-IN`, { month: "long", year: "numeric", timeZone: "UTC" });
   const r = await alertOwner(o.id, t("onMonth", { month, inAmt: rupees(inc.earned), out: rupees(spent), profit: rupees(inc.earned - spent), dues: rupees(dues), url: `${origin()}/dashboard?v=money` }));
   return r.ok ? 1 : 0;
+  });
 }
 
 
@@ -71,6 +78,7 @@ export async function monthSummaryNudge(o: Owner, asOf: Date): Promise<number> {
  * Only rooms someone stayed in, and only owners who have entered a bill before.
  */
 export async function electricityNudge(o: Owner, asOf: Date): Promise<number> {
+  return inFlow("owner-electricity", async () => {
   if (asOf.getUTCDate() !== 1) return 0;
   const from = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() - 1, 1));
   const period = day(from).slice(0, 7);
@@ -90,6 +98,7 @@ export async function electricityNudge(o: Owner, asOf: Date): Promise<number> {
   const month = from.toLocaleDateString(lang === "en" ? "en-IN" : `${lang}-IN`, { month: "long", timeZone: "UTC" });
   const r = await alertOwner(o.id, t("onElec", { month, n: left, url: `${origin()}/electricity` }));
   return r.ok ? 1 : 0;
+  });
 }
 
 /**
@@ -97,6 +106,7 @@ export async function electricityNudge(o: Owner, asOf: Date): Promise<number> {
  * so the owner calls them back. Once a day.
  */
 export async function leadFollowUpNudge(o: Owner, asOf: Date): Promise<number> {
+  return inFlow("owner-leads", async () => {
   const leads = await db.lead.findMany({
     where: { ownerId: o.id, status: { in: ["NEW", "CONTACTED", "VISIT"] }, followUpOn: { not: null, lt: new Date(asOf.getTime() + 86400_000), gte: new Date(asOf.getTime() - 14 * 86400_000) } },
     select: { name: true, phone: true, followUpOn: true, createdAt: true },
@@ -114,6 +124,7 @@ export async function leadFollowUpNudge(o: Owner, asOf: Date): Promise<number> {
   const more = leads.length > 5 ? ` ${t("onLeadMore", { n: leads.length - 5 })}` : "";
   const r = await alertOwner(o.id, t("onLeads", { n: leads.length, list: lines.join("; "), url: `${origin()}/leads` }) + more);
   return r.ok ? 1 : 0;
+  });
 }
 
 /**
@@ -121,6 +132,7 @@ export async function leadFollowUpNudge(o: Owner, asOf: Date): Promise<number> {
  * the bank check (accountant, co-owner) are told, and again every 3 days until nothing is waiting that long.
  */
 export async function bankCheckNudge(o: Owner, asOf: Date, now: Date = new Date()): Promise<number> {
+  return inFlow("bank-check-reminder", async () => {
   const old = await db.payment.findMany({
     where: {
       tenant: { ownerId: o.id },
@@ -142,4 +154,5 @@ export async function bankCheckNudge(o: Owner, asOf: Date, now: Date = new Date(
   const r = await alertOwner(o.id, text(makeT(asLang(o.language))));
   await alertFinanceStaff(o.id, (t) => text(t));
   return r.ok ? 1 : 0;
+  });
 }

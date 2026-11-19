@@ -14,6 +14,7 @@ import { tellExpense } from "./money-alerts";
 import { handleTenantInbound, tenantsByPhone } from "./wa-tenant";
 import { findDuplicate } from "./duplicates";
 import { SIMILAR_BITS, hamming, normalizeBill } from "./image-hash";
+import { inFlow } from "./wa-flow-context";
 
 const DAILY_LIMIT = 100; // photos and messages read per PG per day, to cap reading costs
 const KEEP_DAYS = 7;
@@ -40,6 +41,7 @@ function summary(t: ReturnType<typeof makeT>, r: ReceiptData, lang: Lang) {
 
 /** Handle one incoming WhatsApp message. Never throws: problems become a polite reply. */
 export async function handleInbound(m: Inbound): Promise<void> {
+  return inFlow("reply-bills", async () => {
   // A webhook can be delivered more than once: handle each message id only once.
   try {
     await db.waInbound.create({ data: { id: m.id, waFrom: m.from } });
@@ -70,7 +72,7 @@ export async function handleInbound(m: Inbound): Promise<void> {
       return;
     }
     await step(m.id, `sender ${sender}`);
-    if (m.kind !== "other") await sendText(m.from, makeT("en")(sender === "unknown" ? "waUnknown" : "waAmbiguous"));
+    if (m.kind !== "other") await inFlow("reply-unknown", () => sendText(m.from, makeT("en")(sender === "unknown" ? "waUnknown" : "waAmbiguous")));
     return;
   }
   const t = makeT(sender.lang);
@@ -100,6 +102,7 @@ export async function handleInbound(m: Inbound): Promise<void> {
     if (scanEnabled() && (await underLimit(sender.ownerId)) && (await careText(m, sender, t))) return;
   }
   await sendText(m.from, t("waBillHelp", { name: sender.name.split(" ")[0], pg: sender.pg }));
+  });
 }
 
 async function onPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>) {

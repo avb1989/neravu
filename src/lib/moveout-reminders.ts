@@ -5,12 +5,14 @@ import { fmtDate, rupees } from "./format";
 import { asLang } from "./i18n";
 import { settlementDraft } from "./refund";
 import { tellTenant } from "./tell-tenant";
+import { inFlow } from "./wa-flow-context";
 
 /**
  * Two days before a tenant's move-out date: remind them, with what they still owe (or about how much deposit
  * comes back) and their My PG link. Each tenant gets it once.
  */
 export async function moveOutReminders(asOf: Date = today()): Promise<number> {
+  return inFlow("moveout-reminder", async () => {
   const day = addDays(asOf, 2);
   const leaving = await db.tenant.findMany({
     where: { status: "NOTICE", moveOutDate: { gte: day, lt: addDays(day, 1) } },
@@ -32,4 +34,5 @@ export async function moveOutReminders(asOf: Date = today()): Promise<number> {
     sent++;
   }
   return sent;
+  });
 }

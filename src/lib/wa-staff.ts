@@ -6,9 +6,11 @@ import { alertOwner, inWindow } from "./wa-care";
 import { asLang, makeT, type TFn } from "./i18n";
 import { appOrigin } from "./url";
 import { allowed, parseRoles } from "./permissions";
+import { inFlow } from "./wa-flow-context";
 
 /** Tell the owner and every active caretaker, as a normal message when WhatsApp allows, else the alert template. */
 export async function tellCaretakers(ownerId: string, text: string): Promise<void> {
+  return inFlow("staff-alerts", async () => {
   const [owner, staff] = await Promise.all([
     db.owner.findUnique({ where: { id: ownerId }, select: { language: true, businessName: true, name: true } }),
     db.staff.findMany({ where: { ownerId, active: true }, select: { phone: true, whatsappPhone: true } }),
@@ -20,6 +22,7 @@ export async function tellCaretakers(ownerId: string, text: string): Promise<voi
     if (await inWindow(phone)) await sendText(waNumber(phone) ?? phone, text);
     else await sendTemplate({ phone, template: careTemplates().alert, language: owner.language, params: [owner.businessName ?? owner.name, text] });
   }
+  });
 }
 
 /**
@@ -29,6 +32,7 @@ export async function tellCaretakers(ownerId: string, text: string): Promise<voi
  * Never throws: the tenant's request is already saved.
  */
 export async function alertStaff(ownerId: string, text: (t: TFn, origin: string) => string): Promise<void> {
+  return inFlow("staff-alerts", async () => {
   try {
     const [owner, staff, origin] = await Promise.all([
       db.owner.findUnique({ where: { id: ownerId }, select: { language: true, businessName: true, name: true } }),
@@ -50,6 +54,7 @@ export async function alertStaff(ownerId: string, text: (t: TFn, origin: string)
   } catch (e) {
     console.error("Caretaker alert failed:", (e as Error).message);
   }
+  });
 }
 
 /**

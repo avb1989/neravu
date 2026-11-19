@@ -12,6 +12,7 @@ import { DEDUCTION_REASONS, deductionDescription, type DeductionReason } from "@
 import { getT } from "@/lib/i18n/server";
 import type { MsgKey } from "@/lib/i18n";
 import type { FormState } from "@/components/action-form";
+import { inFlow } from "@/lib/wa-flow-context";
 
 /** Take a deduction (damage, cleaning, short notice…) from the deposit. It becomes a charge on the tenant's account. */
 export async function addDeduction(tenantId: string, _: FormState, fd: FormData): Promise<FormState> {
@@ -74,7 +75,7 @@ export async function payRefund(tenantId: string, _: FormState, fd: FormData): P
   await db.tenantRequest.updateMany({ where: { tenantId, kind: "DEPOSIT", status: "PENDING" }, data: { status: "DONE" } });
   // Tell the tenant their deposit is on its way back.
   const refunded = s.refund;
-  await tellTenant(owner.id, tenantId, (tt, c) => tt("ttRefund", { amt: rupees(refunded), date: fmtDate(today()), pg: c.pg, url: c.url }));
+  await inFlow("refund-paid", () => tellTenant(owner.id, tenantId, (tt, c) => tt("ttRefund", { amt: rupees(refunded), date: fmtDate(today()), pg: c.pg, url: c.url })));
   await finishIfSettled(owner.id, tenantId);
   revalidatePath("/", "layout");
   return { ok: t("setRefundDone", { amt: rupees(s.refund) }), at: Date.now() };

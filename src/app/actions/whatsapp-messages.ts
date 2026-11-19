@@ -9,6 +9,7 @@ import { getT } from "@/lib/i18n/server";
 import { isQuietHours } from "@/lib/dates";
 import { tooMany } from "@/lib/throttle";
 import { sendTemplate, templateNames, whatsappConfigured } from "@/lib/whatsapp";
+import { inFlow } from "@/lib/wa-flow-context";
 
 const KINDS: Announcement[] = ["WATER", "POWER", "PEST", "TANK", "NOTICE", "OWN"];
 const MAX_RECIPIENTS = 200;
@@ -22,6 +23,7 @@ export async function sendBulkAnnouncement(input: {
   when: string;
   note: string;
 }): Promise<BulkAnnouncementResult> {
+  return inFlow("announcement", async () => {
   const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   if (!whatsappConfigured()) return { error: t("waErrNotConnected") };
@@ -96,4 +98,5 @@ export async function sendBulkAnnouncement(input: {
     failed,
     ...(stopped ? { error: stopped } : {}),
   };
+  });
 }
