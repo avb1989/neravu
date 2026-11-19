@@ -150,4 +150,16 @@ export const notice = {
   jnAgrNeed: { en: "Read and accept the agreement to send the form.", kn: "ಫಾರ್ಮ್ ಕಳುಹಿಸಲು agreement ಓದಿ ಒಪ್ಪಿಕೊಳ್ಳಿ.", te: "ఫారం పంపడానికి agreement చదివి అంగీకరించండి.", hi: "फ़ॉर्म भेजने के लिए agreement पढ़कर मानें।" },
   jnAgrScroll: { en: "Scroll to the end to accept", kn: "ಒಪ್ಪಿಕೊಳ್ಳಲು ಕೊನೆಯವರೆಗೆ scroll ಮಾಡಿ", te: "అంగీకరించడానికి చివరి వరకు scroll చేయండి", hi: "मानने के लिए आखिर तक scroll करें" },
   errJoinAgree: { en: "Please read and accept the rent agreement first.", kn: "ದಯವಿಟ್ಟು ಮೊದಲು Rent agreement ಓದಿ ಒಪ್ಪಿಕೊಳ್ಳಿ.", te: "దయచేసి ముందు Rent agreement చదివి అంగీకరించండి.", hi: "कृपया पहले Rent agreement पढ़कर मानें।" },
+  errLeaveBeforeNotice: {
+    en: "This tenant gave notice to leave on {date}. To leave earlier, tick “Leave earlier than the notice period” and write the reason.",
+    kn: "ಈ Tenant {date} ರಂದು ಖಾಲಿ ಮಾಡಲು notice ನೀಡಿದ್ದಾರೆ. ಮೊದಲೇ ಹೋಗಲು “Notice period ಗಿಂತ ಮೊದಲೇ ಖಾಲಿ ಮಾಡಲು ಅನುಮತಿಸಿ” ಆಯ್ಕೆ ಮಾಡಿ ಕಾರಣ ಬರೆಯಿರಿ.",
+    te: "ఈ Tenant {date} న ఖాళీ చేయడానికి notice ఇచ్చారు. ముందే వెళ్ళాలంటే “Notice period కంటే ముందే ఖాళీ చేయడానికి అనుమతించండి” టిక్ చేసి కారణం రాయండి.",
+    hi: "इस Tenant ने {date} को जाने का notice दिया है। पहले जाने के लिए “Notice period से पहले जाने दें” चुनें और कारण लिखें।",
+  },
+  earliestOnNotice: {
+    en: "Gave notice to leave on {date}.",
+    kn: "{date} ರಂದು ಖಾಲಿ ಮಾಡಲು notice ನೀಡಿದ್ದಾರೆ.",
+    te: "{date} న ఖాళీ చేయడానికి notice ఇచ్చారు.",
+    hi: "{date} को जाने का notice दिया है।",
+  },
 } satisfies Part;

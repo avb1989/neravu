@@ -235,8 +235,13 @@ export async function moveOut(id: string, _: FormState, fd: FormData): Promise<F
   const date = parseDateInput(str(fd, "moveOutDate"));
   if (!date) return { error: tr("errMoveOutDate") };
   if (date < t.moveInDate) return { error: tr("errMoveOutBefore") };
-  // Someone who never gave notice follows the notice period too; someone already on notice was checked then.
-  const gate = t.status === "ACTIVE" ? noticeGate(owner.noticeDays, date, fd, tr, lang) : { early: null };
+  // Someone who never gave notice follows the notice period; someone on notice cannot leave before the date they gave without a reason either.
+  const gate =
+    t.status === "ACTIVE"
+      ? noticeGate(owner.noticeDays, date, fd, tr, lang)
+      : t.status === "NOTICE" && t.moveOutDate
+        ? noticeGate(owner.noticeDays, date, fd, tr, lang, { earliest: t.moveOutDate, onNotice: true })
+        : { early: null };
   if ("error" in gate) return { error: gate.error };
   if (gate.early) await recordEarlyLeave(owner.id, id, t.name, staff?.name ?? owner.name, gate.early);
   // Bill everything up to the move-out date, then free the bed.
