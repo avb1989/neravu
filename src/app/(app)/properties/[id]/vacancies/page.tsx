@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
-import { availability } from "@/lib/availability";
-import { rupees } from "@/lib/format";
+import { availability, freeingSoon } from "@/lib/availability";
+import { rupees, fmtDate } from "@/lib/format";
 import { asLang, makeT, LANGS, type Lang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { qrDataUrl } from "@/lib/qr";
@@ -24,7 +24,7 @@ export default async function VacanciesPage({ params, searchParams }: { params: 
   if (!property) notFound();
   const msgLang: Lang = asLang((await searchParams).lang ?? lang);
   const mt = makeT(msgLang);
-  const avail = await availability(id);
+  const [avail, soon] = await Promise.all([availability(id), freeingSoon(id)]);
   const link = `${await appOrigin()}/enquire/${id}`;
   const qr = await qrDataUrl(link, 480);
   const pg = owner.businessName ?? property.name;
@@ -32,8 +32,11 @@ export default async function VacanciesPage({ params, searchParams }: { params: 
   const lines = avail.map((a) =>
     mt("vacLine", { sharing: a.sharing === 1 ? mt("single") : mt("sharingN", { n: a.sharing }), n: a.free, rent: rupees(a.fromRent) }),
   );
-  const text = avail.length
-    ? [mt("vacHead", { pg }), where, ...lines.map((l) => `• ${l}`), mt("vacEnquire", { url: link }), owner.phone ? mt("vacCall", { phone: owner.phone }) : ""].filter(Boolean).join("\n")
+  const soonLines = soon.map((s) =>
+    mt("vacSoonLine", { sharing: s.sharing === 1 ? mt("single") : mt("sharingN", { n: s.sharing }), n: s.n, date: fmtDate(s.date, msgLang), rent: rupees(s.rent) }),
+  );
+  const text = avail.length || soon.length
+    ? [mt("vacHead", { pg }), where, ...lines.map((l) => `• ${l}`), ...soonLines.map((l) => `• ${l}`), mt("vacEnquire", { url: link }), owner.phone ? mt("vacCall", { phone: owner.phone }) : ""].filter(Boolean).join("\n")
     : "";
   const chip = (on: boolean) => `rounded-lg px-3 py-2 text-sm font-semibold ${on ? "bg-brand-600 text-white" : "bg-white text-muted ring-1 ring-line"}`;
 
@@ -41,7 +44,7 @@ export default async function VacanciesPage({ params, searchParams }: { params: 
     <div className="mx-auto max-w-2xl">
       <div className="no-print">
         <PageHeader back={{ href: `/properties/${id}`, label: property.name }} title={t("shareVacancies")} subtitle={t("vacSub")} />
-        {avail.length === 0 ? (
+        {avail.length === 0 && soon.length === 0 ? (
           <Card>
             <p className="text-base">{t("vacNone")}</p>
           </Card>
@@ -81,6 +84,12 @@ export default async function VacanciesPage({ params, searchParams }: { params: 
               <li key={a.sharing} className="flex justify-between gap-3 border-b border-line py-1">
                 <span>{a.sharing === 1 ? t("single") : t("sharingN", { n: a.sharing })}</span>
                 <span className="font-semibold">{rupees(a.fromRent)} / {t("monthShort")}</span>
+              </li>
+            ))}
+            {soon.map((s) => (
+              <li key={`${s.sharing}-${s.date.toISOString()}`} className="flex justify-between gap-3 border-b border-line py-1" data-testid="vac-soon">
+                <span>{s.sharing === 1 ? t("single") : t("sharingN", { n: s.sharing })} · {t("vacFromDate", { date: fmtDate(s.date, lang) })}</span>
+                <span className="font-semibold">{rupees(s.rent)} / {t("monthShort")}</span>
               </li>
             ))}
           </ul>

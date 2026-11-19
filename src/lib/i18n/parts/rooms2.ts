@@ -39,6 +39,8 @@ export const rooms2 = {
   vacMessage: { en: "Message for WhatsApp groups", kn: "ವಾಟ್ಸಾಪ್ ಗುಂಪುಗಳಿಗೆ ಸಂದೇಶ", te: "వాట్సాప్ గ్రూపుల కోసం సందేశం", hi: "WhatsApp ग्रुप के लिए मैसेज" },
   vacHead: { en: "🏠 {pg}: beds available now", kn: "🏠 {pg}: ಈಗ ಹಾಸಿಗೆ ಲಭ್ಯವಿದೆ", te: "🏠 {pg}: ఇప్పుడు బెడ్‌లు అందుబాటులో ఉన్నాయి", hi: "🏠 {pg}: अभी बेड खाली हैं" },
   vacLine: { en: "{sharing}: {n} bed(s), {rent} a month", kn: "{sharing}: {n} ಹಾಸಿಗೆ, ತಿಂಗಳಿಗೆ {rent}", te: "{sharing}: {n} బెడ్(లు), నెలకు {rent}", hi: "{sharing}: {n} बेड, {rent} महीना" },
+  vacSoonLine: { en: "{sharing}: {n} bed(s) free from {date}, {rent} a month", kn: "{sharing}: {date} ರಿಂದ {n} ಹಾಸಿಗೆ ಖಾಲಿ, ತಿಂಗಳಿಗೆ {rent}", te: "{sharing}: {date} నుండి {n} బెడ్(లు) ఖాళీ, నెలకు {rent}", hi: "{sharing}: {date} से {n} बेड खाली, {rent} महीना" },
+  vacFromDate: { en: "free from {date}", kn: "{date} ರಿಂದ ಖಾಲಿ", te: "{date} నుండి ఖాళీ", hi: "{date} से खाली" },
   vacEnquire: { en: "Enquire here: {url}", kn: "ಇಲ್ಲಿ ವಿಚಾರಿಸಿ: {url}", te: "ఇక్కడ విచారించండి: {url}", hi: "यहाँ पूछें: {url}" },
   vacCall: { en: "Call: {phone}", kn: "ಕರೆ: {phone}", te: "కాల్: {phone}", hi: "फ़ोन: {phone}" },
   vacSendWa: { en: "Share on WhatsApp", kn: "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಹಂಚಿಕೊಳ್ಳಿ", te: "వాట్సాప్‌లో షేర్ చేయండి", hi: "WhatsApp पर शेयर करें" },

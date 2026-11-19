@@ -2,6 +2,7 @@ import { PaymentConfirm } from "@/components/payment-confirm";
 import { ScreenshotLink } from "@/components/screenshot-link";
 import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
+import { settlementDraft } from "@/lib/refund";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { paymentRef } from "@/lib/ids";
@@ -81,6 +82,8 @@ export default async function TenantPage({
     },
   });
   if (!t) notFound();
+  // On notice: the settlement as it will stand on the move-out day.
+  const draft = t.status === "NOTICE" ? await settlementDraft(owner.id, t.id) : null;
   // Every tenant has a My PG link (receipts, complaints, notice), even without online payment.
   const tokens = await payTokens(owner.id, [t.id]);
   const payUrl = tokens.get(t.id) ? `${await appOrigin()}/pay/${tokens.get(t.id)}` : undefined;
@@ -252,6 +255,19 @@ export default async function TenantPage({
         />
       </div>
 
+      {draft && (
+        <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3" data-testid="settle-draft">
+          <p className="text-sm font-semibold text-brand-900">{tr("draftTitle", { date: fmtDate(draft.moveOut, lang) })}</p>
+          <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+            <dt className="text-muted">{tr("draftDeposit")}</dt><dd className="text-right">{rupees(draft.deposit)}</dd>
+            <dt className="text-muted">{tr("draftOwedNow")}</dt><dd className="text-right">− {rupees(draft.owedNow)}</dd>
+            <dt className="text-muted">{tr("draftToCome")}</dt><dd className="text-right">− {rupees(draft.toCome)}</dd>
+            <dt className="font-semibold text-brand-900">{draft.owes > 0 ? tr("draftOwes") : tr("draftRefund")}</dt>
+            <dd className="text-right font-bold text-brand-900">{rupees(draft.owes > 0 ? draft.owes : draft.refund)}</dd>
+          </dl>
+          <Link href={`/tenants/${t.id}/settlement`} className="btn-secondary btn-sm mt-2">{tr("setBtn")}</Link>
+        </div>
+      )}
       {t.remindersPausedUntil && t.remindersPausedUntil > new Date() && (
         <p className="mb-4 rounded-lg bg-canvas px-4 py-3 text-sm text-muted">{tr("remindersPausedTill", { date: fmtDate(t.remindersPausedUntil, lang) })}</p>
       )}
