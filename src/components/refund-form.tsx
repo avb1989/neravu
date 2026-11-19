@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import { payRefund } from "@/app/actions/settlement";
 import { PhotoPick } from "@/components/photo-pick";
+import { toast } from "@/components/toast";
 import type { FormAction, FormState } from "@/components/action-form";
 
 /** Pay back the deposit: how it was paid, and a screenshot (or photo) of the payment, which is required. */
@@ -14,7 +15,10 @@ export function RefundForm({ tenantId, name, amount }: { tenantId: string; name:
   const [state, dispatch, pending] = useActionState(payRefund.bind(null, tenantId) as FormAction, undefined as FormState);
   const [hasProof, setHasProof] = useState(false);
   useEffect(() => {
-    if (state?.ok) router.refresh();
+    if (state?.ok) {
+      toast(state.ok);
+      router.refresh();
+    }
   }, [state, router]);
   return (
     <form

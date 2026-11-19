@@ -24,6 +24,7 @@ import { properties } from "./parts/properties";
 import { publicPages } from "./parts/public";
 import { settings } from "./parts/settings";
 import { notice } from "./parts/notice";
+import { wanotes } from "./parts/wanotes";
 import { staff } from "./parts/staff";
 import { tenantforms } from "./parts/tenantforms";
 import { tenants } from "./parts/tenants";
@@ -80,6 +81,7 @@ export const messages = {
   ...leads,
   ...settings,
   ...notice,
+  ...wanotes,
   ...publicPages,
   ...misc,
   ...expenses,

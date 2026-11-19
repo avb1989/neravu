@@ -142,7 +142,7 @@ export async function rejectPayment(id: number): Promise<{ ok?: string; error?: 
     db.payment.delete({ where: { id: p.id } }),
   ]);
   // The money was not found: the tenant is told, with the manager's number to talk to.
-  await inFlow("not-received", () => tellTenant(owner.id, p.tenantId, (tt, c) => tt("ttNotReceived", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, url: c.url, phone: c.phone })));
+  const told = await inFlow("not-received", () => tellTenant(owner.id, p.tenantId, (tt, c) => tt("ttNotReceived", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, url: c.url, phone: c.phone })));
   revalidatePath("/", "layout");
-  return { ok: t("paymentRejected", { amt: rupees(p.amount), name: p.tenant.name.split(" ")[0] }) };
+  return { ok: t(told ? "paymentRejectedTold" : "paymentRejectedNotTold", { amt: rupees(p.amount), name: p.tenant.name.split(" ")[0] }) };
 }

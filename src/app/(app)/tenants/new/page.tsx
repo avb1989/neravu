@@ -17,6 +17,7 @@ import { CopyButton } from "@/components/copy-button";
 import { WhatsAppIcon } from "@/components/icons";
 import { qrDataUrl } from "@/lib/qr";
 import { AgreementView } from "@/components/agreement-view";
+import { WaNote } from "@/components/wa-note";
 import { AgreementTerms } from "@/components/agreement-doc";
 import { appOrigin } from "@/lib/url";
 
@@ -183,6 +184,7 @@ export default async function NewTenantPage({
               </Field>
             </div>
           </Card>
+          <WaNote>{t("waNoteWelcome")}</WaNote>
           {/* Shown to the new tenant by the staff member. Nothing is asked or signed in the app. */}
           <div className="space-y-1">
             <p className="text-sm text-muted">{t("agrStaffNote")}</p>

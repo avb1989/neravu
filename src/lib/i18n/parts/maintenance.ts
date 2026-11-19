@@ -174,6 +174,8 @@ export const maintenance = {
   waK_AUTO: { en: "Daily job", kn: "ದೈನಂದಿನ job", te: "రోజువారీ job", hi: "रोज़ का job" },
   waK_EVENT: { en: "When something happens", kn: "ಏನಾದರೂ ಆದಾಗ", te: "ఏదైనా జరిగినప్పుడు", hi: "कुछ होने पर" },
   waK_REPLY: { en: "Reply", kn: "ಉತ್ತರ", te: "సమాధానం", hi: "जवाब" },
+  waL_message: { en: "Message", kn: "ಸಂದೇಶ", te: "సందేశం", hi: "संदेश" },
+  waL_last30: { en: "Last 30 days", kn: "ಕಳೆದ 30 ದಿನ", te: "గత 30 రోజులు", hi: "पिछले 30 दिन" },
   waL_scenario: { en: "What it covers", kn: "ಏನನ್ನು ಒಳಗೊಂಡಿದೆ", te: "ఏమి కవర్ చేస్తుంది", hi: "क्या कवर करता है" },
   waL_trigger: { en: "What starts it", kn: "ಯಾವುದು ಪ್ರಾರಂಭಿಸುತ್ತದೆ", te: "ఏది మొదలుపెడుతుంది", hi: "कौन शुरू करता है" },
   waL_when: { en: "When it goes out", kn: "ಯಾವಾಗ ಹೋಗುತ್ತದೆ", te: "ఎప్పుడు వెళ్తుంది", hi: "कब जाता है" },
