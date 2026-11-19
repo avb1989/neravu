@@ -80,7 +80,7 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
     if (r.added <= 0) continue;
     const p = byId.get(r.id)!;
     await tellTenant(owner.id, p.tenantId, (tt, c) =>
-      tt(r.status === "MISSING" ? "ttMissing" : "ttShort", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, bank: r.bank ?? "", due: rupees(r.added), url: c.url }),
+      tt(r.status === "MISSING" ? "ttMissing" : "ttShort", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, bank: r.bank ?? "", due: rupees(r.added), url: c.url, phone: c.phone }),
     );
   }
   // Confirmed by this check: the receipts go now. The "Send receipts" button stays for any that could not be sent.

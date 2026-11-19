@@ -9,7 +9,7 @@ import { runBankCheck, sendCheckedReceipts, type BankCheckState } from "@/app/ac
 import { WhatsAppIcon } from "@/components/icons";
 
 /** Upload the bank statement, see what agrees and what does not (and who owes it back), and send receipts for what the bank confirmed. */
-export function BankCheckForm({ from, to, pending }: { from: string; to: string; pending: number }) {
+export function BankCheckForm({ from, to, pending, auto = false }: { from: string; to: string; pending: number; auto?: boolean }) {
   const t = useT();
   const [state, dispatch, busy] = useActionState<BankCheckState, FormData>(runBankCheck, undefined);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
@@ -19,6 +19,7 @@ export function BankCheckForm({ from, to, pending }: { from: string; to: string;
   return (
     <div className="space-y-3" data-testid="bank-check">
       <p className="text-sm text-muted">{t("bcUploadHelp")}</p>
+      {auto && <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-800" data-testid="bank-range-hint">{t("bcRangeAuto")}</p>}
       <form action={dispatch} className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
           <span className="mb-1 block text-xs text-muted">{t("bcFrom")}</span>

@@ -5,6 +5,7 @@ import { sendText, sendTemplate, careTemplates } from "./whatsapp";
 import { alertOwner, inWindow } from "./wa-care";
 import { asLang, makeT, type TFn } from "./i18n";
 import { appOrigin } from "./url";
+import { allowed, parseRoles } from "./permissions";
 
 /** Tell the owner and every active caretaker, as a normal message when WhatsApp allows, else the alert template. */
 export async function tellCaretakers(ownerId: string, text: string): Promise<void> {
@@ -48,5 +49,30 @@ export async function alertStaff(ownerId: string, text: (t: TFn, origin: string)
     }
   } catch (e) {
     console.error("Caretaker alert failed:", (e as Error).message);
+  }
+}
+
+/**
+ * Every active staff member whose role can do the bank check (accountant, co-owner) gets this on WhatsApp, in their own language.
+ * The owner is told separately. A normal message when WhatsApp allows, else the approved alert template. Never throws.
+ */
+export async function alertFinanceStaff(ownerId: string, text: (t: TFn, origin: string) => string): Promise<void> {
+  try {
+    const [owner, staff, origin] = await Promise.all([
+      db.owner.findUnique({ where: { id: ownerId }, select: { language: true, businessName: true, name: true } }),
+      db.staff.findMany({ where: { ownerId, active: true }, select: { phone: true, whatsappPhone: true, language: true, roles: true } }),
+      appOrigin().catch(() => process.env.APP_URL ?? ""),
+    ]);
+    if (!owner) return;
+    for (const s of staff) {
+      if (!allowed({ owner: false, roles: parseRoles(s.roles) }, "finance.edit")) continue;
+      const lang = asLang(s.language ?? owner.language);
+      const msg = text(makeT(lang), origin);
+      const phone = s.whatsappPhone ?? s.phone;
+      if (await inWindow(phone)) await sendText(waNumber(phone) ?? phone, msg);
+      else await sendTemplate({ phone, template: careTemplates().alert, language: lang, params: [owner.businessName ?? owner.name, msg] });
+    }
+  } catch (e) {
+    console.error("Finance staff alert failed:", (e as Error).message);
   }
 }

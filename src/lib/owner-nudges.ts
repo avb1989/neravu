@@ -5,6 +5,7 @@ import { asLang, makeT } from "./i18n";
 import { tenantBalances } from "./ledger";
 import { caretakerCash, cashPosition, earnedIn } from "./money";
 import { alertOwner } from "./wa-care";
+import { alertFinanceStaff } from "./wa-staff";
 
 /**
  * Short WhatsApp nudges to the owner about money, each sent at most once (a key per day or month):
@@ -112,5 +113,33 @@ export async function leadFollowUpNudge(o: Owner, asOf: Date): Promise<number> {
   );
   const more = leads.length > 5 ? ` ${t("onLeadMore", { n: leads.length - 5 })}` : "";
   const r = await alertOwner(o.id, t("onLeads", { n: leads.length, list: lines.join("; "), url: `${origin()}/leads` }) + more);
+  return r.ok ? 1 : 0;
+}
+
+/**
+ * Morning: payments have been waiting 3 days or more to be checked against the bank. The owner and the staff whose role can do
+ * the bank check (accountant, co-owner) are told, and again every 3 days until nothing is waiting that long.
+ */
+export async function bankCheckNudge(o: Owner, asOf: Date, now: Date = new Date()): Promise<number> {
+  const old = await db.payment.findMany({
+    where: {
+      tenant: { ownerId: o.id },
+      amount: { gt: 0 },
+      reconciledAt: null,
+      method: "UPI",
+      createdAt: { lte: new Date(now.getTime() - 3 * 86_400_000 + 3_600_000) },
+      AND: [{ OR: [{ externalId: null }, { externalId: { startsWith: "wa:" } }] }, { OR: [{ bankStatus: null }, { bankStatus: "AMOUNT_UNREAD" }, { bankStatus: "NO_UTR" }] }],
+    },
+    select: { paidOn: true },
+  });
+  if (old.length === 0) return 0;
+  // Once every 3 days (a little slack, so a daily job on day 3 still sends).
+  const recent = await db.careNotice.findFirst({ where: { key: { startsWith: `bankcheck:${o.id}:` }, createdAt: { gte: new Date(now.getTime() - 3 * 86_400_000 + 2 * 3_600_000) } }, select: { key: true } });
+  if (recent) return 0;
+  if (!(await once(`bankcheck:${o.id}:${day(asOf)}`))) return 0;
+  const oldest = old.reduce((a, p) => (p.paidOn < a ? p.paidOn : a), old[0].paidOn);
+  const text = (t: ReturnType<typeof makeT>) => t("onBankCheck", { n: old.length, date: fmtDate(oldest, asLang(o.language)), url: `${origin()}/payments?bank=1` });
+  const r = await alertOwner(o.id, text(makeT(asLang(o.language))));
+  await alertFinanceStaff(o.id, (t) => text(t));
   return r.ok ? 1 : 0;
 }

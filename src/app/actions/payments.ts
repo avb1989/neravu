@@ -9,7 +9,8 @@ import { db } from "@/lib/db";
 import { requireActor, requireOwner } from "@/lib/auth";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
-import { PAYMENT_METHODS, rupees } from "@/lib/format";
+import { PAYMENT_METHODS, fmtDate, rupees } from "@/lib/format";
+import { tellTenant } from "@/lib/tell-tenant";
 import { openChargesOfTenant, tenantChargeStates } from "@/lib/charge-pay-db";
 import { getT } from "@/lib/i18n/server";
 import type { FormState } from "@/components/action-form";
@@ -131,7 +132,7 @@ export async function rejectPayment(id: number): Promise<{ ok?: string; error?: 
   const { t } = await getT();
   const p = await db.payment.findFirst({
     where: { id, amount: { gt: 0 }, tenant: { ownerId: owner.id } },
-    select: { id: true, reconciledAt: true, amount: true, tenant: { select: { name: true } } },
+    select: { id: true, reconciledAt: true, amount: true, reference: true, paidOn: true, tenantId: true, tenant: { select: { name: true } } },
   });
   if (!p) return { error: t("errPaymentNotFound") };
   if (p.reconciledAt) return { error: t("rejectAlreadyConfirmed") };
@@ -139,6 +140,8 @@ export async function rejectPayment(id: number): Promise<{ ok?: string; error?: 
     db.paymentProof.updateMany({ where: { paymentId: p.id }, data: { paymentId: null, verdict: "REJECT" } }),
     db.payment.delete({ where: { id: p.id } }),
   ]);
+  // The money was not found: the tenant is told, with the manager's number to talk to.
+  await tellTenant(owner.id, p.tenantId, (tt, c) => tt("ttNotReceived", { amt: rupees(p.amount), utr: p.reference ?? "-", date: fmtDate(p.paidOn), pg: c.pg, url: c.url, phone: c.phone }));
   revalidatePath("/", "layout");
   return { ok: t("paymentRejected", { amt: rupees(p.amount), name: p.tenant.name.split(" ")[0] }) };
 }
