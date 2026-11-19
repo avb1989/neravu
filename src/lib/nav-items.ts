@@ -44,6 +44,7 @@ export const NAV: NavItem[] = [
   { href: "/maintenance", key: "navUpkeep", icon: I.calendar },
   { href: "/reports", key: "navReports", icon: I.chart },
   { href: "/staff", key: "navStaff", icon: I.staff },
+  { href: "/whatsapp", key: "navWaFlows", icon: I.message },
 ];
 
 /** The four things owners do daily, plus More, on the phone bottom bar. */
@@ -79,6 +80,7 @@ export const STAFF_MORE: NavItem[] = pick(["/dashboard", "/tenants", "/payments"
 const CAP_FOR: Record<string, Cap> = {
   "/properties": "rooms.manage",
   "/announce": "messaging.manage",
+  "/whatsapp": "messaging.manage",
   "/electricity": "finance.edit",
   "/reports": "reports.view",
   "/staff": "staff.manage",
