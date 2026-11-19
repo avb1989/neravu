@@ -64,3 +64,29 @@ export async function monthSummaryNudge(o: Owner, asOf: Date): Promise<number> {
   return r.ok ? 1 : 0;
 }
 
+
+/**
+ * The 1st of the month, for owners who share electricity bills: last month's bills still to enter, room by room.
+ * Only rooms someone stayed in, and only owners who have entered a bill before.
+ */
+export async function electricityNudge(o: Owner, asOf: Date): Promise<number> {
+  if (asOf.getUTCDate() !== 1) return 0;
+  const from = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() - 1, 1));
+  const period = day(from).slice(0, 7);
+  if (!(await db.electricityBill.findFirst({ where: { ownerId: o.id }, select: { id: true } }))) return 0;
+  const [stayed, entered] = await Promise.all([
+    db.room.findMany({
+      where: { property: { ownerId: o.id }, beds: { some: { tenants: { some: { moveInDate: { lt: asOf }, OR: [{ moveOutDate: null }, { moveOutDate: { gte: from } }] } } } } },
+      select: { id: true },
+    }),
+    db.electricityBill.findMany({ where: { ownerId: o.id, period }, select: { roomId: true } }),
+  ]);
+  const done = new Set(entered.map((e) => e.roomId));
+  const left = stayed.filter((r) => !done.has(r.id)).length;
+  if (!left || !(await once(`elec:${o.id}:${period}`))) return 0;
+  const lang = asLang(o.language);
+  const t = makeT(lang);
+  const month = from.toLocaleDateString(lang === "en" ? "en-IN" : `${lang}-IN`, { month: "long", timeZone: "UTC" });
+  const r = await alertOwner(o.id, t("onElec", { month, n: left, url: `${origin()}/electricity` }));
+  return r.ok ? 1 : 0;
+}
