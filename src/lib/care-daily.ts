@@ -10,6 +10,7 @@ import { waNumber } from "./whatsapp-utils";
 import { alertOwner, inWindow, pendingThanks } from "./wa-care";
 import { cashPosition, caretakerCash, earnedIn } from "./money";
 import { syncTasks } from "./tasks";
+import { cashBookNudge, heldCashNudge, monthSummaryNudge } from "./owner-nudges";
 import { OWNER_ONLY_KINDS } from "./tasks-rules";
 import { summarize, taskState } from "./tasks-rules";
 
@@ -17,7 +18,7 @@ import { summarize, taskState } from "./tasks-rules";
 // (caretakers), the 8 PM care report (owner), and alerts when a job slips (owner). Each goes at most once
 // a day per person (CareNotice), so a retried run never sends twice.
 
-export type Slot = "morning" | "evening" | "report";
+export type Slot = "morning" | "evening" | "report" | "night";
 type T = ReturnType<typeof makeT>;
 
 const ownerSelect = {
@@ -369,10 +370,17 @@ async function report(owner: OwnerRow, asOf: Date, c: Ctx, t: T): Promise<number
 /** Run one daily slot for every owner. */
 export async function runCare(slot: Slot, now = new Date()): Promise<{ owners: number; sent: number }> {
   const asOf = today(now);
-  const owners = await db.owner.findMany({ where: slot === "report" ? { careReport: true } : { careMorning: true }, select: ownerSelect });
+  // Money nudges go to every owner; the care messages only to owners who have them switched on.
+  const owners = await db.owner.findMany({ where: slot === "report" ? { careReport: true } : {}, select: ownerSelect });
   let sent = 0;
   for (const o of owners) {
     try {
+      if (slot === "night") {
+        sent += await cashBookNudge(o, asOf);
+        continue;
+      }
+      if (slot === "morning") sent += (await heldCashNudge(o, asOf)) + (await monthSummaryNudge(o, asOf));
+      if (slot !== "report" && !o.careMorning) continue;
       const c = await load(o, asOf);
       // The 8 PM message also carries the money lines, so it goes out even when there is no care to report.
       if (slot !== "report" && !c.jobs.length && !c.checklists.length && !c.assets.length) continue;
