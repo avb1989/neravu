@@ -194,7 +194,15 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                 <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("pxPayTo")}</p>
                 <p className="mt-1 text-xl font-bold break-all text-brand-900" data-testid="owner-upi">{upiId}</p>
                 <div className="mt-2 flex justify-center"><CopyButton text={upiId} label={t("mpCopyId")} /></div>
-                <p className="mt-3 text-sm text-muted">{t("pxIntro")}</p>
+                <ol className="mt-3 space-y-2 text-left text-sm text-ink" data-testid="pay-steps">
+                  {(["pxStep1", "pxStep2", "pxStep3", "pxStep4"] as const).map((k, i) => (
+                    <li key={k} className="flex items-start gap-2.5">
+                      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-700 text-xs font-bold text-white">{i + 1}</span>
+                      <span>{t(k)}</span>
+                    </li>
+                  ))}
+                </ol>
+                <p className="mt-2 text-left text-xs font-semibold text-marigold-700">{t("pxStepNote")}</p>
               </div>
             </Card>
           )}
