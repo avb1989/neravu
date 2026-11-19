@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { submitJoin } from "@/app/actions/join";
 import { IdProofInput } from "@/components/id-proof-input";
 import { GenderField } from "@/components/gender-field";
-import { ActionForm } from "@/components/action-form";
+import { JoinForm } from "@/components/join-form";
+import { AgreementTerms } from "@/components/agreement-doc";
 import { Card, Field } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
 import { LANGS } from "@/lib/i18n";
@@ -18,7 +19,7 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
   const { t, lang } = await getT();
   const property = await db.property.findUnique({
     where: { id: propertyId },
-    select: { name: true, address: true, city: true, owner: { select: { businessName: true } } },
+    select: { name: true, address: true, city: true, owner: { select: { name: true, businessName: true, houseRules: true, noticeDays: true } } },
   });
   if (!property) notFound();
   const title = property.owner.businessName ?? property.name;
@@ -30,7 +31,20 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
         {[property.name !== title ? property.name : null, property.address, property.city].filter(Boolean).join(" · ")}
       </p>
       <p className="mt-2 mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{t("joinSub")}</p>
-      <ActionForm action={submitJoin.bind(null, propertyId)} submitLabel={t("joinSend")} resetOnSuccess>
+      <JoinForm
+        action={submitJoin.bind(null, propertyId)}
+        submitLabel={t("joinSend")}
+        agreement={
+          <AgreementTerms
+            lang={lang}
+            ownerName={property.owner.name}
+            business={title}
+            place={[property.name, property.address, property.city].filter(Boolean).join(", ")}
+            noticeDays={property.owner.noticeDays}
+            houseRules={property.owner.houseRules}
+          />
+        }
+      >
         <Field label={t("fullName")}>
           <input name="name" className="input" required maxLength={80} autoComplete="name" />
         </Field>
@@ -75,7 +89,7 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
         </label>
         {/* Honeypot: hidden from people, tempting to bots. */}
         <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-      </ActionForm>
+      </JoinForm>
     </Card>
   );
 }
