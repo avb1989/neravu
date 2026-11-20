@@ -96,7 +96,7 @@ export const command = {
   setNoProof: { en: "no proof (older)", kn: "proof ಇಲ್ಲ (ಹಳೆಯದು)", te: "proof లేదు (పాతది)", hi: "proof नहीं (पुराना)" },
   mpDepositTitle: { en: "Deposit", kn: "Deposit", te: "Deposit", hi: "Deposit" },
   mpDepositBtn: { en: "Request my Deposit back", kn: "ನನ್ನ Deposit ವಾಪಸ್ ಕೇಳಿ", te: "నా Deposit వాపసు అడగండి", hi: "मेरा Deposit वापस माँगें" },
-  mpDepositSent: { en: "Requested. The PG will refund your Deposit and send you the payment proof.", kn: "ಕೇಳಿದ್ದೀರಿ. PG ನಿಮ್ಮ Deposit ವಾಪಸ್ ಕೊಟ್ಟು payment proof ಕಳುಹಿಸುತ್ತದೆ.", te: "అడిగారు. PG మీ Deposit వాపసు ఇచ్చి payment proof పంపిస్తుంది.", hi: "माँग भेज दी। PG आपका Deposit वापस करके payment proof भेजेगा।" },
+  mpDepositSent: { en: "Requested. The PG will refund your Deposit and send you the payment screenshot.", kn: "ಕೇಳಿದ್ದೀರಿ. PG ನಿಮ್ಮ Deposit ವಾಪಸ್ ಕೊಟ್ಟು payment proof ಕಳುಹಿಸುತ್ತದೆ.", te: "అడిగారు. PG మీ Deposit వాపసు ఇచ్చి payment proof పంపిస్తుంది.", hi: "माँग भेज दी। PG आपका Deposit वापस करके payment proof भेजेगा।" },
   mpDepositWaiting: { en: "You asked for your Deposit back. {pg} will refund it soon.", kn: "ನೀವು Deposit ವಾಪಸ್ ಕೇಳಿದ್ದೀರಿ. {pg} ಶೀಘ್ರದಲ್ಲೇ ಕೊಡುತ್ತಾರೆ.", te: "మీరు Deposit వాపసు అడిగారు. {pg} త్వరలో ఇస్తారు.", hi: "आपने Deposit वापस माँगा है। {pg} जल्दी वापस करेगा।" },
   tdDeposit: { en: "Deposit refunds to pay", kn: "ಕೊಡಬೇಕಾದ Deposit refunds", te: "ఇవ్వాల్సిన Deposit refunds", hi: "देने वाले Deposit refunds" },
   todayDeposit: { en: "{name} asked for the Deposit back", kn: "{name} Deposit ವಾಪಸ್ ಕೇಳಿದ್ದಾರೆ", te: "{name} Deposit వాపసు అడిగారు", hi: "{name} ने Deposit वापस माँगा" },
