@@ -189,7 +189,7 @@ export const WA_FLOWS: WaFlow[] = [
   {
     id: "owner-early-leave", group: "owner", kind: "EVENT", title: "A tenant was allowed to leave early",
     scenario: "A move-out date earlier than the notice period was allowed, with a reason.",
-    trigger: "The owner or a manager ticks Leave earlier and writes a reason; or accepts a request that no longer meets a raised notice period.",
+    trigger: "The owner or a manager ticks Leave earlier and writes a reason.",
     when: "At once.",
     who: "The owner.",
     off: "No.",
@@ -357,6 +357,7 @@ export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/tell-tenant.ts", "src/l
 export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"; text: string }[] = [
   { date: "2026-11-20", change: "removed", text: "Payments on WhatsApp: a tenant's payment screenshot is no longer read or recorded. They are pointed to My PG." },
   { date: "2026-11-20", change: "added", text: "Payments waiting for the bank check: a reminder every 3 days to the owner and the accountant." },
+  { date: "2026-11-20", change: "changed", text: "Early leave: accepting a tenant's request after the notice days were raised sends no alert. A change applies to whoever asks to move out after it." },
   { date: "2026-11-20", change: "added", text: "Not received: the tenant is told when the owner taps ✗ Not received." },
   { date: "2026-11-20", change: "changed", text: "Payment not accepted messages (not found, short, not received) now suggest talking to the manager, with the number." },
   { date: "2026-11-19", change: "added", text: "Rent agreement changed: staying tenants are told, with a link to My PG. Nothing is asked of them." },
