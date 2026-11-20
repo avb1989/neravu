@@ -12,7 +12,8 @@ import { toDateInput, today, addDays } from "@/lib/dates";
 import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/format";
 import { parseElectricityDescription } from "@/lib/electricity";
 import { chargeStates, openChargeStates } from "@/lib/charge-pay";
-import { ShotFile } from "@/components/shot-file";
+import { ScreenshotUpload } from "@/components/screenshot-upload";
+import { SheetButton } from "@/components/sheet";
 import { genderKey } from "@/components/gender-field";
 import { uploadPaymentScreenshot } from "@/app/actions/payproof";
 import { tenantReopenRepair } from "@/app/actions/repairs";
@@ -225,9 +226,14 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               ) : upiId ? (
                 <div className="mt-3 space-y-2">
                   <div className="flex flex-wrap gap-2"><CopyButton text={String(c.open)} label={t("mpCopyAmt")} /></div>
-                  <ActionForm action={uploadPaymentScreenshot.bind(null, token, c.id)} submitLabel={t("pxUpload")} submitClassName="btn-primary w-full justify-center" className="space-y-2">
-                    <ShotFile label={t("pxUpload")} />
-                  </ActionForm>
+                  {pays.length > 2 ? (
+                    // Several dues: the page stays short, one button per due opens the upload in a sheet.
+                    <SheetButton label={t("pxAddShot")} title={t("pxShotFor", { amt: rupees(c.open) })} className="btn-primary w-full justify-center" testid={`add-shot-${c.ref}`}>
+                      <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
+                    </SheetButton>
+                  ) : (
+                    <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
+                  )}
                 </div>
               ) : (
                 <p className="mt-3 text-sm text-muted">{t("payDirect", { pg: payee })}</p>
