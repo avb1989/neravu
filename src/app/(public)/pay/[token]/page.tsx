@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { paymentRef } from "@/lib/ids";
 import { summarizeLedger } from "@/lib/billing";
 import { syncRentCharges } from "@/lib/ledger";
+import { announcementText, type Announcement } from "@/lib/announce";
 import { MinDateInput } from "@/components/min-date-input";
 import { localeFor } from "@/lib/i18n";
 import { toDateInput, today, addDays } from "@/lib/dates";
@@ -57,6 +58,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       gender: true,
       code: true,
       ownerId: true,
+      propertyId: true,
       name: true,
       status: true,
       moveOutDate: true,
@@ -75,7 +77,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   });
   if (!tenant) notFound();
   await syncRentCharges(tenant.ownerId, tenant.id);
-  const [ledger, leave, depositAsked, receipts, maintenanceTickets] = await Promise.all([
+  const [ledger, leave, depositAsked, receipts, maintenanceTickets, notices] = await Promise.all([
     db.tenant.findUnique({ where: { id: tenant.id }, select: { charges: true, payments: { select: { amount: true, chargeId: true } } } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "NOTICE", status: "PENDING" } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "DEPOSIT", status: "PENDING" } }),
@@ -84,6 +86,11 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       where: { tenantId: tenant.id },
       select: { id: true, title: true, details: true, status: true, createdAt: true, scheduledAt: true, assignedVendorName: true, completionNote: true, notificationPreference: true, audioMime: true, verifiedAt: true,
         updates: { where: { tenantVisible: true }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, message: true, status: true, createdAt: true } } },
+      orderBy: { createdAt: "desc" }, take: 20,
+    }),
+    // What the owner announced on WhatsApp in the last 60 days, for this PG or for all of them.
+    db.notice.findMany({
+      where: { ownerId: tenant.ownerId, createdAt: { gte: new Date(Date.now() - 60 * 86_400_000) }, OR: [{ propertyId: null }, { propertyId: tenant.propertyId }] },
       orderBy: { createdAt: "desc" }, take: 20,
     }),
   ]);
@@ -143,6 +150,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   // One tile per flow. A yellow dot says "look here": something to do (needs) or something new since they last opened it (stamp).
   const rcOk = receipts.filter((p) => p.amount > 0 && p.reconciledAt);
   const rcStamp = rcOk.reduce((m, p) => Math.max(m, (p.reconciledAt ?? p.createdAt).getTime()), 0);
+  const noticeStamp = notices.reduce((m, x) => Math.max(m, x.createdAt.getTime()), 0);
   const ticketAsk = false; // nothing is asked of the tenant: the closed repair has a "still not fixed" button instead
   const ticketStamp = maintenanceTickets.reduce((m, x) => Math.max(m, ...x.updates.map((u) => u.createdAt.getTime())), 0);
   const openTickets = maintenanceTickets.filter((x) => x.status !== "CLOSED").length;
@@ -334,6 +342,49 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           icon: ic("alertchat"),
           body: (
             <div className="space-y-4">
+              {maintenanceTickets.length > 0 && (
+                  <Card>
+            <div className="space-y-4">
+              {maintenanceTickets.map((ticket) => (
+                <div key={ticket.id} className="rounded-xl border border-line p-3" data-testid="maintenance-ticket">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold">{ticket.title}</p>
+                    <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold">{t(`cmp_${ticket.status}` as MsgKey)}</span>
+                  </div>
+                  {ticket.details && <p className="mt-1 text-sm text-muted">{ticket.details}</p>}
+                  {ticket.audioMime && <audio src={"/pay/" + token + "/complaints/" + ticket.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
+                  <p className="mt-1 text-xs text-muted">{t("mtReported", { date: fmtDate(ticket.createdAt, lang) })}</p>
+                  {(() => {
+                    // Reported, then someone on it (with the visit day if one is set), then fixed. Nothing about who or what it cost.
+                    const at = ticket.status === "CLOSED" || ticket.status === "RESOLVED" ? 2 : ticket.status === "FIXER_ASSIGNED" || ticket.status === "IN_PROGRESS" ? 1 : 0;
+                    const steps = [t("mpStageReported"), t("mpStageAssigned"), t("mpStageFixed")];
+                    return (
+                      <div className="mt-2" data-testid="ticket-stage">
+                        <ol className="flex items-center gap-1 text-xs">
+                          {steps.map((label, i) => (
+                            <li key={label} className={`flex-1 rounded-full px-2 py-1 text-center ${i <= at ? "bg-brand-600 font-semibold text-white" : "bg-canvas text-muted"}`}>{label}</li>
+                          ))}
+                        </ol>
+                        {at === 1 && ticket.scheduledAt && <p className="mt-1 text-xs font-medium text-brand-700">{t("mpStageVisit", { date: fmtDate(ticket.scheduledAt, lang) })}</p>}
+                      </div>
+                    );
+                  })()}
+                  {ticket.updates.length > 0 && <div className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
+                    {ticket.updates.map(update => <div key={update.id}>
+                      <p className="text-xs text-muted">{update.status ? t(`cmp_${update.status}` as MsgKey) : t("mtUpdateWord")} · {fmtDate(update.createdAt, lang)}</p>
+                    </div>)}
+                  </div>}
+                  {ticket.status === "CLOSED" && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="closed-ticket">
+                      <ActionButton action={tenantReopenRepair.bind(null, token, ticket.id)} label={t("rpStillNot")} className="btn-secondary btn-sm" />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </Card>
+              )}
+
                       <Card>
             <ActionForm action={submitTenantComplaint.bind(null, token)} submitLabel={t("mpSendProblem")} submitClassName="btn-secondary" resetOnSuccess>
               <Field label={t("mpWhat")}>
@@ -350,34 +401,6 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               </div>
             </ActionForm>
           </Card>
-
-              {maintenanceTickets.length > 0 && (
-                  <Card>
-            <div className="space-y-4">
-              {maintenanceTickets.map((ticket) => (
-                <div key={ticket.id} className="rounded-xl border border-line p-3" data-testid="maintenance-ticket">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold">{ticket.title}</p>
-                    <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold">{t(`cmp_${ticket.status}` as MsgKey)}</span>
-                  </div>
-                  {ticket.details && <p className="mt-1 text-sm text-muted">{ticket.details}</p>}
-                  {ticket.audioMime && <audio src={"/pay/" + token + "/complaints/" + ticket.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
-                  <p className="mt-1 text-xs text-muted">{t("mtReported", { date: fmtDate(ticket.createdAt, lang) })}</p>
-                  {ticket.updates.length > 0 && <div className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
-                    {ticket.updates.map(update => <div key={update.id}>
-                      <p className="text-xs text-muted">{update.status ? t(`cmp_${update.status}` as MsgKey) : t("mtUpdateWord")} · {fmtDate(update.createdAt, lang)}</p>
-                    </div>)}
-                  </div>}
-                  {ticket.status === "CLOSED" && (
-                    <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="closed-ticket">
-                      <ActionButton action={tenantReopenRepair.bind(null, token, ticket.id)} label={t("rpStillNot")} className="btn-secondary btn-sm" />
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </Card>
-              )}
             </div>
           ),
         }]
@@ -397,7 +420,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             ) : (
               <ActionForm action={requestLeave.bind(null, token)} submitLabel={t("mpLeaveSend")} submitClassName="btn-secondary" resetOnSuccess>
                 <Field label={t("mpLeaveDate")}>
-                  <MinDateInput name="date" min={toDateInput(earliestLeave)} defaultValue={toDateInput(earliestLeave)} locale={localeFor(lang)} testId="leave-date" />
+                  <MinDateInput name="date" min={toDateInput(earliestLeave)} defaultValue={toDateInput(earliestLeave)} locale={localeFor(lang)} prevLabel={t("prevMonth")} nextLabel={t("nextMonth")} testId="leave-date" />
                   <p className="mt-1 text-xs text-muted" data-testid="leave-earliest">{t("mpLeaveEarliest", { date: fmtDate(earliestLeave, lang), n: o.noticeDays })}</p>
                 </Field>
                 <Field label={t("note")}>
@@ -433,6 +456,40 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           ),
         }]
       : []),
+    ...(tenant.status === "ACTIVE" || tenant.status === "NOTICE"
+      ? [{
+          id: "notices",
+          title: t("tileNotices"),
+          status: noticeStamp > Date.now() - 7 * 86_400_000 ? t("tileNoticesNew", { n: notices.filter((x) => x.createdAt.getTime() > Date.now() - 7 * 86_400_000).length }) : t("tileNoticesSub"),
+          icon: ic("megaphone"),
+          stamp: noticeStamp,
+          body: (
+            <div className="space-y-4">
+              {o.houseRules && (
+                <Card>
+                  <p className="text-sm font-semibold">{t("mpRulesTitle")}</p>
+                  <p className="mt-1 whitespace-pre-line text-sm text-muted" data-testid="house-rules">{o.houseRules}</p>
+                </Card>
+              )}
+              <Card>
+                <p className="text-sm font-semibold">{t("mpNoticesTitle")}</p>
+                {notices.length === 0 ? (
+                  <p className="mt-1 text-sm text-muted">{t("mpNoticesNone")}</p>
+                ) : (
+                  <ul className="mt-2 divide-y divide-line" data-testid="notice-list">
+                    {notices.map((n) => (
+                      <li key={n.id} className="py-2 text-sm">
+                        <span className="block text-xs text-muted">{fmtDate(n.createdAt, lang)}</span>
+                        {announcementText(n.kind as Announcement, lang, { pg: payee, when: n.whenText ?? "", note: n.note ?? "" })}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            </div>
+          ),
+        }]
+      : []),
     { id: "manager", title: t("tileManager"), status: payee, icon: ic("phone"), body:         <Card>
           {o.phone && (
             <div className="flex flex-wrap gap-2">
@@ -444,7 +501,6 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               </a>
             </div>
           )}
-          {o.houseRules && <p className="mt-3 text-sm whitespace-pre-line text-muted">{o.houseRules}</p>}
         </Card> },
     { id: "phone", title: t("tilePhone"), status: t("tilePhoneSub"), icon: ic("smartphone"), body:         <Card>
           <p className="text-sm text-muted">{t("mpAddHomeBody")}</p>

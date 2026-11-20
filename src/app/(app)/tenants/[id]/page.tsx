@@ -573,7 +573,7 @@ export default async function TenantPage({
                 {t.status === "ACTIVE" ? (
                   <ActionForm action={giveNotice.bind(null, t.id)} submitLabel={tr("recordNotice")} submitClassName="btn-secondary">
                     <Field label={tr("expectedMoveOut")}>
-                      <NoticeDate name="moveOutDate" min={toDateInput(earliestOut)} defaultValue={toDateInput(earliestOut)} hint={earliestHint} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} locale={localeFor(lang)} />
+                      <NoticeDate name="moveOutDate" min={toDateInput(earliestOut)} defaultValue={toDateInput(earliestOut)} hint={earliestHint} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} locale={localeFor(lang)} prevLabel={tr("prevMonth")} nextLabel={tr("nextMonth")} />
                     </Field>
                   </ActionForm>
                 ) : (
@@ -602,10 +602,10 @@ export default async function TenantPage({
                       }
                     >
                       {t.status === "ACTIVE" ? (
-                        <NoticeDate name="moveOutDate" min={toDateInput(earliestOut)} defaultValue={toDateInput(earliestOut)} hint={earliestHint} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} locale={localeFor(lang)} />
+                        <NoticeDate name="moveOutDate" min={toDateInput(earliestOut)} defaultValue={toDateInput(earliestOut)} hint={earliestHint} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} locale={localeFor(lang)} prevLabel={tr("prevMonth")} nextLabel={tr("nextMonth")} />
                       ) : (
                         t.status === "NOTICE" && t.moveOutDate ? (
-                          <NoticeDate name="moveOutDate" min={toDateInput(t.moveOutDate)} defaultValue={toDateInput(t.moveOutDate)} hint={tr("earliestOnNotice", { date: fmtDate(t.moveOutDate, lang) })} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} locale={localeFor(lang)} />
+                          <NoticeDate name="moveOutDate" min={toDateInput(t.moveOutDate)} defaultValue={toDateInput(t.moveOutDate)} hint={tr("earliestOnNotice", { date: fmtDate(t.moveOutDate, lang) })} earlierLabel={tr("leaveEarlier")} whyLabel={tr("leaveEarlierWhy")} earlierHint={tr("leaveEarlierHint")} locale={localeFor(lang)} prevLabel={tr("prevMonth")} nextLabel={tr("nextMonth")} />
                         ) : (
                         <input
                           className="input"

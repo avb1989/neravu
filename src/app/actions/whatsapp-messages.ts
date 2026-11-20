@@ -90,6 +90,8 @@ export async function sendBulkAnnouncement(input: {
     }
   });
   await Promise.all(workers);
+  // Kept so the tenants can read it again in My PG (their Notices tile).
+  if (sent > 0) await db.notice.create({ data: { ownerId: owner.id, propertyId: propertyId ?? null, kind, whenText: when || null, note: note || null } });
   revalidatePath("/announce");
   revalidatePath("/auto-reminders");
   return {

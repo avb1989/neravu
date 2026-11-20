@@ -79,6 +79,7 @@ model Owner {
   // Notice period in days: the earliest move-out date a tenant can ask for, and what the rent agreement says
   noticeDays               Int               @default(30)
   reminderLogs             ReminderLog[]
+  notices                  Notice[]
   electricityBills         ElectricityBill[]
   staff                    Staff[]
   // Sessions issued before this moment are rejected (set on password reset)
@@ -1096,4 +1097,20 @@ model WaSend {
 
   @@index([createdAt])
   @@index([flow, createdAt])
+}
+
+// An announcement the owner sent to tenants on WhatsApp, kept so tenants can read it again in My PG. Shown in each tenant's own language.
+model Notice {
+  id         String   @id @default(cuid())
+  ownerId    String
+  owner      Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  // Null means every property
+  propertyId String?
+  // WATER | POWER | PEST | TANK | NOTICE | OWN (see src/lib/announce.ts)
+  kind       String
+  whenText   String?
+  note       String?
+  createdAt  DateTime @default(now())
+
+  @@index([ownerId, createdAt])
 }

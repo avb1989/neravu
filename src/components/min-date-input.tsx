@@ -10,6 +10,9 @@ type Props = {
   /** BCP 47 locale for month and weekday names */
   locale: string;
   testId?: string;
+  /** Screen-reader names for the month arrows */
+  prevLabel: string;
+  nextLabel: string;
 };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -19,7 +22,7 @@ const key = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`;
  * A small month calendar for a date that has an earliest day. Days before it are greyed out and do nothing when tapped,
  * on every phone and browser (the browser's own date box lets some of them be typed in). The server still checks the date.
  */
-export function MinDateInput({ name, min, defaultValue, locale, testId }: Props) {
+export function MinDateInput({ name, min, defaultValue, locale, testId, prevLabel, nextLabel }: Props) {
   const [value, setValue] = useState(defaultValue);
   const start = (value || min || defaultValue).split("-").map(Number);
   const [view, setView] = useState({ y: start[0], m: start[1] - 1 });
@@ -40,9 +43,9 @@ export function MinDateInput({ name, min, defaultValue, locale, testId }: Props)
     <div className="rounded-xl border border-line p-2" data-testid={testId}>
       <input type="hidden" name={name} value={value} required />
       <div className="mb-1 flex items-center justify-between">
-        <button type="button" onClick={() => go(-1)} disabled={!canBack} aria-label="Previous month" className="h-10 w-10 rounded-lg text-lg disabled:opacity-30">‹</button>
+        <button type="button" onClick={() => go(-1)} disabled={!canBack} aria-label={prevLabel} className="h-10 w-10 rounded-lg text-lg disabled:opacity-30">‹</button>
         <span className="text-sm font-medium">{month}</span>
-        <button type="button" onClick={() => go(1)} aria-label="Next month" className="h-10 w-10 rounded-lg text-lg">›</button>
+        <button type="button" onClick={() => go(1)} aria-label={nextLabel} className="h-10 w-10 rounded-lg text-lg">›</button>
       </div>
       <div className="grid grid-cols-7 text-center text-xs text-muted">
         {heads.map((h, i) => <span key={i} className="py-1">{h}</span>)}
