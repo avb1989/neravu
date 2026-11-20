@@ -8,6 +8,8 @@ import { db } from "@/lib/db";
 import { paymentRef } from "@/lib/ids";
 import { summarizeLedger } from "@/lib/billing";
 import { syncRentCharges } from "@/lib/ledger";
+import { MinDateInput } from "@/components/min-date-input";
+import { localeFor } from "@/lib/i18n";
 import { toDateInput, today, addDays } from "@/lib/dates";
 import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/format";
 import { parseElectricityDescription } from "@/lib/electricity";
@@ -395,7 +397,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             ) : (
               <ActionForm action={requestLeave.bind(null, token)} submitLabel={t("mpLeaveSend")} submitClassName="btn-secondary" resetOnSuccess>
                 <Field label={t("mpLeaveDate")}>
-                  <input name="date" type="date" className="input" required min={toDateInput(earliestLeave)} defaultValue={toDateInput(earliestLeave)} data-testid="leave-date" />
+                  <MinDateInput name="date" min={toDateInput(earliestLeave)} defaultValue={toDateInput(earliestLeave)} locale={localeFor(lang)} testId="leave-date" />
                   <p className="mt-1 text-xs text-muted" data-testid="leave-earliest">{t("mpLeaveEarliest", { date: fmtDate(earliestLeave, lang), n: o.noticeDays })}</p>
                 </Field>
                 <Field label={t("note")}>
