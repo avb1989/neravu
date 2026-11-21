@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFromOcrText } from "./pay-ocr";
+import { readFromOcrText, trustedOcrRead } from "./pay-ocr";
 
 describe("readFromOcrText", () => {
   it("reads a Google Pay confirmation", () => {
@@ -31,5 +31,25 @@ describe("readFromOcrText", () => {
   });
   it("does not mistake a 10-digit phone number or a longer number for a UTR", () => {
     expect(readFromOcrText(`₹1,000\nCompleted\n9876543210\nAcc 1234567890123456`).read.utr).toBeNull();
+  });
+});
+
+describe("trustedOcrRead", () => {
+  const text = `Google Pay\n₹7,000\nCompleted\nUPI transaction ID\n402188301127\nTo: banyannest@okhdfcbank`;
+  it("trusts it when status, UTR, amount and the owner's UPI id all agree", () => {
+    const r = trustedOcrRead(text, "banyannest@okhdfcbank", 700000);
+    expect(r?.utr).toBe("402188301127");
+    expect(r?.payeeUpi).toBe("banyannest@okhdfcbank");
+    expect(r?.status).toBe("success");
+  });
+  it("leaves it to the vision model when the amount is not the due", () => {
+    expect(trustedOcrRead(text, "banyannest@okhdfcbank", 650000)).toBeNull();
+  });
+  it("leaves it to the vision model when the owner's UPI id is not on the screen", () => {
+    expect(trustedOcrRead(text, "someoneelse@okhdfcbank", 700000)).toBeNull();
+    expect(trustedOcrRead(text, null, 700000)).toBeNull();
+  });
+  it("leaves it to the vision model when the payment is not a clear success", () => {
+    expect(trustedOcrRead(text.replace("Completed", "Pending"), "banyannest@okhdfcbank", 700000)).toBeNull();
   });
 });

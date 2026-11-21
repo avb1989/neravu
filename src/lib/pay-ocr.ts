@@ -2,7 +2,7 @@
 // Used as the cheap first pass. When it is confident about all of them the picture needs no vision model;
 // when it is not, the vision model reads it as before. Pure text in, fields out, so it is easy to test.
 
-import type { PaymentRead } from "./proof-check";
+import { samePayee, type PaymentRead } from "./proof-check";
 
 export type OcrRead = {
   /** What was found. Fields that were not found are null. */
@@ -61,4 +61,19 @@ export function readFromOcrText(raw: string): OcrRead {
   const app = APPS.find(([re]) => re.test(text))?.[1] ?? null;
   const payeeUpis = findUpiIds(text);
   return { read: { amount, utr, status, app, payeeUpis }, confident: amount !== null && utr !== null && status === "success" };
+}
+
+/**
+ * The OCR text as a finished payment read, or null when the vision model should look at the picture instead.
+ * It is trusted only when everything agrees: a success status, a 12-digit UTR, exactly the amount of the due, and a UPI id on
+ * the screen that is the owner's. Anything less (a different amount, no UPI id, a masked id that is not the owner's) goes to the model.
+ */
+export function trustedOcrRead(text: string, ownerUpi: string | null, duePaise: number): PaymentRead | null {
+  if (!ownerUpi) return null;
+  const { read, confident } = readFromOcrText(text);
+  if (!confident || read.amount === null || read.utr === null) return null;
+  if (Math.round(read.amount * 100) !== duePaise) return null;
+  const payee = read.payeeUpis.find((id) => samePayee(ownerUpi, id));
+  if (!payee) return null;
+  return { isPayment: true, status: "success", amount: read.amount, utr: read.utr, date: null, payeeUpi: payee, payeeName: null, payerName: null, app: read.app, signs: [], likelihood: 0 };
 }

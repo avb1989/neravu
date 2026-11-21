@@ -12,6 +12,8 @@ import { closePendingClaims } from "@/lib/claims";
 import { normalizeBill } from "@/lib/image-hash";
 import { scanEnabled } from "@/lib/receipt-ai";
 import { readPaymentScreenshot } from "@/lib/pay-ai";
+import { googleOcrText } from "@/lib/google-ocr";
+import { trustedOcrRead } from "@/lib/pay-ocr";
 import { checkProofFields, type FieldProblem, type PaymentRead } from "@/lib/proof-check";
 import type { FormState } from "@/components/action-form";
 
@@ -45,7 +47,11 @@ export async function uploadPaymentScreenshot(token: string, chargeId: string, _
 
   let read: PaymentRead;
   try {
-    read = await readPaymentScreenshot(img.data.toString("base64"), img.mime);
+    // The cheap text reader goes first. It is used only when it is sure of everything; otherwise the vision model reads the picture.
+    const b64 = img.data.toString("base64");
+    const text = await googleOcrText(b64);
+    const quick = text ? trustedOcrRead(text, tenant.owner.upiId, due.open * 100) : null;
+    read = quick ?? (await readPaymentScreenshot(b64, img.mime));
   } catch {
     return { error: t("wtFailed") };
   }
