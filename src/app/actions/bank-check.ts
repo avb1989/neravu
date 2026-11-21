@@ -47,7 +47,7 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
       method: "UPI",
       amount: { gt: 0 },
       paidOn: { gte: from, lte: to },
-      // Payments that came through a gateway (Razorpay, Cashfree) settle in bulk and are not listed one by one in the statement.
+      // Payments that came through a gateway (Razorpay) settle in bulk and are not listed one by one in the statement.
       AND: [{ OR: [{ externalId: null }, { externalId: { startsWith: "wa:" } }] }, { OR: [{ bankStatus: null }, { bankStatus: "AMOUNT_UNREAD" }, { bankStatus: "NO_UTR" }] }],
     },
     include: { tenant: { select: { id: true, name: true } } },

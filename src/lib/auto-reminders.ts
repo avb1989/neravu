@@ -23,7 +23,6 @@ type OwnerRow = {
   paymentMode: string;
   upiId: string | null;
   razorpayEnabled: boolean;
-  cashfreeEnabled: boolean;
   remindBefore: number;
   remindOverdueEvery: number;
 };
@@ -37,7 +36,6 @@ export const ownerSelect = {
   paymentMode: true,
   upiId: true,
   razorpayEnabled: true,
-  cashfreeEnabled: true,
   remindBefore: true,
   remindOverdueEvery: true,
 } as const;

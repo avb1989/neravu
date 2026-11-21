@@ -7,7 +7,6 @@ import { optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
 import { PAY_MODES } from "@/lib/pay-mode";
 import { testCredentials } from "@/lib/razorpay";
-import { testCredentials as testCashfree } from "@/lib/cashfree";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { isValidUpiId } from "@/lib/upi";
 import type { FormState } from "@/components/action-form";
@@ -44,17 +43,6 @@ export async function savePaymentSettings(_: FormState, fd: FormData): Promise<F
       razorpayEnabled: true,
     });
   }
-  if (mode === "CASHFREE") {
-    const saved = await db.owner.findUnique({ where: { id: owner.id }, select: { cashfreeAppId: true, cashfreeSecretEnc: true } });
-    const appId = optStr(fd, "cashfreeAppId") ?? saved?.cashfreeAppId ?? "";
-    if (!/^[A-Za-z0-9]{8,64}$/.test(appId)) return { error: t("cfBadAppId") };
-    const secret = optStr(fd, "cashfreeSecret") ?? decryptSecret(saved?.cashfreeSecretEnc) ?? "";
-    if (secret.length < 8) return { error: t("cfNeedSecret") };
-    const env = str(fd, "cashfreeEnv") === "PROD" ? "PROD" : "TEST";
-    // Prove the keys work (in the chosen Test or Production world) before turning anything on.
-    if ((await testCashfree({ appId, secret, env })) !== "ok") return { error: t("cfConnFail") };
-    Object.assign(data, { cashfreeAppId: appId, cashfreeSecretEnc: encryptSecret(secret), cashfreeEnv: env, cashfreeEnabled: true });
-  }
   await db.owner.update({ where: { id: owner.id }, data });
   revalidatePath("/", "layout");
   return { ok: t("paySettingsSaved"), at: Date.now() };
@@ -70,13 +58,4 @@ export async function removeRazorpay(_: FormState): Promise<FormState> {
   });
   revalidatePath("/", "layout");
   return { ok: t("rzpRemoved"), at: Date.now() };
-}
-
-/** Forget the Cashfree keys entirely and fall back to direct UPI. */
-export async function removeCashfree(_: FormState): Promise<FormState> {
-  const owner = await requireOwner();
-  const { t } = await getT();
-  await db.owner.update({ where: { id: owner.id }, data: { cashfreeAppId: null, cashfreeSecretEnc: null, cashfreeEnabled: false, paymentMode: "UPI" } });
-  revalidatePath("/", "layout");
-  return { ok: t("cfRemoved"), at: Date.now() };
 }
