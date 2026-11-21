@@ -10,3 +10,6 @@ generated
 next-env.d.ts
 .DS_Store
 coverage
+
+# Real payment screenshots for scripts/ocr-test.ts
+ocr-samples/
