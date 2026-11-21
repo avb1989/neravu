@@ -61,7 +61,8 @@ const pairs: [string, string, string, number][] = [
   ["amber on its tint", amber, amberBg, 4.5],
   ["green on a card", green, surface, 4.5],
   ["white on a blue button", "#ffffff", "#1f4a82", 4.5],
-  ["ink on a blue button hover", "#ffffff", "#183b68", 4.5],
+  ["white on a blue button hover", "#ffffff", "#183b68", 4.5],
+  ["icon lines on the icon box (same as light)", "#183b68", "#eef2f8", 4.5],
   ["ink on its red tint", ink, redBg, 4.5],
   ["ink on its amber tint", ink, amberBg, 4.5],
 ];
