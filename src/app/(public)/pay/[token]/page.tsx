@@ -16,6 +16,7 @@ import { toDateInput, today, addDays } from "@/lib/dates";
 import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/format";
 import { parseElectricityDescription } from "@/lib/electricity";
 import { chargeStates, openChargeStates } from "@/lib/charge-pay";
+import { ViewerLink } from "@/components/photo-lightbox";
 import { ScreenshotUpload } from "@/components/screenshot-upload";
 import { PaymentWait } from "@/components/why-screenshot";
 import { SheetButton } from "@/components/sheet";
@@ -319,15 +320,13 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                     <span className="block font-semibold text-brand-900" data-testid="rc-what">{what(p)}</span>
                     {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)}
                     <span className="block text-xs text-muted">{p.forLabel ? `${p.forLabel} · ` : ""}{paymentRef(p.id)}{p.reference ? ` · UTR ${p.reference}` : ""}</span>
-                    {p.screenshot && <a href={`/pay/${token}/proof/${p.id}`} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline" data-testid="shot-link">{t("pxViewShot")}</a>}
+                    {p.screenshot && <ViewerLink src={`/pay/${token}/proof/${p.id}`} alt={t("pxViewShot")} label={t("pxViewShot")} className="tap text-xs text-brand-600 underline" testid="shot-link" />}
                   </span>
                   <span className="text-right">
                     <span className={`block font-semibold ${p.amount < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.amount)}</span>
                     {p.amount > 0 && !p.reconciledAt && <span className="block text-xs text-muted" data-testid="receipt-waiting">{standing(p)}</span>}
                     {p.amount > 0 && p.reconciledAt && (
-                      <a href={`/pay/${token}/receipt/${p.id}`} target="_blank" rel="noreferrer" className="text-xs text-brand-600 underline" data-testid="receipt-link">
-                        {t("mpReceiptOpen")}
-                      </a>
+                      <ViewerLink src={`/pay/${token}/receipt/${p.id}`} alt={t("mpReceiptOpen")} label={t("mpReceiptOpen")} className="tap text-xs text-brand-600 underline" testid="receipt-link" />
                     )}
                     {p.amount > 0 && p.reconciledAt && (
                       <a href={`/pay/${token}/receipt/${p.id}/pdf`} className="ml-2 text-xs text-brand-600 underline" data-testid="receipt-pdf-link">PDF</a>
@@ -524,6 +523,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
 
   return (
     <I18nProvider lang={lang} version={catalogVersion(lang)}>
+      {/* Start downloading this language's texts together with the page, not after the app code has run. */}
+      <link rel="preload" href={`/i18n/${lang}?v=${catalogVersion(lang)}`} as="fetch" crossOrigin="anonymous" />
       <MyPgShell
         token={token}
         sections={sections}
@@ -546,9 +547,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
               {justPaid.reference && <p className="mt-1 text-sm text-muted" data-testid="just-paid-utr">{what(justPaid)} · UTR {justPaid.reference}</p>}
               {justPaid.reconciledAt ? (
                 <>
-                  <a href={`/pay/${token}/receipt/${justPaid.id}`} target="_blank" rel="noreferrer" className="btn-primary mt-3 w-full justify-center" data-testid="open-receipt">
-                    {t("mpReceiptOpen")}
-                  </a>
+                  <ViewerLink src={`/pay/${token}/receipt/${justPaid.id}`} alt={t("mpReceiptOpen")} label={t("mpReceiptOpen")} className="btn-primary mt-3 w-full justify-center" testid="open-receipt" />
                   <ReceiptDownload className="mt-3" href={`/pay/${token}/receipt/${justPaid.id}/pdf`} defaultName={paymentRef(justPaid.id)} />
                 </>
               ) : (

@@ -17,7 +17,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ lang: string }>
   return new Response(body, {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": versioned ? "public, max-age=31536000, immutable" : "public, max-age=300",
+      "Cache-Control": versioned ? "public, max-age=31536000, s-maxage=31536000, immutable" : "public, max-age=300, s-maxage=300",
     },
   });
 }

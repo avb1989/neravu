@@ -7,6 +7,8 @@ import { getT } from "@/lib/i18n/server";
 import { asLang, makeT } from "@/lib/i18n";
 import { LogoMark } from "@/components/logo";
 import { PrintButton } from "@/components/print-button";
+import { ViewerLink } from "@/components/photo-lightbox";
+import { BackLink } from "@/components/back-link";
 import { ReceiptDownload } from "@/components/receipt-download";
 import { ReceiptStatus } from "@/components/receipt-status";
 import { WhatsAppIcon } from "@/components/icons";
@@ -44,9 +46,9 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   return (
     <div className="mx-auto max-w-lg">
       <div className="no-print mb-4 flex justify-between">
-        <a href={`/tenants/${p.tenantId}`} className="text-sm text-brand-600 hover:underline">
+        <BackLink fallback={`/tenants/${p.tenantId}`} className="tap text-sm text-brand-600 hover:underline">
           ← {t("backToTenant")}
-        </a>
+        </BackLink>
         <span className="flex items-center gap-2">
           {!refund && (
             <a className="btn-wa btn-sm" target="_blank" rel="noreferrer" href={shareHref}>
@@ -54,9 +56,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
             </a>
           )}
           {!refund && (
-            <a className="btn-secondary btn-sm" target="_blank" rel="noreferrer" href={`/payments/${p.id}/receipt-image`}>
-              {t("receiptPicture")}
-            </a>
+            <ViewerLink src={`/payments/${p.id}/receipt-image`} alt={t("receiptPicture")} label={t("receiptPicture")} className="btn-secondary btn-sm" />
           )}
           <PrintButton />
         </span>

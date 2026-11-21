@@ -11,6 +11,7 @@ import { Toaster } from "@/components/toast";
 import { emailEnabled } from "@/lib/email";
 import { VerifyBanner } from "@/components/verify-banner";
 import { getT } from "@/lib/i18n/server";
+import { catalogVersion } from "@/lib/i18n/dict";
 import { logout } from "@/app/actions/auth";
 import { NotificationTray } from "@/components/notification-tray";
 import { buildNotifications } from "@/lib/notifications";
@@ -23,6 +24,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const large = (await cookies()).get("neravu_text")?.value === "lg";
   return (
     <div className="min-h-screen lg:pl-60">
+      {/* Start downloading this language's texts together with the page (React moves this into the head), not after the app code has run. */}
+      <link rel="preload" href={`/i18n/${lang}?v=${catalogVersion(lang)}`} as="fetch" crossOrigin="anonymous" />
       <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col bg-brand-700 p-4 [--icon-accent:#ffaa33] lg:flex">
         <Link href="/dashboard" className="mb-8 px-2 pt-1">
           <Logo light />
