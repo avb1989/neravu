@@ -11,7 +11,7 @@ const LIMIT = 3_800_000; // the server takes at most 4 MB per request
 function ExampleShot({ caption }: { caption: string }) {
   return (
     <div className="flex w-[7.2rem] shrink-0 flex-col" aria-hidden="true" data-testid="shot-example">
-      <div className="rounded-xl border border-[#bfe3cc] bg-gradient-to-b from-[#e9f7ee] to-white p-2 text-[9px] leading-snug text-ink">
+      <div className="rounded-xl border border-[#bfe3cc] bg-gradient-to-b from-[#e9f7ee] to-white p-2 text-[9px] leading-snug text-[#172030]">
         <p className="font-bold">Payment successful</p>
         <p>₹ 7,000</p>
         <p>To name@bank</p>
@@ -87,10 +87,10 @@ export function ShotFile({ amount, onPick }: { amount: string; onPick: (picked: 
           <ExampleShot caption={t("pxExampleCap")} />
           <label
             htmlFor={id}
-            className="flex min-h-[9.5rem] flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#9db4d3] bg-[#f2f7fd] px-3 py-4 text-center active:bg-[#e6eefa]"
+            className="flex min-h-[9.5rem] flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-200 bg-brand-50 px-3 py-4 text-center active:bg-brand-100"
             data-testid="shot-zone"
           >
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1f4e85" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V5m0 0l-4 4m4-4l4 4M5 19h14" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-brand-700" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V5m0 0l-4 4m4-4l4 4M5 19h14" strokeLinecap="round" strokeLinejoin="round" /></svg>
             <span className="mt-1.5 text-[15px] leading-tight font-bold text-brand-700">{t("pxZoneTitle")}</span>
             <span className="mt-1 text-xs text-muted">{t("pxZoneHint")}</span>
           </label>
@@ -109,7 +109,7 @@ export function ShotFile({ amount, onPick }: { amount: string; onPick: (picked: 
             <p className="mb-1 text-xs font-semibold text-muted">{t("pxWillCheck")}</p>
             <ul className="space-y-1 text-sm">
               {(["pxChkAmt", "pxChkUtr", "pxChkPayee"] as const).map((k) => (
-                <li key={k} className="flex items-start gap-2"><span className="font-extrabold text-[#17803d]">✓</span><span>{t(k, { amt: amount })}</span></li>
+                <li key={k} className="flex items-start gap-2"><span className="font-extrabold text-green-700">✓</span><span>{t(k, { amt: amount })}</span></li>
               ))}
             </ul>
           </div>
