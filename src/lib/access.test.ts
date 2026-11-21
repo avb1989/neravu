@@ -131,6 +131,11 @@ describe("caretaker access", () => {
         continue;
       }
       if (f.startsWith("api/webhooks/") || f.startsWith("api/cron/") || f.startsWith("api/inbound/")) continue; // signature / secret protected
+      // The app's own wording in one language (the same text every page is drawn with). No one's data, so it is public and cached.
+      if (f.startsWith("i18n/")) {
+        expect(/dictFor\(/.test(src) && !/db\./.test(src), f).toBe(true);
+        continue;
+      }
       // A tenant's own page: the secret link (payToken) is the key, and the query must be tied to it.
       if (f.startsWith("(public)/pay/[token]/")) {
         expect(/payToken: token/.test(src), f).toBe(true);

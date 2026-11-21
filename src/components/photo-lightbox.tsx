@@ -196,6 +196,9 @@ export function AttachmentButton({
   );
 }
 
+/** A list row downloads a small copy of the photo (the photo's own address with ?w=240); the magnifier opens the full one. */
+const thumbSrc = (src: string) => (src.startsWith("/") && !src.includes("?") ? `${src}?w=240` : src);
+
 /** A small photo (list rows) that opens the magnifier with one tap. */
 export function PhotoThumb({ src, alt, className = "h-12 w-12" }: { src: string; alt: string; className?: string }) {
   const t = useT();
@@ -204,7 +207,7 @@ export function PhotoThumb({ src, alt, className = "h-12 w-12" }: { src: string;
     <>
       <button type="button" onClick={show} className={`shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-line bg-canvas ${className}`} aria-label={t("tapToEnlarge")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} loading="lazy" className="h-full w-full object-cover" />
+        <img src={thumbSrc(src)} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-cover" />
       </button>
       {open && <AttachmentViewer src={src} alt={alt} onClose={close} />}
     </>

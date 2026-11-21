@@ -21,12 +21,10 @@ import {
   fmtDate,
   fmtPeriod,
   methodText,
-  reminderLink,
-  welcomeLink,
-  receiptLink,
   rupees,
   rupeesExact,
 } from "@/lib/format";
+import { reminderLink, welcomeLink, receiptLink } from "@/lib/wa-links";
 import { syncRentCharges } from "@/lib/ledger";
 import { openChargeStates } from "@/lib/charge-pay";
 import { chargeLabel } from "@/lib/charge-pay-db";

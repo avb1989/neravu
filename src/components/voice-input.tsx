@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { localeFor } from "@/lib/i18n";
+import { localeFor } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { AppIcon, Glyph } from "@/components/icons";
 

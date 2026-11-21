@@ -66,4 +66,5 @@ export const mypg = {
   waitLonger: { en: "Taking longer? Call the manager and share the UTR above.", kn: "ಹೆಚ್ಚು ಸಮಯ ಆಗುತ್ತಿದೆಯೇ? Manager ಗೆ ಕರೆ ಮಾಡಿ, ಮೇಲಿನ UTR ಹೇಳಿ.", te: "ఎక్కువ సమయం పడుతోందా? Manager కి కాల్ చేసి పై UTR చెప్పండి.", hi: "ज़्यादा समय लग रहा है? Manager को फ़ोन करें और ऊपर का UTR बताएँ।" },
   themeDark: { en: "Switch to dark mode", kn: "Dark mode ಗೆ ಬದಲಿಸಿ", te: "Dark mode కి మార్చండి", hi: "Dark mode चालू करें" },
   themeLight: { en: "Switch to light mode", kn: "Light mode ಗೆ ಬದಲಿಸಿ", te: "Light mode కి మార్చండి", hi: "Light mode चालू करें" },
+  netError: { en: "No connection right now. What you typed is kept here, please try again.", kn: "ಈಗ connection ಇಲ್ಲ. ನೀವು ಬರೆದದ್ದು ಇಲ್ಲೇ ಇದೆ, ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", te: "ఇప్పుడు connection లేదు. మీరు రాసినది ఇక్కడే ఉంది, దయచేసి మళ్ళీ ప్రయత్నించండి.", hi: "अभी connection नहीं है। आपने जो लिखा वह यहीं है, कृपया फिर कोशिश करें।" },
 } satisfies Part;

@@ -8,7 +8,8 @@ import { db } from "@/lib/db";
 import { paymentRef } from "@/lib/ids";
 import { summarizeLedger } from "@/lib/billing";
 import { syncRentCharges } from "@/lib/ledger";
-import { announcementText, type Announcement } from "@/lib/announce";
+import type { Announcement } from "@/lib/announce";
+import { announcementText } from "@/lib/announce-server";
 import { MinDateInput } from "@/components/min-date-input";
 import { localeFor } from "@/lib/i18n";
 import { toDateInput, today, addDays } from "@/lib/dates";
@@ -33,6 +34,7 @@ import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
+import { catalogVersion } from "@/lib/i18n/dict";
 import { AppIcon, WhatsAppIcon } from "@/components/icons";
 import { MyPgShell, type MyPgSection } from "@/components/mypg-shell";
 
@@ -521,7 +523,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   ];
 
   return (
-    <I18nProvider lang={lang}>
+    <I18nProvider lang={lang} version={catalogVersion(lang)}>
       <MyPgShell
         token={token}
         sections={sections}

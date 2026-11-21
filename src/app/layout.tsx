@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { getLang } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
+import { catalogVersion } from "@/lib/i18n/dict";
+import "@/lib/i18n/register";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -22,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang === "en" ? "en-IN" : lang} data-text={large ? "lg" : undefined}>
       <body>
-        <I18nProvider lang={lang}>{children}</I18nProvider>
+        <I18nProvider lang={lang} version={catalogVersion(lang)}>{children}</I18nProvider>
         {/* Neravu's styling needs a browser from 2023 or newer (Chrome 111). On an older one the page can look broken, so say why and what to do. */}
         <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_CHECK }} />
       </body>

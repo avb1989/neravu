@@ -2,8 +2,9 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useI18n } from "@/lib/i18n/client";
-import { ANNOUNCEMENTS, announcementText, type Announcement } from "@/lib/announce";
-import { asLang, type MsgKey } from "@/lib/i18n";
+import { ANNOUNCEMENTS, announcementTextWith, type Announcement } from "@/lib/announce";
+import { asLang } from "@/lib/i18n/core";
+import type { MsgKey } from "@/lib/i18n/messages";
 import { CopyButton } from "@/components/copy-button";
 import { Glyph } from "@/components/icons";
 import { sendBulkAnnouncement } from "@/app/actions/whatsapp-messages";
@@ -34,7 +35,7 @@ export function AnnounceComposer({
   const [pending, startTransition] = useTransition();
   const pgOf = (id: string) => (properties.length > 1 ? properties.find((p) => p.id === id)?.name ?? pgName : pgName);
   const groupPg = prop === "ALL" ? pgName : pgOf(prop);
-  const text = useMemo(() => announcementText(kind, lang, { pg: groupPg, when, note }), [kind, lang, groupPg, when, note]);
+  const text = useMemo(() => announcementTextWith(t, kind, { pg: groupPg, when, note }), [kind, t, groupPg, when, note]);
   const people = tenants.filter((x) => prop === "ALL" || x.propertyId === prop);
   const needsWhen = kind !== "NOTICE" && kind !== "OWN";
   const needsNote = kind === "NOTICE" || kind === "OWN";

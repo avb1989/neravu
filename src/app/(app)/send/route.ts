@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
 import { summarizeLedger } from "@/lib/billing";
-import { reminderLink } from "@/lib/format";
+import { reminderLink } from "@/lib/wa-links";
 import { asLang } from "@/lib/i18n";
 import { billMessage } from "@/lib/monthly-bill";
 import { payTokens } from "@/lib/paylink";
