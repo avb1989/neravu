@@ -9,7 +9,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <LogoMark className="h-9 w-9 shrink-0" />
         <LanguageSwitcher />
       </div>
-      <div className="my-auto py-4">{children}</div>
+      {/* Short pages sit in the middle of the screen. My PG does not: its header and tiles always start at the top. */}
+      <div className="my-auto py-4 has-[[data-mypg]]:my-0 has-[[data-mypg]]:pt-0">{children}</div>
     </div>
   );
 }

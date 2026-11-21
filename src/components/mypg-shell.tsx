@@ -78,7 +78,7 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
   const current = sections.find((s) => s.id === open);
 
   return (
-    <>
+    <div data-mypg="">
       {splash && (
         <div className="mypg-splash" aria-hidden="true" data-testid="mypg-splash" onAnimationEnd={(e) => e.target === e.currentTarget && setSplash(false)}>
           <LogoMark className="mypg-splash-logo h-28 w-28" />
@@ -115,7 +115,7 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
               {dot(s) && (
                 <span data-testid={`dot-${s.id}`} role="img" aria-label="!" className="absolute top-3.5 right-3.5 h-3.5 w-3.5 rounded-full bg-[#facc15] shadow-[0_0_0_4px_rgba(250,204,21,0.25)] ring-2 ring-white" />
               )}
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 ring-1 ring-brand-100/70">{s.icon}</span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eef2f8] text-[#183b68] ring-1 ring-[#d6e0ee]/70">{s.icon}</span>
               <span>
                 <span className="block text-base font-bold text-brand-900">{s.title}</span>
                 <span className="block text-sm text-muted">{s.status}</span>
@@ -129,6 +129,6 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
           {s.body}
         </div>
       ))}
-    </>
+    </div>
   );
 }
