@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { setLanguage } from "@/app/actions/prefs";
-import { LANGS } from "@/lib/i18n";
+import { LANGS } from "@/lib/i18n/core";
 import { useI18n } from "@/lib/i18n/client";
 import { SheetButton, useSheet } from "@/components/sheet";
 

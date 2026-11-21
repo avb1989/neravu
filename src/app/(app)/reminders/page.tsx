@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
-import { fmtDate, reminderLink, rupees } from "@/lib/format";
+import { fmtDate, rupees } from "@/lib/format";
+import { reminderLink } from "@/lib/wa-links";
 import { syncRentCharges, tenantBalances } from "@/lib/ledger";
 import { payTokens } from "@/lib/paylink";
 import { payLinksOn } from "@/lib/pay-mode";

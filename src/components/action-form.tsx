@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, startTransition, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useSheet } from "@/components/sheet";
+import { guarded } from "@/lib/safe-action";
 
 export type FormState = { error?: string; ok?: string; at?: number } | undefined;
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
@@ -40,7 +41,7 @@ export function ActionForm({
   beforeSubmit?: (fd: FormData) => boolean | void;
 }) {
   const t = useT();
-  const [state, dispatch, pending] = useActionState(action, undefined);
+  const [state, dispatch, pending] = useActionState<FormState, FormData>((prev, fd) => guarded(() => action(prev, fd), () => ({ error: t("netError"), at: Date.now() })), undefined);
   const ref = useRef<HTMLFormElement>(null);
   const sheet = useSheet();
 

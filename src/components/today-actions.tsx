@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useT } from "@/lib/i18n/client";
+import { guarded } from "@/lib/safe-action";
 
 /** A button that runs a server action, shows its message, and refreshes the page. */
 export function ActionButton({
@@ -16,6 +18,7 @@ export function ActionButton({
   confirm?: string;
 }) {
   const router = useRouter();
+  const t = useT();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>();
   return (
@@ -27,7 +30,7 @@ export function ActionButton({
         onClick={() => {
           if (confirm && !window.confirm(confirm)) return;
           start(async () => {
-            const r = await action();
+            const r = await guarded(() => action(), () => ({ error: t("netError") }));
             if (r && r.error) setMsg(r);
             router.refresh();
           });

@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
-import { announcementText, type Announcement } from "@/lib/announce";
+import type { Announcement } from "@/lib/announce";
+import { announcementText } from "@/lib/announce-server";
 import { asLang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { isQuietHours } from "@/lib/dates";

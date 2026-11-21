@@ -1,5 +1,11 @@
-import { localeFor, makeT, type Lang, type TFn, type MsgKey } from "./i18n";
-import { messages } from "./i18n/messages";
+import { localeFor, labelFallback, type Lang, type TFn } from "./i18n/core";
+import type { MsgKey } from "./i18n/messages";
+
+// A text with no entry comes back as the key turned into words, so "no entry" can be told apart without the catalogue.
+const tOr = (t: TFn, key: string, fallback: string | null): string | null => {
+  const s = t(key as MsgKey);
+  return s === labelFallback(key) ? fallback : s;
+};
 
 const inr = new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -144,67 +150,15 @@ export function bedLabels(count: number): string[] {
 
 export const categoryText = (t: TFn, c: string): string => {
   const k = canonicalCategory(c);
-  return `cat_${k}` in messages ? t(`cat_${k}` as MsgKey) : k;
+  return tOr(t, `cat_${k}`, k) as string;
 };
 /** Examples shown in the Notes box for a category that covers several kinds of cost; null if it has none. */
 export const categoryNoteHint = (t: TFn, c: string): string | null =>
-  `catnote_${c}` in messages ? t(`catnote_${c}` as MsgKey) : null;
+  tOr(t, `catnote_${c}`, null);
 
 export const chargeText = (t: TFn, type: string): string =>
-  `charge_${type}` in messages ? t(`charge_${type}` as MsgKey) : type;
-export const methodText = (t: TFn, m: string): string => (`method_${m}` in messages ? t(`method_${m}` as MsgKey) : m);
-
-/** WhatsApp click-to-chat link with a polite, pre-filled rent reminder in the tenant's language. */
-export function reminderLink(opts: {
-  phone: string;
-  tenantName: string;
-  amount: number;
-  propertyName: string;
-  since?: Date | null;
-  payUrl?: string;
-  lang?: Lang;
-}): string {
-  const t = makeT(opts.lang ?? "en");
-  const first = opts.tenantName.split(" ")[0];
-  const since = opts.since ? t("rmSince", { date: fmtDate(opts.since, opts.lang) }) : "";
-  const text =
-    t("rmHello", { name: first, pg: opts.propertyName, amt: rupees(opts.amount), since }) +
-    (opts.payUrl ? t("rmPayOnline", { url: opts.payUrl }) : "") +
-    t("rmThanks");
-  return `https://wa.me/${whatsappNumber(opts.phone)}?text=${encodeURIComponent(text)}`;
-}
-
-/** WhatsApp welcome message for a newly added tenant: how to pay, who to call, house rules. */
-export function welcomeLink(opts: {
-  phone: string;
-  tenantName: string;
-  propertyName: string;
-  ownerPhone?: string | null;
-  rules?: string | null;
-  payUrl?: string;
-  lang?: Lang;
-}): string {
-  const t = makeT(opts.lang ?? "en");
-  const text =
-    t("welHello", { name: opts.tenantName.split(" ")[0], pg: opts.propertyName }) +
-    (opts.payUrl ? t("welPay", { url: opts.payUrl }) : "") +
-    (opts.ownerPhone ? t("welCall", { phone: opts.ownerPhone }) : "") +
-    (opts.rules ? t("welRules", { rules: opts.rules }) : "");
-  return `https://wa.me/${whatsappNumber(opts.phone)}?text=${encodeURIComponent(text)}`;
-}
-
-/** WhatsApp click-to-chat receipt, for when automatic receipts are not connected. */
-export function receiptLink(opts: { phone: string; tenantName: string; amount: number; propertyName: string; paidOn: Date; method: string; no: number; outstanding: number; lang?: Lang }): string {
-  const t = makeT(opts.lang ?? "en");
-  const text = t("rcptWaText", {
-    pg: opts.propertyName,
-    amt: rupees(opts.amount),
-    name: opts.tenantName,
-    when: `${fmtDate(opts.paidOn, opts.lang)} (${methodText(t, opts.method)}, #${opts.no})`,
-    balance: opts.outstanding > 0 ? t("rcptStillDue", { amt: rupees(opts.outstanding) }) : t("rcptAllClear"),
-  });
-  return `https://wa.me/${whatsappNumber(opts.phone)}?text=${encodeURIComponent(text)}`;
-}
+  tOr(t, `charge_${type}`, type) as string;
+export const methodText = (t: TFn, m: string): string => (tOr(t, `method_${m}`, m) as string);
 
 /**
  * Who put this expense in. Only the owner or one of their caretakers can add one, so an expense with no
