@@ -182,19 +182,21 @@
 }
 
 /* ---- Dark mode for the tenant's My PG (set by the moon button; only while My PG is open) ----
-   Surfaces, lines and text get dark values. Blue text is lightened; the blue buttons keep their fill with white text.
+   "Warm stone": warm dark brown-grey surfaces and text. Only the page, cards, lines, text and links change. The icons, the blue
+   buttons, the example screenshot and the upload tap area keep their light-theme look. Links are warm amber, since the light
+   theme's navy cannot be read on dark.
    Every pair below was checked for contrast (see src/lib/dark-contrast.test.ts). Written outside any layer so it wins. */
 :root[data-mypg-theme="dark"] {
   color-scheme: dark;
-  --color-canvas: #0d1524;
-  --color-line: #2c3b5a;
-  --color-ink: #e9eef7;
-  --color-muted: #a3b3cc;
-  --color-brand-50: #1b2b4b;
-  --color-brand-100: #243a60;
-  --color-brand-200: #3a5686;
-  --color-brand-500: #8db4ec;
-  --mypg-surface: #15213a;
+  --color-canvas: #1a1714;
+  --color-line: #3d3731;
+  --color-ink: #f3ede6;
+  --color-muted: #b3a99d;
+  --color-brand-50: #332d27;
+  --color-brand-100: #3d3731;
+  --color-brand-200: #52483d;
+  --color-brand-500: #f0b86a;
+  --mypg-surface: #26221e;
 }
 :root[data-mypg-theme="dark"] .card,
 :root[data-mypg-theme="dark"] .input,
@@ -205,7 +207,7 @@
 }
 :root[data-mypg-theme="dark"] .btn-secondary:hover { background-color: var(--color-brand-50); }
 :root[data-mypg-theme="dark"] .text-brand-600,
-:root[data-mypg-theme="dark"] .text-brand-700 { color: #9dc0f2; }
+:root[data-mypg-theme="dark"] .text-brand-700 { color: #f0b86a; }
 :root[data-mypg-theme="dark"] .text-brand-900 { color: var(--color-ink); }
 :root[data-mypg-theme="dark"] .text-red-700,
 :root[data-mypg-theme="dark"] .text-red-800 { color: #ff9b9b; }
