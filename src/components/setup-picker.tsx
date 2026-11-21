@@ -111,7 +111,7 @@ export function SetupPicker({ haveKinds, haveLists, properties }: { haveKinds: s
         </button>
         <button
           type="button"
-          className="text-sm font-semibold text-muted underline"
+          className="tap text-sm font-semibold text-muted underline"
           onClick={() =>
             start(async () => {
               await skipSetup();

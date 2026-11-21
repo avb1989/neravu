@@ -24,7 +24,7 @@ export function AppBar({ items, right }: { items: NavItem[]; right: ReactNode })
   const area = [...items].sort((a, b) => b.href.length - a.href.length).find((n) => path === n.href || path.startsWith(n.href + "/"));
   const title = path === "/more" ? t("navMore") : area ? t(area.key) : "";
   return (
-    <header className="no-print sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-white/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden" data-testid="app-bar">
+    <header className="no-print @container sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-white/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden" data-testid="app-bar">
       {isRoot ? (
         <Link href="/dashboard">
           <Logo />

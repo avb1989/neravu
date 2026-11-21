@@ -89,7 +89,7 @@ export default async function ExpensesPage({
             {cats.length > 0 && (
               <div className="mt-4 space-y-2">
                 {cats.map(([c, v]) => (
-                  <div key={c} className="grid grid-cols-[6rem_1fr_5rem] items-center gap-2 text-sm sm:grid-cols-[8rem_1fr_6rem] sm:gap-3">
+                  <div key={c} className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-center gap-2 text-sm sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_minmax(5rem,auto)] sm:gap-3">
                     <span className="truncate text-muted">{categoryText(t, c)}</span>
                     <span className="h-2 rounded-full bg-canvas">
                       <span

@@ -15,7 +15,7 @@ export function LanguageSwitcher({ className = "", grid = false }: { className?:
   const [pending, start] = useTransition();
   const sheet = useSheet();
   return (
-    <div className={`${grid ? "grid grid-cols-2 gap-1" : "inline-flex"} rounded-xl bg-white p-1 ring-1 ring-line ${className}`} role="group" aria-label={t("language")}>
+    <div className={`${grid ? "grid grid-cols-2 gap-1" : "inline-flex max-w-full flex-wrap"} rounded-xl bg-white p-1 ring-1 ring-line ${className}`} role="group" aria-label={t("language")}>
       {LANGS.map((l) => (
         <button
           key={l.code}
@@ -51,7 +51,7 @@ export function LanguageButton() {
             <circle cx="12" cy="12" r="9" />
             <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
           </svg>
-          {cur?.label}
+          <span className="hidden @min-[20rem]:inline">{cur?.label}</span>
         </>
       }
       title={t("appLanguage")}

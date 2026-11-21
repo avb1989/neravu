@@ -14,6 +14,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#1f4a82", viewportFit: "cover" };
 
+const OLD_BROWSER_CHECK = `(function(){try{var ok=window.CSS&&CSS.supports&&CSS.supports("color","color-mix(in srgb, red, blue)")&&CSS.supports("selector(:has(*))");if(ok)return;var d=document.createElement("div");d.setAttribute("data-testid","old-browser");d.setAttribute("style","position:fixed;left:0;right:0;top:0;z-index:99999;background:#8a1c1c;color:#fff;padding:10px 14px;font:14px/1.4 sans-serif");d.textContent="This page needs a newer browser to look right. Please update Chrome in the Play Store, or open this link in Chrome. | ऐसे पेज के लिए नया browser चाहिए: Play Store में Chrome update करें। | ಹೊಸ browser ಬೇಕು: Play Store ನಲ್ಲಿ Chrome update ಮಾಡಿ. | కొత్త browser కావాలి: Play Store లో Chrome update చేయండి.";document.documentElement.appendChild(d)}catch(e){}})();`;
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
   const large = (await cookies()).get("neravu_text")?.value === "lg";
@@ -21,6 +23,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={lang === "en" ? "en-IN" : lang} data-text={large ? "lg" : undefined}>
       <body>
         <I18nProvider lang={lang}>{children}</I18nProvider>
+        {/* Neravu's styling needs a browser from 2023 or newer (Chrome 111). On an older one the page can look broken, so say why and what to do. */}
+        <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_CHECK }} />
       </body>
     </html>
   );

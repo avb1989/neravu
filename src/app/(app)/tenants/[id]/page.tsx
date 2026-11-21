@@ -356,11 +356,11 @@ export default async function TenantPage({
                         <ScreenshotLink proof={r.shot} />
                         {r.waiting && <span className="text-xs font-semibold text-marigold-700">{tr("rcWaiting")}</span>}
                         {r.waiting && isOwner && <PaymentConfirm id={r.id} />}
-                        <Link href={`/payments/${r.id}/receipt`} className="text-sm text-brand-600 underline">
+                        <Link href={`/payments/${r.id}/receipt`} className="tap text-sm text-brand-600 underline">
                           {tr("receipt")}
                         </Link>
                         {r.amount > 0 && (
-                          <a href={rcpt(r)} target="_blank" rel="noreferrer" className="text-sm text-brand-600 underline">
+                          <a href={rcpt(r)} target="_blank" rel="noreferrer" className="tap text-sm text-brand-600 underline">
                             {tr("rcptSendWa")}
                           </a>
                         )}

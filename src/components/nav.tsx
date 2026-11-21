@@ -53,7 +53,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
             key={n.href}
             href={n.href}
             aria-current={on ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 px-1 pt-1.5 pb-1.5 text-[11px] leading-tight font-semibold transition active:scale-95 ${on ? "text-brand-700" : "text-brand-700/70"}`}
+            className={`flex flex-col items-center gap-0.5 px-1 pt-1.5 pb-1.5 text-[12px] leading-tight font-semibold transition active:scale-95 ${on ? "text-brand-700" : "text-brand-700/70"}`}
           >
             <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${on ? "bg-brand-100" : ""}`}>
               <Icon name={n.icon} className="h-6 w-6" />

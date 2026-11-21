@@ -8,12 +8,12 @@ export async function MonthPicker({ base, month }: { base: string; month: string
   const { t, lang } = await getT();
   const sep = base.includes("?") ? "&" : "?";
   return (
-    <div className="inline-flex items-center rounded-xl bg-white ring-1 ring-line">
-      <Link href={`${base}${sep}month=${shiftPeriod(month, -1)}`} className="px-3 py-2 text-muted hover:text-ink" aria-label={t("prevMonth")}>
+    <div className="inline-flex max-w-full items-center rounded-xl bg-white ring-1 ring-line">
+      <Link href={`${base}${sep}month=${shiftPeriod(month, -1)}`} className="grid h-11 w-11 shrink-0 place-items-center text-muted hover:text-ink" aria-label={t("prevMonth")}>
         ←
       </Link>
-      <span className="min-w-36 text-center text-sm font-semibold">{fmtPeriod(month, lang)}</span>
-      <Link href={`${base}${sep}month=${shiftPeriod(month, 1)}`} className="px-3 py-2 text-muted hover:text-ink" aria-label={t("nextMonth")}>
+      <span className="min-w-0 flex-1 px-1 text-center text-sm font-semibold">{fmtPeriod(month, lang)}</span>
+      <Link href={`${base}${sep}month=${shiftPeriod(month, 1)}`} className="grid h-11 w-11 shrink-0 place-items-center text-muted hover:text-ink" aria-label={t("nextMonth")}>
         →
       </Link>
     </div>

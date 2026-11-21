@@ -371,7 +371,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                       <div className="mt-2" data-testid="ticket-stage">
                         <ol className="flex items-center gap-1 text-xs">
                           {steps.map((label, i) => (
-                            <li key={label} className={`flex-1 rounded-full px-2 py-1 text-center ${i <= at ? "bg-brand-600 font-semibold text-white" : "bg-canvas text-muted"}`}>{label}</li>
+                            <li key={label} className={`min-w-0 flex-1 rounded-full px-2 py-1 text-center break-words ${i <= at ? "bg-brand-600 font-semibold text-white" : "bg-canvas text-muted"}`}>{label}</li>
                           ))}
                         </ol>
                         {at === 1 && ticket.scheduledAt && <p className="mt-1 text-xs font-medium text-brand-700">{t("mpStageVisit", { date: fmtDate(ticket.scheduledAt, lang) })}</p>}

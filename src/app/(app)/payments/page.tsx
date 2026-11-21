@@ -193,7 +193,7 @@ export default async function PaymentsPage({
                   <div className="shrink-0 text-right">
                     <p className={`text-base font-bold ${p.amount < 0 ? "text-red-700" : "text-brand-900"}`}>{rupees(p.amount)}</p>
                     {p.roundingPaise !== 0 && <p className="text-xs text-muted">{t("bcExactShort", { amt: rupeesExact(p.amount * 100 + p.roundingPaise) })}</p>}
-                    <Link href={`/payments/${p.id}/receipt`} className="text-sm text-brand-600 underline">
+                    <Link href={`/payments/${p.id}/receipt`} className="tap text-sm text-brand-600 underline">
                       {t("receipt")}
                     </Link>
                   </div>
@@ -251,7 +251,7 @@ export default async function PaymentsPage({
                           {!p.reconciledAt && isOwner && p.amount > 0 && <PaymentConfirm id={p.id} compact />}
                         </td>
                         <td className="text-right">
-                          <Link href={`/payments/${p.id}/receipt`} className="text-xs text-brand-600 hover:underline">
+                          <Link href={`/payments/${p.id}/receipt`} className="tap text-xs text-brand-600 hover:underline">
                             {t("receipt")}
                           </Link>
                         </td>

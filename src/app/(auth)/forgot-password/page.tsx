@@ -27,7 +27,7 @@ export default async function ForgotPasswordPage() {
         </Field>
       </ActionForm>
       <p className="mt-6 text-sm">
-        <Link href="/login" className="font-medium text-brand-600 hover:underline">
+        <Link href="/login" className="tap font-medium text-brand-600 hover:underline">
           {t("backToLogin")}
         </Link>
       </p>
