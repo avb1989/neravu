@@ -180,3 +180,46 @@
     transform: rotate(0.6deg);
   }
 }
+
+/* ---- Dark mode for the tenant's My PG (set by the moon button; only while My PG is open) ----
+   Surfaces, lines and text get dark values. Blue text is lightened; the blue buttons keep their fill with white text.
+   Every pair below was checked for contrast (see src/lib/dark-contrast.test.ts). Written outside any layer so it wins. */
+:root[data-mypg-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0d1524;
+  --color-line: #2c3b5a;
+  --color-ink: #e9eef7;
+  --color-muted: #a3b3cc;
+  --color-brand-50: #1b2b4b;
+  --color-brand-100: #243a60;
+  --color-brand-200: #3a5686;
+  --color-brand-500: #8db4ec;
+  --mypg-surface: #15213a;
+}
+:root[data-mypg-theme="dark"] .card,
+:root[data-mypg-theme="dark"] .input,
+:root[data-mypg-theme="dark"] .btn-secondary,
+:root[data-mypg-theme="dark"] .btn-danger,
+:root[data-mypg-theme="dark"] .bg-white {
+  background-color: var(--mypg-surface);
+}
+:root[data-mypg-theme="dark"] .btn-secondary:hover { background-color: var(--color-brand-50); }
+:root[data-mypg-theme="dark"] .text-brand-600,
+:root[data-mypg-theme="dark"] .text-brand-700 { color: #9dc0f2; }
+:root[data-mypg-theme="dark"] .text-brand-900 { color: var(--color-ink); }
+:root[data-mypg-theme="dark"] .text-red-700,
+:root[data-mypg-theme="dark"] .text-red-800 { color: #ff9b9b; }
+:root[data-mypg-theme="dark"] .text-amber-700,
+:root[data-mypg-theme="dark"] .text-marigold-700 { color: #f2bb55; }
+:root[data-mypg-theme="dark"] .text-green-600,
+:root[data-mypg-theme="dark"] .text-green-700 { color: #66d6a0; }
+:root[data-mypg-theme="dark"] .bg-red-50,
+:root[data-mypg-theme="dark"] .hover\:bg-red-50:hover { background-color: #3a1d24; }
+:root[data-mypg-theme="dark"] .bg-marigold-100,
+:root[data-mypg-theme="dark"] .bg-marigold-100\/60,
+:root[data-mypg-theme="dark"] .bg-marigold-100\/70 { background-color: #3a2d10; }
+:root[data-mypg-theme="dark"] .border-red-200,
+:root[data-mypg-theme="dark"] .ring-red-200 { border-color: #6e2f3a; --tw-ring-color: #6e2f3a; }
+:root[data-mypg-theme="dark"] .ring-white { --tw-ring-color: var(--mypg-surface); }
+:root[data-mypg-theme="dark"] .hover\:bg-black\/5:hover { background-color: rgb(255 255 255 / 0.07); }
+:root[data-mypg-theme="dark"] .mypg-splash-word { color: var(--color-ink); }

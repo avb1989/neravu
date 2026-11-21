@@ -64,4 +64,6 @@ export const mypg = {
   waitReceipt: { en: "Your receipt", kn: "ನಿಮ್ಮ receipt", te: "మీ receipt", hi: "आपका receipt" },
   waitReceiptSub: { en: "It appears here and on WhatsApp once the PG confirms.", kn: "PG confirm ಮಾಡಿದ ಮೇಲೆ ಇಲ್ಲಿ ಮತ್ತು WhatsApp ನಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.", te: "PG confirm చేసిన తర్వాత ఇక్కడ, WhatsApp లో కనిపిస్తుంది.", hi: "PG के confirm करने पर यहाँ और WhatsApp पर दिखेगा।" },
   waitLonger: { en: "Taking longer? Call the manager and share the UTR above.", kn: "ಹೆಚ್ಚು ಸಮಯ ಆಗುತ್ತಿದೆಯೇ? Manager ಗೆ ಕರೆ ಮಾಡಿ, ಮೇಲಿನ UTR ಹೇಳಿ.", te: "ఎక్కువ సమయం పడుతోందా? Manager కి కాల్ చేసి పై UTR చెప్పండి.", hi: "ज़्यादा समय लग रहा है? Manager को फ़ोन करें और ऊपर का UTR बताएँ।" },
+  themeDark: { en: "Switch to dark mode", kn: "Dark mode ಗೆ ಬದಲಿಸಿ", te: "Dark mode కి మార్చండి", hi: "Dark mode चालू करें" },
+  themeLight: { en: "Switch to light mode", kn: "Light mode ಗೆ ಬದಲಿಸಿ", te: "Light mode కి మార్చండి", hi: "Light mode चालू करें" },
 } satisfies Part;

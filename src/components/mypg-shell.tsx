@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export type MyPgSection = {
   id: string;
@@ -85,8 +86,9 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
         </div>
       )}
       {/* Always on top, on every screen, and it stays put while the page scrolls. */}
-      <header className="sticky top-16 z-30 -mx-4 mb-4 border-b border-line/70 bg-canvas/90 px-4 py-2.5 backdrop-blur" data-testid="mypg-header">
-        {header}
+      <header className="sticky top-16 z-30 -mx-4 mb-4 flex items-center gap-3 border-b border-line/70 bg-canvas/90 px-4 py-2.5 backdrop-blur" data-testid="mypg-header">
+        <div className="min-w-0 flex-1">{header}</div>
+        <ThemeToggle />
       </header>
       {current ? (
         <div data-testid={`screen-${current.id}`}>
