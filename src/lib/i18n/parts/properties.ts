@@ -24,7 +24,7 @@ export const properties = {
   bedsLabel: { en: "Beds", kn: "ಹಾಸಿಗೆಗಳು", te: "మంచాలు", hi: "बेड" },
   roomsN: { en: "{n} rooms", kn: "{n} Rooms", te: "{n} Rooms", hi: "{n} Rooms" },
   occupied: { en: "Occupied", kn: "ಭರ್ತಿ", te: "నిండినవి", hi: "भरे" },
-  vacantN: { en: "{n} vacant", kn: "{n} ಖಾಲಿ", te: "{n} ఖాళీ", hi: "{n} खाली" },
+  vacantN: { en: "{n} beds empty", kn: "{n} ಬೆಡ್ ಖಾಲಿ", te: "{n} బెడ్‌లు ఖాళీ", hi: "{n} बेड खाली" },
   fullHouseRent: { en: "Full-house rent", kn: "ಪೂರ್ತಿ ತುಂಬಿದರೆ Rent", te: "పూర్తిగా నిండితే Rent", hi: "पूरा भरने पर Rent" },
   perMonth: { en: "per month", kn: "ತಿಂಗಳಿಗೆ", te: "నెలకు", hi: "हर महीने" },
   pendingDues: { en: "Pending dues", kn: "ಬಾಕಿ ಮೊತ್ತ", te: "pending మొత్తం", hi: "बाकी बाकी" },
