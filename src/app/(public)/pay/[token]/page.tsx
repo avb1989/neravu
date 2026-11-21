@@ -16,6 +16,7 @@ import { fmtDate, fmtPeriod, methodText, rupees, whatsappNumber } from "@/lib/fo
 import { parseElectricityDescription } from "@/lib/electricity";
 import { chargeStates, openChargeStates } from "@/lib/charge-pay";
 import { ScreenshotUpload } from "@/components/screenshot-upload";
+import { PaymentWait } from "@/components/why-screenshot";
 import { SheetButton } from "@/components/sheet";
 import { genderKey } from "@/components/gender-field";
 import { uploadPaymentScreenshot } from "@/app/actions/payproof";
@@ -149,6 +150,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
 
   // One tile per flow. A yellow dot says "look here": something to do (needs) or something new since they last opened it (stamp).
   const rcOk = receipts.filter((p) => p.amount > 0 && p.reconciledAt);
+  // The latest payment still waiting for the PG's check (not one the bank check already said is missing or short).
+  const waitingPay = receipts.find((p) => p.amount > 0 && !p.reconciledAt && p.bankStatus !== "MISSING" && p.bankStatus !== "SHORT") ?? null;
   const rcStamp = rcOk.reduce((m, p) => Math.max(m, (p.reconciledAt ?? p.createdAt).getTime()), 0);
   const noticeStamp = notices.reduce((m, x) => Math.max(m, x.createdAt.getTime()), 0);
   const ticketAsk = false; // nothing is asked of the tenant: the closed repair has a "still not fixed" button instead
@@ -299,6 +302,12 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       stamp: rcStamp,
       body: (
         <div className="space-y-4">
+          {waitingPay && (
+            <Card>
+              <p className="text-sm font-semibold">{rupees(waitingPay.amount)} · <span className="text-amber-700">{t("rcWaiting")}</span></p>
+              <PaymentWait utr={waitingPay.reference} phone={o.phone} />
+            </Card>
+          )}
           {receipts.length > 0 ? (
                       <Card>
             <ul className="divide-y divide-line text-sm">
@@ -541,7 +550,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   <ReceiptDownload className="mt-3" href={`/pay/${token}/receipt/${justPaid.id}/pdf`} defaultName={paymentRef(justPaid.id)} />
                 </>
               ) : (
-                <p className="mt-2 text-sm text-muted" data-testid="receipt-waiting">{t("rcTenantWaiting")}</p>
+                <div data-testid="receipt-waiting"><PaymentWait utr={justPaid.reference} phone={o.phone} /></div>
               )}
             </div>
           </Card>
