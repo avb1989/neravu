@@ -44,7 +44,7 @@ export default async function SettingsPage() {
     : [];
   const staying = await db.tenant.count({ where: { ownerId: owner.id, status: "ACTIVE" } });
   const hasTest = TESTING_PHASE ? await hasTestData(owner.id) : false;
-  const mode = (["NONE", "UPI", "RAZORPAY", "CASHFREE"].includes(owner.paymentMode) ? owner.paymentMode : "UPI") as "NONE" | "UPI" | "RAZORPAY" | "CASHFREE";
+  const mode = (["NONE", "UPI", "RAZORPAY"].includes(owner.paymentMode) ? owner.paymentMode : "UPI") as "NONE" | "UPI" | "RAZORPAY";
   return (
     <>
       <PageHeader title={t("settingsTitle")} subtitle={t("settingsSub")} />
@@ -110,10 +110,6 @@ export default async function SettingsPage() {
                 upiId={full?.upiId ?? ""}
                 razorpayKeyId={owner.razorpayKeyId ?? ""}
                 razorpayEnabled={owner.razorpayEnabled}
-                cashfreeAppId={owner.cashfreeAppId ?? ""}
-                cashfreeEnabled={owner.cashfreeEnabled}
-                cashfreeEnv={owner.cashfreeEnv === "PROD" ? "PROD" : "TEST"}
-                cashfreeWebhookUrl={`${await appOrigin()}/api/webhooks/cashfree/${owner.id}`}
                 webhookUrl={`${await appOrigin()}/api/webhooks/razorpay/${owner.id}`}
               />
             </SheetButton>

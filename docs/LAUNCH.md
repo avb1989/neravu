@@ -19,7 +19,7 @@ Two things must be shown in every visit, live, on WhatsApp: **rent collection** 
 
 **Give in week 2 to 4 (once they are using it daily).** Expenses by photo or WhatsApp, electricity bills, the daily cash book, bank-statement check, announcements.
 
-**Give later / on request.** Care log and checklists, maintenance "things", roles for manager and accountant, vacancy page and leads, per-property profit and leakage reports, online payments through Razorpay or Cashfree (extra set-up for the owner).
+**Give later / on request.** Care log and checklists, maintenance "things", roles for manager and accountant, vacancy page and leads, per-property profit and leakage reports, online payments through Razorpay (extra set-up for the owner).
 
 **Rule:** do not switch everything on at sign-up. An owner who sees 14 tiles on day one stops. Show the first five and add the rest as they ask.
 
@@ -75,7 +75,7 @@ Success numbers to watch: activation (10 payments in 14 days), tenants paying th
 ## 7. Pricing and the "no 2%" message
 Charge by bed, small enough to be a non-decision: about Rs 10 to 15 per occupied bed per month (a 50-bed PG pays Rs 500 to 750; their rent roll is about Rs 4.5 lakh). First 60 days free for design partners, then the pilot price. Do not charge tenants. WhatsApp message costs and bill-reading costs are small per PG (check Meta's current rate card) and must sit inside this price. Neravu never holds the money (rent goes straight to the owner's UPI), which keeps it outside payment-aggregator rules; keep it that way.
 
-**Say this clearly to every owner:** "Your tenants pay your own UPI. The full rent reaches your bank. We take no cut of rent and there is no payment-gateway fee." Payment gateways usually charge about 2% (use the rate the owner's own gateway quoted if they have one). On a 52-bed PG with about Rs 4.7 lakh of monthly rent, 2% is about Rs 9,400 a month, about Rs 1.1 lakh a year, against about Rs 500 to 750 a month for Neravu. This is on the pitch page and in the PDF we send owners. Do not push Razorpay or Cashfree: they exist in Neravu only for owners who already want them, and then the gateway's fee is theirs to pay. Be ready for the question "how do I know a tenant really paid?": the answer is the owner's OK or the bank alert, then the receipt (section 4). For the first 25 PGs invoice by UPI by hand; build billing only when it hurts.
+**Say this clearly to every owner:** "Your tenants pay your own UPI. The full rent reaches your bank. We take no cut of rent and there is no payment-gateway fee." Payment gateways usually charge about 2% (use the rate the owner's own gateway quoted if they have one). On a 52-bed PG with about Rs 4.7 lakh of monthly rent, 2% is about Rs 9,400 a month, about Rs 1.1 lakh a year, against about Rs 500 to 750 a month for Neravu. This is on the pitch page and in the PDF we send owners. Do not push Razorpay: it exists in Neravu only for owners who already want them, and then the gateway's fee is theirs to pay. Be ready for the question "how do I know a tenant really paid?": the answer is the owner's OK or the bank alert, then the receipt (section 4). For the first 25 PGs invoice by UPI by hand; build billing only when it hurts.
 
 ## 8. Launch readiness: what must be true before the first visit
 **Must fix (blocks real owners)**

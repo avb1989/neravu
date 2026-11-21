@@ -10,10 +10,6 @@ describe("payLinksOn", () => {
     expect(payLinksOn({ paymentMode: "RAZORPAY", upiId: null, razorpayEnabled: true })).toBe(true);
     expect(payLinksOn({ paymentMode: "RAZORPAY", upiId: "a@b", razorpayEnabled: false })).toBe(false);
   });
-  it("is on for Cashfree only when it was set up and verified", () => {
-    expect(payLinksOn({ paymentMode: "CASHFREE", upiId: null, razorpayEnabled: false, cashfreeEnabled: true })).toBe(true);
-    expect(payLinksOn({ paymentMode: "CASHFREE", upiId: "a@b", razorpayEnabled: true, cashfreeEnabled: false })).toBe(false);
-  });
   it("is always off when the owner collects payments themselves", () => {
     expect(payLinksOn({ paymentMode: "NONE", upiId: "a@b", razorpayEnabled: true })).toBe(false);
   });

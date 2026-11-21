@@ -75,7 +75,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       idNumber: true,
       rentDueDay: true,
       bed: { select: { label: true, room: { select: { number: true } } } },
-      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, cashfreeEnabled: true, payConfirm: true, houseRules: true, noticeDays: true } },
+      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, payConfirm: true, houseRules: true, noticeDays: true } },
       property: { select: { name: true, address: true, city: true } },
     },
   });
@@ -113,7 +113,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const earliestLeave = earliestMoveOut(o.noticeDays, asOf);
   // A payment recorded in the last 15 minutes: the tenant has just paid, show it and the receipt at once.
   const justPaid = receipts.find((p) => p.amount > 0 && Date.now() - p.createdAt.getTime() < 15 * 60_000) ?? null;
-  const rzp = (o.paymentMode === "RAZORPAY" && o.razorpayEnabled) || (o.paymentMode === "CASHFREE" && o.cashfreeEnabled);
+  const rzp = o.paymentMode === "RAZORPAY" && o.razorpayEnabled;
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
   const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
   const room = tenant.bed?.room.number ?? null;
