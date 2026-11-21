@@ -71,7 +71,7 @@ export default async function RemindersPage() {
               return (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div className="min-w-0">
-                    <Link href={`/tenants/${t.id}`} className="font-medium hover:underline">
+                    <Link href={`/tenants/${t.id}`} className="tap font-medium hover:underline">
                       {t.name}
                     </Link>
                     <p className="text-xs text-muted">

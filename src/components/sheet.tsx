@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n/client";
+import { useBackToClose } from "@/lib/use-back-close";
 
 type SheetApi = { close: (message?: string) => void };
 const SheetCtx = createContext<SheetApi | null>(null);
@@ -15,6 +16,7 @@ export const useSheet = () => useContext(SheetCtx);
  */
 export function Sheet({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const t = useT();
+  useBackToClose(open, onClose);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -37,11 +39,11 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl ${wide ? "max-w-3xl" : "max-w-xl"}`}
+        className={`max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-3xl bg-white p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl ${wide ? "max-w-3xl" : "max-w-xl"}`}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <h2 className="text-lg font-bold text-brand-900">{title}</h2>
-          <button type="button" className="-mr-1 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas text-xl leading-none text-muted" onClick={onClose} aria-label={t("close")}>
+          <button type="button" className="-mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-full bg-canvas text-xl leading-none text-muted" onClick={onClose} aria-label={t("close")}>
             ×
           </button>
         </div>

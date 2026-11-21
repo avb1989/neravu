@@ -1,5 +1,6 @@
 "use client";
 
+import { useBackToClose } from "@/lib/use-back-close";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ActionForm, type FormAction } from "@/components/action-form";
@@ -23,6 +24,7 @@ export function JoinForm({ action, submitLabel, agreement, children }: { action:
     if (el) setAtEnd(el.scrollTop + el.clientHeight >= el.scrollHeight - 8);
   }, []);
   const close = useCallback(() => setOpen(false), []);
+  useBackToClose(open, close);
 
   useEffect(() => {
     if (!open) return;
@@ -49,7 +51,7 @@ export function JoinForm({ action, submitLabel, agreement, children }: { action:
         ) : (
           <p className="text-sm text-muted" data-testid="agreement-need">{t("jnAgrNeed")}</p>
         )}
-        <button type="button" onClick={() => setOpen(true)} className="text-sm font-semibold text-brand-700 underline" data-testid="agreement-open">
+        <button type="button" onClick={() => setOpen(true)} className="tap text-sm font-semibold text-brand-700 underline" data-testid="agreement-open">
           {t("jnAgrLink")}
         </button>
         <input type="hidden" name="agree" value={accepted ? "yes" : ""} />
@@ -57,10 +59,10 @@ export function JoinForm({ action, submitLabel, agreement, children }: { action:
       {open && mounted &&
         createPortal(
           <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={(e) => e.target === e.currentTarget && close()}>
-            <div role="dialog" aria-modal="true" aria-label={t("agrViewTitle")} className="flex max-h-[92vh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl" data-testid="agreement-popup">
+            <div role="dialog" aria-modal="true" aria-label={t("agrViewTitle")} className="flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl" data-testid="agreement-popup">
               <div className="flex items-start justify-between gap-3 border-b border-line p-4">
                 <h2 className="text-lg font-bold text-brand-900">{t("agrViewTitle")}</h2>
-                <button type="button" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-canvas text-xl leading-none text-muted" onClick={close} aria-label={t("close")} data-testid="agreement-close">
+                <button type="button" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-canvas text-xl leading-none text-muted" onClick={close} aria-label={t("close")} data-testid="agreement-close">
                   ×
                 </button>
               </div>

@@ -98,6 +98,16 @@
   }
 }
 
+/* A small text link or button keeps its look but gets a finger-sized touch area (about 44px high) around it. */
+@utility tap {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -0.65rem -0.4rem;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
