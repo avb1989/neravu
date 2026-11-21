@@ -289,9 +289,13 @@ model Payment {
   bankStatus        String?
   bankAmountPaise   Int?
   bankCheckedAt     DateTime?
+  // The bank check that judged this payment (so a check's history can show which payments it settled)
+  bankRunId         String?
+  bankRun           BankCheckRun? @relation(fields: [bankRunId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, paidOn])
   @@index([chargeId])
+  @@index([bankRunId])
 }
 
 model Expense {
@@ -1023,7 +1027,10 @@ model BankCheckRun {
   matched     Int
   // Rupees put back on tenants' dues by this check
   addedRupees Int      @default(0)
+  // Payments the statement did not cover by date: not judged, they stay waiting
+  outside     Int      @default(0)
   createdAt   DateTime @default(now())
+  payments    Payment[]
 
   @@index([ownerId, createdAt])
 }

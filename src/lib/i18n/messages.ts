@@ -42,6 +42,7 @@ import { admin } from "./parts/admin";
 import { home } from "./parts/home";
 import { repairs } from "./parts/repairs";
 import { mypg } from "./parts/mypg";
+import { paytabs } from "./parts/paytabs";
 import { notifications } from "./parts/notifications";
 import { maintenance } from "./parts/maintenance";
 
@@ -61,6 +62,7 @@ export const messages = {
   ...home,
   ...repairs,
   ...mypg,
+  ...paytabs,
   ...notifications,
   ...maintenance,
   ...nav,

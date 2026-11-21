@@ -168,7 +168,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     navTile("tenants", "/tenants", { status: dues.length ? t("hsTenants", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }) }),
     navTile("payments", "/payments", { status: isOwner ? t("hsPay", { amt: rupees(collected) }) : undefined }),
     navTile("expenses", "/expenses", { status: isOwner ? t("hsPay", { amt: rupees(spent) }) : undefined }),
-    isOwner ? { id: "bank", href: toConfirm ? "/payments?wait=1" : "/payments?bank=1", title: t("bcTitle"), icon: "bank", status: toConfirm ? t("hsPayWaitN", { n: toConfirm }) : t("hsClear"), needs: toConfirm > 0 } : null,
+    isOwner ? { id: "bank", href: toConfirm ? "/payments?f=wait" : "/payments/bank-check", title: t("bcTitle"), icon: "bank", status: toConfirm ? t("hsPayWaitN", { n: toConfirm }) : t("hsClear"), needs: toConfirm > 0 } : null,
     isOwner ? { id: "cash", href: "/money/caretaker", title: t("hsCash"), icon: "cash", status: heldTotal ? t("hsCashS", { amt: rupees(heldTotal) }) : t("hsCashNone"), needs: heldTotal > 0 } : null,
     isOwner ? { id: "beds", href: "/money/vacancy", title: t("hsBeds"), icon: "bed", status: beds.vacant ? t("hsBedsS", { n: beds.vacant, amt: rupees(beds.vacantRent) }) : t("hsBedsNone"), needs: beds.vacant > 0 } : null,
     isOwner || allowed(who, "tenants.manage") ? { id: "joiners", href: "/tenants/joining", title: t("joiningTitle"), icon: "userplus", status: joiners ? t("hsJoinS", { n: joiners }) : t("hsJoinNone"), needs: joiners > 0 } : null,
