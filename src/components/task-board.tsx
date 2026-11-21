@@ -52,8 +52,8 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
       case "LEAD": return "/leads";
       case "CASH": return isOwner ? "/money/caretaker" : null;
       case "MOVEOUT": return `/tenants/${x.ref}/settlement`;
-      case "CONFIRM": return "/payments?wait=1";
-      case "BANK": return "/payments?bank=1";
+      case "CONFIRM": return "/payments?f=wait";
+      case "BANK": return "/payments/bank-check";
       case "JOINER": return "/tenants/joining";
       case "NOTICE": return "/dashboard?v=today";
       default: return null;

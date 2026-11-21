@@ -150,7 +150,7 @@ export async function bankCheckNudge(o: Owner, asOf: Date, now: Date = new Date(
   if (recent) return 0;
   if (!(await once(`bankcheck:${o.id}:${day(asOf)}`))) return 0;
   const oldest = old.reduce((a, p) => (p.paidOn < a ? p.paidOn : a), old[0].paidOn);
-  const text = (t: ReturnType<typeof makeT>) => t("onBankCheck", { n: old.length, date: fmtDate(oldest, asLang(o.language)), url: `${origin()}/payments?bank=1` });
+  const text = (t: ReturnType<typeof makeT>) => t("onBankCheck", { n: old.length, date: fmtDate(oldest, asLang(o.language)), url: `${origin()}/payments/bank-check` });
   const r = await alertOwner(o.id, text(makeT(asLang(o.language))));
   await alertFinanceStaff(o.id, (t) => text(t));
   return r.ok ? 1 : 0;

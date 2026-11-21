@@ -16,7 +16,7 @@ import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { inFlow } from "@/lib/wa-flow-context";
 
 export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
-export type BankCheckState = { error?: string; note?: string; told?: number; receipts?: number; at?: number; checked?: number; matched?: number; added?: number; rows?: BankRow[] } | undefined;
+export type BankCheckState = { error?: string; note?: string; told?: number; receipts?: number; at?: number; checked?: number; matched?: number; added?: number; outside?: number; rows?: BankRow[] } | undefined;
 
 const MAX_BYTES = 8_000_000;
 
@@ -68,12 +68,14 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   const results = allResults.filter((r) => !outsideIds.has(r.id));
   const now = new Date();
   const day = today();
+  // The run is saved first, so every payment it judges can point at it; its counts are filled in at the end.
+  const run = await db.bankCheckRun.create({ data: { ownerId: owner.id, periodFrom: from, periodTo: to, fileName: file.name.slice(0, 120), checked: 0, matched: 0, addedRupees: 0, outside: outside.length } });
   const rows: BankRow[] = [];
   let added = 0;
   for (const r of results) {
     const p = byId.get(r.id)!;
     await db.$transaction(async (tx) => {
-      await tx.payment.update({ where: { id: p.id }, data: { bankStatus: r.status, bankAmountPaise: r.bankPaise, bankCheckedAt: now, ...((r.status === "MATCHED" || r.status === "MORE") && !p.reconciledAt ? reconciledNow("bank check") : {}) } });
+      await tx.payment.update({ where: { id: p.id }, data: { bankStatus: r.status, bankAmountPaise: r.bankPaise, bankCheckedAt: now, bankRunId: run.id, ...((r.status === "MATCHED" || r.status === "MORE") && !p.reconciledAt ? reconciledNow("bank check") : {}) } });
       if (r.addRupees > 0) {
         const why = r.status === "MISSING" ? t("bcChargeMissing", { id: String(p.id), utr: p.reference ?? "" }) : t("bcChargeShort", { id: String(p.id), utr: p.reference ?? "", bank: fmtAmount(r.bankPaise ?? 0) });
         await tx.charge.create({ data: { tenantId: p.tenantId, type: "OTHER", description: why.slice(0, 200), amount: r.addRupees, dueDate: day } });
@@ -110,9 +112,9 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
       ? t("bcOutside", { n: String(outside.length), from: fmtDate(cov.first), to: fmtDate(cov.last), latest: fmtDate(new Date(latest.getTime() + 86_400_000)) })
       : t("bcNoDates", { n: String(outside.length) });
   }
-  await db.bankCheckRun.create({ data: { ownerId: owner.id, periodFrom: from, periodTo: to, fileName: file.name.slice(0, 120), checked: rows.length, matched, addedRupees: added } });
+  await db.bankCheckRun.update({ where: { id: run.id }, data: { checked: rows.length, matched, addedRupees: added } });
   revalidatePath("/", "layout");
-  return { at: Date.now(), checked: rows.length, matched, added, rows, note, told, receipts };
+  return { at: Date.now(), checked: rows.length, matched, added, outside: outside.length, rows, note, told, receipts };
 }
 
 /** After a check: send the WhatsApp receipt (picture with a text caption) to every tenant whose payment the bank confirmed. */

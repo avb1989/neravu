@@ -10,7 +10,7 @@ import { toast } from "@/components/toast";
  * A tenant's payment waiting for the owner: one tap on "Received" confirms it (the receipt goes to the tenant), and
  * "Not received" takes it off so the amount is back on their dues. Only "Not received" asks first, since it undoes the payment.
  */
-export function PaymentConfirm({ id, compact = false }: { id: number; compact?: boolean }) {
+export function PaymentConfirm({ id, compact = false, big = false }: { id: number; compact?: boolean; big?: boolean }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -25,13 +25,13 @@ export function PaymentConfirm({ id, compact = false }: { id: number; compact?: 
     });
   if (msg?.ok) return <span className="block text-xs font-semibold text-brand-700" role="status" data-testid="pay-confirm-done">{msg.ok}</span>;
   return (
-    <span className={`flex flex-wrap items-center gap-2 ${compact ? "mt-1" : ""}`} data-testid="pay-confirm">
-      <button type="button" className="btn-primary btn-sm" disabled={pending} data-testid="pay-received" onClick={() => run(() => reconcilePayment(id))}>
+    <span className={`flex items-center gap-2 ${big ? "w-full" : `flex-wrap ${compact ? "mt-1" : ""}`}`} data-testid="pay-confirm">
+      <button type="button" className={big ? "btn-primary flex-1" : "btn-primary btn-sm"} disabled={pending} data-testid="pay-received" onClick={() => run(() => reconcilePayment(id))}>
         {pending ? "…" : t("todayReceived")}
       </button>
       <button
         type="button"
-        className="btn-secondary btn-sm"
+        className={big ? "btn-secondary flex-1" : "btn-secondary btn-sm"}
         disabled={pending}
         data-testid="pay-not-received"
         onClick={() => window.confirm(t("payNotReceivedConfirm")) && run(() => rejectPayment(id))}
