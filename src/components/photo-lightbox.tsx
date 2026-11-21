@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n/client";
 import { AppIcon, Glyph } from "@/components/icons";
@@ -228,6 +228,35 @@ export function PhotoLarge({ src, alt }: { src: string; alt: string }) {
         <AppIcon name="search" className="h-4 w-4" /> {t("magnify")}
       </button>
       {open && <AttachmentViewer src={src} alt={alt} onClose={close} />}
+    </>
+  );
+}
+
+
+/**
+ * A link to a picture or PDF (a receipt, a payment screenshot) that opens in a popup on the same page. The popup has a cross,
+ * and the phone's Back button also closes it, so the person is never left on a bare picture with no way back (as happens in an
+ * installed app or WhatsApp's own browser). Without scripting, or with a middle click, it is an ordinary link.
+ */
+export function ViewerLink({ src, alt, label, className, testid, kind = "image" }: { src: string; alt: string; label: ReactNode; className?: string; testid?: string; kind?: AttachmentKind }) {
+  const { open, show, close } = useAttachmentPopup();
+  return (
+    <>
+      <a
+        href={src}
+        target="_blank"
+        rel="noreferrer"
+        className={className}
+        data-testid={testid}
+        onClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          show();
+        }}
+      >
+        {label}
+      </a>
+      {open && <AttachmentViewer src={src} alt={alt} kind={kind} onClose={close} />}
     </>
   );
 }
