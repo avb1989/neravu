@@ -87,12 +87,12 @@ export function ShotFile({ amount, onPick }: { amount: string; onPick: (picked: 
           <ExampleShot caption={t("pxExampleCap")} />
           <label
             htmlFor={id}
-            className="flex min-h-[9.5rem] flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-200 bg-brand-50 px-3 py-4 text-center active:bg-brand-100"
+            className="flex min-h-[9.5rem] flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#9db4d3] bg-[#f2f7fd] px-3 py-4 text-center active:bg-[#e6eefa]"
             data-testid="shot-zone"
           >
-            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="text-brand-700" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V5m0 0l-4 4m4-4l4 4M5 19h14" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <span className="mt-1.5 text-[15px] leading-tight font-bold text-brand-700">{t("pxZoneTitle")}</span>
-            <span className="mt-1 text-xs text-muted">{t("pxZoneHint")}</span>
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1f4e85" strokeWidth="1.8" aria-hidden="true"><path d="M12 16V5m0 0l-4 4m4-4l4 4M5 19h14" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span className="mt-1.5 text-[15px] leading-tight font-bold text-[#183b68]">{t("pxZoneTitle")}</span>
+            <span className="mt-1 text-xs text-[#4a5668]">{t("pxZoneHint")}</span>
           </label>
         </div>
       ) : (
