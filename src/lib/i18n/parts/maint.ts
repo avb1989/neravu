@@ -47,7 +47,7 @@ export const maint = {
   mtBrokenHint: { en: "Leak, no hot water, fan not working…", kn: "ಸೋರಿಕೆ, ಬಿಸಿನೀರು ಇಲ್ಲ, ಫ್ಯಾನ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ…", te: "లీకు, వేడి నీళ్లు లేవు, ఫ్యాన్ పనిచేయడం లేదు…", hi: "रिसाव, गरम पानी नहीं, पंखा नहीं चल रहा…" },
   mtBrokenPh: { en: "Room 3 geyser not heating", kn: "Room 3 ಗೀಸರ್ ಬಿಸಿಯಾಗುತ್ತಿಲ್ಲ", te: "రూమ్ 3 గీజర్ వేడెక్కడం లేదు", hi: "रूम 3 का गीज़र गरम नहीं हो रहा" },
   mtSendReport: { en: "Send", kn: "ಕಳುಹಿಸಿ", te: "పంపండి", hi: "भेजें" },
-  mtReported: { en: "Reported. It is in Fix now.", kn: "ತಿಳಿಸಲಾಗಿದೆ. 'ಈಗ ಸರಿಪಡಿಸಿ' ಯಲ್ಲಿದೆ.", te: "చెప్పాం. 'ఇప్పుడే సరిచేయండి' లో ఉంది.", hi: "बता दिया। 'अभी ठीक करें' में है।" },
+  mtReported: { en: "Reported on {date}", kn: "{date} ರಂದು ತಿಳಿಸಿದ್ದು", te: "{date} న తెలిపారు", hi: "{date} को बताया" },
   mtBillOrPhoto: { en: "A bill or a photo of work", kn: "ಬಿಲ್ ಅಥವಾ ಕೆಲಸದ ಫೋಟೋ", te: "బిల్లు లేదా పని ఫోటో", hi: "बिल या काम की फ़ोटो" },
   mtBillOrPhotoHint: { en: "Neravu reads it and fills in the rest.", kn: "ನೆರವು ಓದಿ ಉಳಿದದ್ದು ತುಂಬುತ್ತದೆ.", te: "నెరవు చదివి మిగతాది నింపుతుంది.", hi: "नेरवु पढ़कर बाकी भर देगा।" },
 
