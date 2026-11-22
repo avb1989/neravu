@@ -245,10 +245,10 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   {pays.length > 2 ? (
                     // Several dues: the page stays short, one button per due opens the upload in a sheet.
                     <SheetButton label={t("pxAddShot")} title={t("pxShotFor", { amt: rupees(c.open) })} className="btn-primary w-full justify-center" testid={`add-shot-${c.ref}`}>
-                      <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
+                      <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} who={payee} />
                     </SheetButton>
                   ) : (
-                    <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
+                    <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} who={payee} />
                   )}
                 </div>
               ) : (
