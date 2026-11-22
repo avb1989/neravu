@@ -17,6 +17,7 @@ import { CopyButton } from "@/components/copy-button";
 import { WhatsAppIcon } from "@/components/icons";
 import { qrDataUrl } from "@/lib/qr";
 import { AgreementView } from "@/components/agreement-view";
+import { DraftKeeper } from "@/components/draft-keeper";
 import { SheetButton } from "@/components/sheet";
 import { WaNote } from "@/components/wa-note";
 import { AgreementTerms } from "@/components/agreement-doc";
@@ -24,6 +25,9 @@ import { appOrigin } from "@/lib/url";
 
 // Reading an ID photo can take a few seconds.
 export const maxDuration = 60;
+
+// What a half-filled Add tenant form keeps on this phone for a day (never the ID number or photo).
+const DRAFT_FIELDS = ["name", "phone", "gender", "email", "occupation", "emergencyName", "emergencyPhone", "permanentAddress", "language"];
 
 export const metadata = { title: "Add tenant" };
 
@@ -98,6 +102,7 @@ export default async function NewTenantPage({
         />
       ) : (
         <ActionForm action={createTenant} submitLabel={t("addTenant")} className="space-y-6">
+          {!pre && <DraftKeeper id="tenant" fields={DRAFT_FIELDS} />}
           {jr && <input type="hidden" name="joinId" value={jr.id} />}
           {ld && <input type="hidden" name="leadId" value={ld.id} />}
           {jr && (
