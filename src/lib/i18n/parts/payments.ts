@@ -49,5 +49,4 @@ export const payments = {
   rmThanks: { en: " Thank you.", kn: " ಧನ್ಯವಾದಗಳು.", te: " ధన్యవాదాలు.", hi: " धन्यवाद।" },
   pcTitle: { en: "Payment sent", kn: "ಪೇಮೆಂಟ್ ಕಳುಹಿಸಲಾಗಿದೆ", te: "పేమెంట్ పంపాం", hi: "पेमेंट भेज दिया" },
   pcSub: { en: "Sent to {name}", kn: "{name} ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ", te: "{name} కి పంపాం", hi: "{name} को भेजा" },
-  pcTap: { en: "Tap to continue", kn: "ಮುಂದುವರಿಸಲು ಒತ್ತಿ", te: "కొనసాగడానికి నొక్కండి", hi: "आगे बढ़ने के लिए दबाएँ" },
 } satisfies Part;

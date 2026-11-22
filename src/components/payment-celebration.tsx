@@ -10,7 +10,9 @@ const TICK: [P, P, P] = [[9.2, 16.4], [13.6, 20.8], [22.6, 11.2]];
 const AMBER: [number, number, number] = [255, 170, 51];
 const GREEN: [number, number, number] = [22, 150, 90];
 
-const T = { roofIn: 450, toTick: 450, tickHold: 1500, toRoof: 600, bedsIn: 500, sign: 900 };
+// About 2 seconds in all: 1.8 s of movement, then a short hold on the logo.
+const T = { roofIn: 200, toTick: 250, tickHold: 400, toRoof: 300, bedsIn: 300, sign: 350 };
+const HOLD = 200;
 const AT_TICK = T.roofIn;
 const AT_HOLD_END = AT_TICK + T.toTick + T.tickHold;
 const AT_ROOF = AT_HOLD_END + T.toRoof;
@@ -29,7 +31,7 @@ const SPARKS = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * Math.PI * 2
 /**
  * Full-screen "payment done" moment, shown only when every check on the screenshot matched.
  * The roof of the Neravu mark becomes a tick, the tick bends back into the roof, three beds
- * rise under it, and the mark is left on screen as the sign-off. Tap to skip.
+ * rise under it, and the mark is left on screen as the sign-off. It lasts about 2 seconds. Tap to skip.
  */
 export function PaymentCelebration({ amount, who, onDone }: { amount: string; who: string; onDone: () => void }) {
   const t = useT();
@@ -49,8 +51,8 @@ export function PaymentCelebration({ amount, who, onDone }: { amount: string; wh
     const tick = (now: number) => {
       const el = now - start;
       // Reduced motion: no movement, just the tick and then the mark.
-      setMs(reduce ? (el < 1600 ? AT_TICK + T.toTick + 200 : TOTAL) : Math.min(el, TOTAL));
-      if (el < TOTAL + 1400) raf = requestAnimationFrame(tick);
+      setMs(reduce ? (el < 900 ? AT_TICK + T.toTick + 100 : TOTAL) : Math.min(el, TOTAL));
+      if (el < TOTAL + HOLD) raf = requestAnimationFrame(tick);
       else done.current();
     };
     raf = requestAnimationFrame(tick);
@@ -65,12 +67,12 @@ export function PaymentCelebration({ amount, who, onDone }: { amount: string; wh
   const d = `M${pts[0][0]} ${pts[0][1]} L${pts[1][0]} ${pts[1][1]} L${pts[2][0]} ${pts[2][1]}`;
   const draw = ease(ms / T.roofIn);
   const disc = ms < AT_HOLD_END ? ease((ms - AT_TICK) / (T.toTick * 0.8)) : 1 - toRoof;
-  const burst = clamp((ms - AT_TICK - T.toTick * 0.6) / 900);
+  const burst = clamp((ms - AT_TICK - T.toTick * 0.6) / 600);
   const stroke = rgb([mix(AMBER[0], GREEN[0], k), mix(AMBER[1], GREEN[1], k), mix(AMBER[2], GREEN[2], k)]);
-  const tile = ease((ms - AT_ROOF + 200) / 700);
-  const bed = (i: number) => ease((ms - AT_ROOF - i * 110) / 380);
+  const tile = ease((ms - AT_ROOF + 100) / 400);
+  const bed = (i: number) => ease((ms - AT_ROOF - i * 60) / 220);
   const sign = ease((ms - AT_BEDS) / T.sign);
-  const showMoney = ms < AT_HOLD_END + 150;
+  const showMoney = ms < AT_HOLD_END + 80;
 
   return (
     <div
@@ -102,14 +104,13 @@ export function PaymentCelebration({ amount, who, onDone }: { amount: string; wh
       </svg>
 
       <div className="relative mt-6 h-28 w-full max-w-sm text-center">
-        <div className="absolute inset-x-0 top-0" style={{ opacity: showMoney ? 1 : 0, transition: "opacity .35s", transform: `translateY(${showMoney ? 0 : -6}px)` }}>
+        <div className="absolute inset-x-0 top-0" style={{ opacity: showMoney ? 1 : 0, transition: "opacity .2s", transform: `translateY(${showMoney ? 0 : -6}px)` }}>
           <p className="text-lg font-semibold text-emerald-100">{t("pcTitle")}</p>
           <p className="mt-1 text-4xl font-extrabold tracking-tight" data-testid="celebration-amount">{amount}</p>
           <p className="mt-2 text-sm text-emerald-100/80">{t("pcSub", { name: who })}</p>
         </div>
         <div className="absolute inset-x-0 top-2" style={{ opacity: sign, transform: `translateY(${(1 - sign) * 8}px)` }}>
           <p className="text-2xl font-bold tracking-[0.3em] pl-[0.3em]">neravu</p>
-          <p className="mt-2 text-xs text-emerald-100/70">{t("pcTap")}</p>
         </div>
       </div>
     </div>
