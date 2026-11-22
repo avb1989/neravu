@@ -53,6 +53,15 @@ export async function setOwnerPaused(id: string, paused: boolean): Promise<void>
   revalidatePath("/admin", "layout");
 }
 
+/** Switch the "Pay in your UPI app" button on the tenant pay page on or off for this owner. Only the admin can. */
+export async function setOwnerUpiAppLink(id: string, on: boolean): Promise<void> {
+  await requireAdmin();
+  await db.owner.updateMany({ where: { id }, data: { upiAppLink: on } });
+  await adminLog(on ? "owner.upi_app_link_on" : "owner.upi_app_link_off", id);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/pay", "layout");
+}
+
 const WORDS = "abcdefghjkmnpqrstuvwxyz23456789"; // no look-alike letters
 
 /**

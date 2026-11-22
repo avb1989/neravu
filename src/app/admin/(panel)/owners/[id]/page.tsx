@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { ownerUsage, STAGES } from "@/lib/admin-stats";
 import { ownerCode, propertyCode } from "@/lib/ids";
 import { rupees } from "@/lib/format";
-import { resetOwnerPassword, saveOwnerAdmin, setOwnerPaused } from "@/app/actions/admin";
+import { resetOwnerPassword, saveOwnerAdmin, setOwnerPaused, setOwnerUpiAppLink } from "@/app/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { ActionButton } from "@/components/today-actions";
 import { Badge, Card } from "@/components/ui";
@@ -19,7 +19,7 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
   const o = await db.owner.findUnique({
     where: { id },
     select: {
-      id: true, ownerNo: true, name: true, businessName: true, phone: true, email: true, createdAt: true, lastLoginAt: true, language: true, upiId: true, paymentMode: true,
+      id: true, ownerNo: true, name: true, businessName: true, phone: true, email: true, createdAt: true, lastLoginAt: true, language: true, upiId: true, paymentMode: true, upiAppLink: true,
       autoReminders: true, remindersTurnedOn: true, houseRules: true, autoReceipts: true, payConfirm: true, adminStage: true, adminNote: true, onboardedBy: true, blockedAt: true, emailVerifiedAt: true,
     },
   });
@@ -102,6 +102,18 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
               confirm={o.blockedAt ? "Let this owner and their caretakers sign in again?" : "Pause this account? The owner and caretakers are signed out and cannot sign in."}
               className={o.blockedAt ? "btn-primary btn-sm" : "btn-danger btn-sm"}
             />
+            <div data-testid="upi-app-link">
+              <ActionButton
+                action={async () => {
+                  "use server";
+                  await setOwnerUpiAppLink(o.id, !o.upiAppLink);
+                }}
+                label={o.upiAppLink ? "Turn off the Pay in UPI app button" : "Turn on the Pay in UPI app button"}
+                confirm={o.upiAppLink ? "Remove the Pay in UPI app button from this owner's tenants?" : "Show a Pay in UPI app button on this owner's tenants' pay page? It opens a UPI app with the amount filled in. Works only when the owner pays by UPI and has a UPI ID."}
+                className={o.upiAppLink ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
+              />
+              <p className="mt-1 text-xs text-muted">Now: {o.upiAppLink ? "on" : "off"}{o.paymentMode !== "UPI" || !o.upiId ? " (has no effect until the owner pays by UPI and saves a UPI ID)" : ""}. Tenants still upload the payment screenshot after paying.</p>
+            </div>
             <ActionForm action={async () => { "use server"; return resetOwnerPassword(o.id); }} submitLabel="Give a new temporary password" submitClassName="btn-secondary btn-sm" confirm="Make a new temporary password for this owner? Their old password and sign-ins stop working.">
               <p className="text-xs text-muted">For an owner who lost their password and has no email to reset it.</p>
             </ActionForm>
