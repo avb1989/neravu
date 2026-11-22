@@ -235,3 +235,26 @@
 :root[data-mypg-theme="dark"] .ring-white { --tw-ring-color: var(--mypg-surface); }
 :root[data-mypg-theme="dark"] .hover\:bg-black\/5:hover { background-color: rgb(255 255 255 / 0.07); }
 :root[data-mypg-theme="dark"] .mypg-splash-word { color: var(--color-ink); }
+
+/* A required field that was left empty (or wrong) when a save was tried: red border until it is fixed. See required-marker.tsx. */
+input.nv-invalid, select.nv-invalid, textarea.nv-invalid {
+  border-color: #dc2626 !important;
+  background-color: #fef2f2;
+  box-shadow: 0 0 0 1px #dc2626;
+}
+fieldset.nv-invalid label > span {
+  border-color: #dc2626;
+}
+fieldset.nv-invalid legend {
+  color: #b91c1c;
+}
+[data-invalid-box].nv-invalid {
+  outline: 2px solid #dc2626;
+  outline-offset: 4px;
+  border-radius: 1rem;
+}
+:root[data-mypg-theme="dark"] input.nv-invalid,
+:root[data-mypg-theme="dark"] select.nv-invalid,
+:root[data-mypg-theme="dark"] textarea.nv-invalid {
+  background-color: #3b1d1d;
+}
