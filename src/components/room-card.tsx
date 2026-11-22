@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { fmtDate, rupees } from "@/lib/format";
 import type { Lang, TFn } from "@/lib/i18n";
-import { roomFill } from "@/lib/room-status";
+import { roomFill, roomGender } from "@/lib/room-status";
 import type { BoardRoom } from "@/lib/rooms";
 import { AppIcon, Glyph } from "@/components/icons";
 
@@ -31,7 +31,14 @@ export function RoomCard({ room, t, lang, dues, footer }: { room: BoardRoom; t: 
             {t("perBed")}
           </p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${tone[fill].chip}`}>{chip}</span>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${tone[fill].chip}`}>{chip}</span>
+          {roomGender(room) && (
+            <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-line" data-room-gender={roomGender(room)!}>
+              {roomGender(room) === "MALE" ? t("roomGenderMale") : t("roomGenderFemale")}
+            </span>
+          )}
+        </div>
       </header>
       <div className="grid grid-cols-2 gap-2">
         {room.beds.map((bed) => {

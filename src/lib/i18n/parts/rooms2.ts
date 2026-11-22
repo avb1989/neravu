@@ -118,4 +118,13 @@ export const rooms2 = {
   job_GENSET: { en: "Generator or inverter service", kn: "ಜನರೇಟರ್ ಅಥವಾ ಇನ್ವರ್ಟರ್ ಸರ್ವಿಸ್", te: "జనరేటర్ లేదా ఇన్వర్టర్ సర్వీస్", hi: "जनरेटर या इन्वर्टर सर्विस" },
   job_DEEPCLEAN: { en: "Deep cleaning of rooms", kn: "ರೂಮ್‌ಗಳ ಡೀಪ್ ಕ್ಲೀನಿಂಗ್", te: "రూమ్‌ల డీప్ క్లీనింగ్", hi: "रूम की डीप क्लीनिंग" },
   job_BEDSHEET: { en: "Change bedsheets", kn: "ಬೆಡ್‌ಶೀಟ್ ಬದಲಿಸಿ", te: "బెడ్‌షీట్లు మార్చండి", hi: "चादरें बदलें" },
+  roomGender: { en: "Who is this room for?", kn: "ಈ ರೂಮ್ ಯಾರಿಗೆ?", te: "ఈ రూమ్ ఎవరి కోసం?", hi: "यह रूम किसके लिए है?" },
+  roomGenderOpen: { en: "Anyone", kn: "ಯಾರಿಗಾದರೂ", te: "ఎవరికైనా", hi: "किसी के लिए भी" },
+  roomGenderMale: { en: "Boys", kn: "ಹುಡುಗರು", te: "అబ్బాయిలు", hi: "लड़कों के लिए" },
+  roomGenderFemale: { en: "Girls", kn: "ಹುಡುಗಿಯರು", te: "అమ్మాయిలు", hi: "लड़कियों के लिए" },
+  roomsHiddenMale: { en: "{n} rooms are hidden. They are for girls.", kn: "{n} ರೂಮ್‌ಗಳನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ. ಅವು ಹುಡುಗಿಯರಿಗೆ.", te: "{n} రూమ్‌లను దాచాం. అవి అమ్మాయిల కోసం.", hi: "{n} रूम छिपे हैं। वे लड़कियों के लिए हैं।" },
+  roomsHiddenFemale: { en: "{n} rooms are hidden. They are for boys.", kn: "{n} ರೂಮ್‌ಗಳನ್ನು ಮರೆಮಾಡಲಾಗಿದೆ. ಅವು ಹುಡುಗರಿಗೆ.", te: "{n} రూమ్‌లను దాచాం. అవి అబ్బాయిల కోసం.", hi: "{n} रूम छिपे हैं। वे लड़कों के लिए हैं।" },
+  roomsShowAll: { en: "Show all rooms", kn: "ಎಲ್ಲಾ ರೂಮ್ ತೋರಿಸಿ", te: "అన్ని రూమ్‌లు చూపండి", hi: "सभी रूम दिखाएँ" },
+  roomsFilterOn: { en: "Hide rooms for the other gender", kn: "ಬೇರೆ ಲಿಂಗದ ರೂಮ್‌ಗಳನ್ನು ಮರೆಮಾಡಿ", te: "వేరే లింగం రూమ్‌లను దాచండి", hi: "दूसरे जेंडर के रूम छिपाएँ" },
+  roomMismatch: { en: "This room is for the other gender. Check before you add.", kn: "ಈ ರೂಮ್ ಬೇರೆ ಲಿಂಗದವರಿಗೆ. ಸೇರಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.", te: "ఈ రూమ్ వేరే లింగం వారి కోసం. చేర్చే ముందు చెక్ చేయండి.", hi: "यह रूम दूसरे जेंडर के लिए है। जोड़ने से पहले चेक करें।" },
 } satisfies Part;

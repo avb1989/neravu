@@ -133,6 +133,8 @@ model Room {
   sharing          Int
   // Default monthly rent per bed
   rent             Int
+  // Who may stay here: MALE | FEMALE. Empty = open to anyone.
+  gender           String?
   createdAt        DateTime          @default(now())
   beds             Bed[]
   electricityBills ElectricityBill[]
