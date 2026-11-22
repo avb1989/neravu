@@ -58,11 +58,11 @@ export function SkipTask({ id, title }: { id: string; title: string }) {
   );
 }
 
-/** One "More" button on a task row. It holds the rarer actions, so the row shows a single main action. */
+/** One button on a payment task row that says what is inside: "Paid or can't do". It holds Paid cash, Paid by UPI and the reasons form. */
 export function TaskMore({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
   const t = useT();
   return (
-    <SheetButton label={t("tkMore")} title={title} className="btn-secondary btn-sm" testid="task-more">
+    <SheetButton label={t("tkMorePaid")} title={title} className="btn-secondary btn-sm" testid="task-more">
       {children}
       <div className={children ? "mt-5 border-t border-line pt-4" : ""}>
         <h3 className="mb-2 text-base font-bold text-brand-900">{t("tkCant")}</h3>
