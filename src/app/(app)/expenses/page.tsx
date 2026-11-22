@@ -6,7 +6,7 @@ import { requireActor } from "@/lib/auth";
 import { monthRange, periodKey, toDateInput, today } from "@/lib/dates";
 import { EXPENSE_GROUPS, addedByText, canonicalCategory, categoryText, fmtDate, rupees } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
-import { ExpenseForm } from "@/components/expense-form";
+import { ExpenseForm } from "@/components/expense-form-lazy";
 import { scanEnabled } from "@/lib/receipt-ai";
 import { getT } from "@/lib/i18n/server";
 import { Badge } from "@/components/ui";
