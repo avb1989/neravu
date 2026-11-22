@@ -30,6 +30,7 @@ export function TenantImport({ properties, scanOn }: { properties: { id: string;
   const [reading, setReading] = useState(false);
   const [saving, start] = useTransition();
   const photoRef = useRef<HTMLInputElement>(null);
+  const galleryRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const add = (more: ImportRow[]) => {
@@ -53,6 +54,7 @@ export function TenantImport({ properties, scanOn }: { properties: { id: string;
     } finally {
       setReading(false);
       if (photoRef.current) photoRef.current.value = "";
+      if (galleryRef.current) galleryRef.current.value = "";
     }
   };
 
@@ -97,6 +99,11 @@ export function TenantImport({ properties, scanOn }: { properties: { id: string;
             <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPhoto(e.target.files?.[0])} />
             <button type="button" className="btn-primary w-full" disabled={!scanOn || reading} onClick={() => photoRef.current?.click()}>
               {reading ? t("impReading") : t("impPhoto")}
+            </button>
+            {/* The same reading, from a photo that is already on the phone (no camera). */}
+            <input ref={galleryRef} type="file" accept="image/*" className="hidden" data-testid="import-gallery" onChange={(e) => onPhoto(e.target.files?.[0])} />
+            <button type="button" className="btn-secondary mt-2 w-full" disabled={!scanOn || reading} onClick={() => galleryRef.current?.click()}>
+              {t("impGallery")}
             </button>
             {!scanOn && <p className="mt-1 text-xs text-muted">{t("impPhotoOff")}</p>}
           </div>
