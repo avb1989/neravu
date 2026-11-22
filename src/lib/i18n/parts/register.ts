@@ -21,7 +21,7 @@ export const register = {
   impTitle: { en: "Add many tenants at once", kn: "ಒಮ್ಮೆಗೇ ಹಲವು ಟೆನೆಂಟ್ಸ್ ಸೇರಿಸಿ", te: "ఒకేసారి చాలా టెనెంట్స్‌ని చేర్చండి", hi: "एक साथ कई टेनेंट जोड़ें" },
   impSub: { en: "Take a photo of your register book, or upload an Excel sheet. Check every row. Then save.", kn: "ನಿಮ್ಮ ರಿಜಿಸ್ಟರ್ ಪುಸ್ತಕದ ಫೋಟೋ ತೆಗೆಯಿರಿ, ಅಥವಾ ಎಕ್ಸೆಲ್ ಶೀಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ. ಪ್ರತಿ ಸಾಲು ಚೆಕ್ ಮಾಡಿ. ನಂತರ ಸೇವ್ ಮಾಡಿ.", te: "మీ రిజిస్టర్ బుక్ ఫోటో తీయండి, లేదా ఎక్సెల్ షీట్ అప్‌లోడ్ చేయండి. ప్రతి వరుస చెక్ చేయండి. తర్వాత సేవ్ చేయండి.", hi: "अपनी रजिस्टर बुक की फ़ोटो लें, या एक्सेल शीट अपलोड करें। हर पंक्ति चेक करें। फिर सेव करें।" },
   impProperty: { en: "Which PG are these tenants in?", kn: "ಈ ಟೆನೆಂಟ್ಸ್ ಯಾವ ಪಿಜಿಯಲ್ಲಿ ಇದ್ದಾರೆ?", te: "ఈ టెనెంట్స్ ఏ పిజిలో ఉన్నారు?", hi: "ये टेनेंट किस पीजी में हैं?" },
-  impPhoto: { en: "📷 Photo of the register", kn: "📷 ರಿಜಿಸ್ಟರ್‌ನ ಫೋಟೋ", te: "📷 రిజిస్టర్ ఫోటో", hi: "📷 रजिस्टर की फ़ोटो" },
+  impPhoto: { en: "📷 Take a photo of the register", kn: "📷 ರಿಜಿಸ್ಟರ್‌ನ ಫೋಟೋ ತೆಗೆಯಿರಿ", te: "📷 రిజిస్టర్ ఫోటో తీయండి", hi: "📷 रजिस्टर की फ़ोटो लें" },
   impFile: { en: "📄 Excel or CSV file", kn: "📄 ಎಕ್ಸೆಲ್ ಅಥವಾ ಸಿಎಸ್‌ವಿ ಫೈಲ್", te: "📄 ఎక్సెల్ లేదా సీఎస్‌వీ ఫైల్", hi: "📄 एक्सेल या सीएसवी फ़ाइल" },
   impFileHint: { en: "In Excel: Save As → CSV. First row: Name, Phone, Room, Bed, Rent, Joining date, Deposit, Pending.", kn: "ಎಕ್ಸೆಲ್‌ನಲ್ಲಿ: Save As → CSV. ಮೊದಲ ಸಾಲು: Name, Phone, Room, Bed, Rent, Joining date, Deposit, Pending.", te: "ఎక్సెల్‌లో: Save As → CSV. మొదటి వరుస: Name, Phone, Room, Bed, Rent, Joining date, Deposit, Pending.", hi: "एक्सेल में: Save As → CSV। पहली पंक्ति: Name, Phone, Room, Bed, Rent, Joining date, Deposit, Pending।" },
   impPhotoOff: { en: "Photo reading is not ready. Use a file, or type the rows.", kn: "ಫೋಟೋ ಓದುವ ಸೌಲಭ್ಯ ಸಿದ್ಧವಿಲ್ಲ. ಫೈಲ್ ಬಳಸಿ, ಅಥವಾ ಸಾಲುಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ.", te: "ఫోటో చదివే సదుపాయం సిద్ధంగా లేదు. ఫైల్ వాడండి, లేదా వరుసలు టైప్ చేయండి.", hi: "फ़ोटो पढ़ने की सुविधा तैयार नहीं है। फ़ाइल इस्तेमाल करें, या पंक्तियाँ टाइप करें।" },
@@ -53,4 +53,5 @@ export const register = {
   impNoRows: { en: "Add at least one row", kn: "ಕನಿಷ್ಠ ಒಂದು ಸಾಲು ಸೇರಿಸಿ", te: "కనీసం ఒక వరుస చేర్చండి", hi: "कम से कम एक पंक्ति जोड़ें" },
   impNoRooms: { en: "This PG has no rooms yet. Add rooms first.", kn: "ಈ ಪಿಜಿಯಲ್ಲಿ ಇನ್ನೂ ರೂಮ್‌ಗಳಿಲ್ಲ. ಮೊದಲು ರೂಮ್ ಸೇರಿಸಿ.", te: "ఈ పిజిలో ఇంకా రూమ్‌లు లేవు. ముందు రూమ్‌లు చేర్చండి.", hi: "इस पीजी में अभी कोई रूम नहीं। पहले रूम जोड़ें।" },
   impOpening: { en: "Pending before Neravu", kn: "ನೆರವುಗೆ ಮೊದಲಿನ ಬಾಕಿ", te: "నెరవుకి ముందు బాకీ", hi: "नेरवु से पहले का बाकी" },
+  impGallery: { en: "🖼️ Choose a saved photo", kn: "🖼️ ಸೇವ್ ಆದ ಫೋಟೋ ಆರಿಸಿ", te: "🖼️ సేవ్ అయిన ఫోటో ఎంచుకోండి", hi: "🖼️ सेव की हुई फ़ोटो चुनें" },
 } satisfies Part;
