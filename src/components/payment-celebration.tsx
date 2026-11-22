@@ -10,9 +10,9 @@ const TICK: [P, P, P] = [[9.2, 16.4], [13.6, 20.8], [22.6, 11.2]];
 const AMBER: [number, number, number] = [255, 170, 51];
 const GREEN: [number, number, number] = [22, 150, 90];
 
-// About 6 seconds in all: 5.3 s of movement, then a short hold on the logo. Shorten these numbers to speed it up.
-const T = { roofIn: 500, toTick: 600, tickHold: 1900, toRoof: 700, bedsIn: 600, sign: 1000 };
-const HOLD = 700;
+// About 10 seconds in all: 8.6 s of movement, then a hold on the logo. Shorten these numbers to speed it up.
+const T = { roofIn: 700, toTick: 800, tickHold: 4000, toRoof: 900, bedsIn: 800, sign: 1400 };
+const HOLD = 1400;
 const AT_TICK = T.roofIn;
 const AT_HOLD_END = AT_TICK + T.toTick + T.tickHold;
 const AT_ROOF = AT_HOLD_END + T.toRoof;
@@ -31,7 +31,7 @@ const SPARKS = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * Math.PI * 2
 /**
  * Full-screen "payment done" moment, shown only when every check on the screenshot matched.
  * The roof of the Neravu mark becomes a tick, the tick bends back into the roof, three beds
- * rise under it, and the mark is left on screen as the sign-off. It lasts about 6 seconds. Tap to skip.
+ * rise under it, and the mark is left on screen as the sign-off. It lasts about 10 seconds. Tap to skip.
  */
 export function PaymentCelebration({ amount, who, onDone }: { amount: string; who: string; onDone: () => void }) {
   const t = useT();
@@ -51,7 +51,7 @@ export function PaymentCelebration({ amount, who, onDone }: { amount: string; wh
     const tick = (now: number) => {
       const el = now - start;
       // Reduced motion: no movement, just the tick and then the mark.
-      setMs(reduce ? (el < 3000 ? AT_TICK + T.toTick + 100 : TOTAL) : Math.min(el, TOTAL));
+      setMs(reduce ? (el < 5000 ? AT_TICK + T.toTick + 100 : TOTAL) : Math.min(el, TOTAL));
       if (el < TOTAL + HOLD) raf = requestAnimationFrame(tick);
       else done.current();
     };
@@ -67,10 +67,10 @@ export function PaymentCelebration({ amount, who, onDone }: { amount: string; wh
   const d = `M${pts[0][0]} ${pts[0][1]} L${pts[1][0]} ${pts[1][1]} L${pts[2][0]} ${pts[2][1]}`;
   const draw = ease(ms / T.roofIn);
   const disc = ms < AT_HOLD_END ? ease((ms - AT_TICK) / (T.toTick * 0.8)) : 1 - toRoof;
-  const burst = clamp((ms - AT_TICK - T.toTick * 0.6) / 900);
+  const burst = clamp((ms - AT_TICK - T.toTick * 0.6) / 1200);
   const stroke = rgb([mix(AMBER[0], GREEN[0], k), mix(AMBER[1], GREEN[1], k), mix(AMBER[2], GREEN[2], k)]);
-  const tile = ease((ms - AT_ROOF + 150) / 600);
-  const bed = (i: number) => ease((ms - AT_ROOF - i * 110) / 380);
+  const tile = ease((ms - AT_ROOF + 200) / 800);
+  const bed = (i: number) => ease((ms - AT_ROOF - i * 160) / 500);
   const sign = ease((ms - AT_BEDS) / T.sign);
   const showMoney = ms < AT_HOLD_END + 150;
 
