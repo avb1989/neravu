@@ -186,11 +186,6 @@ export default async function NewTenantPage({
               <Field label={t("notes")}>
                 <textarea className="input" name="notes" rows={2} />
               </Field>
-                  </>
-                }
-              />
-            </div>
-          </Card>
           <WaNote>{t("waNoteWelcome")}</WaNote>
           {/* Shown to the new tenant by the staff member. Nothing is asked or signed in the app. */}
           <div className="space-y-1">
@@ -208,6 +203,11 @@ export default async function NewTenantPage({
               }
             />
           </div>
+                  </>
+                }
+              />
+            </div>
+          </Card>
         </ActionForm>
       )}
     </>
