@@ -17,4 +17,7 @@ export const nav = {
   navMore: { en: "More", kn: "ಇನ್ನಷ್ಟು", te: "ఇంకా", hi: "और" },
   moreTitle: { en: "Everything", kn: "ಎಲ್ಲವೂ", te: "అన్నీ", hi: "सब कुछ" },
   moreSubtitle: { en: "Tap a picture to open it.", kn: "ತೆರೆಯಲು ಚಿತ್ರ ಒತ್ತಿ.", te: "తెరవడానికి చిత్రాన్ని నొక్కండి.", hi: "खोलने के लिए तस्वीर दबाएँ।" },
+  moreGroupDaily: { en: "Every day", kn: "ಪ್ರತಿದಿನ", te: "ప్రతిరోజూ", hi: "हर दिन" },
+  moreGroupMoney: { en: "Money", kn: "ಹಣ", te: "డబ్బు", hi: "पैसा" },
+  moreGroupPg: { en: "Your PG and help", kn: "ನಿಮ್ಮ PG ಮತ್ತು ಸಹಾಯ", te: "మీ PG మరియు సహాయం", hi: "आपका PG और मदद" },
 } satisfies Part;
