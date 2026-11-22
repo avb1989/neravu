@@ -20,7 +20,7 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
     where: { id },
     select: {
       id: true, ownerNo: true, name: true, businessName: true, phone: true, email: true, createdAt: true, lastLoginAt: true, language: true, upiId: true, paymentMode: true,
-      autoReminders: true, autoReceipts: true, payConfirm: true, adminStage: true, adminNote: true, onboardedBy: true, blockedAt: true, emailVerifiedAt: true,
+      autoReminders: true, remindersTurnedOn: true, houseRules: true, autoReceipts: true, payConfirm: true, adminStage: true, adminNote: true, onboardedBy: true, blockedAt: true, emailVerifiedAt: true,
     },
   });
   if (!o) notFound();
@@ -31,16 +31,28 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
     db.adminLog.findMany({ where: { target: id }, orderBy: { at: "desc" }, take: 8 }),
   ]);
   const u = usage(id);
-  const checks: [string, boolean][] = [
-    ["Added a property", u.properties > 0],
-    ["Added tenants", u.tenants > 0],
-    ["Set a UPI ID", !!o.upiId],
-    ["Added a caretaker", u.staff > 0],
+  // Before handing an account to an owner: what must be in place, and what is nice to have. Owners only run the PG, so set-up is done by hand.
+  const must: [string, boolean][] = [
+    ["Property added", u.properties > 0],
+    ["Rooms and beds added", u.beds > 0],
+    ["Tenants added", u.tenants > 0],
+    ["Owner's WhatsApp number saved", !!o.phone],
+    ["UPI ID set (tenants pay to it)", o.paymentMode !== "UPI" || !!o.upiId],
+    ["Automatic reminders on", o.autoReminders && o.remindersTurnedOn],
+  ];
+  const nice: [string, boolean][] = [
+    ["Business name set", !!o.businessName],
+    ["House rules written", !!o.houseRules],
+    ["A caretaker added", u.staff > 0],
+    ["Language chosen", !!o.language],
+  ];
+  const used: [string, boolean][] = [
+    ["Has signed in", !!o.lastLoginAt],
     ["Recorded a payment", u.payments > 0],
     ["Recorded an expense", u.expenses > 0],
     ["Sent a reminder", u.reminders > 0],
-    ["Automatic reminders on", o.autoReminders],
   ];
+  const missing = must.filter(([, ok]) => !ok).map(([l]) => l);
   return (
     <div className="space-y-5">
       <div>
@@ -60,15 +72,23 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
             ))}
           </dl>
         </Card>
-        <Card title="Set-up">
-          <ul className="space-y-1.5 text-sm" data-testid="checks">
-            {checks.map(([label, done]) => (
-              <li key={label} className="flex items-center gap-2">
-                <span className={done ? "text-brand-700" : "text-muted"} aria-hidden>{done ? "✓" : "○"}</span>
-                <span className={done ? "" : "text-muted"}>{label}</span>
-              </li>
-            ))}
-          </ul>
+        <Card title="Ready to hand over?">
+          <p className={`mb-3 rounded-lg px-3 py-2 text-sm font-semibold ${missing.length ? "bg-marigold-100 text-marigold-700" : "bg-brand-50 text-brand-700"}`} data-testid="handover-status">
+            {missing.length ? `Not yet: ${missing.length} of ${must.length} must-haves missing` : "Ready: every must-have is done"}
+          </p>
+          {([["Must have", must], ["Nice to have", nice], ["Seen in use", used]] as [string, [string, boolean][]][]).map(([head, list]) => (
+            <div key={head} className="mb-3 last:mb-0">
+              <p className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">{head}</p>
+              <ul className="space-y-1.5 text-sm" data-testid={head === "Must have" ? "checks" : undefined}>
+                {list.map(([label, done]) => (
+                  <li key={label} className="flex items-center gap-2">
+                    <span className={done ? "text-brand-700" : head === "Must have" ? "text-marigold-700" : "text-muted"} aria-hidden>{done ? "✓" : head === "Must have" ? "✗" : "○"}</span>
+                    <span className={done ? "" : head === "Must have" ? "font-medium" : "text-muted"}>{label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
           <p className="mt-3 text-xs text-muted">Pays by {o.paymentMode.toLowerCase()} · confirmation {o.payConfirm.toLowerCase()} · language {o.language}{o.emailVerifiedAt ? " · email verified" : ""}</p>
         </Card>
         <Card title="Account">
