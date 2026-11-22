@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/client";
 import { roomFill, roomFits, roomGender, roomsToOffer } from "@/lib/room-status";
 import { AppIcon, Glyph } from "@/components/icons";
@@ -21,8 +21,11 @@ export type PickRoom = {
  * Choose a bed by tapping it on the room cards. "Fill rooms that already have someone" (on by default)
  * shows only rooms where somebody already stays, so fewer rooms are in use. Sets `bedId` (and the rent).
  */
-export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = null }: { rooms: PickRoom[]; defaultBed?: string; withRent?: boolean; tenantGender?: string | null }) {
+export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = null, settings }: { rooms: PickRoom[]; defaultBed?: string; withRent?: boolean; tenantGender?: string | null; settings?: ReactNode }) {
   const t = useT();
+  // The rent and move-in fields (passed as `settings`) open right under the room card of the chosen bed, so nothing is far down the page.
+  const panel = useRef<HTMLDivElement>(null);
+  const picked = useRef(false);
   const box = useRef<HTMLDivElement>(null);
   // The tenant's gender is chosen in the same form. Follow it, so only fitting rooms show.
   const [gender, setGender] = useState<string | null>(tenantGender);
@@ -41,6 +44,17 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
   const initialRoom = rooms.find((r) => r.beds.some((b) => b.id === defaultBed));
   const [partlyFirst, setPartlyFirst] = useState(!initialRoom || roomFill(initialRoom.beds) === "PARTLY");
   const [bedId, setBedId] = useState(initialRoom ? defaultBed! : "");
+  // After a tap on a bed, bring the opened settings into view with the smallest scroll.
+  useEffect(() => {
+    if (!picked.current || !bedId) return;
+    picked.current = false;
+    requestAnimationFrame(() => {
+      const top = panel.current?.getBoundingClientRect().top;
+      if (top === undefined) return;
+      // Only move the page when the settings start too low (or too high) to see. Keep the chosen bed in view just above them.
+      if (top > window.innerHeight - 200 || top < 110) window.scrollBy({ top: top - 230, behavior: "smooth" });
+    });
+  }, [bedId]);
   const [rent, setRent] = useState(initialRoom ? String(initialRoom.rent) : "");
   const properties = [...new Map(rooms.map((r) => [r.propertyId, r.propertyName])).entries()];
   const [prop, setProp] = useState(initialRoom?.propertyId ?? properties[0]?.[0] ?? "");
@@ -94,7 +108,8 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
           {offered.map((room) => {
             const fill = roomFill(room.beds);
             return (
-              <div key={room.id} className={`card border-2 p-3 ${fill === "PARTLY" ? "border-marigold-400" : "border-dashed border-line"}`} data-room={room.number}>
+              <Fragment key={room.id}>
+              <div className={`card border-2 p-3 ${fill === "PARTLY" ? "border-marigold-400" : "border-dashed border-line"}`} data-room={room.number}>
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <p className="text-base font-bold text-brand-900">
                     {t("roomN", { n: room.number })}
@@ -118,6 +133,7 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
                         type="button"
                         data-bed-id={b.id}
                         onClick={() => {
+                          picked.current = true;
                           setBedId(b.id);
                           setRent(String(room.rent));
                         }}
@@ -133,13 +149,27 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
                   )}
                 </div>
               </div>
+              {settings && chosen?.r.id === room.id && (
+                <div ref={panel} className="col-span-full space-y-4 rounded-2xl border-2 border-brand-600 bg-brand-50/60 p-4" data-testid="bed-settings">
+                  <p className="text-base font-bold text-brand-900">{t("bedSettingsTitle", { r: chosen.r.number, b: chosen.b.label })}</p>
+                  {withRent && (
+                    <label className="block sm:max-w-xs">
+                      <span className="label">{t("monthlyRentRs")}</span>
+                      <input className="input" name="monthlyRent" inputMode="numeric" value={rent} onChange={(e) => setRent(e.target.value)} required />
+                    </label>
+                  )}
+                  {settings}
+                </div>
+              )}
+              </Fragment>
             );
           })}
         </div>
       )}
+      {settings && !chosen && offered.length > 0 && <p className="rounded-xl bg-canvas p-3 text-sm text-muted">{t("bedSettingsHint")}</p>}
       {/* The form reads these. "required" on a hidden field does not stop submit, so the server also checks. */}
       <input type="hidden" name="bedId" value={bedId} />
-      {withRent && (
+      {withRent && !settings && (
         <label className="block sm:max-w-xs">
           <span className="label">{t("monthlyRentRs")}</span>
           <input className="input" name="monthlyRent" inputMode="numeric" value={rent} onChange={(e) => setRent(e.target.value)} required />

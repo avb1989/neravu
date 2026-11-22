@@ -138,4 +138,6 @@ export const rooms2 = {
   mmCollectedSub: { en: "{month}: {amt} received", kn: "{month}: {amt} ಬಂದಿದೆ", te: "{month}: {amt} వచ్చింది", hi: "{month}: {amt} मिला" },
   mmMovedOut: { en: "{name} has moved out", kn: "{name} ಮೂವ್ ಔಟ್ ಆಗಿದ್ದಾರೆ", te: "{name} మూవ్ అవుట్ అయ్యారు", hi: "{name} मूव आउट हो गए" },
   mmMovedOutSub: { en: "The bed is empty now", kn: "ಬೆಡ್ ಈಗ ಖಾಲಿ", te: "బెడ్ ఇప్పుడు ఖాళీ", hi: "बेड अब खाली है" },
+  bedSettingsTitle: { en: "Rent and move-in for Room {r}, Bed {b}", kn: "ರೂಮ್ {r}, ಬೆಡ್ {b} ಗೆ ರೆಂಟ್ ಮತ್ತು ಮೂವ್-ಇನ್", te: "రూమ్ {r}, బెడ్ {b} కి రెంట్, మూవ్-ఇన్", hi: "रूम {r}, बेड {b} का रेंट और मूव-इन" },
+  bedSettingsHint: { en: "Tap a bed. The rent and move-in fields open right below its room.", kn: "ಬೆಡ್ ಒತ್ತಿ. ರೆಂಟ್ ಮತ್ತು ಮೂವ್-ಇನ್ ಅದರ ರೂಮ್‌ನ ಕೆಳಗೇ ತೆರೆಯುತ್ತವೆ.", te: "బెడ్ నొక్కండి. రెంట్, మూవ్-ఇన్ ఫీల్డ్‌లు దాని రూమ్ కిందే తెరుచుకుంటాయి.", hi: "बेड दबाएँ। रेंट और मूव-इन के फ़ील्ड उसके रूम के ठीक नीचे खुलते हैं।" },
 } satisfies Part;
