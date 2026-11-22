@@ -12,7 +12,7 @@ import { taskBoard, type TaskRow } from "@/lib/tasks";
 import { hoursLate, taskState } from "@/lib/tasks-rules";
 import { QuickCollect } from "@/components/quick-collect";
 import { Glyph } from "@/components/icons";
-import { RemindNow, SkipTask } from "@/components/task-actions";
+import { RemindNow, TaskMore } from "@/components/task-actions";
 
 const ICON: Record<string, string> = { REMIND: "coin", CLEAN: "broom", SERVICE: "wrench", BILL: "receipt", DEPOSIT: "key", COMPLAINT: "alertchat", LEAD: "phone", CASH: "cash", MOVEOUT: "door", CONFIRM: "bank", BANK: "bank", JOINER: "user", NOTICE: "door" };
 type P = Record<string, string | number | boolean>;
@@ -66,7 +66,7 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
     return "";
   };
 
-  const Actions = ({ x, big }: { x: TaskRow; big: boolean }) => {
+  const Actions = ({ x, big, compact = false }: { x: TaskRow; big: boolean; compact?: boolean }) => {
     const h = href(x);
     if (x.kind === "REMIND") {
       const tn = tenants.find((y) => y.id === x.ref);
@@ -76,7 +76,14 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
       return (
         <div className="flex flex-wrap items-center gap-2">
           <RemindNow tenantId={tn.id} href={link} big={big} />
-          <QuickCollect tenantId={tn.id} name={tn.name} amount={rupees(b.outstanding)} />
+          {compact ? (
+            <TaskMore id={x.id} title={title(x)}>
+              <p className="mb-2 text-sm text-muted">{t("tkPaidHint")}</p>
+              <QuickCollect tenantId={tn.id} name={tn.name} amount={rupees(b.outstanding)} />
+            </TaskMore>
+          ) : (
+            <QuickCollect tenantId={tn.id} name={tn.name} amount={rupees(b.outstanding)} />
+          )}
         </div>
       );
     }
@@ -131,8 +138,8 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
               </div>
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-              <Actions x={next} big />
-              <SkipTask id={next.id} title={title(next)} />
+              <Actions x={next} big compact />
+              {next.kind !== "REMIND" && <TaskMore id={next.id} title={title(next)} />}
             </div>
           </div>
         )}
@@ -153,9 +160,9 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
                     {detail(x) && <p className="text-xs text-muted">{detail(x)}</p>}
                     <Late x={x} />
                   </div>
-                  <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto">
-                    <Actions x={x} big={false} />
-                    <SkipTask id={x.id} title={title(x)} />
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+                    <Actions x={x} big={false} compact />
+                    {x.kind !== "REMIND" && <TaskMore id={x.id} title={title(x)} />}
                   </div>
                 </li>
               );

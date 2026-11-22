@@ -115,7 +115,7 @@ export default async function TenantsPage({
         </div>
         <form className="sm:w-64">
           <input type="hidden" name="tab" value={active.key} />
-          <input className="input" name="q" defaultValue={q} placeholder={t("searchTenants")} />
+          <input className="input" name="q" defaultValue={q} placeholder={t("searchTenants")} aria-label={t("searchTenants")} />
         </form>
       </div>
 

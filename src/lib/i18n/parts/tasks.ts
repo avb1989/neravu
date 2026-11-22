@@ -150,4 +150,6 @@ export const tasks = {
   mpPayMonth: { en: "Pay this first: {month}", kn: "ಮೊದಲು ಇದನ್ನು ಪೇಮೆಂಟ್ ಮಾಡಿ: {month}", te: "ముందు ఇది పేమెంట్ చేయండి: {month}", hi: "पहले यह पेमेंट करें: {month}" },
   mpPayAll: { en: "Or pay everything you owe at once", kn: "ಅಥವಾ ಬಾಕಿ ಇರುವುದೆಲ್ಲವನ್ನೂ ಒಮ್ಮೆಲೇ ಪೇಮೆಂಟ್ ಮಾಡಿ", te: "లేదా బాకీ ఉన్నదంతా ఒకేసారి పేమెంట్ చేయండి", hi: "या जो भी बाकी है, सब एक साथ पेमेंट करें" },
   mpPayAllBtn: { en: "Pay everything with UPI", kn: "ಎಲ್ಲವನ್ನೂ ಯುಪಿಐನಿಂದ ಪೇಮೆಂಟ್ ಮಾಡಿ", te: "అన్నీ యూపీఐతో పేమెంట్ చేయండి", hi: "सब कुछ यूपीआई से पेमेंट करें" },
+  tkMore: { en: "More", kn: "ಇನ್ನಷ್ಟು", te: "ఇంకా", hi: "और" },
+  tkPaidHint: { en: "Did they pay you? Mark it here.", kn: "ಅವರು ನಿಮಗೆ ಪೇಮೆಂಟ್ ಮಾಡಿದರೇ? ಇಲ್ಲಿ ಮಾರ್ಕ್ ಮಾಡಿ.", te: "వారు మీకు పేమెంట్ చేశారా? ఇక్కడ మార్క్ చేయండి.", hi: "क्या उन्होंने पेमेंट किया? यहाँ मार्क करें।" },
 } satisfies Part;
