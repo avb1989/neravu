@@ -132,4 +132,10 @@ export const rooms2 = {
   joinFitLabel: { en: "Beds that fit", kn: "ಹೊಂದುವ ಬೆಡ್‌ಗಳು", te: "సరిపోయే బెడ్‌లు", hi: "जो बेड सही हैं" },
   joinFitLine: { en: "{beds} beds in {rooms} rooms", kn: "{rooms} ರೂಮ್‌ಗಳಲ್ಲಿ {beds} ಬೆಡ್", te: "{rooms} రూమ్‌లలో {beds} బెడ్‌లు", hi: "{rooms} रूम में {beds} बेड" },
   joinFitNone: { en: "No free bed fits", kn: "ಹೊಂದುವ ಖಾಲಿ ಬೆಡ್ ಇಲ್ಲ", te: "సరిపోయే ఖాళీ బెడ్ లేదు", hi: "कोई खाली बेड सही नहीं" },
+  mmAdded: { en: "{name} is added", kn: "{name} ಸೇರಿದ್ದಾರೆ", te: "{name} చేరారు", hi: "{name} जुड़ गए" },
+  mmAddedSub: { en: "Welcome to {pg}", kn: "{pg} ಗೆ ಸ್ವಾಗತ", te: "{pg} కి స్వాగతం", hi: "{pg} में स्वागत है" },
+  mmCollected: { en: "All rent is in", kn: "ಎಲ್ಲಾ ರೆಂಟ್ ಬಂದಿದೆ", te: "రెంట్ అంతా వచ్చింది", hi: "पूरा रेंट आ गया" },
+  mmCollectedSub: { en: "{month}: {amt} received", kn: "{month}: {amt} ಬಂದಿದೆ", te: "{month}: {amt} వచ్చింది", hi: "{month}: {amt} मिला" },
+  mmMovedOut: { en: "{name} has moved out", kn: "{name} ಮೂವ್ ಔಟ್ ಆಗಿದ್ದಾರೆ", te: "{name} మూవ్ అవుట్ అయ్యారు", hi: "{name} मूव आउट हो गए" },
+  mmMovedOutSub: { en: "The bed is empty now", kn: "ಬೆಡ್ ಈಗ ಖಾಲಿ", te: "బెడ్ ఇప్పుడు ఖాళీ", hi: "बेड अब खाली है" },
 } satisfies Part;

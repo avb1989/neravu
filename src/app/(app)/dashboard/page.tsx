@@ -1,3 +1,4 @@
+import { MomentOnce } from "@/components/logo-moment";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { TodayList } from "@/components/today-list";
@@ -205,6 +206,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <Link href="/auto-reminders" className="btn-secondary btn-sm">{t("remOnChange")}</Link>
           </div>
         </div>
+      )}
+      {view === "home" && isOwner && expected > 0 && collected > 0 && totalDues === 0 && (
+        <MomentOnce kind="collected" id={`collected-${asOf.toISOString().slice(0, 7)}`} title={t("mmCollected")} sub={t("mmCollectedSub", { month: fmtDate(asOf, lang).replace(/^\d+\s/, ""), amt: rupees(collected) })} />
       )}
       {view === "home" && (
         <>
