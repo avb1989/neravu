@@ -1,4 +1,4 @@
-/** Gender as three one-tap choices (Male / Female / Other). A plain radio group, so it works in any form. */
+/** Gender as two one-tap choices (Male / Female). A plain radio group, so it works in any form. */
 export function GenderField({
   label,
   options,
@@ -13,7 +13,7 @@ export function GenderField({
   return (
     <fieldset className="sm:col-span-2" data-testid="gender-field">
       <legend className="label">{label}</legend>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         {options.map((o) => (
           <label key={o.value} className="cursor-pointer">
             <input type="radio" name="gender" value={o.value} defaultChecked={defaultValue === o.value} required={required} className="peer sr-only" />
@@ -27,9 +27,10 @@ export function GenderField({
   );
 }
 
-export const GENDERS = ["MALE", "FEMALE", "OTHER"] as const;
+export const GENDERS = ["MALE", "FEMALE"] as const;
 export const asGender = (v: unknown): string | null => (GENDERS as readonly string[]).includes(String(v)) ? String(v) : null;
 
+/** Old records may still hold OTHER, so it still shows. New entries are Male or Female only. */
 /** The message key for a stored gender, or null when it was never filled in. */
 export const genderKey = (g: string | null | undefined) =>
   g === "MALE" ? ("genderMale" as const) : g === "FEMALE" ? ("genderFemale" as const) : g === "OTHER" ? ("genderOther" as const) : null;
