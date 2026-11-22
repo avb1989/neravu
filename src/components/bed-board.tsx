@@ -25,6 +25,7 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
   const t = useT();
   // The rent and move-in fields (passed as `settings`) open right under the room card of the chosen bed, so nothing is far down the page.
   const panel = useRef<HTMLDivElement>(null);
+  const bedCheck = useRef<HTMLInputElement>(null);
   const picked = useRef(false);
   const box = useRef<HTMLDivElement>(null);
   // The tenant's gender is chosen in the same form. Follow it, so only fitting rooms show.
@@ -45,6 +46,9 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
   const [partlyFirst, setPartlyFirst] = useState(!initialRoom || roomFill(initialRoom.beds) === "PARTLY");
   const [bedId, setBedId] = useState(initialRoom ? defaultBed! : "");
   // After a tap on a bed, bring the opened settings into view with the smallest scroll.
+  useEffect(() => {
+    bedCheck.current?.setCustomValidity(bedId ? "" : t("pickBed"));
+  }, [bedId, t]);
   useEffect(() => {
     if (!picked.current || !bedId) return;
     picked.current = false;
@@ -67,9 +71,24 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
   const chip = (on: boolean) => `rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap ${on ? "bg-brand-600 text-white" : "bg-white text-muted ring-1 ring-line"}`;
 
   const mismatch = chosen && gender && !roomFits(chosen.r, gender);
+  // With the settings open, only the chosen room stays on screen. Nothing else sits between the bed and the Add button.
+  const collapsed = !!settings && !!chosen;
+  const shown = collapsed ? [chosen.r] : offered;
   return (
-    <div className="space-y-3" ref={box}>
-      {properties.length > 1 && (
+    <div className="relative space-y-3" ref={box}>
+      {/* A required field the browser can check: it blocks the save and says what is missing until a bed is chosen. */}
+      <input
+        ref={bedCheck}
+        name="bedId"
+        value={bedId}
+        required
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={() => {}}
+        onInvalid={(e) => (e.currentTarget as HTMLInputElement).scrollIntoView({ block: "center", behavior: "smooth" })}
+        className="pointer-events-none absolute top-24 left-4 h-px w-px opacity-0"
+      />
+      {!collapsed && properties.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {properties.map(([id, name]) => (
             <button key={id} type="button" className={chip(prop === id)} onClick={() => setProp(id)}>
@@ -78,15 +97,15 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
           ))}
         </div>
       )}
-      <label className="flex items-start gap-3 rounded-xl bg-brand-50 p-3">
+      {!collapsed && <label className="flex items-start gap-3 rounded-xl bg-brand-50 p-3">
         <input type="checkbox" className="mt-1 h-5 w-5" checked={partlyFirst} onChange={(e) => setPartlyFirst(e.target.checked)} />
         <span>
           <span className="block font-semibold text-brand-900">{t("partlyFirstLabel")}</span>
           <span className="block text-sm text-muted">{t("partlyFirstHint")}</span>
         </span>
-      </label>
-      {fellBack && <p className="text-sm text-marigold-700">{t("partlyNone")}</p>}
-      {hidden > 0 && (
+      </label>}
+      {!collapsed && fellBack && <p className="text-sm text-marigold-700">{t("partlyNone")}</p>}
+      {!collapsed && hidden > 0 && (
         <p className="text-sm text-muted">
           {t(gender === "FEMALE" ? "roomsHiddenFemale" : "roomsHiddenMale", { n: hidden })}{" "}
           <button type="button" className="font-semibold text-brand-600 underline" onClick={() => setShowAll(true)}>
@@ -94,18 +113,18 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
           </button>
         </p>
       )}
-      {showAll && gender && (
+      {!collapsed && showAll && gender && (
         <button type="button" className="text-sm font-semibold text-brand-600 underline" onClick={() => setShowAll(false)}>
           {t("roomsFilterOn")}
         </button>
       )}
       {mismatch && <p className="rounded-xl bg-marigold-100 p-3 text-sm font-semibold text-marigold-700">{t("roomMismatch")}</p>}
       <p className="text-sm font-semibold text-brand-900">{chosen ? t("bedChosen", { r: chosen.r.number, b: chosen.b.label }) : t("pickBed")}</p>
-      {offered.length === 0 ? (
+      {shown.length === 0 ? (
         <p className="text-sm text-muted">{t("noVacantBeds")}</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {offered.map((room) => {
+          {shown.map((room) => {
             const fill = roomFill(room.beds);
             return (
               <Fragment key={room.id}>
@@ -133,6 +152,12 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
                         type="button"
                         data-bed-id={b.id}
                         onClick={() => {
+                          if (bedId === b.id) {
+                            // A second tap on the chosen bed lets go of it.
+                            setBedId("");
+                            setRent("");
+                            return;
+                          }
                           picked.current = true;
                           setBedId(b.id);
                           setRent(String(room.rent));
@@ -151,7 +176,12 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
               </div>
               {settings && chosen?.r.id === room.id && (
                 <div ref={panel} className="col-span-full space-y-4 rounded-2xl border-2 border-brand-600 bg-brand-50/60 p-4" data-testid="bed-settings">
-                  <p className="text-base font-bold text-brand-900">{t("bedSettingsTitle", { r: chosen.r.number, b: chosen.b.label })}</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-base font-bold text-brand-900">{t("bedSettingsTitle", { r: chosen.r.number, b: chosen.b.label })}</p>
+                    <button type="button" className="shrink-0 text-sm font-semibold text-brand-600 underline" onClick={() => { setBedId(""); setRent(""); }}>
+                      {t("bedChange")}
+                    </button>
+                  </div>
                   {withRent && (
                     <label className="block sm:max-w-xs">
                       <span className="label">{t("monthlyRentRs")}</span>
@@ -167,8 +197,6 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
         </div>
       )}
       {settings && !chosen && offered.length > 0 && <p className="rounded-xl bg-canvas p-3 text-sm text-muted">{t("bedSettingsHint")}</p>}
-      {/* The form reads these. "required" on a hidden field does not stop submit, so the server also checks. */}
-      <input type="hidden" name="bedId" value={bedId} />
       {withRent && !settings && (
         <label className="block sm:max-w-xs">
           <span className="label">{t("monthlyRentRs")}</span>
