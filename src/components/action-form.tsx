@@ -24,7 +24,6 @@ export function ActionForm({
   footer,
   submitDisabled = false,
   beforeSubmit,
-  onSuccess,
 }: {
   action: FormAction;
   children?: ReactNode;
@@ -40,8 +39,6 @@ export function ActionForm({
   submitDisabled?: boolean;
   /** Runs in the click itself, so it may open another window; return false to stop the submit. */
   beforeSubmit?: (fd: FormData) => boolean | void;
-  /** Called once each time the action succeeds, with its message. */
-  onSuccess?: (message: string) => void;
 }) {
   const t = useT();
   const [state, dispatch, pending] = useActionState<FormState, FormData>((prev, fd) => guarded(() => action(prev, fd), () => ({ error: t("netError"), at: Date.now() })), undefined);
@@ -53,13 +50,6 @@ export function ActionForm({
     // A form in a sheet closes it when it has saved, and the sheet's button shows what happened.
     if (state?.ok && !state.error) sheet?.close(state.ok);
   }, [state, resetOnSuccess, sheet]);
-  const told = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    if (state?.ok && !state.error && onSuccess && told.current !== state.at) {
-      told.current = state.at;
-      onSuccess(state.ok);
-    }
-  }, [state, onSuccess]);
 
   return (
     <form

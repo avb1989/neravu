@@ -22,6 +22,7 @@ import { PaymentWait } from "@/components/why-screenshot";
 import { SheetButton } from "@/components/sheet";
 import { genderKey } from "@/components/gender-field";
 import { uploadPaymentScreenshot } from "@/app/actions/payproof";
+import { CelebrateOnPaid } from "@/components/celebrate-on-paid";
 import { tenantReopenRepair } from "@/app/actions/repairs";
 import { ActionButton } from "@/components/today-actions";
 import { requestDeposit, requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
@@ -113,6 +114,8 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const earliestLeave = earliestMoveOut(o.noticeDays, asOf);
   // A payment recorded in the last 15 minutes: the tenant has just paid, show it and the receipt at once.
   const justPaid = receipts.find((p) => p.amount > 0 && Date.now() - p.createdAt.getTime() < 15 * 60_000) ?? null;
+  // A payment saved from a screenshot in the last 30 seconds: play the full-screen confirmation once.
+  const fresh = receipts.find((p) => p.amount > 0 && p.screenshot && Date.now() - p.createdAt.getTime() < 30_000) ?? null;
   const rzp = o.paymentMode === "RAZORPAY" && o.razorpayEnabled;
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
   const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
@@ -245,10 +248,10 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   {pays.length > 2 ? (
                     // Several dues: the page stays short, one button per due opens the upload in a sheet.
                     <SheetButton label={t("pxAddShot")} title={t("pxShotFor", { amt: rupees(c.open) })} className="btn-primary w-full justify-center" testid={`add-shot-${c.ref}`}>
-                      <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} who={payee} />
+                      <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
                     </SheetButton>
                   ) : (
-                    <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} who={payee} />
+                    <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
                   )}
                 </div>
               ) : (
@@ -540,6 +543,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
         }
         top={
           <div className="space-y-4">
+            {fresh && <CelebrateOnPaid id={fresh.id} amount={rupees(fresh.amount)} who={payee} />}
             {justPaid && (
           <Card>
             <div data-testid="just-paid">
