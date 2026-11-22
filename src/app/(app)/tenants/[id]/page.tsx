@@ -24,6 +24,8 @@ import {
   rupees,
   rupeesExact,
 } from "@/lib/format";
+import { cookies } from "next/headers";
+import { MomentOnce } from "@/components/logo-moment";
 import { reminderLink, welcomeLink, receiptLink } from "@/lib/wa-links";
 import { syncRentCharges } from "@/lib/ledger";
 import { openChargeStates } from "@/lib/charge-pay";
@@ -162,8 +164,11 @@ export default async function TenantPage({
     return { ...r, balance: running };
   });
 
+  const movedNow = (await cookies()).get("nv_moment")?.value === `movedout:${t.id}`;
   return (
     <>
+      {justAdded && t.status !== "MOVED_OUT" && <MomentOnce kind="added" id={`added-${t.id}`} title={tr("mmAdded", { name: t.name.split(" ")[0] })} sub={tr("mmAddedSub", { pg: t.property.name })} />}
+      {movedNow && t.status === "MOVED_OUT" && <MomentOnce kind="movedout" id={`movedout-${t.id}-${t.moveOutDate?.getTime() ?? 0}`} title={tr("mmMovedOut", { name: t.name.split(" ")[0] })} sub={tr("mmMovedOutSub")} clearCookie="nv_moment" />}
       {justAdded && t.status !== "MOVED_OUT" && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3" data-testid="welcome-banner">
           <p className="text-base font-semibold text-brand-900">

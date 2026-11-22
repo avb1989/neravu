@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { sendWelcome } from "@/lib/welcome";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
@@ -251,6 +252,8 @@ export async function moveOut(id: string, _: FormState, fd: FormData): Promise<F
   await db.tenant.update({ where: { id }, data: { moveOutDate: date } });
   await syncRentCharges(owner.id, id);
   await db.tenant.update({ where: { id }, data: { status: "MOVED_OUT" } });
+  // Tells the tenant page to play the small "moved out" moment, once.
+  (await cookies()).set("nv_moment", `movedout:${id}`, { maxAge: 30, path: "/", sameSite: "lax" });
   revalidatePath(`/tenants/${id}`);
   return { ok: tr("movedOutOk"), at: Date.now() };
 }
