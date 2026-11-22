@@ -207,6 +207,7 @@ model Tenant {
   agreementDays        Int?
   agreementAcceptedAt  DateTime?
   noticeOverrides      NoticeOverride[]
+  roomGenderOverrides RoomGenderOverride[]
   // Set when the tenant taps "I've paid"; cleared when the owner records a payment
   payClaimedAt         DateTime?
   lastRemindedAt       DateTime?
@@ -1072,6 +1073,21 @@ model JobRun {
 }
 
 // A move-out date earlier than the notice period, allowed with a written reason (who, when, why).
+// An owner or caretaker put a tenant in a room meant for the other gender. Kept so it can be checked later.
+model RoomGenderOverride {
+  id           String   @id @default(cuid())
+  ownerId      String
+  tenantId     String
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  roomNumber   String
+  roomGender   String
+  tenantGender String
+  byName       String
+  createdAt    DateTime @default(now())
+
+  @@index([tenantId])
+}
+
 model NoticeOverride {
   id        String   @id @default(cuid())
   ownerId   String
