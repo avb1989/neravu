@@ -94,4 +94,6 @@ export const tenantforms = {
   selfFillSend: { en: "Send link on WhatsApp", kn: "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಲಿಂಕ್ ಕಳುಹಿಸಿ", te: "వాట్సాప్‌లో లింక్ పంపండి", hi: "व्हाट्सऐप पर लिंक भेजें" },
   selfFillPrint: { en: "Print QR", kn: "ಕ್ಯೂಆರ್ ಪ್ರಿಂಟ್ ಮಾಡಿ", te: "క్యూఆర్ ప్రింట్ చేయండి", hi: "क्यूआर प्रिंट करें" },
   selfFillOpen: { en: "Let the tenant fill the form", kn: "ಟೆನೆಂಟ್‌ಗೇ ಫಾರ್ಮ್ ತುಂಬಲು ಬಿಡಿ", te: "టెనెంట్‌నే ఫారమ్ నింపనివ్వండి", hi: "टेनेंट को खुद फ़ॉर्म भरने दें" },
+  draftRestored: { en: "We kept what you typed earlier.", kn: "ನೀವು ಮೊದಲು ಬರೆದದ್ದನ್ನು ಉಳಿಸಿದ್ದೇವೆ.", te: "మీరు ముందు రాసినది ఉంచాము.", hi: "आपने पहले जो लिखा था, वह रखा है।" },
+  draftClear: { en: "Start fresh", kn: "ಹೊಸದಾಗಿ ಶುರು ಮಾಡಿ", te: "కొత్తగా మొదలుపెట్టండి", hi: "नए सिरे से शुरू करें" },
 } satisfies Part;
