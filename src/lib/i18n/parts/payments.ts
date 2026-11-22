@@ -47,4 +47,6 @@ export const payments = {
   rmSince: { en: " (since {date})", kn: " ({date} ರಿಂದ)", te: " ({date} నుంచి)", hi: " ({date} से)" },
   rmPayOnline: { en: " Pay online here: {url}", kn: " ಇಲ್ಲಿ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪೇಮೆಂಟ್ ಮಾಡಿ: {url}", te: " ఇక్కడ ఆన్‌లైన్‌లో పేమెంట్ చేయండి: {url}", hi: " यहाँ ऑनलाइन पेमेंट करें: {url}" },
   rmThanks: { en: " Thank you.", kn: " ಧನ್ಯವಾದಗಳು.", te: " ధన్యవాదాలు.", hi: " धन्यवाद।" },
+  pcTitle: { en: "Payment sent", kn: "ಪೇಮೆಂಟ್ ಕಳುಹಿಸಲಾಗಿದೆ", te: "పేమెంట్ పంపాం", hi: "पेमेंट भेज दिया" },
+  pcSub: { en: "Sent to {name}", kn: "{name} ಗೆ ಕಳುಹಿಸಲಾಗಿದೆ", te: "{name} కి పంపాం", hi: "{name} को भेजा" },
 } satisfies Part;
