@@ -43,7 +43,7 @@ export function cleanJoin(
   if (!/^[0-9+\-\s()]{10,20}$/.test(phone) || phoneKey(phone).length < 10) return { error: "errJoinPhone" };
   const email = i.email.trim().slice(0, 120);
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "errJoinEmail" };
-  const gender = ["MALE", "FEMALE", "OTHER"].includes(i.gender ?? "") ? i.gender! : null;
+  const gender = ["MALE", "FEMALE"].includes(i.gender ?? "") ? i.gender! : null;
   if (!gender) return { error: "errJoinGender" };
   const emergencyPhone = i.emergencyPhone.trim().slice(0, 20);
   return {

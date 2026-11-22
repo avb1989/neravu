@@ -112,7 +112,7 @@ export default async function NewTenantPage({
               <Field label={t("email")}>
                 <input className="input" name="email" type="email" defaultValue={jr?.email ?? ""} />
               </Field>
-              <GenderField label={t("gender")} options={[{ value: "MALE", label: t("genderMale") }, { value: "FEMALE", label: t("genderFemale") }, { value: "OTHER", label: t("genderOther") }]} defaultValue={jr?.gender} required />
+              <GenderField label={t("gender")} options={[{ value: "MALE", label: t("genderMale") }, { value: "FEMALE", label: t("genderFemale") }]} defaultValue={jr?.gender} required />
               <Field label={t("occupation")}>
                 <input className="input" name="occupation" defaultValue={jr?.occupation ?? ""} />
               </Field>
