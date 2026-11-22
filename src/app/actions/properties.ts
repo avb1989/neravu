@@ -68,7 +68,8 @@ function roomInput(fd: FormData, tr: TFn) {
   if (!number) return { error: tr("errRoomNumber") } as const;
   if (!sharing || sharing < 1 || sharing > 12) return { error: tr("errBedsRange") } as const;
   if (rent === null || rent < 0) return { error: tr("errRentPerBed") } as const;
-  return { number, sharing, rent, floor: optStr(fd, "floor") } as const;
+  const g = str(fd, "gender");
+  return { number, sharing, rent, floor: optStr(fd, "floor"), gender: g === "MALE" || g === "FEMALE" ? g : null } as const;
 }
 
 export async function createRoom(propertyId: string, _: FormState, fd: FormData): Promise<FormState> {
@@ -88,6 +89,7 @@ export async function createRoom(propertyId: string, _: FormState, fd: FormData)
       floor: input.floor,
       sharing: input.sharing,
       rent: input.rent,
+      gender: input.gender,
       beds: { create: bedLabels(input.sharing).map((label) => ({ label })) },
     },
   });
@@ -125,7 +127,7 @@ export async function updateRoom(roomId: string, _: FormState, fd: FormData): Pr
   }
   await db.room.update({
     where: { id: roomId },
-    data: { number: input.number, floor: input.floor, sharing: input.sharing, rent: input.rent },
+    data: { number: input.number, floor: input.floor, sharing: input.sharing, rent: input.rent, gender: input.gender },
   });
   revalidatePath(`/properties/${room.propertyId}`);
   return { ok: tr("roomUpdated"), at: Date.now() };

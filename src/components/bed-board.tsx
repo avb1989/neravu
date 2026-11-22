@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/lib/i18n/client";
-import { roomFill, roomsToOffer } from "@/lib/room-status";
+import { roomFill, roomFits, roomGender, roomsToOffer } from "@/lib/room-status";
 import { AppIcon, Glyph } from "@/components/icons";
 
 export type PickRoom = {
@@ -10,6 +10,8 @@ export type PickRoom = {
   number: string;
   sharing: number;
   rent: number;
+  gender: string | null;
+  occupantGenders: (string | null)[];
   propertyId: string;
   propertyName: string;
   beds: { id: string; label: string; filled: boolean; who: string | null }[];
@@ -19,8 +21,23 @@ export type PickRoom = {
  * Choose a bed by tapping it on the room cards. "Fill rooms that already have someone" (on by default)
  * shows only rooms where somebody already stays, so fewer rooms are in use. Sets `bedId` (and the rent).
  */
-export function BedBoard({ rooms, defaultBed, withRent = true }: { rooms: PickRoom[]; defaultBed?: string; withRent?: boolean }) {
+export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = null }: { rooms: PickRoom[]; defaultBed?: string; withRent?: boolean; tenantGender?: string | null }) {
   const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  // The tenant's gender is chosen in the same form. Follow it, so only fitting rooms show.
+  const [gender, setGender] = useState<string | null>(tenantGender);
+  const [showAll, setShowAll] = useState(false);
+  useEffect(() => {
+    const form = box.current?.closest("form");
+    if (!form) return;
+    const read = () => {
+      const picked = form.querySelector<HTMLInputElement>('input[name="gender"]:checked');
+      if (picked) setGender(picked.value);
+    };
+    read();
+    form.addEventListener("change", read);
+    return () => form.removeEventListener("change", read);
+  }, []);
   const initialRoom = rooms.find((r) => r.beds.some((b) => b.id === defaultBed));
   const [partlyFirst, setPartlyFirst] = useState(!initialRoom || roomFill(initialRoom.beds) === "PARTLY");
   const [bedId, setBedId] = useState(initialRoom ? defaultBed! : "");
@@ -28,12 +45,16 @@ export function BedBoard({ rooms, defaultBed, withRent = true }: { rooms: PickRo
   const properties = [...new Map(rooms.map((r) => [r.propertyId, r.propertyName])).entries()];
   const [prop, setProp] = useState(initialRoom?.propertyId ?? properties[0]?.[0] ?? "");
 
-  const { rooms: offered, fellBack } = useMemo(() => roomsToOffer(rooms.filter((r) => r.propertyId === prop), partlyFirst), [rooms, prop, partlyFirst]);
+  const inProp = useMemo(() => rooms.filter((r) => r.propertyId === prop), [rooms, prop]);
+  const fitting = useMemo(() => (showAll ? inProp : inProp.filter((r) => roomFits(r, gender))), [inProp, gender, showAll]);
+  const hidden = inProp.length - fitting.length;
+  const { rooms: offered, fellBack } = useMemo(() => roomsToOffer(fitting, partlyFirst), [fitting, partlyFirst]);
   const chosen = rooms.flatMap((r) => r.beds.map((b) => ({ r, b }))).find((x) => x.b.id === bedId);
   const chip = (on: boolean) => `rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap ${on ? "bg-brand-600 text-white" : "bg-white text-muted ring-1 ring-line"}`;
 
+  const mismatch = chosen && gender && !roomFits(chosen.r, gender);
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" ref={box}>
       {properties.length > 1 && (
         <div className="flex flex-wrap gap-2">
           {properties.map(([id, name]) => (
@@ -51,6 +72,20 @@ export function BedBoard({ rooms, defaultBed, withRent = true }: { rooms: PickRo
         </span>
       </label>
       {fellBack && <p className="text-sm text-marigold-700">{t("partlyNone")}</p>}
+      {hidden > 0 && (
+        <p className="text-sm text-muted">
+          {t(gender === "FEMALE" ? "roomsHiddenFemale" : "roomsHiddenMale", { n: hidden })}{" "}
+          <button type="button" className="font-semibold text-brand-600 underline" onClick={() => setShowAll(true)}>
+            {t("roomsShowAll")}
+          </button>
+        </p>
+      )}
+      {showAll && gender && (
+        <button type="button" className="text-sm font-semibold text-brand-600 underline" onClick={() => setShowAll(false)}>
+          {t("roomsFilterOn")}
+        </button>
+      )}
+      {mismatch && <p className="rounded-xl bg-marigold-100 p-3 text-sm font-semibold text-marigold-700">{t("roomMismatch")}</p>}
       <p className="text-sm font-semibold text-brand-900">{chosen ? t("bedChosen", { r: chosen.r.number, b: chosen.b.label }) : t("pickBed")}</p>
       {offered.length === 0 ? (
         <p className="text-sm text-muted">{t("noVacantBeds")}</p>
@@ -61,7 +96,10 @@ export function BedBoard({ rooms, defaultBed, withRent = true }: { rooms: PickRo
             return (
               <div key={room.id} className={`card border-2 p-3 ${fill === "PARTLY" ? "border-marigold-400" : "border-dashed border-line"}`} data-room={room.number}>
                 <div className="mb-2 flex items-start justify-between gap-2">
-                  <p className="text-base font-bold text-brand-900">{t("roomN", { n: room.number })}</p>
+                  <p className="text-base font-bold text-brand-900">
+                    {t("roomN", { n: room.number })}
+                    {roomGender(room) && <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-muted ring-1 ring-line">{roomGender(room) === "MALE" ? t("roomGenderMale") : t("roomGenderFemale")}</span>}
+                  </p>
                   <p className="text-xs text-muted">
                     {room.sharing === 1 ? t("single") : t("sharingN", { n: room.sharing })} · ₹{room.rent.toLocaleString("en-IN")}
                     {t("perBed")}

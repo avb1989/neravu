@@ -201,7 +201,7 @@ function RoomFields({
   room,
   t,
 }: {
-  room?: { number: string; floor: string | null; sharing: number; rent: number };
+  room?: { number: string; floor: string | null; sharing: number; rent: number; gender?: string | null };
   t: TFn;
 }) {
   return (
@@ -235,6 +235,13 @@ function RoomFields({
           />
         </Field>
       </div>
+      <Field label={t("roomGender")}>
+        <select className="input" name="gender" defaultValue={room?.gender ?? ""}>
+          <option value="">{t("roomGenderOpen")}</option>
+          <option value="MALE">{t("roomGenderMale")}</option>
+          <option value="FEMALE">{t("roomGenderFemale")}</option>
+        </select>
+      </Field>
     </>
   );
 }

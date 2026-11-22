@@ -630,7 +630,7 @@ export default async function TenantPage({
           {isOwner && t.status !== "MOVED_OUT" && beds.length > 0 && (
             <SheetButton label={tr("shiftBedCard")} title={tr("shiftBedCard")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50" wide>
               <ActionForm action={changeBed.bind(null, t.id)} submitLabel={tr("shiftBedBtn")} submitClassName="btn-secondary">
-                <BedBoard rooms={pickRoomsList} withRent={false} />
+                <BedBoard rooms={pickRoomsList} withRent={false} tenantGender={t.gender} />
               </ActionForm>
             </SheetButton>
           )}
