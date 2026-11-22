@@ -174,6 +174,8 @@ export async function createRoomsBulk(propertyId: string, _: FormState, fd: Form
   const existing = await db.room.findMany({ where: { propertyId }, select: { number: true } });
   const { rows, ok } = validateDrafts(parsed.data, existing.map((r) => r.number));
   if (!ok) return { error: t("bulkFix") };
+  const bg = str(fd, "gender");
+  const bulkGender = bg === "MALE" || bg === "FEMALE" ? bg : null;
   await db.$transaction(
     rows.map((r) =>
       db.room.create({
@@ -183,6 +185,7 @@ export async function createRoomsBulk(propertyId: string, _: FormState, fd: Form
           floor: r.floor?.trim() || null,
           sharing: r.sharing,
           rent: r.rent,
+          gender: bulkGender,
           beds: { create: bedLabels(r.sharing).map((label) => ({ label })) },
         },
       }),

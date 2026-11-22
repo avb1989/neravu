@@ -127,4 +127,9 @@ export const rooms2 = {
   roomsShowAll: { en: "Show all rooms", kn: "ಎಲ್ಲಾ ರೂಮ್ ತೋರಿಸಿ", te: "అన్ని రూమ్‌లు చూపండి", hi: "सभी रूम दिखाएँ" },
   roomsFilterOn: { en: "Hide rooms for the other gender", kn: "ಬೇರೆ ಲಿಂಗದ ರೂಮ್‌ಗಳನ್ನು ಮರೆಮಾಡಿ", te: "వేరే లింగం రూమ్‌లను దాచండి", hi: "दूसरे जेंडर के रूम छिपाएँ" },
   roomMismatch: { en: "This room is for the other gender. Check before you add.", kn: "ಈ ರೂಮ್ ಬೇರೆ ಲಿಂಗದವರಿಗೆ. ಸೇರಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.", te: "ఈ రూమ్ వేరే లింగం వారి కోసం. చేర్చే ముందు చెక్ చేయండి.", hi: "यह रूम दूसरे जेंडर के लिए है। जोड़ने से पहले चेक करें।" },
+  rgOvTitle: { en: "Placed in a room for the other gender", kn: "ಬೇರೆ ಲಿಂಗದ ರೂಮ್‌ನಲ್ಲಿ ಇರಿಸಲಾಗಿದೆ", te: "వేరే లింగం రూమ్‌లో ఉంచారు", hi: "दूसरे जेंडर के रूम में रखा गया" },
+  rgOvLine: { en: "{date}: {by} put this tenant in room {room}. The room is for {who}.", kn: "{date}: {by} ಈ ಟೆನೆಂಟ್ ಅನ್ನು ರೂಮ್ {room} ನಲ್ಲಿ ಇರಿಸಿದರು. ಆ ರೂಮ್ {who} ಗಾಗಿ.", te: "{date}: {by} ఈ టెనెంట్‌ని రూమ్ {room} లో ఉంచారు. ఆ రూమ్ {who} కోసం.", hi: "{date}: {by} ने इस टेनेंट को रूम {room} में रखा। वह रूम {who} के लिए है।" },
+  joinFitLabel: { en: "Beds that fit", kn: "ಹೊಂದುವ ಬೆಡ್‌ಗಳು", te: "సరిపోయే బెడ్‌లు", hi: "जो बेड सही हैं" },
+  joinFitLine: { en: "{beds} beds in {rooms} rooms", kn: "{rooms} ರೂಮ್‌ಗಳಲ್ಲಿ {beds} ಬೆಡ್", te: "{rooms} రూమ్‌లలో {beds} బెడ్‌లు", hi: "{rooms} रूम में {beds} बेड" },
+  joinFitNone: { en: "No free bed fits", kn: "ಹೊಂದುವ ಖಾಲಿ ಬೆಡ್ ಇಲ್ಲ", te: "సరిపోయే ఖాళీ బెడ్ లేదు", hi: "कोई खाली बेड सही नहीं" },
 } satisfies Part;

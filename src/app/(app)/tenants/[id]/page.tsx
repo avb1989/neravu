@@ -90,6 +90,7 @@ export default async function TenantPage({
   const earliestOut = earliestMoveOut(owner.noticeDays, today());
   const earliestHint = tr("earliestHint", { date: fmtDate(earliestOut, lang), n: owner.noticeDays });
   const overrides = await db.noticeOverride.findMany({ where: { tenantId: t.id }, orderBy: { createdAt: "desc" }, take: 3 });
+  const genderNotes = await db.roomGenderOverride.findMany({ where: { tenantId: t.id }, orderBy: { createdAt: "desc" }, take: 3 });
   // Every tenant has a My PG link (receipts, complaints, notice), even without online payment.
   const tokens = await payTokens(owner.id, [t.id]);
   const payUrl = tokens.get(t.id) ? `${await appOrigin()}/pay/${tokens.get(t.id)}` : undefined;
@@ -276,6 +277,16 @@ export default async function TenantPage({
       )}
       {t.status === "ACTIVE" && t.agreementAcceptedAt && (
         <p className="mb-4 rounded-lg bg-canvas px-4 py-3 text-sm text-muted" data-testid="agreement-accepted">{tr("agrStatusAccepted", { date: fmtDate(t.agreementAcceptedAt, lang) })}</p>
+      )}
+      {genderNotes.length > 0 && (
+        <div className="mb-4 rounded-xl border border-marigold-400 bg-marigold-100 px-4 py-3 text-sm" data-testid="room-gender-notes">
+          <p className="font-semibold text-brand-900">{tr("rgOvTitle")}</p>
+          <ul className="mt-1 space-y-1 text-muted">
+            {genderNotes.map((o) => (
+              <li key={o.id}>{tr("rgOvLine", { date: fmtDate(o.createdAt, lang), by: o.byName, room: o.roomNumber, who: tr(o.roomGender === "MALE" ? "roomGenderMale" : "roomGenderFemale") })}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {overrides.length > 0 && (
         <div className="mb-4 rounded-xl border border-line bg-white px-4 py-3 text-sm" data-testid="notice-overrides">

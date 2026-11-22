@@ -9,6 +9,8 @@ import { ActionForm } from "@/components/action-form";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { rejectJoin } from "@/app/actions/join";
 import { WhatsAppIcon } from "@/components/icons";
+import { pickRooms } from "@/lib/rooms";
+import { roomFits } from "@/lib/room-status";
 
 export const metadata = { title: "New joiners" };
 
@@ -20,6 +22,7 @@ export default async function JoiningPage() {
     include: { property: { select: { name: true } } },
     orderBy: { createdAt: "asc" },
   });
+  const rooms = await pickRooms(owner.id);
   return (
     <>
       <PageHeader
@@ -60,6 +63,16 @@ export default async function JoiningPage() {
                         <dd data-testid="joiner-gender">{t(genderKey(r.gender)!)}</dd>
                       </>
                     )}
+                    {(r.gender === "MALE" || r.gender === "FEMALE") && (() => {
+                      const fit = rooms.filter((x) => x.propertyId === r.propertyId && roomFits(x, r.gender));
+                      const beds = fit.reduce((n, x) => n + x.beds.filter((b) => !b.filled).length, 0);
+                      return (
+                        <>
+                          <dt className="text-muted">{t("joinFitLabel")}</dt>
+                          <dd data-testid="joiner-fit">{beds > 0 ? t("joinFitLine", { beds, rooms: fit.length }) : t("joinFitNone")}</dd>
+                        </>
+                      );
+                    })()}
                     {r.occupation && (
                       <>
                         <dt className="text-muted">{t("occupation")}</dt>

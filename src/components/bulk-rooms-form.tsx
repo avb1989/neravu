@@ -33,6 +33,7 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
   const [mode, setMode] = useState<"pattern" | "list">("pattern");
   const [beds, setBeds] = useState(2);
   const [rent, setRent] = useState("");
+  const [gender, setGender] = useState("");
   const [opts, setOpts] = useState<PatternOpts>(defaultPattern);
   const [floors, setFloors] = useState(3);
   const [perFloorText, setPerFloorText] = useState("10");
@@ -98,6 +99,14 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
           <input data-testid="bulk-rent" className={field} inputMode="numeric" value={rent} onChange={(e) => setRent(e.target.value.replace(/\D/g, ""))} placeholder="8000" />
         </label>
       </div>
+      <label className="block">
+        <span className="label">{t("roomGender")}</span>
+        <select className={field} name="gender" value={gender} onChange={(e) => setGender(e.target.value)} data-testid="bulk-gender">
+          <option value="">{t("roomGenderOpen")}</option>
+          <option value="MALE">{t("roomGenderMale")}</option>
+          <option value="FEMALE">{t("roomGenderFemale")}</option>
+        </select>
+      </label>
 
       <div className="inline-flex rounded-xl bg-white p-1 ring-1 ring-line" role="tablist">
         {(["pattern", "list"] as const).map((m) => (

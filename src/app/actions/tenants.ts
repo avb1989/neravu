@@ -10,6 +10,7 @@ import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
 import { requireCap, requireCapActor } from "@/lib/auth";
 import { noticeGate, recordEarlyLeave } from "@/lib/notice-check";
+import { noteRoomGenderMismatch } from "@/lib/room-gender-check";
 import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
 import { openChargesOfTenant } from "@/lib/charge-pay-db";
@@ -66,7 +67,7 @@ function checkProfile(p: ReturnType<typeof profile>) {
 
 export async function createTenant(_: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireCap("tenants.manage");
+  const { owner, staff } = await requireCapActor("tenants.manage");
   const p = profile(fd);
   const problem = checkProfile(p);
   if (problem) return { error: problem };
@@ -122,6 +123,7 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
     },
   });
 
+  await noteRoomGenderMismatch(owner.id, tenant.id, tenant.gender, bed.id, staff?.name ?? owner.name);
   // Came from a Join request or a lead: close it so it leaves the waiting lists.
   const joinId = str(fd, "joinId");
   if (joinId) {
@@ -181,7 +183,7 @@ export async function updateTenant(id: string, _: FormState, fd: FormData): Prom
 
 export async function changeBed(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
-  const owner = await requireCap("tenants.manage");
+  const { owner, staff } = await requireCapActor("tenants.manage");
   const t = await ownedTenant(owner.id, id);
   if (t.status === "MOVED_OUT") return { error: tr("errMovedOut") };
   const result = await vacantBed(owner.id, str(fd, "bedId"), tr, id);
@@ -190,6 +192,7 @@ export async function changeBed(id: string, _: FormState, fd: FormData): Promise
     where: { id },
     data: { bedId: result.bed.id, propertyId: result.bed.room.propertyId },
   });
+  await noteRoomGenderMismatch(owner.id, id, t.gender, result.bed.id, staff?.name ?? owner.name);
   revalidatePath(`/tenants/${id}`);
   return { ok: tr("bedMoved", { r: result.bed.room.number, b: result.bed.label }), at: Date.now() };
 }
