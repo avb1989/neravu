@@ -4,6 +4,8 @@ import { getLang } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
 import { catalogVersion } from "@/lib/i18n/dict";
 import "@/lib/i18n/register";
+// Neravu's one typeface: used for the wordmark and for all text. Self-hosted (about 28 KB for the Latin letters, loaded only when used).
+import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {

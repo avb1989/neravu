@@ -24,7 +24,8 @@
   --color-wa: #25d366;
   --color-wa-dark: #1ebe5a;
   --color-wa-ink: #053b1c;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+  /* Plus Jakarta Sans for English letters and numbers; the phone's own Noto fonts draw Kannada, Telugu and Hindi. */
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
     Arial, "Noto Sans", "Noto Sans Kannada", "Noto Sans Telugu", "Nirmala UI", Tunga, Gautami, sans-serif;
 }
 
@@ -156,7 +157,8 @@
   filter: drop-shadow(0 10px 24px rgba(15, 74, 64, 0.28));
 }
 .mypg-splash-word {
-  font-family: Georgia, serif;
+  font-family: var(--font-sans);
+  font-weight: 700;
   font-size: 1.6rem;
   letter-spacing: 0.35em;
   padding-left: 0.35em;
