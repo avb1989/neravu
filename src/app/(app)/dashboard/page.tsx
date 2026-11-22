@@ -1,3 +1,4 @@
+import { FirstWeekGuide } from "@/components/first-week-guide";
 import { MomentOnce } from "@/components/logo-moment";
 import Link from "next/link";
 import { db } from "@/lib/db";
@@ -215,6 +216,25 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
+      />
+      <FirstWeekGuide
+        id={isOwner ? "owner" : "staff"}
+        title={t("fwTitle")}
+        sub={t("fwSub")}
+        doneLabel={t("fwDone")}
+        jobs={
+          isOwner
+            ? [
+                { href: "/dashboard?v=today", title: t("fwO1"), hint: t("fwO1h") },
+                { href: "/payments?f=wait", title: t("fwO2"), hint: t("fwO2h") },
+                { href: "/complaints", title: t("fwO3"), hint: t("fwO3h") },
+              ]
+            : [
+                { href: "/dashboard?v=today", title: t("fwC1"), hint: t("fwC1h") },
+                { href: "/payments", title: t("fwC2"), hint: t("fwC2h") },
+                { href: "/expenses", title: t("fwC3"), hint: t("fwC3h") },
+              ]
+        }
       />
       <HomeHero
         money={isOwner ? { title: t("hsHeroTitle"), received: rupees(collected), of: t("hsHeroOf", { amt: rupees(expected) }), pct: expected ? Math.round((collected / expected) * 100) : 0, dues: totalDues ? t("hsHeroDues", { amt: rupees(totalDues) }) : t("hsHeroNoDues"), duesHref: "/dashboard?v=coming" } : undefined}
