@@ -17,6 +17,7 @@ import { CopyButton } from "@/components/copy-button";
 import { WhatsAppIcon } from "@/components/icons";
 import { qrDataUrl } from "@/lib/qr";
 import { AgreementView } from "@/components/agreement-view";
+import { SheetButton } from "@/components/sheet";
 import { WaNote } from "@/components/wa-note";
 import { AgreementTerms } from "@/components/agreement-doc";
 import { appOrigin } from "@/lib/url";
@@ -29,11 +30,12 @@ export const metadata = { title: "Add tenant" };
 export default async function NewTenantPage({
   searchParams,
 }: {
-  searchParams: Promise<{ bed?: string; property?: string; join?: string; lead?: string }>;
+  searchParams: Promise<{ bed?: string; property?: string; join?: string; lead?: string; link?: string }>;
 }) {
-  const { bed, property, join, lead } = await searchParams;
+  const { bed, property, join, lead, link } = await searchParams;
   const owner = await requireCap("tenants.manage");
   const { t, lang } = await getT();
+  const opt = (k: Parameters<typeof t>[0]) => `${t(k)} · ${t("optional")}`;
   const [beds, rooms] = await Promise.all([vacantBeds(owner.id), pickRooms(owner.id)]);
   const jr = join ? await db.joinRequest.findFirst({ where: { id: join, ownerId: owner.id, status: "PENDING" } }) : null;
   const ld = !jr && lead ? await db.lead.findFirst({ where: { id: lead, ownerId: owner.id } }) : null;
@@ -46,13 +48,13 @@ export default async function NewTenantPage({
   const joinUrl = pick ? `${await appOrigin()}/join/${pick.id}` : null;
   const joinQr = joinUrl ? await qrDataUrl(joinUrl, 360) : null;
   const selfFill = !jr && pick && joinUrl && joinQr && (
-    <Card title={t("selfFillTitle")}>
+    <SheetButton label={t("selfFillOpen")} title={t("selfFillOpen")} className="btn-secondary" wide openByDefault={link === "1"} testid="self-fill-open">
       <div data-testid="self-fill">
         <p className="text-sm text-muted">{t("selfFillSub")}</p>
         {properties.length > 1 && (
           <div className="mt-3 flex flex-wrap gap-2">
             {properties.map((p) => (
-              <Link key={p.id} href={`/tenants/new?property=${p.id}`} className={`rounded-lg px-3 py-2 text-sm font-semibold ${p.id === pick.id ? "bg-brand-600 text-white" : "bg-white text-muted ring-1 ring-line"}`}>
+              <Link key={p.id} href={`/tenants/new?property=${p.id}&link=1`} className={`rounded-lg px-3 py-2 text-sm font-semibold ${p.id === pick.id ? "bg-brand-600 text-white" : "bg-white text-muted ring-1 ring-line"}`}>
                 {p.name}
               </Link>
             ))}
@@ -73,7 +75,7 @@ export default async function NewTenantPage({
           </div>
         </div>
       </div>
-    </Card>
+    </SheetButton>
   );
 
   return (
@@ -83,7 +85,7 @@ export default async function NewTenantPage({
         title={t("addATenant")}
         subtitle={t("onboardSub")}
       />
-      {selfFill && <div className="mb-6">{selfFill}</div>}
+      {selfFill && <div className="mb-4">{selfFill}</div>}
       {beds.length === 0 ? (
         <EmptyState
           title={t("noVacantTitle")}
@@ -109,26 +111,26 @@ export default async function NewTenantPage({
               <Field label={t("mobile")}>
                 <input className="input" name="phone" type="tel" defaultValue={pre?.phone} placeholder="98xxxxxxxx" required />
               </Field>
-              <Field label={t("email")}>
+              <GenderField label={t("gender")} options={[{ value: "MALE", label: t("genderMale") }, { value: "FEMALE", label: t("genderFemale") }]} defaultValue={jr?.gender} required />
+              <Field label={opt("email")}>
                 <input className="input" name="email" type="email" defaultValue={jr?.email ?? ""} />
               </Field>
-              <GenderField label={t("gender")} options={[{ value: "MALE", label: t("genderMale") }, { value: "FEMALE", label: t("genderFemale") }]} defaultValue={jr?.gender} required />
-              <Field label={t("occupation")}>
+              <Field label={opt("occupation")}>
                 <input className="input" name="occupation" defaultValue={jr?.occupation ?? ""} />
               </Field>
               <div className="sm:col-span-2">
-                <span className="label">{t("idPhotoLabel")}</span>
+                <span className="label">{opt("idPhotoLabel")}</span>
                 <IdProofInput
                   current={jr ? { photoUrl: jr.idPhotoMime ? `/tenants/joining/${jr.id}/id-photo` : null, type: jr.idType, number: jr.idNumber, pdf: jr.idPhotoMime === "application/pdf" } : undefined}
                 />
               </div>
-              <Field label={t("emergencyName")}>
+              <Field label={opt("emergencyName")}>
                 <input className="input" name="emergencyName" defaultValue={jr?.emergencyName ?? ""} />
               </Field>
-              <Field label={t("emergencyPhone")}>
+              <Field label={opt("emergencyPhone")}>
                 <input className="input" name="emergencyPhone" type="tel" defaultValue={jr?.emergencyPhone ?? ""} />
               </Field>
-              <Field label={t("permanentAddress")} className="sm:col-span-2">
+              <Field label={opt("permanentAddress")} className="sm:col-span-2">
                 <input className="input" name="permanentAddress" defaultValue={jr?.permanentAddress ?? ""} maxLength={300} />
               </Field>
               <Field label={t("tenantLanguage")} hint={t("tenantLanguageHint")}>

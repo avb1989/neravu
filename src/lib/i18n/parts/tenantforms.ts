@@ -93,4 +93,5 @@ export const tenantforms = {
   selfFillShare: { en: "Please fill your details to join {pg}: {url}", kn: "{pg} ಗೆ ಸೇರಲು ನಿಮ್ಮ ವಿವರಗಳನ್ನು ತುಂಬಿ: {url}", te: "{pg} లో చేరడానికి మీ వివరాలు నింపండి: {url}", hi: "{pg} में जुड़ने के लिए अपनी जानकारी भरें: {url}" },
   selfFillSend: { en: "Send link on WhatsApp", kn: "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಲಿಂಕ್ ಕಳುಹಿಸಿ", te: "వాట్సాప్‌లో లింక్ పంపండి", hi: "व्हाट्सऐप पर लिंक भेजें" },
   selfFillPrint: { en: "Print QR", kn: "ಕ್ಯೂಆರ್ ಪ್ರಿಂಟ್ ಮಾಡಿ", te: "క్యూఆర్ ప్రింట్ చేయండి", hi: "क्यूआर प्रिंट करें" },
+  selfFillOpen: { en: "Let the tenant fill the form", kn: "ಟೆನೆಂಟ್‌ಗೇ ಫಾರ್ಮ್ ತುಂಬಲು ಬಿಡಿ", te: "టెనెంట్‌నే ఫారమ్ నింపనివ్వండి", hi: "टेनेंट को खुद फ़ॉर्म भरने दें" },
 } satisfies Part;
