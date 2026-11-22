@@ -51,7 +51,8 @@ export function LanguageButton() {
             <circle cx="12" cy="12" r="9" />
             <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
           </svg>
-          <span className="hidden @min-[20rem]:inline">{cur?.label}</span>
+          <span className="sr-only">{t("appLanguage")}{cur ? `: ${cur.label}` : ""}</span>
+          <span className="hidden @min-[20rem]:inline" aria-hidden="true">{cur?.label}</span>
         </>
       }
       title={t("appLanguage")}

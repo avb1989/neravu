@@ -26,7 +26,7 @@ export function HomeHero({ money, actions }: { money?: { title: string; received
           <p className="text-xs font-semibold tracking-wide text-brand-100 uppercase">{money.title}</p>
           <p className="mt-0.5 text-3xl font-bold tracking-tight" data-testid="hero-received">{money.received}</p>
           <p className="text-sm text-brand-100">{money.of}</p>
-          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={money.pct} aria-valuemin={0} aria-valuemax={100}>
+          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-label={money.title} aria-valuenow={money.pct} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full rounded-full bg-marigold-400" style={{ width: `${Math.max(2, Math.min(100, money.pct))}%` }} />
           </div>
           <Link href={money.duesHref} className="mt-2.5 inline-block rounded-full bg-white/15 px-3 py-1 text-sm font-semibold active:bg-white/25" data-testid="hero-dues">{money.dues}</Link>

@@ -78,7 +78,7 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
   const current = sections.find((s) => s.id === open);
 
   return (
-    <div data-mypg="">
+    <main data-mypg="">
       {splash && (
         <div className="mypg-splash" aria-hidden="true" data-testid="mypg-splash" onAnimationEnd={(e) => e.target === e.currentTarget && setSplash(false)}>
           <LogoMark className="mypg-splash-logo h-28 w-28" />
@@ -129,6 +129,6 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
           {s.body}
         </div>
       ))}
-    </div>
+    </main>
   );
 }

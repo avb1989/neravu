@@ -17,7 +17,7 @@ export function PageHeader({
     <div className="mb-4 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {back && (
-          <Link href={back.href} className="mb-1 inline-block text-sm text-brand-600 hover:underline">
+          <Link href={back.href} className="-mb-1 inline-flex min-h-11 items-center text-sm text-brand-600 hover:underline">
             ← {back.label}
           </Link>
         )}
