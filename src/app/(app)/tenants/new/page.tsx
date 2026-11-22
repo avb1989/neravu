@@ -144,7 +144,11 @@ export default async function NewTenantPage({
           </Card>
           <Card title={t("stayAndRent")}>
             <div className="space-y-4">
-              <BedBoard rooms={rooms} defaultBed={defaultBed} />
+              <BedBoard
+                rooms={rooms}
+                defaultBed={defaultBed}
+                settings={
+                  <>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label={t("moveInDate")}>
                   <input
@@ -182,6 +186,9 @@ export default async function NewTenantPage({
               <Field label={t("notes")}>
                 <textarea className="input" name="notes" rows={2} />
               </Field>
+                  </>
+                }
+              />
             </div>
           </Card>
           <WaNote>{t("waNoteWelcome")}</WaNote>
