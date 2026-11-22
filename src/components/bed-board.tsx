@@ -75,7 +75,7 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
   const collapsed = !!settings && !!chosen;
   const shown = collapsed ? [chosen.r] : offered;
   return (
-    <div className="relative space-y-3" ref={box}>
+    <div className="relative space-y-3" ref={box} data-invalid-box>
       {/* A required field the browser can check: it blocks the save and says what is missing until a bed is chosen. */}
       <input
         ref={bedCheck}
