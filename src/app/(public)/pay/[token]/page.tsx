@@ -3,7 +3,7 @@ import { earliestMoveOut } from "@/lib/notice";
 import { AgreementDoc } from "@/components/agreement-doc";
 import { tenantCodeText } from "@/lib/ids";
 import { notFound } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { db } from "@/lib/db";
 import { paymentRef } from "@/lib/ids";
 import { summarizeLedger } from "@/lib/billing";
@@ -32,6 +32,7 @@ import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
 import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { isIos, upiAppLinks, upiLink } from "@/lib/upi";
 import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
@@ -76,7 +77,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       idNumber: true,
       rentDueDay: true,
       bed: { select: { label: true, room: { select: { number: true } } } },
-      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, payConfirm: true, houseRules: true, noticeDays: true } },
+      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, upiAppLink: true, razorpayEnabled: true, payConfirm: true, houseRules: true, noticeDays: true } },
       property: { select: { name: true, address: true, city: true } },
     },
   });
@@ -119,6 +120,9 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const rzp = o.paymentMode === "RAZORPAY" && o.razorpayEnabled;
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
   const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
+  // The admin can switch on a button that opens a UPI app with the amount filled in. The screenshot step stays.
+  const appPay = !!upiId && o.upiAppLink;
+  const ios = isIos((await headers()).get("user-agent"));
   const room = tenant.bed?.room.number ?? null;
   const pays = open.map((c) => ({ c }));
   const label = (c: { type: string; period: string | null; description: string }) => {
@@ -244,6 +248,26 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                 </div>
               ) : upiId ? (
                 <div className="mt-3 space-y-2">
+                  {appPay && upiId && (() => {
+                    const link = { upiId, name: o.businessName ?? o.name, amount: c.open, note: c.ref, ref: c.ref };
+                    return (
+                      <div data-testid="upi-app-pay" className="space-y-2">
+                        {ios ? (
+                          <>
+                            <p className="text-sm font-semibold text-brand-900">{t("pxPayApp", { amt: rupees(c.open) })}</p>
+                            <div className="grid grid-cols-2 gap-2">
+                              {upiAppLinks(link).map((a) => (
+                                <a key={a.key} href={a.href} className="btn-primary justify-center">{a.name}</a>
+                              ))}
+                            </div>
+                          </>
+                        ) : (
+                          <a href={upiLink(link)} className="btn-primary w-full justify-center">{t("pxPayApp", { amt: rupees(c.open) })}</a>
+                        )}
+                        <p className="text-xs text-muted">{t("pxPayAppNote")}</p>
+                      </div>
+                    );
+                  })()}
                   <div className="flex flex-wrap gap-2"><CopyButton text={String(c.open)} label={t("mpCopyAmt")} /></div>
                   {pays.length > 2 ? (
                     // Several dues: the page stays short, one button per due opens the upload in a sheet.
