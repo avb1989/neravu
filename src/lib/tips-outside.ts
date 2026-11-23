@@ -90,3 +90,53 @@ export function seasonTip(i: SeasonInput): Tip | null {
     href: "/properties",
   });
 }
+
+// ---------- Examples for the tips that need a data connection we do not have yet ----------
+/** Four example cards with made-up numbers, shown only while the app is in its testing phase, each marked "API needed". */
+export function sampleOutsideTips(): Tip[] {
+  const mk = (t: Omit<Tip, "score" | "level" | "rank" | "sample">): Tip => ({ ...finish(t), sample: true, rank: -1 });
+  return [
+    mk({
+      id: "sample-groceries", kind: "out",
+      head: { key: "tpSg1Head", vars: { paid: 52, market: 34 } }, amount: { money: 1100 }, amountLabel: { key: "tpSg1Amt" },
+      factors: [
+        { key: "money", n: 2, note: { key: "tnMoneyPct", vars: { pct: 4 } } },
+        { key: "repeats", n: 3, note: { key: "tnSgWeekly" } },
+        { key: "soon", n: 2, note: { key: "tnSgWeek" } },
+        { key: "people", n: 4, note: { key: "tnPeopleAll", vars: { n: 22 } } },
+      ],
+      sure: { n: 2, note: { key: "tsMarketEst" } }, action: { key: "tpSg1Act", vars: { fair: 44 } }, share: { key: "tpSg1Act", vars: { fair: 44 } }, href: "/expenses",
+    }),
+    mk({
+      id: "sample-gas", kind: "out",
+      head: { key: "tpSg2Head", vars: { rise: 50 } }, amount: { money: 100 }, amountLabel: { key: "tpSg2Amt" },
+      factors: [
+        { key: "money", n: 1, note: { key: "tnSmallBill" } },
+        { key: "repeats", n: 3, note: { key: "tnSgMonthly" } },
+        { key: "soon", n: 2, note: { key: "tnSgWeek" } },
+      ],
+      sure: { n: 2, note: { key: "tsMarketEst" } }, action: { key: "tpSg2Act" }, share: { key: "tpSg2Act" }, href: "/expenses",
+    }),
+    mk({
+      id: "sample-power", kind: "out",
+      head: { key: "tpSg3Head", vars: { when: "1 April" } }, amount: { money: 1800 }, amountLabel: { key: "tpSg3Amt" },
+      factors: [
+        { key: "money", n: 2, note: { key: "tnMoneyPct", vars: { pct: 1 } } },
+        { key: "soon", n: 2, note: { key: "tnWeeks", vars: { weeks: 6 } } },
+        { key: "people", n: 4, note: { key: "tnPeopleAll", vars: { n: 22 } } },
+        { key: "repeats", n: 3, note: { key: "tnSgMonthly" } },
+      ],
+      sure: { n: 2, note: { key: "tsMarketEst" } }, action: { key: "tpSg3Act" }, share: { key: "tpSg3Act" }, href: "/electricity",
+    }),
+    mk({
+      id: "sample-rent", kind: "in",
+      head: { key: "tpSg4Head", vars: { market: 9500, paid: 9000 } }, amount: { money: 500 }, amountLabel: { key: "tpSg4Amt" },
+      factors: [
+        { key: "money", n: 2, note: { key: "tnMoneyPct", vars: { pct: 3 } } },
+        { key: "beds", n: 2, note: { key: "tnBedsOf", vars: { n: 8, total: 20 } } },
+        { key: "pattern", n: 2, note: { key: "tnSgNearby" } },
+      ],
+      sure: { n: 1, note: { key: "tsFewPgs" } }, action: { key: "tpSg4Act", vars: { market: 9500 } }, share: { key: "tpSg4Act", vars: { market: 9500 } }, href: "/properties",
+    }),
+  ];
+}

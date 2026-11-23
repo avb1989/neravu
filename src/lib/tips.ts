@@ -25,6 +25,8 @@ export type Tip = {
   share: Msg;
   /** The page behind it, when there is one. */
   href?: string;
+  /** A made-up example shown while the data source is not connected yet. Never forwarded, and gone when the testing phase ends. */
+  sample?: boolean;
   score: number;
   level: Level;
   /** For ordering: size and sureness together. */

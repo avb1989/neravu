@@ -4,7 +4,8 @@ import { bedsView, leakageView } from "./money";
 import { ownerReplaceWatch } from "./replace-watch-server";
 import { diffDays, today } from "./dates";
 import { cityForecast } from "./weather";
-import { forecastSignals, heatTip, rainTip, seasonTip } from "./tips-outside";
+import { forecastSignals, heatTip, rainTip, sampleOutsideTips, seasonTip } from "./tips-outside";
+import { TESTING_PHASE } from "./testing";
 import { detectItem } from "./replace-watch";
 import { emptyBedTip, jobRisk, jobTip, overDepositTip, rankTips, repairTip, type Tip } from "./tips";
 
@@ -115,5 +116,7 @@ export async function ownerTips(ownerId: string, now = new Date()): Promise<Tip[
   tips.push(seasonTip({ now, vacantBeds: beds.vacant, vacantRent: beds.vacantRent, totalBeds: beds.total, pgMonthlyRent }));
 
   const hide = new Set(hidden.map((h) => h.key));
-  return rankTips(tips.filter((t) => !t || !hide.has(t.id)));
+  const real = rankTips(tips.filter((t) => !t || !hide.has(t.id)));
+  // While the app is in its testing phase, the tips that still need a data connection show as marked examples, after the real ones.
+  return TESTING_PHASE ? [...real, ...sampleOutsideTips().filter((t) => !hide.has(t.id))] : real;
 }

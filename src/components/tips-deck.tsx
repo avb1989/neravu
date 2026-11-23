@@ -18,8 +18,12 @@ export type DeckCard = {
   sureNote: string;
   action: string;
   shareUrl: string;
+  /** A made-up example: marked "API needed", and not forwardable. */
+  sample?: boolean;
+  sampleLabel?: string;
+  sampleNote?: string;
 };
-export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string };
+export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string; sampleOnly: string };
 
 const LEVEL = { BIG: { bg: "bg-red-700", fg: "text-red-700", box: "bg-red-700" }, MEDIUM: { bg: "bg-marigold-600", fg: "text-marigold-700", box: "bg-marigold-600" }, SMALL: { bg: "bg-brand-500", fg: "text-brand-600", box: "bg-brand-500" } } as const;
 
@@ -63,7 +67,12 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
         {shown.map((c) => {
           const lv = LEVEL[c.level];
           return (
-            <article key={c.id} className="card w-[88%] max-w-md shrink-0 snap-center p-4 sm:w-[26rem]" data-testid="tip-card" data-level={c.level} data-kind={c.kind}>
+            <article key={c.id} className={`card w-[88%] max-w-md shrink-0 snap-center p-4 sm:w-[26rem] ${c.sample ? "border-2 border-dashed border-marigold-400" : ""}`} data-testid="tip-card" data-level={c.level} data-kind={c.kind} data-sample={c.sample ? "1" : undefined}>
+              {c.sample && (
+                <p className="mb-3 rounded-lg bg-marigold-100 px-3 py-2 text-sm font-extrabold text-marigold-800" data-testid="tip-api-needed">
+                  {c.sampleLabel} <span className="font-semibold">· {c.sampleNote}</span>
+                </p>
+              )}
               <span className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-extrabold text-white ${c.kind === "in" ? "bg-emerald-700" : "bg-indigo-700"}`}>
                 <span aria-hidden>{c.kind === "in" ? "▲" : "▼"}</span> {c.typeLabel}
               </span>
@@ -109,7 +118,11 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
               </p>
               <div className="flex gap-2">
                 <button type="button" onClick={() => notNow(c.id)} className="btn-secondary flex-1 justify-center" data-testid="tip-not-now">{text.notNow}</button>
-                <a href={c.shareUrl} target="_blank" rel="noreferrer" className="btn-wa flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
+                {c.sample ? (
+                  <span className="btn-secondary flex-1 cursor-not-allowed justify-center text-center opacity-60" aria-disabled data-testid="tip-share-off">{text.sampleOnly}</span>
+                ) : (
+                  <a href={c.shareUrl} target="_blank" rel="noreferrer" className="btn-wa flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
+                )}
               </div>
             </article>
           );

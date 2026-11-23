@@ -22,3 +22,6 @@ Rules for any outside fact:
 | Cooking gas | Oil company's published commercial cylinder price | No stable machine-readable feed found; do not scrape. |
 | Electricity tariff and category | State electricity regulator tariff order | Changes by order; needs a manually checked table with a date. |
 | Rents in the area | Only the owner network's own anonymised rents, shown only when at least 5 owners contribute | Needs more owners. Never scraped from listing sites. |
+
+## Example cards while a source is missing
+Until a source is connected, PG Tips shows a marked example for each one that is wanted but blocked: groceries against the market price, cooking gas, the electricity rate and rents nearby. Each example has made-up numbers and a dashed frame saying "API NEEDED · sample numbers, not your data". They sit after the real tips, and the WhatsApp button is switched off so a made-up number can never be forwarded. They show only while `TESTING_PHASE` in `src/lib/testing.ts` is true, so they disappear for real owners when it is set to false. When a source is connected, replace its example in `sampleOutsideTips()` (src/lib/tips-outside.ts) with a real rule.
