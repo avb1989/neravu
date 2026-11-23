@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
 import { optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
-import { PAY_MODES, isUpiMode } from "@/lib/pay-mode";
+import { PAY_MODES } from "@/lib/pay-mode";
 import { testCredentials } from "@/lib/razorpay";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
 import { isValidUpiId } from "@/lib/upi";
@@ -19,7 +19,7 @@ export async function savePaymentSettings(_: FormState, fd: FormData): Promise<F
 
   const upiId = optStr(fd, "upiId");
   if (upiId && !isValidUpiId(upiId)) return { error: t("upiInvalid") };
-  if (isUpiMode(mode) && !upiId) return { error: t("upiNeeded") };
+  if (mode === "UPI" && !upiId) return { error: t("upiNeeded") };
 
   const data: Record<string, unknown> = { paymentMode: mode, upiId };
 
