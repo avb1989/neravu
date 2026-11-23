@@ -126,3 +126,9 @@ Measure time, errors, independence, understanding, confidence and preferred alte
 1. Persona-to-feature map (create, view, update, approve, receive for each module).
 2. User journeys for owner, caretaker, tenant, accountant and technician, with exceptions.
 3. UX complexity and accessibility spec per persona (navigation, terms, language, onboarding).
+
+## How owners think (rule for every insight)
+
+An owner cares about losses and profit, not about hospitality. Every insight the app gives an owner must be a rupee amount, say where it comes from, and say what to do about it. Three kinds: money already leaking, money about to be lost (warn before the line is crossed), and money left on the table.
+Example: an appliance repaired again and again. "Spent ₹11,500 on 3 AC repairs. A new one costs about ₹38,000. Plan a replacement before the next big bill." The app finds the appliance from the complaint words and voice note itself; staff and tenants are never asked to pick a type.
+Rules: show exceptions only, biggest rupee amount first; say what a figure is based on and mark estimates; never show a number we cannot stand behind (one wrong figure loses the owner's trust); never rank or score people, show the money result instead.

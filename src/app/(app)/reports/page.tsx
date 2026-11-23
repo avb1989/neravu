@@ -5,7 +5,9 @@ import { fmtPeriod, rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { syncRentCharges } from "@/lib/ledger";
 import { MonthPicker } from "@/components/month-picker";
-import { Card, PageHeader } from "@/components/ui";
+import { Badge, Card, PageHeader } from "@/components/ui";
+import { ownerReplaceWatch } from "@/lib/replace-watch-server";
+import type { MsgKey } from "@/lib/i18n";
 
 export const metadata = { title: "Reports" };
 
@@ -22,6 +24,7 @@ export default async function ReportsPage({
   const range = monthRange(month)!;
   const trendStart = monthRange(shiftPeriod(month, -5))!.start;
 
+  const watch = await ownerReplaceWatch(owner.id);
   const [properties, charges, payments, expenses] = await Promise.all([
     db.property.findMany({
       where: { ownerId: owner.id },
@@ -95,6 +98,28 @@ export default async function ReportsPage({
           </>
         }
       />
+
+      {watch.length > 0 && (
+        <Card title={tr("rwTitle")} className="mb-6">
+          <div data-testid="replace-watch">
+            <p className="mb-3 text-sm text-muted">{tr("rwSub")}</p>
+            <ul className="divide-y divide-line">
+              {watch.map((w) => (
+                <li key={[w.item, w.propertyId, w.room].join("|")} className="py-3" data-testid="rw-row" data-level={w.level}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-base font-semibold text-brand-900">{tr(`rwItem_${w.item}` as MsgKey)}{w.room ? ` · ${tr("rwRoom", { n: w.room })}` : ""}</span>
+                    <Badge tone={w.level === "replace" ? "red" : "amber"}>{tr(w.level === "replace" ? "rwReplace" : "rwWatch")}</Badge>
+                    {w.propertyName && properties.length > 1 && <span className="text-xs text-muted">{w.propertyName}</span>}
+                  </div>
+                  <p className="mt-1 text-sm text-ink">{tr("rwSpent", { amt: rupees(w.spent), n: w.repairs, price: rupees(w.price) })}{w.estimated ? " *" : ""}</p>
+                  <p className="mt-1 text-sm font-semibold text-brand-900">{w.level === "replace" ? tr("rwAdviceReplace", { pct: Math.min(w.pct, 100) }) : tr("rwAdviceWatch")}</p>
+                </li>
+              ))}
+            </ul>
+            {watch.some((w) => w.estimated) && <p className="mt-2 text-xs text-muted">* {tr("rwEstimateNote")}</p>}
+          </div>
+        </Card>
+      )}
 
       <Card title={tr("byProperty", { month: fmtPeriod(month, lang) })} padded={false} className="mb-6">
         <div className="overflow-x-auto">
