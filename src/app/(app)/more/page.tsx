@@ -18,7 +18,7 @@ export default async function MorePage() {
   const items = moreFor({ owner: role === "OWNER", roles });
   // Same screens as before, only sorted under three plain headings. Anything not named goes in the last one.
   const daily = ["/dashboard", "/tenants", "/payments", "/complaints", "/maintenance", "/reminders", "/leads"];
-  const money = ["/expenses", "/cashbook", "/electricity", "/reports", "/export"];
+  const money = ["/tips", "/expenses", "/cashbook", "/electricity", "/reports", "/export"];
   const groups = [
     { key: "moreGroupDaily" as const, items: items.filter((n) => daily.includes(n.href)) },
     { key: "moreGroupMoney" as const, items: items.filter((n) => money.includes(n.href)) },

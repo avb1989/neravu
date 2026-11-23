@@ -35,7 +35,7 @@ export const metadata = { title: "Dashboard" };
 
 /** The areas on Home, in the order people reach for them. Electricity, reports, WhatsApp, caretakers, the cash book, reminders and settings stay on More. */
 /** The tiles on Home, in the order a pilot owner needs them. Each person can rearrange them (long press and drag). */
-const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads", "more"];
+const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads", "tips", "more"];
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; v?: string }> }) {
   const sp = await searchParams;
@@ -175,6 +175,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     navTile("properties", "/properties", { status: t("hsProps", { n: properties.length, pct: occupancy }) }),
     navTile("maintenance", "/maintenance"),
     navTile("leads", "/leads", { status: newLeads ? t("hsNew", { n: newLeads }) : t("hsClear"), needs: newLeads > 0 }),
+    navTile("tips", "/tips", { status: t("tipsTile") }),
     { id: "more", href: "/more", title: t("navMore"), icon: "grid", status: t("hsMoreS") },
   ];
   const tilesList = all.filter((x): x is HomeTile => !!x).map((x) => ({ ...x, keywords: TILE_KEYWORDS[x.id] ?? "" }));

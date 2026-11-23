@@ -28,6 +28,7 @@ const I = {
   grid: "grid",
   wrench: "wrench",
   calendar: "calendar",
+  bulb: "bulb",
 } as const satisfies Record<string, NavIcon>;
 
 /** Main sections, shown in the desktop sidebar. */
@@ -43,6 +44,7 @@ export const NAV: NavItem[] = [
   { href: "/complaints", key: "navComplaints", icon: I.wrench },
   { href: "/maintenance", key: "navUpkeep", icon: I.calendar },
   { href: "/reports", key: "navReports", icon: I.chart },
+  { href: "/tips", key: "navTips", icon: I.bulb },
   { href: "/staff", key: "navStaff", icon: I.staff },
 ];
 
@@ -81,6 +83,7 @@ const CAP_FOR: Record<string, Cap> = {
   "/announce": "messaging.manage",
   "/electricity": "finance.edit",
   "/reports": "reports.view",
+  "/tips": "reports.view",
   "/staff": "staff.manage",
   "/cashbook": "finance.view",
   "/auto-reminders": "messaging.manage",
