@@ -44,7 +44,7 @@ export default async function SettingsPage() {
     : [];
   const staying = await db.tenant.count({ where: { ownerId: owner.id, status: "ACTIVE" } });
   const hasTest = TESTING_PHASE ? await hasTestData(owner.id) : false;
-  const mode = (["NONE", "UPI", "RAZORPAY"].includes(owner.paymentMode) ? owner.paymentMode : "UPI") as "NONE" | "UPI" | "RAZORPAY";
+  const mode = (["NONE", "UPI", "UPI_LINK", "RAZORPAY"].includes(owner.paymentMode) ? owner.paymentMode : "UPI") as "NONE" | "UPI" | "UPI_LINK" | "RAZORPAY";
   return (
     <>
       <PageHeader title={t("settingsTitle")} subtitle={t("settingsSub")} />
@@ -104,7 +104,7 @@ export default async function SettingsPage() {
             )}
         </div>
         <div className="contents">
-            <SheetButton label={<TileLabel icon="💳" title={t("payHowTitle")} hint={mode} />} title={t("payHowTitle")} className={TILE_CLASS} wide testid="tile-payhow">
+            <SheetButton label={<TileLabel icon="💳" title={t("payHowTitle")} hint={mode === "UPI_LINK" ? t("modeUpiAppShort") : mode} />} title={t("payHowTitle")} className={TILE_CLASS} wide testid="tile-payhow">
               <PaymentSettingsForm
                 initialMode={mode}
                 upiId={full?.upiId ?? ""}

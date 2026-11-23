@@ -32,6 +32,7 @@ import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
 import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { isUpiMode } from "@/lib/pay-mode";
 import { isIos, upiAppLinks, upiLink } from "@/lib/upi";
 import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
@@ -119,9 +120,9 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const fresh = receipts.find((p) => p.amount > 0 && p.screenshot && Date.now() - p.createdAt.getTime() < 30_000) ?? null;
   const rzp = o.paymentMode === "RAZORPAY" && o.razorpayEnabled;
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
-  const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
+  const upiId = !rzp && isUpiMode(o.paymentMode) ? o.upiId : null;
   // The admin can switch on a button that opens a UPI app with the amount filled in. The screenshot step stays.
-  const appPay = !!upiId && o.upiAppLink;
+  const appPay = !!upiId && (o.upiAppLink || o.paymentMode === "UPI_LINK");
   const ios = isIos((await headers()).get("user-agent"));
   const room = tenant.bed?.room.number ?? null;
   const pays = open.map((c) => ({ c }));

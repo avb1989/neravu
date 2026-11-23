@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { ownerUsage, STAGES } from "@/lib/admin-stats";
 import { ownerCode, propertyCode } from "@/lib/ids";
 import { rupees } from "@/lib/format";
+import { isUpiMode } from "@/lib/pay-mode";
 import { resetOwnerPassword, saveOwnerAdmin, setOwnerPaused, setOwnerUpiAppLink } from "@/app/actions/admin";
 import { ActionForm } from "@/components/action-form";
 import { ActionButton } from "@/components/today-actions";
@@ -37,7 +38,7 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
     ["Rooms and beds added", u.beds > 0],
     ["Tenants added", u.tenants > 0],
     ["Owner's WhatsApp number saved", !!o.phone],
-    ["UPI ID set (tenants pay to it)", o.paymentMode !== "UPI" || !!o.upiId],
+    ["UPI ID set (tenants pay to it)", !isUpiMode(o.paymentMode) || !!o.upiId],
     ["Automatic reminders on", o.autoReminders && o.remindersTurnedOn],
   ];
   const nice: [string, boolean][] = [
@@ -112,7 +113,7 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
                 confirm={o.upiAppLink ? "Remove the Pay in UPI app button from this owner's tenants?" : "Show a Pay in UPI app button on this owner's tenants' pay page? It opens a UPI app with the amount filled in. Works only when the owner pays by UPI and has a UPI ID."}
                 className={o.upiAppLink ? "btn-secondary btn-sm" : "btn-primary btn-sm"}
               />
-              <p className="mt-1 text-xs text-muted">Now: {o.upiAppLink ? "on" : "off"}{o.paymentMode !== "UPI" || !o.upiId ? " (has no effect until the owner pays by UPI and saves a UPI ID)" : ""}. Tenants still upload the payment screenshot after paying.</p>
+              <p className="mt-1 text-xs text-muted">Now: {o.upiAppLink ? "on" : "off"}{!isUpiMode(o.paymentMode) || !o.upiId ? " (has no effect until the owner pays by UPI and saves a UPI ID)" : ""}. Tenants still upload the payment screenshot after paying.</p>
             </div>
             <ActionForm action={async () => { "use server"; return resetOwnerPassword(o.id); }} submitLabel="Give a new temporary password" submitClassName="btn-secondary btn-sm" confirm="Make a new temporary password for this owner? Their old password and sign-ins stop working.">
               <p className="text-xs text-muted">For an owner who lost their password and has no email to reset it.</p>

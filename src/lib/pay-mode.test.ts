@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { payLinksOn } from "./pay-mode";
+import { isUpiMode, payLinksOn } from "./pay-mode";
 
 describe("payLinksOn", () => {
   it("is on for UPI only with a UPI ID", () => {
@@ -12,5 +12,14 @@ describe("payLinksOn", () => {
   });
   it("is always off when the owner collects payments themselves", () => {
     expect(payLinksOn({ paymentMode: "NONE", upiId: "a@b", razorpayEnabled: true })).toBe(false);
+  });
+});
+
+describe("UPI app link mode", () => {
+  it("counts as a UPI mode and gives pay links with a UPI ID", () => {
+    expect(isUpiMode("UPI_LINK")).toBe(true);
+    expect(isUpiMode("RAZORPAY")).toBe(false);
+    expect(payLinksOn({ paymentMode: "UPI_LINK", upiId: "a@b", razorpayEnabled: false })).toBe(true);
+    expect(payLinksOn({ paymentMode: "UPI_LINK", upiId: null, razorpayEnabled: false })).toBe(false);
   });
 });

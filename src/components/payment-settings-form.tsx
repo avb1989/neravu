@@ -6,9 +6,10 @@ import { CopyButton } from "@/components/copy-button";
 import { useT } from "@/lib/i18n/client";
 import type { MsgKey } from "@/lib/i18n";
 
-type Mode = "NONE" | "UPI" | "RAZORPAY";
+type Mode = "NONE" | "UPI" | "UPI_LINK" | "RAZORPAY";
 const MODES: { value: Mode; label: MsgKey; desc: MsgKey }[] = [
   { value: "UPI", label: "modeUpi", desc: "modeUpiDesc" },
+  { value: "UPI_LINK", label: "modeUpiApp", desc: "modeUpiAppDesc" },
   { value: "RAZORPAY", label: "modeRzp", desc: "modeRzpDesc" },
   { value: "NONE", label: "modeNone", desc: "modeNoneDesc" },
 ];
@@ -55,7 +56,7 @@ export function PaymentSettingsForm({
           ))}
         </fieldset>
 
-        {(mode === "UPI" || mode === "RAZORPAY") && (
+        {(mode === "UPI" || mode === "UPI_LINK" || mode === "RAZORPAY") && (
           <label className="block">
             <span className="label">{t("upiIdLabel")}</span>
             <input name="upiId" className="input" defaultValue={upiId} placeholder="name@bank" />
