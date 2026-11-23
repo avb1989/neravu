@@ -5,10 +5,7 @@ import { fmtPeriod, rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { syncRentCharges } from "@/lib/ledger";
 import { MonthPicker } from "@/components/month-picker";
-import Link from "next/link";
 import { Card, PageHeader } from "@/components/ui";
-import { ownerMoneyWatch } from "@/lib/money-watch-server";
-import type { MsgKey } from "@/lib/i18n";
 
 export const metadata = { title: "Reports" };
 
@@ -25,7 +22,6 @@ export default async function ReportsPage({
   const range = monthRange(month)!;
   const trendStart = monthRange(shiftPeriod(month, -5))!.start;
 
-  const watch = await ownerMoneyWatch(owner.id, today());
   const [properties, charges, payments, expenses] = await Promise.all([
     db.property.findMany({
       where: { ownerId: owner.id },
@@ -99,43 +95,6 @@ export default async function ReportsPage({
           </>
         }
       />
-
-      {watch.length > 0 && (
-        <Card title={tr("mwTitle")} className="mb-6">
-          <div data-testid="money-watch">
-            <p className="mb-3 text-sm text-muted">{tr("mwSub")}</p>
-            {(["lose", "leak", "upside"] as const).map((g) => {
-              const items = watch.filter((w) => w.group === g);
-              if (!items.length) return null;
-              return (
-                <section key={g} className="mb-4 last:mb-0" data-testid={`mw-${g}`}>
-                  <h3 className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">{tr(`mwGroup_${g}` as MsgKey)}</h3>
-                  <ul className="divide-y divide-line rounded-xl border border-line">
-                    {items.map((w) => {
-                      const vars: Record<string, string | number> = { ...w.title.vars };
-                      if (w.item) {
-                        vars.what = `${tr(`rwItem_${w.item}` as MsgKey)}${vars.room ? ` · ${tr("rwRoom", { n: String(vars.room) })}` : ""}`;
-                        vars.price = rupees(Number(vars.price));
-                      }
-                      return (
-                        <li key={w.id} className="relative p-3 hover:bg-canvas" data-testid="mw-row">
-                          <p className={`text-2xl font-bold ${g === "upside" ? "text-brand-700" : "text-red-700"}`}>
-                            {rupees(w.amount)}{g === "upside" && <span className="text-sm font-semibold text-muted"> {tr("mwPerMonth")}</span>}
-                          </p>
-                          <p className="mt-0.5 text-sm text-ink">{tr(w.title.key as MsgKey, vars as never)}</p>
-                          <p className="mt-0.5 text-sm font-semibold text-brand-900">{tr(w.advice as MsgKey, vars as never)}</p>
-                          <Link href={w.href} className="row-link mt-1 inline-block text-sm font-semibold text-brand-600 underline">{tr("mwSee")}</Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </section>
-              );
-            })}
-            {watch.some((w) => w.item) && <p className="mt-2 text-xs text-muted">{tr("rwEstimateNote")}</p>}
-          </div>
-        </Card>
-      )}
 
       <Card title={tr("byProperty", { month: fmtPeriod(month, lang) })} padded={false} className="mb-6">
         <div className="overflow-x-auto">
