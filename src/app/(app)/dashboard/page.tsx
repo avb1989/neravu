@@ -124,28 +124,25 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     `${t.property.name}${t.bed ? ` · ${t.bed.room.number}${t.bed.label}` : ""}`;
 
 
-  if (properties.length === 0) {
-    return (
-      <>
-        <PageHeader title={t("welcome", { name: owner.name.split(" ")[0] })} subtitle={t("setupFirst")} />
-        <div className="grid gap-4 md:grid-cols-3">
-          {[
-            ["1", t("step1Title"), t("step1Body"), "/properties"],
-            ["2", t("step2Title"), t("step2Body"), "/properties"],
-            ["3", t("step3Title"), t("step3Body"), "/tenants/new"],
-          ].map(([n, title, body, href]) => (
-            <Link key={n} href={href} className="card block p-5 hover:border-brand-200">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-marigold-100 text-sm font-bold text-marigold-700">
-                {n}
-              </span>
-              <p className="mt-3 font-semibold text-brand-900">{title}</p>
-              <p className="mt-1 text-sm text-muted">{body}</p>
-            </Link>
-          ))}
-        </div>
-      </>
-    );
-  }
+  // A new owner with no PG yet sees the usual Home, with three setup steps on top. (It used to be a cut-down page with no tiles, so there was no way to reach More, Settings or Log out.)
+  const setup = properties.length === 0 ? (
+    <div className="mb-4" data-testid="setup-steps">
+      <p className="mb-3 text-sm text-muted">{t("setupFirst")}</p>
+      <div className="grid gap-3 md:grid-cols-3">
+        {[
+          ["1", t("step1Title"), t("step1Body"), "/properties"],
+          ["2", t("step2Title"), t("step2Body"), "/properties"],
+          ["3", t("step3Title"), t("step3Body"), "/tenants/new"],
+        ].map(([n, title, body, href]) => (
+          <Link key={n} href={href} className="card block p-4 hover:border-brand-200">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-marigold-100 text-sm font-bold text-marigold-700">{n}</span>
+            <p className="mt-2 font-semibold text-brand-900">{title}</p>
+            <p className="mt-1 text-sm text-muted">{body}</p>
+          </Link>
+        ))}
+      </div>
+    </div>
+  ) : null;
 
   // ---- Home tiles: one tile per job an owner reaches for, each opening straight on that job. ----
   const who = { owner: isOwner, roles: roles ?? [] };
@@ -217,7 +214,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
       />
-      <FirstWeekGuide
+      {setup}
+      {!setup && <FirstWeekGuide
         id={isOwner ? "owner" : "staff"}
         title={t("fwTitle")}
         sub={t("fwSub")}
@@ -235,9 +233,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 { href: "/expenses", title: t("fwC3"), hint: t("fwC3h") },
               ]
         }
-      />
+      />}
       <HomeHero
-        money={isOwner ? { title: t("hsHeroTitle"), received: rupees(collected), of: t("hsHeroOf", { amt: rupees(expected) }), pct: expected ? Math.round((collected / expected) * 100) : 0, dues: totalDues ? t("hsHeroDues", { amt: rupees(totalDues) }) : t("hsHeroNoDues"), duesHref: "/dashboard?v=coming" } : undefined}
+        money={isOwner && !setup ? { title: t("hsHeroTitle"), received: rupees(collected), of: t("hsHeroOf", { amt: rupees(expected) }), pct: expected ? Math.round((collected / expected) * 100) : 0, dues: totalDues ? t("hsHeroDues", { amt: rupees(totalDues) }) : t("hsHeroNoDues"), duesHref: "/dashboard?v=coming" } : undefined}
         actions={[
           { href: "/payments", label: t("qaCollect"), icon: navIcon("/payments"), primary: true },
           ...(isOwner ? [{ href: "/tenants/new", label: t("qaAddTenant"), icon: navIcon("/tenants") }, { href: "/expenses", label: t("qaExpense"), icon: navIcon("/expenses") }] : []),
