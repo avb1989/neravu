@@ -66,7 +66,7 @@ export async function fillDemo(db: Db, ownerId: string) {
   const beds: { id: string; propertyId: string; rent: number }[] = [];
   for (const p of props) {
     const property = await db.property.create({
-      data: { ownerId: owner.id, name: p.name, address: p.address, city: p.city },
+      data: { ownerId: owner.id, name: p.name, address: p.address, city: p.city, createdAt: addDays(today(), -90) }, // added a while ago, so empty beds have been empty for a while
     });
     for (const [number, floor, sharing, rent] of p.rooms) {
       const room = await db.room.create({
@@ -104,7 +104,9 @@ export async function fillDemo(db: Db, ownerId: string) {
     const bed = beds[order[i]];
     const moveIn = addDays(now, -daysAgo);
     const dueDay = Math.min(moveIn.getUTCDate(), 28);
-    const deposit = bed.rent * 2;
+    // One tenant pays less than the room rate, and one has a small deposit: both are things the Money watch points out.
+    const rent = i === 4 ? bed.rent - 1000 : bed.rent;
+    const deposit = i === 2 ? Math.round(bed.rent / 2) : bed.rent * 2;
     const tenant = await db.tenant.create({
       data: {
         ownerId: owner.id,
@@ -117,7 +119,7 @@ export async function fillDemo(db: Db, ownerId: string) {
         idNumber: `XXXX XXXX ${String(4000 + i * 37)}`,
         emergencyName: "Parent",
         emergencyPhone: "9000000000",
-        monthlyRent: bed.rent,
+        monthlyRent: rent,
         deposit,
         rentDueDay: dueDay,
         moveInDate: moveIn,
@@ -136,13 +138,13 @@ export async function fillDemo(db: Db, ownerId: string) {
         type: "RENT",
         period: p.period,
         description: `Rent for ${fmtPeriod(p.period)}`,
-        amount: bed.rent,
+        amount: rent,
         dueDate: p.dueDate,
       })),
     });
     // Deposit + first month at move-in.
     await db.payment.create({
-      data: { tenantId: tenant.id, amount: deposit + bed.rent, paidOn: moveIn, method: "UPI", reference: `UPI${100200 + i}` },
+      data: { tenantId: tenant.id, amount: deposit + rent, paidOn: moveIn, method: "UPI", reference: `UPI${100200 + i}` },
     });
     const later = periods.slice(1);
     const payCount =
@@ -151,7 +153,7 @@ export async function fillDemo(db: Db, ownerId: string) {
       await db.payment.create({
         data: {
           tenantId: tenant.id,
-          amount: bed.rent,
+          amount: rent,
           paidOn: addDays(later[k].dueDate, k % 3),
           method: k % 4 === 3 ? "CASH" : "UPI",
           reference: k % 4 === 3 ? null : `UPI${300400 + i * 10 + k}`,
@@ -160,9 +162,27 @@ export async function fillDemo(db: Db, ownerId: string) {
     }
     if (pattern === "partial" && later.length) {
       await db.payment.create({
-        data: { tenantId: tenant.id, amount: Math.round(bed.rent / 2), paidOn: later.at(-1)!.dueDate, method: "UPI" },
+        data: { tenantId: tenant.id, amount: Math.round(rent / 2), paidOn: later.at(-1)!.dueDate, method: "UPI" },
       });
     }
+  }
+
+  // Someone who moved out 20 days ago without paying the last two months: money that is slipping away.
+  {
+    const bed = beds[3];
+    const moveIn = addDays(now, -110);
+    const left = await db.tenant.create({
+      data: {
+        ownerId: owner.id, propertyId: bed.propertyId, bedId: bed.id, name: "Deepak Rao", phone: "9845011140", occupation: "Software engineer",
+        idType: "Aadhaar", idNumber: "XXXX XXXX 5521", emergencyName: "Parent", emergencyPhone: "9000000000",
+        monthlyRent: bed.rent, deposit: bed.rent, rentDueDay: Math.min(moveIn.getUTCDate(), 28), moveInDate: moveIn, status: "MOVED_OUT", moveOutDate: addDays(now, -20),
+      },
+    });
+    const ps = duePeriods({ moveIn, dueDay: Math.min(moveIn.getUTCDate(), 28), asOf: addDays(now, -20) });
+    await db.charge.createMany({ data: ps.map((p) => ({ tenantId: left.id, type: "RENT", period: p.period, description: `Rent for ${fmtPeriod(p.period)}`, amount: bed.rent, dueDate: p.dueDate })) });
+    await db.charge.create({ data: { tenantId: left.id, type: "DEPOSIT", description: "Security deposit", amount: bed.rent, dueDate: moveIn } });
+    await db.payment.create({ data: { tenantId: left.id, amount: bed.rent * 2, paidOn: moveIn, method: "UPI", reference: "UPI100999" } });
+    for (const p of ps.slice(1, -2)) await db.payment.create({ data: { tenantId: left.id, amount: bed.rent, paidOn: p.dueDate, method: "UPI", reference: `UPI55${p.period.replace("-", "")}` } });
   }
 
   const propertyIds = [...new Set(beds.map((b) => b.propertyId))];
@@ -201,7 +221,10 @@ export async function fillDemo(db: Db, ownerId: string) {
   const someone = await db.tenant.findFirst({ where: { ownerId, status: "ACTIVE" }, orderBy: { name: "asc" } });
   if (someone) {
     await db.payment.create({
-      data: { tenantId: someone.id, amount: 1500, paidOn: now, method: "CASH", note: "Part payment", recordedByStaffId: staff.id, recordedByName: staff.name },
+      data: { tenantId: someone.id, amount: 1500, paidOn: addDays(now, -9), method: "CASH", note: "Part payment", recordedByStaffId: staff.id, recordedByName: staff.name },
+    });
+    await db.payment.create({
+      data: { tenantId: someone.id, amount: 2700, paidOn: addDays(now, -6), method: "CASH", note: "Part payment", recordedByStaffId: staff.id, recordedByName: staff.name },
     });
   }
   // A UPI ID so My PG links show the Pay button, and one tenant who says they paid (Option A).
@@ -221,6 +244,15 @@ export async function fillDemo(db: Db, ownerId: string) {
   });
   if (someone) {
     await db.complaint.create({ data: { ownerId, tenantId: someone.id, propertyId: someone.propertyId, title: "Geyser not heating", details: "Bathroom on 2nd floor" } });
+    // Repairs that keep coming back: the Money watch asks "repair or replace?".
+    const repairs: [string, number, number][] = [
+      ["AC not cooling", 3500, 150], ["AC gas leak", 4200, 80], ["AC making noise again", 3800, 15],
+      ["Fridge not cooling", 9000, 120], ["Fridge compressor stopped", 6200, 25],
+      ["Fan noise", 600, 10],
+    ];
+    for (const [title, cost, ago] of repairs) {
+      await db.complaint.create({ data: { ownerId, tenantId: someone.id, propertyId: someone.propertyId, title, status: "RESOLVED", actualCost: cost, completedAt: addDays(now, -ago + 1), resolvedAt: addDays(now, -ago + 1), createdAt: addDays(now, -ago) } });
+    }
   }
   await db.joinRequest.create({
     data: {
