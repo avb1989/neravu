@@ -8,7 +8,7 @@ import { getT } from "@/lib/i18n/server";
 import { PAY_MODES } from "@/lib/pay-mode";
 import { testCredentials } from "@/lib/razorpay";
 import { decryptSecret, encryptSecret } from "@/lib/secrets";
-import { isValidUpiId } from "@/lib/upi";
+import { isValidUpiId, parseUpiQr } from "@/lib/upi";
 import type { FormState } from "@/components/action-form";
 
 export async function savePaymentSettings(_: FormState, fd: FormData): Promise<FormState> {
@@ -17,11 +17,14 @@ export async function savePaymentSettings(_: FormState, fd: FormData): Promise<F
   const mode = str(fd, "mode");
   if (!PAY_MODES.includes(mode as never)) return { error: t("payHowTitle") };
 
-  const upiId = optStr(fd, "upiId");
+  // With a QR code, the UPI ID is the one inside the QR.
+  const qr = mode === "QR" ? parseUpiQr(optStr(fd, "payQr") ?? "") : null;
+  if (mode === "QR" && !qr) return { error: t("qrNeeded") };
+  const upiId = qr ? qr.upiId : optStr(fd, "upiId");
   if (upiId && !isValidUpiId(upiId)) return { error: t("upiInvalid") };
   if (mode === "UPI" && !upiId) return { error: t("upiNeeded") };
 
-  const data: Record<string, unknown> = { paymentMode: mode, upiId };
+  const data: Record<string, unknown> = { paymentMode: mode, upiId, ...(qr ? { payQr: qr.text } : {}) };
 
   if (mode === "RAZORPAY") {
     const saved = await db.owner.findUnique({

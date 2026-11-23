@@ -19,6 +19,8 @@ import { taggedRupees } from "@/lib/paycode";
 import type { MsgKey } from "@/lib/i18n";
 import { ActionForm } from "@/components/action-form";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { parseUpiQr } from "@/lib/upi";
+import { qrDataUrl } from "@/lib/qr";
 import { PaymentSettingsForm } from "@/components/payment-settings-form";
 import { TextSizeToggle } from "@/components/text-size-toggle";
 import { Card, Field, PageHeader, Badge, TILE_CLASS, TileLabel } from "@/components/ui";
@@ -34,7 +36,7 @@ export default async function SettingsPage() {
   const large = (await cookies()).get("neravu_text")?.value === "lg";
   const full = await db.owner.findUnique({
     where: { id: owner.id },
-    select: { upiId: true, payConfirm: true, bankInbox: true, bankLast4: true, bankForwardNote: true },
+    select: { upiId: true, payQr: true, payConfirm: true, bankInbox: true, bankLast4: true, bankForwardNote: true },
   });
   const inboxDomain = process.env.INBOUND_EMAIL_DOMAIN;
   const inbox = full?.bankInbox && inboxDomain ? `pay-${full.bankInbox}@${inboxDomain}` : null;
@@ -44,7 +46,9 @@ export default async function SettingsPage() {
     : [];
   const staying = await db.tenant.count({ where: { ownerId: owner.id, status: "ACTIVE" } });
   const hasTest = TESTING_PHASE ? await hasTestData(owner.id) : false;
-  const mode = (["NONE", "UPI", "RAZORPAY"].includes(owner.paymentMode) ? owner.paymentMode : "UPI") as "NONE" | "UPI" | "RAZORPAY";
+  const mode = (["NONE", "UPI", "QR", "RAZORPAY"].includes(owner.paymentMode) ? owner.paymentMode : "UPI") as "NONE" | "UPI" | "QR" | "RAZORPAY";
+  const savedQr = full?.payQr ? parseUpiQr(full.payQr) : null;
+  const savedQrImage = savedQr ? await qrDataUrl(savedQr.text, 240) : null;
   return (
     <>
       <PageHeader title={t("settingsTitle")} subtitle={t("settingsSub")} />
@@ -104,10 +108,11 @@ export default async function SettingsPage() {
             )}
         </div>
         <div className="contents">
-            <SheetButton label={<TileLabel icon="💳" title={t("payHowTitle")} hint={mode} />} title={t("payHowTitle")} className={TILE_CLASS} wide testid="tile-payhow">
+            <SheetButton label={<TileLabel icon="💳" title={t("payHowTitle")} hint={mode === "QR" ? t("modeQrShort") : mode} />} title={t("payHowTitle")} className={TILE_CLASS} wide testid="tile-payhow">
               <PaymentSettingsForm
                 initialMode={mode}
                 upiId={full?.upiId ?? ""}
+                savedQr={savedQr ? { text: savedQr.text, upiId: savedQr.upiId, name: savedQr.name, image: savedQrImage! } : null}
                 razorpayKeyId={owner.razorpayKeyId ?? ""}
                 razorpayEnabled={owner.razorpayEnabled}
                 webhookUrl={`${await appOrigin()}/api/webhooks/razorpay/${owner.id}`}

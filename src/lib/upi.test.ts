@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isIos, upiAppLinks, upiLink } from "./upi";
+import { isIos, parseUpiQr, upiAppLinks, upiLink } from "./upi";
 
 const o = { upiId: "pg@okbank", name: "Sunrise PG", amount: "6999.77", note: "Rent Ravi" };
 
@@ -25,5 +25,20 @@ describe("upi links", () => {
     expect(isIos("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15")).toBe(true);
     expect(isIos("Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Chrome/120")).toBe(false);
     expect(isIos(null)).toBe(false);
+  });
+});
+
+describe("parseUpiQr", () => {
+  it("reads the UPI ID and name from a UPI payment QR", () => {
+    const r = parseUpiQr("upi://pay?pa=shop123@unitype&pn=A%20B%20%20C&cu=INR&sig=abc");
+    expect(r?.upiId).toBe("shop123@unitype");
+    expect(r?.name).toBe("A B C");
+  });
+  it("refuses anything that is not a upi://pay QR", () => {
+    expect(parseUpiQr("https://example.com/pay")).toBeNull();
+    expect(parseUpiQr("upi://mandate?pa=a@b")).toBeNull();
+    expect(parseUpiQr("upi://pay?pn=NoId")).toBeNull();
+    expect(parseUpiQr("upi://pay?pa=not an id")).toBeNull();
+    expect(parseUpiQr("upi://pay?pa=a@b&x=" + "z".repeat(1100))).toBeNull();
   });
 });

@@ -41,3 +41,21 @@ export function upiLink(opts: LinkOpts): string {
     .join("&");
   return `upi://pay?${q}`;
 }
+
+/**
+ * Read the text inside a UPI QR code (upi://pay?pa=...&pn=...). Gives the UPI ID and the payee name, or null when it is not a UPI payment QR.
+ * Only the upi://pay scheme is accepted, so nothing else can be put on a tenant's pay page through this.
+ */
+export function parseUpiQr(text: string): { text: string; upiId: string; name: string } | null {
+  const t = text.trim();
+  if (t.length > 1000 || !/^upi:\/\/pay\?/i.test(t)) return null;
+  let q: URLSearchParams;
+  try {
+    q = new URLSearchParams(t.slice(t.indexOf("?") + 1));
+  } catch {
+    return null;
+  }
+  const upiId = (q.get("pa") ?? "").trim();
+  if (!isValidUpiId(upiId)) return null;
+  return { text: t, upiId, name: (q.get("pn") ?? "").replace(/\s+/g, " ").trim().slice(0, 80) };
+}

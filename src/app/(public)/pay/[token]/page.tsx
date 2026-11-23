@@ -32,6 +32,9 @@ import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
 import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { isUpiMode } from "@/lib/pay-mode";
+import { parseUpiQr } from "@/lib/upi";
+import { qrDataUrl } from "@/lib/qr";
 import { CopyButton } from "@/components/copy-button";
 import { PayOnlineButton } from "@/components/pay-online-button";
 import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
@@ -76,7 +79,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       idNumber: true,
       rentDueDay: true,
       bed: { select: { label: true, room: { select: { number: true } } } },
-      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, razorpayEnabled: true, payConfirm: true, houseRules: true, noticeDays: true } },
+      owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, payQr: true, razorpayEnabled: true, payConfirm: true, houseRules: true, noticeDays: true } },
       property: { select: { name: true, address: true, city: true } },
     },
   });
@@ -118,7 +121,10 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const fresh = receipts.find((p) => p.amount > 0 && p.screenshot && Date.now() - p.createdAt.getTime() < 30_000) ?? null;
   const rzp = o.paymentMode === "RAZORPAY" && o.razorpayEnabled;
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
-  const upiId = !rzp && o.paymentMode === "UPI" ? o.upiId : null;
+  const upiId = !rzp && isUpiMode(o.paymentMode) ? o.upiId : null;
+  // The owner's own QR code, when that is how they chose to be paid.
+  const ownerQr = !rzp && o.paymentMode === "QR" && o.payQr ? parseUpiQr(o.payQr) : null;
+  const ownerQrImage = ownerQr ? await qrDataUrl(ownerQr.text, 480) : null;
   const room = tenant.bed?.room.number ?? null;
   const pays = open.map((c) => ({ c }));
   const label = (c: { type: string; period: string | null; description: string }) => {
@@ -211,6 +217,16 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           {upiId && open.length > 0 && !rzp && (
             <Card>
               <div className="text-center" data-testid="upi-id-card">
+                {ownerQr && ownerQrImage && (
+                  <div className="mb-4" data-testid="owner-qr">
+                    <p className="text-sm font-semibold text-brand-900">{t("pxQrScan")}</p>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={ownerQrImage} alt={t("qrAlt")} className="mx-auto mt-2 h-60 w-60 rounded-xl bg-white p-2 ring-1 ring-line" />
+                    {ownerQr.name && <p className="mt-1 text-sm text-ink">{ownerQr.name}</p>}
+                    <a href={ownerQrImage} download="pay-qr.png" className="btn-secondary btn-sm mt-2 inline-flex" data-testid="owner-qr-save">{t("pxQrSave")}</a>
+                    <p className="mt-1 text-xs text-muted">{t("pxQrSaveHint")}</p>
+                  </div>
+                )}
                 <p className="text-xs font-semibold tracking-wide text-muted uppercase">{t("pxPayTo")}</p>
                 <p className="mt-1 text-xl font-bold break-all text-brand-900" data-testid="owner-upi">{upiId}</p>
                 <div className="mt-2 flex justify-center"><CopyButton text={upiId} label={t("mpCopyId")} /></div>
