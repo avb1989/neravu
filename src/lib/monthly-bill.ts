@@ -1,3 +1,4 @@
+import { isUpiMode } from "./pay-mode";
 import "server-only";
 import { db } from "./db";
 import { summarizeLedger } from "./billing";
@@ -60,7 +61,7 @@ export async function billMessage(ownerId: string, tenantId: string, fallbackLan
     })
     .join(", ");
   const token = (await payTokens(ownerId, [tn.id])).get(tn.id);
-  const upi = tn.owner.paymentMode === "UPI";
+  const upi = isUpiMode(tn.owner.paymentMode);
   const issued = upi ? await issueAmount(ownerId, tn.id, s.outstanding) : null;
   const text = t("billMsg", {
     name: tn.name.split(" ")[0],
