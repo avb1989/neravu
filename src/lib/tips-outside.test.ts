@@ -1,0 +1,49 @@
+import { describe, expect, it } from "vitest";
+import { forecastSignals, heatTip, rainTip, seasonTip, type Day } from "./tips-outside";
+
+const day = (i: number, max: number, rain = 0): Day => ({ date: `2026-04-${10 + i}`, max, min: max - 8, rain });
+
+describe("forecastSignals", () => {
+  it("finds the first hot day and the hottest in the week", () => {
+    const s = forecastSignals([day(0, 31), day(1, 33), day(2, 35), day(3, 37), day(4, 34), day(5, 30), day(6, 30)]);
+    expect(s.heat).toEqual({ startsIn: 2, max: 37 });
+    expect(s.rain).toBeNull();
+  });
+  it("finds heavy rain only in the next three days", () => {
+    expect(forecastSignals([day(0, 28, 2), day(1, 28, 25), day(2, 28, 4)]).rain).toEqual({ startsIn: 1, mm: 25 });
+    expect(forecastSignals([day(0, 28), day(1, 28), day(2, 28), day(3, 28, 40)]).rain).toBeNull();
+  });
+  it("says nothing on an ordinary week", () => {
+    expect(forecastSignals(Array.from({ length: 7 }, (_, i) => day(i, 29, 1)))).toEqual({ heat: null, rain: null });
+  });
+});
+
+describe("heatTip and rainTip", () => {
+  it("only speaks about heat when the PG has ACs, and is bigger when ACs have failed before", () => {
+    const base = { city: "Bengaluru", startsIn: 2, max: 36, acs: 5, acRepairs: 0, tenants: 20 };
+    expect(heatTip({ ...base, acs: 0 })).toBeNull();
+    expect(heatTip({ ...base, acRepairs: 3 })!.score).toBeGreaterThan(heatTip(base)!.score);
+    expect(heatTip(base)!.kind).toBe("out");
+  });
+  it("is sure about tomorrow's rain and less sure about a distant forecast", () => {
+    expect(rainTip({ city: "Pune", startsIn: 0, mm: 40, leaks: 0, tenants: 10 }).sure.n).toBe(3);
+    expect(rainTip({ city: "Pune", startsIn: 3, mm: 40, leaks: 0, tenants: 10 }).sure.n).toBe(2);
+  });
+  it("names no source in anything shown", () => {
+    const t = rainTip({ city: "Pune", startsIn: 1, mm: 40, leaks: 1, tenants: 10 });
+    expect(JSON.stringify(t).toLowerCase()).not.toMatch(/open-meteo|imd|met office|government/);
+  });
+});
+
+describe("seasonTip", () => {
+  const base = { now: new Date("2026-04-20T10:00:00Z"), vacantBeds: 4, vacantRent: 30000, totalBeds: 20, pgMonthlyRent: 150000 };
+  it("speaks in the weeks before June when beds are empty", () => {
+    const t = seasonTip(base)!;
+    expect(t.kind).toBe("in");
+    expect(t.head.vars?.weeks).toBe(6);
+  });
+  it("stays quiet in other months or with no empty bed", () => {
+    expect(seasonTip({ ...base, now: new Date("2026-11-20T10:00:00Z") })).toBeNull();
+    expect(seasonTip({ ...base, vacantBeds: 0 })).toBeNull();
+  });
+});

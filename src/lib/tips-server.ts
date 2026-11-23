@@ -3,6 +3,9 @@ import { db } from "./db";
 import { bedsView, leakageView } from "./money";
 import { ownerReplaceWatch } from "./replace-watch-server";
 import { diffDays, today } from "./dates";
+import { cityForecast } from "./weather";
+import { forecastSignals, heatTip, rainTip, seasonTip } from "./tips-outside";
+import { detectItem } from "./replace-watch";
 import { emptyBedTip, jobRisk, jobTip, overDepositTip, rankTips, repairTip, type Tip } from "./tips";
 
 const SHARED_ITEMS = ["GEYSER", "RO", "PUMP", "INVERTER", "WASHER", "ROUTER"];
@@ -87,6 +90,29 @@ export async function ownerTips(ownerId: string, now = new Date()): Promise<Tip[
     const people = tenants.filter((t) => !j.propertyId || t.propertyId === j.propertyId).length;
     tips.push(jobTip({ id: j.id, title: j.title, overdueDays: diffDays(asOf, j.nextDue), everyDays: j.everyDays, cost: j.cost, people: Math.max(1, people), risk: jobRisk(j.title), pgMonthlyRent }));
   }
+
+  // 5. From outside: the weather in the PG's city, and the time of year.
+  const [props, assets, past] = await Promise.all([
+    db.property.findMany({ where: { ownerId }, select: { id: true, city: true } }),
+    db.asset.findMany({ where: { ownerId, kind: "AC" }, select: { propertyId: true } }),
+    db.complaint.findMany({ where: { ownerId, createdAt: { gte: new Date(now.getTime() - 365 * 86400000) } }, select: { title: true, details: true, propertyId: true } }),
+  ]);
+  const cityOf = new Map(props.map((p) => [p.id, (p.city ?? "").trim()]));
+  const cities = [...new Set(props.map((p) => (p.city ?? "").trim()).filter(Boolean))];
+  const heatAt = Number(process.env.TIPS_HEAT_C) || 34;
+  const forecasts = await Promise.all(cities.map(async (c) => [c, await cityForecast(c)] as const));
+  for (const [city, days] of forecasts) {
+    if (!days) continue;
+    const ids = new Set(props.filter((p) => (p.city ?? "").trim() === city).map((p) => p.id));
+    const here = tenants.filter((t) => ids.has(t.propertyId)).length;
+    if (!here) continue;
+    const sig = forecastSignals(days, heatAt);
+    const mine = past.filter((c) => c.propertyId && ids.has(c.propertyId));
+    const acs = assets.filter((a) => a.propertyId && ids.has(a.propertyId)).length + (mine.some((c) => detectItem(c.title, c.details) === "AC") ? 1 : 0);
+    if (sig.heat) tips.push(heatTip({ city, startsIn: sig.heat.startsIn, max: sig.heat.max, acs, acRepairs: mine.filter((c) => detectItem(c.title, c.details) === "AC").length, tenants: here }));
+    if (sig.rain) tips.push(rainTip({ city, startsIn: sig.rain.startsIn, mm: sig.rain.mm, leaks: mine.filter((c) => /leak|seep|damp|ceiling|roof|terrace|ಸೋರಿಕೆ|ತೇವ|లీక్|टपक|लीक|सीलन/i.test(`${c.title} ${c.details ?? ""}`)).length, tenants: here }));
+  }
+  tips.push(seasonTip({ now, vacantBeds: beds.vacant, vacantRent: beds.vacantRent, totalBeds: beds.total, pgMonthlyRent }));
 
   const hide = new Set(hidden.map((h) => h.key));
   return rankTips(tips.filter((t) => !t || !hide.has(t.id)));
