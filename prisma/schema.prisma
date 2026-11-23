@@ -55,7 +55,7 @@ model Owner {
   emailVerifiedAt          DateTime?
   // How tenants pay: NONE (collect yourself) | UPI (direct to your UPI ID) | RAZORPAY (your own Razorpay account)
   paymentMode              String            @default("UPI")
-  // Set by the admin: show a "Pay in your UPI app" button (UPI link with the amount) on the tenant pay page
+  // Not used any more. The "Pay in UPI app" button was removed; the column stays because its migration already ran in production.
   upiAppLink               Boolean           @default(false)
   razorpayKeyId            String?
   // AES-256-GCM encrypted; never shown again after saving
