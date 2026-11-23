@@ -9,7 +9,7 @@ import { TipsDeck, type DeckCard } from "@/components/tips-deck";
 
 export const metadata = { title: "PG Tips" };
 
-const MONEY_VARS = new Set(["owed", "deposit", "amt", "price"]);
+const MONEY_VARS = new Set(["owed", "deposit", "amt", "price", "paid", "market", "rise", "fair"]);
 const ICON: Record<string, string> = { money: "💰", soon: "⏰", worse: "📈", people: "👥", repeats: "🔁", risk: "⚠️", beds: "🛏️", pattern: "🔁" };
 const FACTOR_LABEL: Record<string, MsgKey> = { money: "tfMoney", soon: "tfSoon", worse: "tfWorse", people: "tfPeople", repeats: "tfRepeats", risk: "tfRisk", beds: "tfBeds", pattern: "tfPattern" };
 const LEVEL_LABEL = { BIG: "tipsBig", MEDIUM: "tipsMedium", SMALL: "tipsSmall" } as const;
@@ -48,6 +48,9 @@ export default async function TipsPage() {
     sureNote: say(x.sure.note),
     action: say(x.action),
     // What goes to a fellow owner: no names, no room numbers, and a small neravu line.
+    sample: x.sample,
+    sampleLabel: x.sample ? t("tipsApiNeeded") : undefined,
+    sampleNote: x.sample ? t("tipsSampleNote") : undefined,
     shareUrl: `https://wa.me/?text=${encodeURIComponent(`${say(x.share)}\n\n${t("tipsShareTail")} https://neravupg.com`)}`,
   });
 
@@ -57,7 +60,7 @@ export default async function TipsPage() {
       {tips.length === 0 ? (
         <EmptyState title={t("tipsEmptyTitle")} body={t("tipsEmptyBody")} />
       ) : (
-        <TipsDeck cards={tips.map(card)} text={{ howBig: t("tipsHowBig"), notNow: t("tipsNotNow"), share: t("tipsShare"), swipe: t("tipsSwipe"), count: t("tipsCount", { n: "{n}", total: "{total}" }) }} />
+        <TipsDeck cards={tips.map(card)} text={{ howBig: t("tipsHowBig"), notNow: t("tipsNotNow"), share: t("tipsShare"), swipe: t("tipsSwipe"), sampleOnly: t("tipsSampleBtn"), count: t("tipsCount", { n: "{n}", total: "{total}" }) }} />
       )}
     </>
   );
