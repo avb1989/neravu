@@ -2,13 +2,15 @@
 
 import { useActionState, startTransition, useState } from "react";
 import { savePaymentSettings, removeRazorpay } from "@/app/actions/payment-settings";
+import { QrUpload } from "@/components/qr-upload";
 import { CopyButton } from "@/components/copy-button";
 import { useT } from "@/lib/i18n/client";
 import type { MsgKey } from "@/lib/i18n";
 
-type Mode = "NONE" | "UPI" | "RAZORPAY";
+type Mode = "NONE" | "UPI" | "QR" | "RAZORPAY";
 const MODES: { value: Mode; label: MsgKey; desc: MsgKey }[] = [
   { value: "UPI", label: "modeUpi", desc: "modeUpiDesc" },
+  { value: "QR", label: "modeQr", desc: "modeQrDesc" },
   { value: "RAZORPAY", label: "modeRzp", desc: "modeRzpDesc" },
   { value: "NONE", label: "modeNone", desc: "modeNoneDesc" },
 ];
@@ -16,12 +18,14 @@ const MODES: { value: Mode; label: MsgKey; desc: MsgKey }[] = [
 export function PaymentSettingsForm({
   initialMode,
   upiId,
+  savedQr,
   razorpayKeyId,
   razorpayEnabled,
   webhookUrl,
 }: {
   initialMode: Mode;
   upiId: string;
+  savedQr: { text: string; upiId: string; name: string; image: string } | null;
   razorpayKeyId: string;
   razorpayEnabled: boolean;
   webhookUrl: string;
@@ -54,6 +58,8 @@ export function PaymentSettingsForm({
             </label>
           ))}
         </fieldset>
+
+        {mode === "QR" && <QrUpload saved={savedQr} />}
 
         {(mode === "UPI" || mode === "RAZORPAY") && (
           <label className="block">
