@@ -3,6 +3,7 @@
  * The search box on Home narrows the tiles with these, so "kiraya", "bill", "khali" or "ಬಾಕಿ" finds the right tile.
  */
 export const TILE_KEYWORDS: Record<string, string> = {
+  tips: "tips tip advice advise suggestion suggestions insight insights idea ideas earn save saving profit loss money salah sujhav sujhaav fayda bachat ಸಲಹೆ ಉಳಿತಾಯ సలహా ఆదా सलाह बचत टिप्स ಟಿಪ್ಸ್ టిప్స్",
   dash: "dashboard overview summary month money income profit loss report total business status hisab hisaab nafa munafa labh dashboard लाभ मुनाफा हिसाब ಲಾಭ ಲೆಕ್ಕ లాభం లెక్క",
   today: "today tasks task todo to-do jobs job work list daily pending kaam aaj kelasa ivattu pani eroju आज काम ಇವತ್ತು ಕೆಲಸ ఈరోజు పని",
   collect: "collect collection dues due rent pending owe owes outstanding balance money paid cash upi baki baaki bakaya kiraya kiraaya bhada vasooli vasuli badige adde बाकी किराया वसूली ಬಾಕಿ ಬಾಡಿಗೆ ವಸೂಲಿ బాకీ అద్దె వసూలు",

@@ -105,6 +105,7 @@ model Owner {
   onboardedBy              String?
   // The account is paused: nobody on it can sign in until it is switched back on.
   blockedAt                DateTime?
+  tipDismissals            TipDismissal[]
 }
 
 model Property {
@@ -1137,4 +1138,16 @@ model Notice {
   createdAt  DateTime @default(now())
 
   @@index([ownerId, createdAt])
+}
+
+/// "Not now" on a PG Tip: the tip stays hidden until `until`.
+model TipDismissal {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  key       String
+  until     DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([ownerId, key])
 }

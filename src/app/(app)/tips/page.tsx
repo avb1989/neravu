@@ -1,0 +1,61 @@
+import { requireCap } from "@/lib/auth";
+import { rupees } from "@/lib/format";
+import { getT } from "@/lib/i18n/server";
+import type { MsgKey } from "@/lib/i18n";
+import { ownerTips } from "@/lib/tips-server";
+import type { Msg, Tip } from "@/lib/tips";
+import { EmptyState, PageHeader } from "@/components/ui";
+import { TipsDeck, type DeckCard } from "@/components/tips-deck";
+
+export const metadata = { title: "PG Tips" };
+
+const MONEY_VARS = new Set(["owed", "deposit", "amt", "price"]);
+const ICON: Record<string, string> = { money: "💰", soon: "⏰", worse: "📈", people: "👥", repeats: "🔁", risk: "⚠️", beds: "🛏️", pattern: "🔁" };
+const FACTOR_LABEL: Record<string, MsgKey> = { money: "tfMoney", soon: "tfSoon", worse: "tfWorse", people: "tfPeople", repeats: "tfRepeats", risk: "tfRisk", beds: "tfBeds", pattern: "tfPattern" };
+const LEVEL_LABEL = { BIG: "tipsBig", MEDIUM: "tipsMedium", SMALL: "tipsSmall" } as const;
+
+export default async function TipsPage() {
+  const owner = await requireCap("reports.view");
+  const { t } = await getT();
+  const tips = await ownerTips(owner.id);
+
+  // Turn a message (key and values) into words: rupees are formatted and an appliance is named in the owner's language.
+  const say = (m: Msg): string => {
+    const vars: Record<string, string | number> = {};
+    for (const [k, v] of Object.entries(m.vars ?? {})) vars[k] = MONEY_VARS.has(k) && typeof v === "number" ? rupees(v) : v;
+    if (typeof vars.item === "string") {
+      const room = String(vars.room ?? "");
+      vars.what = `${t(`rwItem_${vars.item}` as MsgKey)}${room ? ` · ${t("rwRoom", { n: room })}` : ""}`;
+    }
+    return t(m.key as MsgKey, vars as never);
+  };
+  const plain = (n: number) => rupees(n);
+  const card = (x: Tip): DeckCard => ({
+    id: x.id,
+    kind: x.kind,
+    typeLabel: t(x.kind === "in" ? "tipsEarn" : "tipsSave"),
+    head: say(x.head),
+    amount: "money" in x.amount ? plain(x.amount.money) : say(x.amount.text),
+    amountLabel: say(x.amountLabel),
+    level: x.level,
+    levelLabel: t(LEVEL_LABEL[x.level]),
+    factors: x.factors.map((f) => ({ icon: ICON[f.key], label: t(FACTOR_LABEL[f.key]), n: f.n, note: say(f.note) })),
+    sureN: x.sure.n,
+    sureLabel: t("tipsSure"),
+    sureNote: say(x.sure.note),
+    action: say(x.action),
+    // What goes to a fellow owner: no names, no room numbers, and a small neravu line.
+    shareUrl: `https://wa.me/?text=${encodeURIComponent(`${say(x.share)}\n\n${t("tipsShareTail")} https://neravupg.com`)}`,
+  });
+
+  return (
+    <>
+      <PageHeader title={t("tipsTitle")} subtitle={t("tipsSub")} />
+      {tips.length === 0 ? (
+        <EmptyState title={t("tipsEmptyTitle")} body={t("tipsEmptyBody")} />
+      ) : (
+        <TipsDeck cards={tips.map(card)} text={{ howBig: t("tipsHowBig"), notNow: t("tipsNotNow"), share: t("tipsShare"), swipe: t("tipsSwipe"), count: t("tipsCount", { n: "{n}", total: "{total}" }) }} />
+      )}
+    </>
+  );
+}
