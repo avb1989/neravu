@@ -1,3 +1,4 @@
+import { VoicePlayer } from "@/components/voice-player";
 import { ReceiptDownload } from "@/components/receipt-download";
 import { earliestMoveOut } from "@/lib/notice";
 import { AgreementDoc } from "@/components/agreement-doc";
@@ -381,7 +382,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                     <span className="rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold">{t(`cmp_${ticket.status}` as MsgKey)}</span>
                   </div>
                   {ticket.details && <p className="mt-1 text-sm text-muted">{ticket.details}</p>}
-                  {ticket.audioMime && <audio src={"/pay/" + token + "/complaints/" + ticket.id + "/audio"} controls preload="none" className="mt-2 max-w-full" />}
+                  {ticket.audioMime && <div className="mt-2"><VoicePlayer src={"/pay/" + token + "/complaints/" + ticket.id + "/audio"} cantPlay={t("mtAudioCantPlay")} /></div>}
                   <p className="mt-1 text-xs text-muted">{t("mtReported", { date: fmtDate(ticket.createdAt, lang) })}</p>
                   {(() => {
                     // Reported, then someone on it (with the visit day if one is set), then fixed. Nothing about who or what it cost.

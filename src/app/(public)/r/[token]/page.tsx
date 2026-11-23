@@ -1,3 +1,4 @@
+import { VoicePlayer } from "@/components/voice-player";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { asLang, makeT } from "@/lib/i18n";
@@ -44,7 +45,7 @@ export default async function RepairSharePage({ params }: { params: Promise<{ to
           <img src={`/r/${token}/photo`} alt={c.title} className="max-h-96 w-full rounded-xl object-contain" data-testid="share-photo" />
         )}
         {c.videoMime && <video src={`/r/${token}/video`} controls playsInline preload="metadata" className="max-h-96 w-full rounded-xl bg-black" data-testid="share-video" />}
-        {c.audioMime && <audio src={`/r/${token}/audio`} controls preload="none" className="w-full" data-testid="share-audio" />}
+        {c.audioMime && <VoicePlayer src={`/r/${token}/audio`} cantPlay={t("mtAudioCantPlay")} className="w-full" testid="share-audio" />}
       </div>
       <p className="mt-4 text-xs text-muted">{t("rpPublicNote")}</p>
     </Card>

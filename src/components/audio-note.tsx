@@ -41,6 +41,7 @@ export function AudioNote({ name = "audio" }: { name?: string }) {
     } catch { setError("Microphone permission was not granted."); }
   };
   return <div className="space-y-2">
+    <p className="rounded-lg bg-marigold-100 px-3 py-2 text-sm font-medium text-brand-900" data-testid="audio-tip">{T("mtAudioTip")}</p>
     <input ref={input} name={name} type="file" accept="audio/*" className="input" aria-label={T("mtAttachAudio")} />
     <div className="flex items-center gap-2">
       {!recording ? <button type="button" className="btn-secondary btn-sm" onClick={start}><AppIcon name="mic" className="h-4 w-4" /> {T("mtRecordVoice")}</button> : <button type="button" className="btn-danger btn-sm" onClick={stop}>{T("mtStopRecording")} · {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,"0")}</button>}

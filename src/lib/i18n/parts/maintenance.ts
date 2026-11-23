@@ -190,4 +190,6 @@ export const maintenance = {
   waC_added: { en: "Added", kn: "ಸೇರಿಸಲಾಗಿದೆ", te: "చేర్చారు", hi: "जोड़ा" },
   waC_changed: { en: "Changed", kn: "ಬದಲಿಸಲಾಗಿದೆ", te: "మార్చారు", hi: "बदला" },
   waC_removed: { en: "Removed", kn: "ತೆಗೆಯಲಾಗಿದೆ", te: "తీసివేశారు", hi: "हटाया" },
+  mtAudioTip: { en: "Speak clearly: what is broken, which room or floor, and since when. This voice note goes to the repair person exactly as you record it.", kn: "ಸ್ಪಷ್ಟವಾಗಿ ಹೇಳಿ: ಏನು ಕೆಟ್ಟಿದೆ, ಯಾವ ರೂಮ್ ಅಥವಾ ಫ್ಲೋರ್, ಮತ್ತು ಯಾವಾಗಿನಿಂದ. ನೀವು ರೆಕಾರ್ಡ್ ಮಾಡಿದ ಹಾಗೆಯೇ ಈ ವಾಯ್ಸ್ ನೋಟ್ ರಿಪೇರಿ ಮಾಡುವವರಿಗೆ ಹೋಗುತ್ತದೆ.", te: "స్పష్టంగా చెప్పండి: ఏమి పాడైంది, ఏ రూమ్ లేదా ఫ్లోర్, ఎప్పటినుండి. మీరు రికార్డ్ చేసినట్లే ఈ వాయిస్ నోట్ రిపేర్ చేసేవారికి వెళ్తుంది.", hi: "साफ़ बोलें: क्या खराब है, कौन सा रूम या फ्लोर, और कब से। आपने जैसा रिकॉर्ड किया, यह वॉयस नोट वैसा ही रिपेयर करने वाले को जाएगा।" },
+  mtAudioCantPlay: { en: "Cannot play it here? Open the voice note", kn: "ಇಲ್ಲಿ ಪ್ಲೇ ಆಗುತ್ತಿಲ್ಲವೇ? ವಾಯ್ಸ್ ನೋಟ್ ತೆರೆಯಿರಿ", te: "ఇక్కడ ప్లే కావడం లేదా? వాయిస్ నోట్ తెరవండి", hi: "यहाँ नहीं चल रहा? वॉयस नोट खोलें" },
 } satisfies Part;
