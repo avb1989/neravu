@@ -1,3 +1,4 @@
+import { VoicePlayer } from "@/components/voice-player";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { can, requireActor } from "@/lib/auth";
@@ -139,7 +140,7 @@ export default async function ComplaintsPage() {
                           <div className="mt-2 flex flex-wrap items-start gap-3">
                             {c.photoMime && <PhotoThumb src={`/complaints/${c.id}/photo`} alt={t("cmpPhoto")} className="h-14 w-14" />}
                             {c.videoMime && <video src={`/complaints/${c.id}/video`} controls playsInline preload="metadata" className="h-32 max-w-56 rounded-lg bg-black" aria-label={t("cmpVideo")} data-testid="complaint-video" />}
-                            {c.audioMime && <audio src={`/complaints/${c.id}/audio`} controls preload="none" className="max-w-full" />}
+                            {c.audioMime && <VoicePlayer src={`/complaints/${c.id}/audio`} cantPlay={t("mtAudioCantPlay")} />}
                           </div>
                           {c.translatedTranscript && <p className="mt-1 text-sm"><strong>{t("cmpTranslation")}</strong> {c.translatedTranscript}</p>}
                           {c.status !== "OPEN" && c.assignedVendorName && (
