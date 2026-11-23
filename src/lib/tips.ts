@@ -33,7 +33,7 @@ export type Tip = {
   rank: number;
 };
 
-const WEIGHT: Record<FactorKey, number> = { risk: 4, money: 3, soon: 3, worse: 2, people: 2, repeats: 2, beds: 1, pattern: 1 };
+export const WEIGHT: Record<FactorKey, number> = { risk: 4, money: 3, soon: 3, worse: 2, people: 2, repeats: 2, beds: 1, pattern: 1 };
 
 /** Mostly the weighted average of the factors, but one very high factor (a health risk, say) can lift the whole thing. */
 export function scoreFactors(factors: Factor[]): number {

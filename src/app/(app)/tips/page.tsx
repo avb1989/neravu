@@ -3,7 +3,7 @@ import { rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import type { MsgKey } from "@/lib/i18n";
 import { ownerTips } from "@/lib/tips-server";
-import type { Msg, Tip } from "@/lib/tips";
+import { WEIGHT, type Msg, type Tip } from "@/lib/tips";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { TipsDeck, type DeckCard } from "@/components/tips-deck";
 
@@ -13,6 +13,12 @@ const MONEY_VARS = new Set(["owed", "deposit", "amt", "price", "paid", "market",
 const ICON: Record<string, string> = { money: "💰", soon: "⏰", worse: "📈", people: "👥", repeats: "🔁", risk: "⚠️", beds: "🛏️", pattern: "🔁" };
 const FACTOR_LABEL: Record<string, MsgKey> = { money: "tfMoney", soon: "tfSoon", worse: "tfWorse", people: "tfPeople", repeats: "tfRepeats", risk: "tfRisk", beds: "tfBeds", pattern: "tfPattern" };
 const LEVEL_LABEL = { BIG: "tipsBig", MEDIUM: "tipsMedium", SMALL: "tipsSmall" } as const;
+
+/** Three factors fit a phone screen: the ones that matter most for this tip, in their usual order. */
+const topFactors = (fs: Tip["factors"]) => {
+  const keep = new Set([...fs].sort((a, b) => b.n * WEIGHT[b.key] - a.n * WEIGHT[a.key]).slice(0, 3));
+  return fs.filter((f) => keep.has(f));
+};
 
 export default async function TipsPage() {
   const owner = await requireCap("reports.view");
@@ -42,26 +48,27 @@ export default async function TipsPage() {
     amountLabel: say(x.amountLabel),
     level: x.level,
     levelLabel: t(LEVEL_LABEL[x.level]),
-    factors: x.factors.map((f) => ({ icon: ICON[f.key], label: t(FACTOR_LABEL[f.key]), n: f.n, note: say(f.note) })),
+    factors: topFactors(x.factors).map((f) => ({ icon: ICON[f.key], label: t(FACTOR_LABEL[f.key]), n: f.n, note: say(f.note) })),
     sureN: x.sure.n,
     sureLabel: t("tipsSure"),
-    sureNote: say(x.sure.note),
+    sureNote: x.sample ? t("tipsSampleNote") : say(x.sure.note),
     action: say(x.action),
     // What goes to a fellow owner: no names, no room numbers, and a small neravu line.
     sample: x.sample,
     sampleLabel: x.sample ? t("tipsApiNeeded") : undefined,
-    sampleNote: x.sample ? t("tipsSampleNote") : undefined,
     shareUrl: `https://wa.me/?text=${encodeURIComponent(`${say(x.share)}\n\n${t("tipsShareTail")} https://neravupg.com`)}`,
   });
 
   return (
-    <>
-      <PageHeader title={t("tipsTitle")} subtitle={t("tipsSub")} />
+    <div className="max-lg:-mt-2 max-lg:-mb-20">
+      <div className="hidden lg:block">
+        <PageHeader title={t("tipsTitle")} subtitle={t("tipsSub")} />
+      </div>
       {tips.length === 0 ? (
         <EmptyState title={t("tipsEmptyTitle")} body={t("tipsEmptyBody")} />
       ) : (
         <TipsDeck cards={tips.map(card)} text={{ howBig: t("tipsHowBig"), notNow: t("tipsNotNow"), share: t("tipsShare"), swipe: t("tipsSwipe"), sampleOnly: t("tipsSampleBtn"), count: t("tipsCount", { n: "{n}", total: "{total}" }) }} />
       )}
-    </>
+    </div>
   );
 }
