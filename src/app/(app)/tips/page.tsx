@@ -23,6 +23,9 @@ export default async function TipsPage() {
   const say = (m: Msg): string => {
     const vars: Record<string, string | number> = {};
     for (const [k, v] of Object.entries(m.vars ?? {})) vars[k] = MONEY_VARS.has(k) && typeof v === "number" ? rupees(v) : v;
+    if (typeof vars.startsIn === "number") {
+      vars.when = vars.startsIn <= 0 ? t("tpWhenToday") : vars.startsIn === 1 ? t("tpWhenTomorrow") : t("tpWhenDays", { n: vars.startsIn });
+    }
     if (typeof vars.item === "string") {
       const room = String(vars.room ?? "");
       vars.what = `${t(`rwItem_${vars.item}` as MsgKey)}${room ? ` · ${t("rwRoom", { n: room })}` : ""}`;
