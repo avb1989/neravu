@@ -26,7 +26,7 @@ export function parseMandi(json: unknown): MandiRow[] {
   return out;
 }
 
-export type Veg = "ONION" | "TOMATO" | "POTATO";
+export type Veg = "ONION" | "TOMATO" | "POTATO" | "TUR_DAL";
 type VegInfo = {
   /** How the market data spells it. */
   api: string;
@@ -45,6 +45,8 @@ type VegInfo = {
 export const VEGS: Record<Veg, VegInfo> = {
   ONION: { api: "Onion", words: ["onion", "pyaz", "pyaaz", "ಈರುಳ್ಳಿ", "ఉల్లిపాయ", "ఉల్లి", "प्याज"], band: [8, 150], logistics: 0.08, margin: [0.12, 0.25], waste: 0.05 },
   TOMATO: { api: "Tomato", words: ["tomato", "tamatar", "ಟೊಮೆಟೊ", "ಟೊಮ್ಯಾಟೊ", "టమోటా", "టమాటా", "टमाटर"], band: [6, 200], logistics: 0.08, margin: [0.15, 0.3], waste: 0.12 },
+  // Spelling in the market data is to be confirmed against the portal; until it matches, only the example card uses tur dal.
+  TUR_DAL: { api: "Arhar Dal(Tur Dal)", words: ["tur dal", "toor dal", "tuvar dal", "arhar dal", "thuvaram paruppu", "ತೊಗರಿ ಬೇಳೆ", "కందిపప్పు", "तुअर दाल", "अरहर दाल"], band: [60, 260], logistics: 0.05, margin: [0.08, 0.15], waste: 0.01 },
   POTATO: { api: "Potato", words: ["potato", "aloo", "alu", "ಆಲೂಗಡ್ಡೆ", "బంగాళదుంప", "आलू"], band: [8, 120], logistics: 0.07, margin: [0.12, 0.22], waste: 0.04 },
 };
 export const VEG_LIST = Object.keys(VEGS) as Veg[];

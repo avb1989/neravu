@@ -19,11 +19,8 @@ export type DeckCard = {
   sureNote: string;
   action: string;
   shareUrl: string;
-  /** A made-up example: marked "Example", and not forwardable. */
-  sample?: boolean;
-  sampleLabel?: string;
 };
-export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string; sampleOnly: string };
+export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string };
 
 const LEVEL = { BIG: { bg: "bg-red-700", pill: "text-white", fg: "text-red-700", box: "bg-red-700" }, MEDIUM: { bg: "bg-marigold-500", pill: "text-brand-900", fg: "text-marigold-700", box: "bg-marigold-500" }, SMALL: { bg: "bg-brand-500", pill: "text-white", fg: "text-brand-600", box: "bg-brand-500" } } as const;
 
@@ -69,21 +66,15 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
           return (
             <article
               key={c.id}
-              className={`card flex h-[calc(100dvh-8rem)] min-h-[28rem] w-[88%] max-w-md shrink-0 snap-center flex-col gap-1 overflow-y-auto p-3 sm:w-[26rem] lg:h-auto ${c.sample ? "border-2 border-dashed border-marigold-400" : ""}`}
+              className={`card flex h-[calc(100dvh-8rem)] min-h-[28rem] w-[88%] max-w-md shrink-0 snap-center flex-col gap-1 overflow-y-auto p-3 sm:w-[26rem] lg:h-auto`}
               data-testid="tip-card"
               data-level={c.level}
               data-kind={c.kind}
-              data-sample={c.sample ? "1" : undefined}
             >
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-white ${c.kind === "in" ? "bg-emerald-700" : "bg-indigo-700"}`}>
                   <span aria-hidden>{c.kind === "in" ? "▲" : "▼"}</span> {c.typeLabel}
                 </span>
-                {c.sample && (
-                  <span className="rounded-full bg-marigold-100 px-2.5 py-1 text-xs font-extrabold text-marigold-800" data-testid="tip-api-needed">
-                    {c.sampleLabel}
-                  </span>
-                )}
               </div>
               <h2 className="text-[1.05rem] leading-snug font-extrabold text-brand-900">{c.head}</h2>
               <div>
@@ -131,11 +122,7 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
                 </p>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => notNow(c.id)} className="btn-secondary min-h-11 flex-1 justify-center" data-testid="tip-not-now">{text.notNow}</button>
-                  {c.sample ? (
-                    <span className="btn-secondary min-h-11 flex-1 cursor-not-allowed justify-center text-center opacity-60" aria-disabled data-testid="tip-share-off">{text.sampleOnly}</span>
-                  ) : (
-                    <a href={c.shareUrl} target="_blank" rel="noreferrer" className="btn-wa min-h-11 flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
-                  )}
+                  <a href={c.shareUrl} target="_blank" rel="noreferrer" className="btn-wa min-h-11 flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
                 </div>
               </div>
             </article>
