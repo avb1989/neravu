@@ -148,6 +148,8 @@ export const tenantforms = {
   msLockedWhy: { en: "You cannot use this yet. The manager has to confirm you first.", kn: "ಇದನ್ನು ಈಗ ಬಳಸಲು ಆಗುವುದಿಲ್ಲ. ಮೊದಲು ಮ್ಯಾನೇಜರ್ ನಿಮ್ಮನ್ನು ಕನ್ಫರ್ಮ್ ಮಾಡಬೇಕು.", te: "దీన్ని ఇప్పుడు వాడలేరు. ముందు మేనేజర్ మిమ్మల్ని కన్ఫర్మ్ చేయాలి.", hi: "इसे अभी इस्तेमाल नहीं कर सकते। पहले मैनेजर को आपको कन्फ़र्म करना होगा।" },
   joinBedTakenTag: { en: "Taken", kn: "ತುಂಬಿದೆ", te: "నిండింది", hi: "भरा है" },
   joinYouChose: { en: "You chose bed {bed}", kn: "ನೀವು ಬೆಡ್ {bed} ಆರಿಸಿದ್ದೀರಿ", te: "మీరు బెడ్ {bed} ఎంచుకున్నారు", hi: "आपने बेड {bed} चुना" },
+  selfFillTabNew: { en: "New tenant", kn: "ಹೊಸ ಟೆನೆಂಟ್", te: "కొత్త టెనెంట్", hi: "नया टेनेंट" },
+  selfFillTabStay: { en: "Current tenant", kn: "ಈಗಿರುವ ಟೆನೆಂಟ್", te: "ప్రస్తుత టెనెంట్", hi: "मौजूदा टेनेंट" },
   selfFillStayTitle: { en: "For people who already live here", kn: "ಈಗಾಗಲೇ ಇಲ್ಲಿ ಇರುವವರಿಗೆ", te: "ఇప్పటికే ఇక్కడ ఉంటున్నవారికి", hi: "जो पहले से यहाँ रहते हैं उनके लिए" },
   selfFillNewTitle: { en: "For new tenants", kn: "ಹೊಸ ಟೆನೆಂಟ್‌ಗಳಿಗೆ", te: "కొత్త టెనెంట్ల కోసం", hi: "नए टेनेंट के लिए" },
   selfFillStaySub: { en: "Share this with everyone who already stays. Each bed can be chosen by one person only. Stop sharing it once everyone has filled it in.", kn: "ಈಗಾಗಲೇ ಇರುವ ಎಲ್ಲರಿಗೂ ಇದನ್ನು ಕಳುಹಿಸಿ. ಒಂದು ಬೆಡ್ ಅನ್ನು ಒಬ್ಬರು ಮಾತ್ರ ಆರಿಸಬಹುದು. ಎಲ್ಲರೂ ತುಂಬಿದ ಮೇಲೆ ಇದನ್ನು ಕಳುಹಿಸುವುದನ್ನು ನಿಲ್ಲಿಸಿ.", te: "ఇప్పటికే ఉంటున్న అందరికీ దీన్ని పంపండి. ఒక బెడ్‌ను ఒక్కరే ఎంచుకోగలరు. అందరూ నింపిన తర్వాత పంపడం ఆపండి.", hi: "जो पहले से रहते हैं उन सबको यह भेजें। एक बेड को सिर्फ़ एक व्यक्ति चुन सकता है। सब भर दें तो इसे भेजना बंद कर दें।" },
