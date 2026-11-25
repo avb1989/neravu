@@ -70,4 +70,7 @@ export const onboard = {
   obOptWaiting: { en: "{n} waiting", kn: "{n} ಕಾಯುತ್ತಿದ್ದಾರೆ", te: "{n} ఎదురు చూస్తున్నారు", hi: "{n} इंतज़ार में" },
   obOptList: { en: "Type or paste a list", kn: "ಪಟ್ಟಿ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಪೇಸ್ಟ್ ಮಾಡಿ", te: "జాబితా టైప్ చేయండి లేదా పేస్ట్ చేయండి", hi: "सूची टाइप करें या पेस्ट करें" },
   obOptListBody: { en: "You enter the tenants yourself: a photo of your register book, an Excel sheet or a pasted list. Check every row, then save.", kn: "ನೀವೇ ಟೆನೆಂಟ್‌ಗಳನ್ನು ಸೇರಿಸಿ: ರಿಜಿಸ್ಟರ್ ಪುಸ್ತಕದ ಫೋಟೋ, Excel ಶೀಟ್ ಅಥವಾ ಪೇಸ್ಟ್ ಮಾಡಿದ ಪಟ್ಟಿ. ಪ್ರತಿ ಸಾಲನ್ನು ನೋಡಿ, ನಂತರ ಸೇವ್ ಮಾಡಿ.", te: "మీరే టెనెంట్లను చేర్చండి: రిజిస్టర్ పుస్తకం ఫోటో, Excel షీట్ లేదా పేస్ట్ చేసిన జాబితా. ప్రతి వరుస చూసి, తర్వాత సేవ్ చేయండి.", hi: "आप खुद टेनेंट जोड़ें: रजिस्टर बुक की फ़ोटो, Excel शीट या पेस्ट की हुई सूची। हर पंक्ति देखें, फिर सेव करें।" },
+  obReady: { en: "No flags: ready to add ({n})", kn: "ಫ್ಲ್ಯಾಗ್ ಇಲ್ಲ: ಸೇರಿಸಲು ಸಿದ್ಧ ({n})", te: "ఫ్లాగ్ లేదు: చేర్చడానికి సిద్ధం ({n})", hi: "फ़्लैग नहीं: जोड़ने को तैयार ({n})" },
+  obLook: { en: "Needs a closer look ({n})", kn: "ಹತ್ತಿರದಿಂದ ನೋಡಬೇಕು ({n})", te: "దగ్గరగా చూడాలి ({n})", hi: "ध्यान से देखना है ({n})" },
+  obSwipe: { en: "swipe sideways", kn: "ಪಕ್ಕಕ್ಕೆ ಸರಿಸಿ", te: "పక్కకు జరపండి", hi: "बगल में स्वाइप करें" },
 } satisfies Part;

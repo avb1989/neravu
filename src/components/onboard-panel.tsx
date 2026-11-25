@@ -60,6 +60,7 @@ export function OnboardPanel({ claims }: { claims: OnboardClaim[] }) {
   const file = useRef<HTMLInputElement>(null);
   const byId = new Map(claims.map((c) => [c.id, c]));
   const clean = claims.filter((c) => c.flags.length === 0);
+  const flagged = claims.filter((c) => c.flags.length > 0);
   const flagText = (f: OnboardClaim["flags"][number]) => {
     const p = f.params ?? {};
     switch (f.key) {
@@ -333,157 +334,332 @@ export function OnboardPanel({ claims }: { claims: OnboardClaim[] }) {
             </button>
           )}
         </div>
-        {claims.map((c) => (
-          <div
-            key={c.id}
-            className="card space-y-2 p-4"
-            data-testid="onboard-card"
-          >
-            <div className="flex items-start gap-3">
-              {c.flags.length === 0 && (
-                <input
-                  type="checkbox"
-                  className="mt-1 h-6 w-6 shrink-0"
-                  checked={picked.has(c.id)}
-                  onChange={() => toggle(c.id)}
-                  aria-label={c.name}
-                  data-testid="onboard-check"
-                />
-              )}
-              <div className="min-w-0 flex-1">
-                <p className="text-base font-semibold text-brand-900">
-                  {c.name}{" "}
-                  <span className="font-normal text-muted">
-                    · {c.room}/{c.bed}
-                  </span>
-                </p>
-                <p className="text-sm text-muted">
-                  <a href={`tel:${c.phone}`}>{c.phone}</a> · {c.property} ·{" "}
-                  {t("obCardSince", { date: c.since })}
-                </p>
-                <p className="mt-1 text-base font-bold text-brand-900">
-                  {inr(c.rent)}{" "}
-                  <span className="font-normal text-muted">+</span>{" "}
-                  {inr(c.deposit)}
-                </p>
-                <div className="mt-1 flex items-center gap-2 text-sm">
-                  {c.hasPhoto && (
-                    <PhotoThumb
-                      src={`/tenants/joining/${c.id}/id-photo`}
-                      alt={t("obSeeId")}
-                      className="h-10 w-14"
+        {clean.length > 0 && (
+          <div className="space-y-3" data-testid="onboard-clean">
+            <h3 className="text-sm font-bold text-brand-900">
+              {t("obReady", { n: clean.length })}
+            </h3>
+            {clean.map((c) => (
+              <div
+                key={c.id}
+                className={`card space-y-2 p-4 ${c.flags.length ? "w-[86%] max-w-sm shrink-0 snap-center" : ""}`}
+                data-testid="onboard-card"
+              >
+                <div className="flex items-start gap-3">
+                  {c.flags.length === 0 && (
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-6 w-6 shrink-0"
+                      checked={picked.has(c.id)}
+                      onChange={() => toggle(c.id)}
+                      aria-label={c.name}
+                      data-testid="onboard-check"
                     />
                   )}
-                  <span className="text-muted">{c.idLine}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base font-semibold text-brand-900">
+                      {c.name}{" "}
+                      <span className="font-normal text-muted">
+                        · {c.room}/{c.bed}
+                      </span>
+                    </p>
+                    <p className="text-sm text-muted">
+                      <a href={`tel:${c.phone}`}>{c.phone}</a> · {c.property} ·{" "}
+                      {t("obCardSince", { date: c.since })}
+                    </p>
+                    <p className="mt-1 text-base font-bold text-brand-900">
+                      {inr(c.rent)}{" "}
+                      <span className="font-normal text-muted">+</span>{" "}
+                      {inr(c.deposit)}
+                    </p>
+                    <div className="mt-1 flex items-center gap-2 text-sm">
+                      {c.hasPhoto && (
+                        <PhotoThumb
+                          src={`/tenants/joining/${c.id}/id-photo`}
+                          alt={t("obSeeId")}
+                          className="h-10 w-14"
+                        />
+                      )}
+                      <span className="text-muted">{c.idLine}</span>
+                    </div>
+                  </div>
                 </div>
+                {c.leave && (
+                  <p
+                    className="rounded-lg bg-canvas px-3 py-1.5 text-sm font-semibold text-brand-900"
+                    data-testid="onboard-leave"
+                  >
+                    {t("obLeave", { date: c.leave })}
+                  </p>
+                )}
+                {c.flags.map((f) => (
+                  <p
+                    key={f.key}
+                    className="rounded-lg bg-marigold-100 px-3 py-1.5 text-sm font-semibold text-marigold-700"
+                    data-testid="onboard-flag"
+                  >
+                    ⚠ {flagText(f)}
+                  </p>
+                ))}
+                {fixing === c.id ? (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="text-sm">
+                      {t("joinRentLabel")}
+                      <input
+                        className="input w-28"
+                        inputMode="numeric"
+                        value={fix.rent}
+                        onChange={(e) =>
+                          setFix({ ...fix, rent: e.target.value })
+                        }
+                        data-testid="fix-rent"
+                      />
+                    </label>
+                    <label className="text-sm">
+                      {t("joinDepositLabel")}
+                      <input
+                        className="input w-28"
+                        inputMode="numeric"
+                        value={fix.deposit}
+                        onChange={(e) =>
+                          setFix({ ...fix, deposit: e.target.value })
+                        }
+                        data-testid="fix-deposit"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="btn-primary btn-sm"
+                      disabled={busy}
+                      data-testid="fix-save"
+                      onClick={() =>
+                        setConfirm({
+                          ids: [c.id],
+                          method: "ROW",
+                          fixes: {
+                            [c.id]: {
+                              rent: Number(fix.rent.replace(/\D/g, "")),
+                              deposit: Number(fix.deposit.replace(/\D/g, "")),
+                            },
+                          },
+                        })
+                      }
+                    >
+                      {t("obCardSave")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn-primary btn-sm"
+                      disabled={busy}
+                      data-testid="card-add"
+                      onClick={() =>
+                        setConfirm({ ids: [c.id], method: "ROW", fixes: {} })
+                      }
+                    >
+                      {t("obCardAdd")}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      onClick={() => {
+                        setFixing(c.id);
+                        setFix({
+                          rent: String(c.rent),
+                          deposit: String(c.deposit),
+                        });
+                      }}
+                    >
+                      {t("obCardFix")}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm text-red-700"
+                      disabled={busy}
+                      onClick={() => {
+                        if (confirmReject(t("obRejectAsk")))
+                          start(async () => {
+                            await rejectJoin(c.id);
+                            router.refresh();
+                          });
+                      }}
+                    >
+                      {t("obCardReject")}
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-            {c.leave && (
-              <p
-                className="rounded-lg bg-canvas px-3 py-1.5 text-sm font-semibold text-brand-900"
-                data-testid="onboard-leave"
-              >
-                {t("obLeave", { date: c.leave })}
-              </p>
-            )}
-            {c.flags.map((f) => (
-              <p
-                key={f.key}
-                className="rounded-lg bg-marigold-100 px-3 py-1.5 text-sm font-semibold text-marigold-700"
-                data-testid="onboard-flag"
-              >
-                ⚠ {flagText(f)}
-              </p>
             ))}
-            {fixing === c.id ? (
-              <div className="flex flex-wrap items-end gap-2">
-                <label className="text-sm">
-                  {t("joinRentLabel")}
-                  <input
-                    className="input w-28"
-                    inputMode="numeric"
-                    value={fix.rent}
-                    onChange={(e) => setFix({ ...fix, rent: e.target.value })}
-                    data-testid="fix-rent"
-                  />
-                </label>
-                <label className="text-sm">
-                  {t("joinDepositLabel")}
-                  <input
-                    className="input w-28"
-                    inputMode="numeric"
-                    value={fix.deposit}
-                    onChange={(e) =>
-                      setFix({ ...fix, deposit: e.target.value })
-                    }
-                    data-testid="fix-deposit"
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="btn-primary btn-sm"
-                  disabled={busy}
-                  data-testid="fix-save"
-                  onClick={() =>
-                    setConfirm({
-                      ids: [c.id],
-                      method: "ROW",
-                      fixes: {
-                        [c.id]: {
-                          rent: Number(fix.rent.replace(/\D/g, "")),
-                          deposit: Number(fix.deposit.replace(/\D/g, "")),
-                        },
-                      },
-                    })
-                  }
-                >
-                  {t("obCardSave")}
-                </button>
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className="btn-primary btn-sm"
-                  disabled={busy}
-                  data-testid="card-add"
-                  onClick={() =>
-                    setConfirm({ ids: [c.id], method: "ROW", fixes: {} })
-                  }
-                >
-                  {t("obCardAdd")}
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm"
-                  onClick={() => {
-                    setFixing(c.id);
-                    setFix({
-                      rent: String(c.rent),
-                      deposit: String(c.deposit),
-                    });
-                  }}
-                >
-                  {t("obCardFix")}
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary btn-sm text-red-700"
-                  disabled={busy}
-                  onClick={() => {
-                    if (confirmReject(t("obRejectAsk")))
-                      start(async () => {
-                        await rejectJoin(c.id);
-                        router.refresh();
-                      });
-                  }}
-                >
-                  {t("obCardReject")}
-                </button>
-              </div>
-            )}
           </div>
-        ))}
+        )}
+        {flagged.length > 0 && (
+          <div className="space-y-2" data-testid="onboard-flagged">
+            <h3 className="text-sm font-bold text-brand-900">
+              {t("obLook", { n: flagged.length })}{" "}
+              <span className="font-normal text-muted">· {t("obSwipe")}</span>
+            </h3>
+            <div
+              className="-mx-4 flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-2"
+              data-testid="onboard-swipe"
+            >
+              {flagged.map((c) => (
+                <div
+                  key={c.id}
+                  className={`card space-y-2 p-4 ${c.flags.length ? "w-[86%] max-w-sm shrink-0 snap-center" : ""}`}
+                  data-testid="onboard-card"
+                >
+                  <div className="flex items-start gap-3">
+                    {c.flags.length === 0 && (
+                      <input
+                        type="checkbox"
+                        className="mt-1 h-6 w-6 shrink-0"
+                        checked={picked.has(c.id)}
+                        onChange={() => toggle(c.id)}
+                        aria-label={c.name}
+                        data-testid="onboard-check"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-base font-semibold text-brand-900">
+                        {c.name}{" "}
+                        <span className="font-normal text-muted">
+                          · {c.room}/{c.bed}
+                        </span>
+                      </p>
+                      <p className="text-sm text-muted">
+                        <a href={`tel:${c.phone}`}>{c.phone}</a> · {c.property}{" "}
+                        · {t("obCardSince", { date: c.since })}
+                      </p>
+                      <p className="mt-1 text-base font-bold text-brand-900">
+                        {inr(c.rent)}{" "}
+                        <span className="font-normal text-muted">+</span>{" "}
+                        {inr(c.deposit)}
+                      </p>
+                      <div className="mt-1 flex items-center gap-2 text-sm">
+                        {c.hasPhoto && (
+                          <PhotoThumb
+                            src={`/tenants/joining/${c.id}/id-photo`}
+                            alt={t("obSeeId")}
+                            className="h-10 w-14"
+                          />
+                        )}
+                        <span className="text-muted">{c.idLine}</span>
+                      </div>
+                    </div>
+                  </div>
+                  {c.leave && (
+                    <p
+                      className="rounded-lg bg-canvas px-3 py-1.5 text-sm font-semibold text-brand-900"
+                      data-testid="onboard-leave"
+                    >
+                      {t("obLeave", { date: c.leave })}
+                    </p>
+                  )}
+                  {c.flags.map((f) => (
+                    <p
+                      key={f.key}
+                      className="rounded-lg bg-marigold-100 px-3 py-1.5 text-sm font-semibold text-marigold-700"
+                      data-testid="onboard-flag"
+                    >
+                      ⚠ {flagText(f)}
+                    </p>
+                  ))}
+                  {fixing === c.id ? (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="text-sm">
+                        {t("joinRentLabel")}
+                        <input
+                          className="input w-28"
+                          inputMode="numeric"
+                          value={fix.rent}
+                          onChange={(e) =>
+                            setFix({ ...fix, rent: e.target.value })
+                          }
+                          data-testid="fix-rent"
+                        />
+                      </label>
+                      <label className="text-sm">
+                        {t("joinDepositLabel")}
+                        <input
+                          className="input w-28"
+                          inputMode="numeric"
+                          value={fix.deposit}
+                          onChange={(e) =>
+                            setFix({ ...fix, deposit: e.target.value })
+                          }
+                          data-testid="fix-deposit"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="btn-primary btn-sm"
+                        disabled={busy}
+                        data-testid="fix-save"
+                        onClick={() =>
+                          setConfirm({
+                            ids: [c.id],
+                            method: "ROW",
+                            fixes: {
+                              [c.id]: {
+                                rent: Number(fix.rent.replace(/\D/g, "")),
+                                deposit: Number(fix.deposit.replace(/\D/g, "")),
+                              },
+                            },
+                          })
+                        }
+                      >
+                        {t("obCardSave")}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="btn-primary btn-sm"
+                        disabled={busy}
+                        data-testid="card-add"
+                        onClick={() =>
+                          setConfirm({ ids: [c.id], method: "ROW", fixes: {} })
+                        }
+                      >
+                        {t("obCardAdd")}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm"
+                        onClick={() => {
+                          setFixing(c.id);
+                          setFix({
+                            rent: String(c.rent),
+                            deposit: String(c.deposit),
+                          });
+                        }}
+                      >
+                        {t("obCardFix")}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm text-red-700"
+                        disabled={busy}
+                        onClick={() => {
+                          if (confirmReject(t("obRejectAsk")))
+                            start(async () => {
+                              await rejectJoin(c.id);
+                              router.refresh();
+                            });
+                        }}
+                      >
+                        {t("obCardReject")}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </section>
 
       {picked.size > 0 && (
