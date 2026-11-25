@@ -180,7 +180,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
           <form role="search" className="flex gap-2" data-testid="payments-search">
             <input type="hidden" name="f" value={filter} />
             <input type="hidden" name="month" value={month} />
-            <input type="search" name="q" defaultValue={q} className="input min-w-0 flex-1" placeholder={t("ptSearchPh")} aria-label={t("ptSearchPh")} enterKeyHint="search" />
+            <input type="search" name="q" defaultValue={q} className="input min-w-0 flex-1" placeholder={t("ptSearchPh")} aria-label={t("ptSearchPh")} enterKeyHint="search" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" />
             <button type="submit" className="btn-primary shrink-0">{t("hsSearch")}</button>
           </form>
           {monthly && <div className="flex"><MonthPicker base={`/payments?f=${filter}`} month={month} /></div>}

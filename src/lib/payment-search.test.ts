@@ -48,3 +48,24 @@ describe("payment search", () => {
     expect(JSON.parse(where("+91 9822011130")).AND).toHaveLength(1);
   });
 });
+
+import { normaliseQuery } from "./payment-search";
+describe("typed dashes and separators", () => {
+  it("reads a long dash, a minus sign and a non-breaking hyphen as a hyphen", () => {
+    for (const q of ["nvp-50", "nvp–50", "NVP—50", "nvp−50", "NVP‑50", "nvp 50", "nvp50", "nvp_50", "nvp.50", "nvp:50", "NVP#50", "NVP-050", "#50"]) {
+      expect(JSON.stringify(paymentSearchWhere(q)), q).toContain('"id":50');
+    }
+  });
+  it("reads a tenant ID and a charge reference typed with other dashes", () => {
+    expect(JSON.stringify(paymentSearchWhere("N12–P34–T123"))).toContain('"tenantNo":123');
+    expect(JSON.stringify(paymentSearchWhere("R–317"))).toContain('"chargeNo":317');
+    expect(JSON.stringify(paymentSearchWhere("r.317"))).toContain('"chargeNo":317');
+  });
+  it("leaves amounts, dates, emails and UTRs alone", () => {
+    expect(normaliseQuery("7998.52")).toBe("7998.52");
+    expect(normaliseQuery("19.11.2026")).toBe("19.11.2026");
+    expect(normaliseQuery("priya.nair@mail.com")).toBe("priya.nair@mail.com");
+    expect(normaliseQuery("UPI300482")).toBe("UPI300482");
+    expect(JSON.stringify(paymentSearchWhere("7998.52"))).toContain('"bankAmountPaise":799852');
+  });
+});
