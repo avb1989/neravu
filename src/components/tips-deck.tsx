@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { dismissTip } from "@/app/actions/tips";
 import { makeShareImage, type ShareImage } from "./share-image";
+import { LANGS, isLang, type Lang } from "@/lib/i18n/core";
+import { Sheet } from "./sheet";
 
 export type DeckCard = {
   id: string;
@@ -19,17 +21,15 @@ export type DeckCard = {
   sureLabel: string;
   sureNote: string;
   action: string;
-  shareUrl: string;
-  /** When set, Share sends a picture card with this caption (if the phone can share files), else the text link. */
-  image?: ShareImage;
-  caption?: string;
+  /** The picture card and the plain text for WhatsApp, in each language the owner can send it in. */
+  shares: Record<Lang, { image: ShareImage; text: string }>;
 };
-export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string };
+export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string; langTitle: string };
 
 const LEVEL = { BIG: { bg: "bg-red-700", pill: "text-white", fg: "text-red-700", box: "bg-red-700" }, MEDIUM: { bg: "bg-marigold-500", pill: "text-brand-900", fg: "text-marigold-700", box: "bg-marigold-500" }, SMALL: { bg: "bg-brand-500", pill: "text-white", fg: "text-brand-600", box: "bg-brand-500" } } as const;
 
 /** One tip per screen. Swipe sideways to see the next one; the dots and the counter follow. */
-export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText }) {
+export function TipsDeck({ cards, text, ownerId, lang }: { cards: DeckCard[]; text: DeckText; ownerId: string; lang: Lang }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(cards);
   const [at, setAt] = useState(0);
@@ -52,22 +52,43 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
       void dismissTip(id);
     });
   }
-  async function share(c: DeckCard) {
+  // Share: ask which language, remember the answer for this login, then send the picture (or the text, if the phone cannot send pictures).
+  const [asking, setAsking] = useState<DeckCard | null>(null);
+  const key = `neravu.shareLang.${ownerId}`;
+  const [last, setLast] = useState<Lang>(lang);
+  useEffect(() => {
     try {
-      if (c.image && typeof navigator !== "undefined" && "canShare" in navigator) {
-        const blob = await makeShareImage(c.image);
-        if (blob) {
-          const file = new File([blob], "neravu-tip.png", { type: "image/png" });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], text: c.caption });
-            return;
-          }
-        }
+      const v = localStorage.getItem(key);
+      if (isLang(v)) setLast(v);
+    } catch {
+      /* the phone may block storage: the owner's own language stays the default */
+    }
+  }, [key]);
+
+  async function send(c: DeckCard, to: Lang) {
+    setLast(to);
+    try {
+      localStorage.setItem(key, to);
+    } catch {
+      /* not remembered, still sent */
+    }
+    const { image, text: plain } = c.shares[to];
+    const link = `https://wa.me/?text=${encodeURIComponent(plain)}`;
+    const canFiles = typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] });
+    if (!canFiles) {
+      window.open(link, "_blank", "noopener");
+      return;
+    }
+    try {
+      const blob = await makeShareImage(image);
+      if (blob) {
+        await navigator.share({ files: [new File([blob], "neravu-tip.png", { type: "image/png" })], text: `${image.footer} neravupg.com` });
+        return;
       }
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return; // the owner closed the share sheet
     }
-    window.open(c.shareUrl, "_blank", "noopener");
+    window.open(link, "_blank", "noopener");
   }
   if (!shown.length) return null;
 
@@ -143,13 +164,33 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
                 </p>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => notNow(c.id)} className="btn-secondary min-h-11 flex-1 justify-center" data-testid="tip-not-now">{text.notNow}</button>
-                  <a href={c.shareUrl} target="_blank" rel="noreferrer" onClick={c.image ? (e) => { e.preventDefault(); void share(c); } : undefined} className="btn-wa min-h-11 flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
+                  <button type="button" onClick={() => setAsking(c)} className="btn-wa min-h-11 flex-1 justify-center text-center" data-testid="tip-share">{text.share}</button>
                 </div>
               </div>
             </article>
           );
         })}
       </div>
+      <Sheet open={!!asking} onClose={() => setAsking(null)} title={text.langTitle}>
+        <div className="grid grid-cols-2 gap-2" data-testid="share-lang">
+          {LANGS.map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => {
+                const c = asking;
+                setAsking(null);
+                if (c) void send(c, l.code);
+              }}
+              className={`min-h-14 rounded-xl border-2 px-3 text-lg font-bold ${l.code === last ? "border-brand-900 bg-brand-50 text-brand-900" : "border-line bg-white text-brand-900"}`}
+              data-testid={`share-lang-${l.code}`}
+              aria-pressed={l.code === last}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+      </Sheet>
     </div>
   );
 }

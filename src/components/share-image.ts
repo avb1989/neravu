@@ -1,31 +1,79 @@
 /** The picture that goes to WhatsApp with a tip: drawn in the browser, so every language uses the phone's own fonts. */
 export type ShareImage = {
   emoji: string;
-  /** The first line, e.g. "Onion: ₹76 a kg paid". */
-  title: string;
-  /** Small lines under it. */
-  lines: string[];
+  /** The one category the tip belongs to, e.g. "Tenants". */
+  category: string;
+  /** Two or three short lines. Numbers sit between BOLD_ON and BOLD_OFF and are drawn bold. */
+  bullets: string[];
   /** The big figure and what it is. */
   big: string;
   bigLabel: string;
   footer: string;
 };
+export const BOLD_ON = "\u0001";
+export const BOLD_OFF = "\u0002";
 
 const FONT = "system-ui, 'Noto Sans', 'Noto Sans Kannada', 'Noto Sans Telugu', 'Noto Sans Devanagari', sans-serif";
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
-  const words = text.split(/\s+/);
-  const out: string[] = [];
-  let line = "";
-  for (const w of words) {
-    const t = line ? `${line} ${w}` : w;
-    if (line && ctx.measureText(t).width > maxW) {
-      out.push(line);
-      line = w;
-    } else line = t;
+type Word = { w: string; bold: boolean; glue: boolean };
+/** Split text into words, remembering which are inside the bold markers. */
+function words(text: string): Word[] {
+  const out: Word[] = [];
+  let bold = false;
+  let cur = "";
+  let glue = false; // the word touches the one before it, with no space between (like a full stop after a number)
+  let prevSpace = true;
+  const push = () => {
+    if (cur) out.push({ w: cur, bold, glue });
+    cur = "";
+  };
+  for (const ch of text) {
+    if (ch === BOLD_ON || ch === BOLD_OFF) {
+      push();
+      bold = ch === BOLD_ON;
+    } else if (ch === " ") {
+      push();
+      prevSpace = true;
+    } else {
+      if (!cur) glue = !prevSpace;
+      cur += ch;
+      prevSpace = false;
+    }
   }
-  if (line) out.push(line);
+  push();
   return out;
+}
+const font = (size: number, bold: boolean) => `${bold ? 900 : 500} ${size}px ${FONT}`;
+/** Lay words out in lines no wider than maxW. A number that touches a word (₹3,750.) stays one word. */
+function layout(ctx: CanvasRenderingContext2D, text: string, size: number, maxW: number): Word[][] {
+  const lines: Word[][] = [[]];
+  let x = 0;
+  ctx.font = font(size, false);
+  const space = ctx.measureText(" ").width;
+  for (const w of words(text)) {
+    ctx.font = font(size, w.bold);
+    const wd = ctx.measureText(w.w).width;
+    const gap = x > 0 && !w.glue ? space : 0;
+    if (x > 0 && !w.glue && x + gap + wd > maxW) {
+      lines.push([]);
+      x = 0;
+      w.glue = false;
+    }
+    lines[lines.length - 1].push(w);
+    x += (x > 0 ? gap : 0) + wd;
+  }
+  return lines;
+}
+function drawLine(ctx: CanvasRenderingContext2D, line: Word[], x: number, y: number, size: number, color: string, boldColor: string) {
+  ctx.font = font(size, false);
+  const space = ctx.measureText(" ").width;
+  line.forEach((w, i) => {
+    if (i > 0 && !w.glue) x += space;
+    ctx.font = font(size, w.bold);
+    ctx.fillStyle = w.bold ? boldColor : color;
+    ctx.fillText(w.w, x, y);
+    x += ctx.measureText(w.w).width;
+  });
 }
 
 /** The neravu mark (a roofline over three beds on an emerald tile), drawn at x, y with this size. */
@@ -82,50 +130,58 @@ export function makeShareImage(s: ShareImage): Promise<Blob | null> {
   ctx.fillStyle = "#e2e8f0";
   ctx.fillRect(70, 175, 940, 3);
 
+  // The icon, and the one category it belongs to beside it.
   ctx.textBaseline = "top";
-  ctx.font = `120px ${FONT}`;
+  ctx.font = `110px ${FONT}`;
   ctx.fillStyle = "#0c1f3a";
-  ctx.fillText(s.emoji, 70, 215);
-
-  // The title gets smaller when it is long, so it never takes more than four lines.
-  let size = 64;
-  let lines: string[] = [];
-  for (const sz of [64, 54, 46, 40]) {
-    size = sz;
-    ctx.font = `800 ${sz}px ${FONT}`;
-    lines = wrap(ctx, s.title, 940);
-    if (lines.length <= 4) break;
-  }
-  let y = 365;
-  for (const l of lines) {
-    ctx.fillText(l, 70, y);
-    y += size * 1.22;
-  }
-
-  ctx.fillStyle = "#475569";
-  ctx.font = `500 40px ${FONT}`;
-  y += 8;
-  for (const t of s.lines) {
-    for (const l of wrap(ctx, t, 940)) {
-      ctx.fillText(l, 70, y);
-      y += 52;
-    }
-  }
-
-  // The figure box sits under the text, not at a fixed spot, so short cards have no big gap.
-  const top = Math.min(780, y + 40);
+  ctx.fillText(s.emoji, 70, 222);
+  ctx.font = `800 46px ${FONT}`;
+  const catW = Math.min(780, ctx.measureText(s.category).width + 64);
   ctx.fillStyle = "#eef2ff";
-  ctx.fillRect(70, top, 940, 200);
+  ctx.beginPath();
+  ctx.roundRect(200, 239, catW, 80, 40);
+  ctx.fill();
   ctx.fillStyle = "#4338ca";
-  ctx.font = `900 100px ${FONT}`;
-  ctx.fillText(s.big, 100, top + 18);
+  ctx.textBaseline = "middle";
+  ctx.fillText(s.category, 232, 280, 716);
+  ctx.textBaseline = "top";
+
+  // The bullets: simple words, the numbers in bold. The text gets smaller when there is a lot of it.
+  let size = 52;
+  let laid: Word[][][] = [];
+  for (const sz of [52, 46, 40]) {
+    size = sz;
+    laid = s.bullets.map((b) => layout(ctx, b, sz, 890));
+    if (laid.reduce((n, l) => n + l.length, 0) <= 6) break;
+  }
+  let y = 362;
+  const gap = size * 0.55;
+  for (const b of laid) {
+    ctx.fillStyle = "#4338ca";
+    ctx.beginPath();
+    ctx.arc(86, y + size * 0.55, 9, 0, Math.PI * 2);
+    ctx.fill();
+    for (const line of b) {
+      drawLine(ctx, line, 120, y, size, "#334155", "#0c1f3a");
+      y += size * 1.3;
+    }
+    y += gap;
+  }
+
+  // The figure box sits under the bullets, not at a fixed spot, so short cards have no big gap.
+  const top = Math.min(790, y + 20);
+  ctx.fillStyle = "#eef2ff";
+  ctx.fillRect(70, top, 940, 190);
+  ctx.fillStyle = "#4338ca";
+  ctx.font = `900 92px ${FONT}`;
+  ctx.fillText(s.big, 100, top + 14);
   ctx.fillStyle = "#334155";
-  ctx.font = `600 36px ${FONT}`;
-  ctx.fillText(wrap(ctx, s.bigLabel, 880)[0] ?? "", 100, top + 140);
+  ctx.font = `600 34px ${FONT}`;
+  ctx.fillText(s.bigLabel, 100, top + 132, 880);
 
   ctx.fillStyle = "#64748b";
-  ctx.font = `500 32px ${FONT}`;
-  ctx.fillText(s.footer, 70, 1020);
+  ctx.font = `500 30px ${FONT}`;
+  ctx.fillText(s.footer, 70, 1022, 940);
 
   return new Promise((res) => c.toBlob((b) => res(b), "image/png"));
 }
