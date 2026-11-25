@@ -320,12 +320,12 @@ export const WA_FLOWS: WaFlow[] = [
   // ---------------------------------------------------------------- replies
   {
     id: "reply-bills", group: "replies", kind: "REPLY", title: "A bill or work photo from the owner or a caretaker",
-    scenario: "The owner or a caretaker sends a photo (a bill, or proof of a job) to the Neravu number.",
+    scenario: "The owner or a caretaker sends a photo (a bill, or proof of a job), or types a short message like \"groceries 1500\", to the Neravu number.",
     trigger: "A photo or message from a known owner or caretaker number.",
     when: "Straight away.",
-    who: "The sender: asks what it is, the amount, and confirms what was saved, with buttons.",
+    who: "The sender: asks what it is, the amount and the expense category (understood from the words, even with spelling mistakes, plurals or Kannada, Telugu and Hindi words), lets them change the category from a list, and confirms what was saved, with buttons.",
     off: "No.",
-    sample: "Is this an expense? / How much was paid? / ✓ ₹450 added to expenses.",
+    sample: "Add ₹1,500 to expenses? Category: Groceries [Yes] [Change category] [No] / ✓ ₹1,500 added to expenses.",
     sources: ["src/lib/wa-bills.ts", "src/lib/wa-care.ts"],
   },
   {
@@ -355,6 +355,7 @@ export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/tell-tenant.ts", "src/l
 
 /** Newest first. Add a line whenever a WhatsApp message is added, changed or removed. */
 export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"; text: string }[] = [
+  { date: "2026-11-25", change: "changed", text: "Expenses sent on WhatsApp (a bill photo or a typed message like \"groceries 1500\"): the category is now understood from the words (plurals, spelling mistakes, Kannada, Telugu and Hindi words), shown in the question, and can be changed with a Change category button and a list. Before, a typed expense was saved as Other." },
   { date: "2026-11-20", change: "removed", text: "Payments on WhatsApp: a tenant's payment screenshot is no longer read or recorded. They are pointed to My PG." },
   { date: "2026-11-20", change: "added", text: "Payments waiting for the bank check: a reminder every 3 days to the owner and the accountant." },
   { date: "2026-11-20", change: "changed", text: "Early leave: accepting a tenant's request after the notice days were raised sends no alert. A change applies to whoever asks to move out after it." },

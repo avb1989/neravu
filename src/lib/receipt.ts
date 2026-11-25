@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { canonicalCategory } from "./format";
+import { chooseCategory } from "./expense-category";
 
 export type ReceiptItem = { name: string; quantity: number; amount: number };
 export type ReceiptData = {
@@ -73,8 +74,10 @@ export function parseReceipt(input: unknown, now: Date = new Date()): ReceiptDat
     items.push({ name, quantity: Math.round(Math.min(q, 100000) * 1000) / 1000, amount });
     if (items.length >= MAX_ITEMS) break;
   }
-  const category = canonicalCategory(r.category);
   const total = rupee(r.total);
+  // When the reader gave no category, or "Other", the shop name and the lines on the bill usually say what it is.
+  const read = canonicalCategory(r.category);
+  const category = read !== "Other" ? read : chooseCategory(null, [clean(r.vendor, 120), ...items.map((i) => i.name)].join(" ")).category;
   return {
     isReceipt: r.is_receipt !== false && (items.length > 0 || total !== null),
     vendor: clean(r.vendor, 120) || null,
