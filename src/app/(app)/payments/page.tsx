@@ -6,6 +6,7 @@ import { monthRange, periodKey, today } from "@/lib/dates";
 import { chargeText, fmtDate, fmtPeriod, methodText, rupees, rupeesExact } from "@/lib/format";
 import { allowed } from "@/lib/permissions";
 import { paymentRef, tenantCodeText } from "@/lib/ids";
+import { paymentSearchWhere } from "@/lib/payment-search";
 import { notFoundWhere, paymentState, waitingWhere, bankWaitingWhere, type PaymentState } from "@/lib/payment-state";
 import type { MsgKey } from "@/lib/i18n/messages";
 import { getT } from "@/lib/i18n/server";
@@ -33,8 +34,8 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
   const { t, lang } = await getT();
   const month = sp.month && monthRange(sp.month) ? sp.month : periodKey(today());
   const range = monthRange(month)!;
-  const q = (sp.q ?? "").trim().slice(0, 60);
-  const num = /^\d{2,9}$/.test(q) ? Number(q) : null;
+  const q = (sp.q ?? "").trim().slice(0, 80);
+  const found = paymentSearchWhere(q);
   const isOwner = !staff;
   // The bank check is also for staff whose role can do it (accountant, co-owner).
   const canBank = isOwner || allowed({ owner: false, roles }, "finance.edit");
@@ -48,10 +49,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
     canBank ? db.payment.count({ where: { ...mine, ...bankWaitingWhere() } }) : 0,
   ]);
 
-  // The list opens on what needs the owner's OK when something does; otherwise on this month.
+  // The list always opens on All, unless the link or the owner picked another one. Nothing is remembered from the last visit.
   const asked = (sp.f ?? (sp.wait === "1" ? "wait" : "")) as Filter;
-  const filter: Filter = FILTERS.includes(asked) && (asked !== "wait" || isOwner) ? asked : isOwner && waitingCount > 0 && !q ? "wait" : "all";
-  const monthly = filter === "ok" || filter === "all";
+  const filter: Filter = FILTERS.includes(asked) && (asked !== "wait" || isOwner) ? asked : "all";
+  // Without a search, All and Confirmed show one month. A search looks through every month, so a payment is found wherever it is.
+  const monthly = (filter === "ok" || filter === "all") && !found;
   const stateWhere =
     filter === "wait" ? waitingWhere() : filter === "bad" ? notFoundWhere() : filter === "ok" ? { amount: { gt: 0 }, reconciledAt: { not: null } } : {};
   const payments = await db.payment.findMany({
@@ -59,16 +61,7 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
       ...mine,
       ...stateWhere,
       ...(monthly ? { paidOn: { gte: range.start, lt: range.end } } : {}),
-      ...(q
-        ? {
-            OR: [
-              { tenant: { name: { contains: q, mode: "insensitive" as const } } },
-              { reference: { contains: q, mode: "insensitive" as const } },
-              { forLabel: { contains: q, mode: "insensitive" as const } },
-              ...(num ? [{ id: num }] : []),
-            ],
-          }
-        : {}),
+      ...(found ?? {}),
     },
     include: { tenant: { include: { property: true } }, charge: { select: { type: true, chargeNo: true, period: true, description: true } }, screenshot: { select: { id: true, verdict: true, bankChecked: true } } },
     orderBy: [{ paidOn: "desc" }, { id: "desc" }],
@@ -191,10 +184,11 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Pro
             <button type="submit" className="btn-primary shrink-0">{t("hsSearch")}</button>
           </form>
           {monthly && <div className="flex"><MonthPicker base={`/payments?f=${filter}`} month={month} /></div>}
+          {found && <p className="px-1 text-xs text-muted" data-testid="pay-search-note">{t("ptSearchAll")}</p>}
         </div>
 
         {payments.length === 0 ? (
-          <EmptyState title={filter === "wait" ? t("ptHeadNone") : t("noPayments")} body={filter === "wait" ? t("ptNothing") : t("noPaymentsBody")} />
+          <EmptyState title={found ? t("ptNoMatch", { q }) : filter === "wait" ? t("ptHeadNone") : t("noPayments")} body={found ? t("ptNoMatchBody") : filter === "wait" ? t("ptNothing") : t("noPaymentsBody")} />
         ) : (
           <>
             <ul className="space-y-2 md:hidden" data-testid="pay-cards">
