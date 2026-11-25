@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { dismissTip } from "@/app/actions/tips";
+import { makeShareImage, type ShareImage } from "./share-image";
 
 export type DeckCard = {
   id: string;
@@ -19,6 +20,9 @@ export type DeckCard = {
   sureNote: string;
   action: string;
   shareUrl: string;
+  /** When set, Share sends a picture card with this caption (if the phone can share files), else the text link. */
+  image?: ShareImage;
+  caption?: string;
 };
 export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string };
 
@@ -47,6 +51,23 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
     start(() => {
       void dismissTip(id);
     });
+  }
+  async function share(c: DeckCard) {
+    try {
+      if (c.image && typeof navigator !== "undefined" && "canShare" in navigator) {
+        const blob = await makeShareImage(c.image);
+        if (blob) {
+          const file = new File([blob], "neravu-tip.png", { type: "image/png" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], text: c.caption });
+            return;
+          }
+        }
+      }
+    } catch (e) {
+      if (e instanceof DOMException && e.name === "AbortError") return; // the owner closed the share sheet
+    }
+    window.open(c.shareUrl, "_blank", "noopener");
   }
   if (!shown.length) return null;
 
@@ -122,7 +143,7 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
                 </p>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => notNow(c.id)} className="btn-secondary min-h-11 flex-1 justify-center" data-testid="tip-not-now">{text.notNow}</button>
-                  <a href={c.shareUrl} target="_blank" rel="noreferrer" className="btn-wa min-h-11 flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
+                  <a href={c.shareUrl} target="_blank" rel="noreferrer" onClick={c.image ? (e) => { e.preventDefault(); void share(c); } : undefined} className="btn-wa min-h-11 flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
                 </div>
               </div>
             </article>
