@@ -119,7 +119,8 @@ export function categoryMatches(query: string, value: string, label: string): bo
   const hay = `${label} ${value} ${CATEGORY_KEYWORDS[value] ?? ""}`.toLowerCase();
   return words.every((w) => hay.includes(w));
 }
-export const ID_TYPES = ["Aadhaar", "PAN", "Passport", "Driving licence", "Voter ID", "Other"];
+// The ID proofs that are accepted: they have one standard format across the country, so the number can be checked. Old records may hold other types; they still show.
+export const ID_TYPES = ["Aadhaar", "PAN", "Passport"];
 
 export const chargeLabel: Record<string, string> = {
   RENT: "Rent",

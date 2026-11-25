@@ -1,3 +1,5 @@
+import { IdGenderListener } from "@/components/id-gender-listener";
+
 /** Gender as two one-tap choices (Male / Female). A plain radio group, so it works in any form. */
 export function GenderField({
   label,
@@ -13,6 +15,7 @@ export function GenderField({
   return (
     <fieldset className="sm:col-span-2" data-testid="gender-field">
       <legend className="label">{label}</legend>
+      <IdGenderListener />
       <div className="grid grid-cols-2 gap-2">
         {options.map((o) => (
           <label key={o.value} className="cursor-pointer">

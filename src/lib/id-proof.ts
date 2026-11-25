@@ -1,12 +1,13 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { ID_TYPES } from "./format";
-import { asIdType, normalizeIdNumber, signIdRead, verifyIdRead } from "./id-number";
+import { asIdType, cleanGender, cleanName, normalizeIdNumber, signIdRead, verifyIdRead } from "./id-number";
 import { askImageTool, askTool, scanEnabled } from "./receipt-ai";
 
 /** "ok": type and number read. "unreadable": not an ID, or the number could not be read. "off": reading is not set up. */
-export type IdStatus = "ok" | "unreadable" | "off";
-export type IdRead = { status: IdStatus; type: string | null; number: string | null };
+export type IdStatus = "ok" | "unreadable" | "unsupported" | "off";
+/** "unsupported": an ID, but not Aadhaar, PAN or passport. name and gender are only a head start for the form (the person can change them). */
+export type IdRead = { status: IdStatus; type: string | null; number: string | null; name?: string | null; gender?: "MALE" | "FEMALE" | null };
 export type IdReadResult = IdRead & { sig: string };
 
 export const ID_PHOTO_MAX = 6 * 1024 * 1024;
@@ -25,17 +26,22 @@ const TOOL = {
     type: "object",
     properties: {
       is_id: { type: "boolean", description: "True only if the photo shows an Indian identity document (or a passport)." },
-      id_type: { type: "string", enum: [...ID_TYPES], description: "Which document it is." },
+      id_type: { type: "string", enum: [...ID_TYPES, "Other"], description: "Which document it is. Other is any identity document that is not Aadhaar, PAN or a passport." },
       id_number: { type: ["string", "null"], description: "The document number exactly as printed, or null if it cannot be read clearly." },
+      name: { type: ["string", "null"], description: "The holder's own full name in English letters, exactly as printed, or null if it cannot be read clearly." },
+      gender: { type: ["string", "null"], enum: ["Male", "Female", "Other", null], description: "Only for an Aadhaar card: the gender printed on it. Null for any other document or if it is not shown." },
     },
-    required: ["is_id", "id_type", "id_number"],
+    required: ["is_id", "id_type", "id_number", "name", "gender"],
   },
 } as const;
 
 const PROMPT = `This is a photo (or PDF) of an identity document given by a person joining a PG / hostel in India: usually Aadhaar, PAN card, driving licence, voter ID (EPIC) or passport.
 
 Call record_id. Rules:
-- id_number is the document's own number exactly as printed. Aadhaar: the 12-digit number (if it is printed masked like XXXX XXXX 1234, give it masked). PAN: 10 characters like ABCDE1234F. Voter ID: like ABC1234567. Passport: like K1234567. Driving licence: the DL number.
+- Only Aadhaar, PAN and passport are accepted. Any other identity document (driving licence, voter ID, ration card...) is id_type "Other".
+- id_number is the document's own number exactly as printed. Aadhaar: the 12-digit number (if it is printed masked like XXXX XXXX 1234, give it masked). PAN: 10 characters like ABCDE1234F. Passport: like K1234567.
+- name is the holder's own name in English letters (an Aadhaar card prints it in two languages: give the English one). On a PAN card it is the holder's name, not the father's. On a passport give the given names first, then the surname. If it is not clear, null.
+- gender only for an Aadhaar card: Male, Female or Other, as printed. Null otherwise.
 - Never give a phone number, date, address, enrolment number or VID as the id_number.
 - If any digit is unclear, set id_number to null. Never guess.
 - If the photo is not an identity document, set is_id to false.
@@ -57,10 +63,14 @@ export async function canOpenImage(b: Uint8Array): Promise<boolean> {
 
 export const sha256 = (b: Uint8Array) => createHash("sha256").update(b).digest("hex");
 
-function fromAnswer(r: { is_id?: boolean; id_type?: string; id_number?: string | null } | undefined): IdRead {
-  const type = asIdType(r?.id_type);
-  const number = r?.is_id ? normalizeIdNumber(type, r.id_number ?? null) : null;
-  return number ? { status: "ok", type, number } : { status: "unreadable", type: r?.is_id ? type : null, number: null };
+function fromAnswer(r: { is_id?: boolean; id_type?: string; id_number?: string | null; name?: string | null; gender?: string | null } | undefined): IdRead {
+  if (!r?.is_id) return { status: "unreadable", type: null, number: null };
+  const type = asIdType(r.id_type);
+  // An identity document that is not Aadhaar, PAN or a passport.
+  if (!type) return { status: "unsupported", type: null, number: null };
+  const number = normalizeIdNumber(type, r.id_number ?? null);
+  if (!number) return { status: "unreadable", type, number: null };
+  return { status: "ok", type, number, name: cleanName(r.name), gender: type === "Aadhaar" ? cleanGender(r.gender) : null };
 }
 
 /**
@@ -86,14 +96,14 @@ async function readIdOnce(bytes: Uint8Array, mime: string): Promise<IdRead> {
           { type: "document", source: { type: "base64", media_type: "application/pdf", data: Buffer.from(bytes).toString("base64") } },
           { type: "text", text: PROMPT },
         ],
-      })) as { is_id?: boolean; id_type?: string; id_number?: string | null } | undefined;
+      })) as { is_id?: boolean; id_type?: string; id_number?: string | null; name?: string | null; gender?: string | null } | undefined;
       return fromAnswer(r);
     }
     // Make it a modest JPEG first: smaller to send, and any phone format works.
     const sharp = (await import("sharp")).default;
     const jpg = await sharp(Buffer.from(bytes)).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer();
     const r = (await askImageTool({ base64: jpg.toString("base64"), mediaType: "image/jpeg", tool: TOOL, prompt: PROMPT, maxTokens: 300 })) as
-      | { is_id?: boolean; id_type?: string; id_number?: string | null }
+      | { is_id?: boolean; id_type?: string; id_number?: string | null; name?: string | null; gender?: string | null }
       | undefined;
     return fromAnswer(r);
   } catch (e) {
@@ -139,7 +149,8 @@ export async function idFromForm(fd: FormData): Promise<IdUpload | null | { erro
   const sig = String(fd.get("idSig") ?? "");
   let read: IdRead;
   if (sig && verifyIdRead(sha256(bytes), type, number, sig)) {
-    read = { status: number ? "ok" : scanEnabled() ? "unreadable" : "off", type, number };
+    // The form also says why there was no number (an ID of another kind), only to word the message: it can never make a refused photo pass.
+    read = { status: number ? "ok" : !scanEnabled() ? "off" : String(fd.get("idState") ?? "") === "unsupported" ? "unsupported" : "unreadable", type, number };
   } else if (pdf) {
     // The preview could not read it: do not make the form wait for a second slow read. The owner checks it.
     read = { status: scanEnabled() ? "unreadable" : "off", type: null, number: null };

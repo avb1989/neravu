@@ -89,6 +89,7 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   // ID proof: a new photo (number read from it), or the one the person sent with their Join form.
   const id = await idFromForm(fd);
   if (id && "error" in id) return { error: tr("idBadPhoto") };
+  if (id && id.status === "unsupported") return { error: tr("idTypeNotAccepted") };
   if (id && id.status === "unreadable") return { error: tr("idUnreadable") };
   const joinId0 = str(fd, "joinId");
   const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true } }) : null;
@@ -177,6 +178,7 @@ export async function updateTenant(id: string, _: FormState, fd: FormData): Prom
   // A new ID photo replaces the old one (and its number); no photo leaves the ID as it was.
   const idUp = await idFromForm(fd);
   if (idUp && "error" in idUp) return { error: tr("idBadPhoto") };
+  if (idUp && idUp.status === "unsupported") return { error: tr("idTypeNotAccepted") };
   if (idUp && idUp.status === "unreadable") return { error: tr("idUnreadable") };
   const idData = idUp ? { idType: idUp.type, idNumber: idUp.number, idPhoto: idUp.photo, idPhotoMime: idUp.mime } : {};
   await db.tenant.update({ where: { id }, data: { ...p, ...idData, monthlyRent: rent, rentDueDay: dueDay } });

@@ -38,6 +38,7 @@ export async function submitJoin(propertyId: string, _: FormState, fd: FormData)
   const id = await idFromForm(fd);
   if (!id) return { error: t("errIdPhoto") };
   if ("error" in id) return { error: t("idBadPhoto") };
+  if (id.status === "unsupported") return { error: t("idTypeNotAccepted") };
   if (id.status === "unreadable") return { error: t("idUnreadable") };
   const idData = { idType: id.type, idNumber: id.number, idPhoto: id.photo, idPhotoMime: id.mime, agreementAt: new Date(), agreementDays: property.owner.noticeDays };
 

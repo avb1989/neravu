@@ -60,7 +60,13 @@ const toBase64 = (f: Blob) =>
 const PDF_PREVIEW = "pdf";
 const FILE_PREVIEW = "file";
 
-type ReadResult = { status: "ok" | "unreadable" | "off"; type: string | null; number: string | null; sig: string } | { error: string };
+type ReadResult = { status: "ok" | "unreadable" | "unsupported" | "off"; type: string | null; number: string | null; name?: string | null; gender?: "MALE" | "FEMALE" | null; sig: string } | { error: string };
+
+/** Put a value into a text box the way typing would, so anything watching the form (a draft saver) notices. */
+function setBox(el: HTMLInputElement, value: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, value);
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+}
 
 /**
  * ID proof as a photo or a PDF. The type and number are read from the photo and shown for a check; they cannot
@@ -80,6 +86,27 @@ export function IdProofInput({
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [res, setRes] = useState<ReadResult | null>(null);
+  // What the ID filled into the form as a head start: the name box and the gender. The person can change both; only a box still holding what the ID put there is replaced by a newer photo.
+  const autoName = useRef<string | null>(null);
+  const [filled, setFilled] = useState({ name: false, gender: false });
+  const fillForm = (a: ReadResult) => {
+    if ("error" in a || a.status !== "ok") return;
+    const form = photoField.current?.form;
+    if (!form) return;
+    const box = form.elements.namedItem("name");
+    if (a.name && box instanceof HTMLInputElement && (!box.value.trim() || box.value === autoName.current)) {
+      setBox(box, a.name);
+      autoName.current = a.name;
+    }
+    if (a.gender) form.dispatchEvent(new CustomEvent("neravu:id-gender", { detail: a.gender }));
+    // The notes say what is true now: a box the person changed is no longer "filled from the ID".
+    const fs = form.querySelector("[data-testid=gender-field]");
+    const picked = fs?.querySelector<HTMLInputElement>("input[name=gender]:checked")?.value;
+    setFilled({
+      name: box instanceof HTMLInputElement && !!autoName.current && box.value === autoName.current,
+      gender: !!picked && fs?.getAttribute("data-from-id") === picked,
+    });
+  };
   const [inApp, setInApp] = useState(false);
   useEffect(() => setInApp(inAppBrowser(navigator.userAgent)), []);
   const onFile = (input: HTMLInputElement) => {
@@ -98,6 +125,8 @@ export function IdProofInput({
       setPreview(null);
       setRes(null);
       setCarry(null);
+      autoName.current = null;
+      setFilled({ name: false, gender: false });
     };
     form.addEventListener("reset", clear);
     return () => form.removeEventListener("reset", clear);
@@ -178,7 +207,9 @@ export function IdProofInput({
         const b64 = await toBase64(new Blob([bytes], { type: "application/pdf" }));
         setCarry(b64);
         setPreview(PDF_PREVIEW);
-        setRes(await readId(b64, "application/pdf"));
+        const pdfAnswer = await readId(b64, "application/pdf");
+        fillForm(pdfAnswer);
+        setRes(pdfAnswer);
         return;
       }
       if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
@@ -202,6 +233,7 @@ export function IdProofInput({
       setCarry(b64);
       setPreview(small ? `data:image/jpeg;base64,${b64}` : FILE_PREVIEW);
       const answer = await readId(b64, mediaType);
+      fillForm(answer);
       // The server could not open it either: nothing to send with the form.
       if ("error" in answer) {
         setCarry(null);
@@ -226,6 +258,7 @@ export function IdProofInput({
       <input type="hidden" name="idType" value={ok?.type ?? ""} />
       <input type="hidden" name="idNumber" value={ok?.number ?? ""} />
       <input type="hidden" name="idSig" value={ok?.sig ?? ""} />
+      <input type="hidden" name="idState" value={ok?.status === "unsupported" ? "unsupported" : ""} />
       {carry && <input type="hidden" name="idPhotoData" value={carry} />}
 
       {!preview && current?.photoUrl && (
@@ -277,10 +310,13 @@ export function IdProofInput({
                 <p className="text-base font-bold break-words text-brand-900">{t("idReadAs", { type: ok.type ?? "ID", number: ok.number ?? "" })}</p>
                 {ok.type === "Aadhaar" && ok.number && !ok.number.includes("X") && <p className="text-sm font-semibold text-brand-700" data-testid="id-aadhaar-valid">{t("idAadhaarValid")}</p>}
                 {ok.type === "Aadhaar" && ok.number?.includes("X") && <p className="text-xs text-muted">{t("idAadhaarMasked")}</p>}
+                {filled.name && <p className="text-xs font-semibold text-brand-700" data-testid="id-name-filled">{t("idNameFilled")}</p>}
+                {filled.gender && <p className="text-xs font-semibold text-brand-700" data-testid="id-gender-filled">{t("idGenderFilled")}</p>}
                 <p className="text-xs text-muted">{t("idReadOk")}</p>
               </>
             )}
             {ok?.status === "unreadable" && <p className="text-red-700" data-testid="id-unreadable">{t("idUnreadable")}</p>}
+            {ok?.status === "unsupported" && <p className="text-red-700" data-testid="id-unsupported">{t("idTypeNotAccepted")}</p>}
             {ok?.status === "off" && <p className="text-muted">{t("idOffSaved")}</p>}
             {res && "error" in res && <p className="text-red-700">{res.error}</p>}
           </div>
