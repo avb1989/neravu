@@ -49,6 +49,7 @@ export const repairs = {
   rpClosedNoCost: { en: "Closed · no cost", kn: "ಕ್ಲೋಸ್ ಆಗಿದೆ · ಖರ್ಚು ಇಲ್ಲ", te: "క్లోజ్ అయింది · ఖర్చు లేదు", hi: "क्लोज़ · कोई खर्च नहीं" },
   rpBill: { en: "Bill", kn: "ಬಿಲ್", te: "బిల్లు", hi: "बिल" },
   rpOpenExpense: { en: "See in Expenses", kn: "ಖರ್ಚುಗಳಲ್ಲಿ ನೋಡಿ", te: "ఖర్చులలో చూడండి", hi: "खर्च में देखें" },
+  rpFWaiting: { en: "Waiting {days}+ days", kn: "{days}+ ದಿನ ಕಾಯುತ್ತಿದೆ", te: "{days}+ రోజులుగా ఎదురుచూపు", hi: "{days}+ दिन से इंतज़ार" },
   rpNone: { en: "No repairs here.", kn: "ಇಲ್ಲಿ ರಿಪೇರಿಗಳಿಲ್ಲ.", te: "ఇక్కడ రిపేర్లు లేవు.", hi: "यहाँ कोई रिपेयर नहीं।" },
   rpStillNot: { en: "Still not fixed", kn: "ಇನ್ನೂ ಸರಿಯಾಗಿಲ್ಲ", te: "ఇంకా సరికాలేదు", hi: "अभी ठीक नहीं हुआ" },
   rpTenantTold: { en: "We told the PG. Thank you.", kn: "ಪಿಜಿಗೆ ತಿಳಿಸಿದ್ದೇವೆ. ಧನ್ಯವಾದಗಳು.", te: "పిజికి చెప్పాం. ధన్యవాదాలు.", hi: "हमने पीजी को बता दिया। धन्यवाद।" },
