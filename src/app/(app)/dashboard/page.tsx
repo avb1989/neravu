@@ -178,7 +178,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     isOwner ? { id: "dash", href: "/dashboard?v=full", title: t("hsDash"), icon: "chart", status: t("hsDashS", { recv: rupees(collected), dues: rupees(totalDues) }) } : null,
     { id: "today", href: "/dashboard?v=today", title: t("todayTitle"), icon: "checkcircle", status: board.open.length ? t("hsTaskS", { n: board.open.length }) : t("hsClear"), needs: board.open.length > 0 },
     { id: "collect", href: "/dashboard?v=coming", title: t("hsCollect"), icon: "wallet", status: totalDues ? t("hsCollectS", { amt: rupees(totalDues) }) : t("hsHeroNoDues"), needs: totalDues > 0 },
-    nav.has("/reminders") ? { id: "remind", href: "/reminders", title: t("remindOverdue"), icon: "bell", status: dues.length ? t("hsRemindS", { n: dues.length }) : t("hsClear") } : null,
+    nav.has("/reminders") ? { id: "remind", href: "/reminders", title: t("htRemind"), icon: "bell", status: dues.length ? t("hsRemindS", { n: dues.length }) : t("hsClear") } : null,
     navTile("tenants", "/tenants", { status: dues.length ? t("hsTenants", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }) }),
     navTile("payments", "/payments", { status: isOwner ? t("hsPay", { amt: rupees(collected) }) : undefined }),
     navTile("expenses", "/expenses", { status: isOwner ? t("hsPay", { amt: rupees(spent) }) : undefined }),
