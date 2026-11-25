@@ -58,9 +58,10 @@ export default async function NewTenantPage({
     join?: string;
     lead?: string;
     link?: string;
+    tab?: string;
   }>;
 }) {
-  const { bed, property, join, lead, link } = await searchParams;
+  const { bed, property, join, lead, link, tab } = await searchParams;
   const owner = await requireCap("tenants.manage");
   const { t, lang } = await getT();
   const opt = (k: Parameters<typeof t>[0]) => `${t(k)} · ${t("optional")}`;
@@ -141,6 +142,7 @@ export default async function NewTenantPage({
         )}
         <TabPanels
           testid="self-fill-tabs"
+          initial={tab}
           tabs={[
             {
               id: "new",
