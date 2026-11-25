@@ -326,21 +326,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {m ? (
         <div className="mb-4 space-y-3 sm:mb-6" data-testid="kpis">
           <div className="grid gap-3 lg:grid-cols-3">
-            <Section title={t("mnSecCollections")} className="lg:col-span-2">
+            <Section title={t("dsMonth")} className="lg:col-span-2">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="collections-tiles">
-                <Tile dense tone="plain" href="/money/collected" label={t("mnTExpected")} value={rupees(m.expected)} />
-                <Tile dense tone="brand" href="/money/collected" label={t("mnTReceived")} value={rupees(m.collected)} progress={m.expected ? Math.round((m.collected / m.expected) * 100) : 0} />
-                <Tile dense tone={totalDues ? "warn" : "good"} href="/money/dues" label={t("pendingDues")} value={rupees(totalDues)} />
-                <Tile dense tone="plain" href="/money/depositin" label={t("mnTDepIn")} value={rupees(m.depositIn)} />
-                <Tile dense tone="plain" href="/money/expenses" label={t("expensesMonth")} value={rupees(m.spent)} />
-                <Tile dense tone={m.profit < 0 ? "red" : "good"} href="/money/profit" label={t("mnProfit")} value={rupees(m.profit)} />
+                <Tile dense tone="plain" href="/money/collected" label={t("dtExpected")} value={rupees(m.expected)} />
+                <Tile dense tone="brand" href="/money/collected" label={t("dtReceived")} value={rupees(m.collected)} progress={m.expected ? Math.round((m.collected / m.expected) * 100) : 0} />
+                <Tile dense tone={totalDues ? "warn" : "good"} href="/money/dues" label={t("dtPending")} value={rupees(totalDues)} />
+                <Tile dense tone="plain" href="/money/depositin" label={t("dtDepIn")} value={rupees(m.depositIn)} />
+                <Tile dense tone="plain" href="/money/expenses" label={t("dtSpent")} value={rupees(m.spent)} />
+                <Tile dense tone={m.profit < 0 ? "red" : "good"} href="/money/profit" label={t("dtProfit")} value={rupees(m.profit)} />
               </div>
             </Section>
             <Section title={t("mnSecCash")}>
               <div className="grid grid-cols-2 gap-2" data-testid="money-tiles">
-                <Tile dense tone="good" href="/money/cash" label={t("mnCash")} value={rupees(m.cash.expected)} />
-                <Tile dense tone={m.heldTotal && m.oldestHeldDays >= 7 ? "red" : m.heldTotal ? "warn" : "plain"} href="/money/caretaker" label={t("mnCaretaker")} value={rupees(m.heldTotal)} />
-                <Tile dense tone="plain" href="/money/deposits" label={t("mnDeposits")} value={rupees(m.deposits.total)} />
+                <Tile dense tone="good" href="/money/cash" label={t("dtInHand")} value={rupees(m.cash.expected)} />
+                <Tile dense tone={m.heldTotal && m.oldestHeldDays >= 7 ? "red" : m.heldTotal ? "warn" : "plain"} href="/money/caretaker" label={t("dtWithStaff")} value={rupees(m.heldTotal)} />
+                <Tile dense tone="plain" href="/money/deposits" label={t("dtHeldFor")} value={rupees(m.deposits.total)} />
                 <Link href="/cashbook" data-testid="close-strip" className={`flex flex-col justify-center rounded-xl border p-2.5 text-xs font-semibold sm:p-3 ${todayClose ? "border-brand-100 bg-brand-50 text-brand-700" : "border-marigold-400/50 bg-marigold-100/70 text-marigold-700"}`}>
                   <span>{todayClose ? `✓ ${t("mnDayClosed")}` : t("mnDayNotClosed")}</span>
                   <span className="mt-1 underline">{todayClose ? t("cbTitle") : t("cbCloseBtn")}</span>
@@ -349,27 +349,27 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </Section>
           </div>
           <div className="grid gap-3 lg:grid-cols-3">
-            <Section title={t("mnSecBeds")}>
+            <Section title={t("dsBeds")}>
               <div className="grid grid-cols-3 gap-2">
-                <Tile dense tone="plain" href="/money/occupancy" label={t("mnTOccupancy")} value={`${occupancy}`} progress={occupancy} />
-                <Tile dense tone="plain" href="/money/occupancy" label={t("mnTOccupied")} value={`${occupied}`} />
-                <Tile dense tone={beds.vacant ? "warn" : "good"} href="/money/vacancy" label={t("mnTVacant")} value={`${beds.vacant}`} />
-                <Tile dense tone={beds.vacant ? "warn" : "plain"} href="/money/vacancy" label={t("mnTVacCost")} value={rupees(beds.vacantRent)} />
-                <Tile dense tone="plain" href="/money/vacancy" label={t("mnTAvgVac")} value={`${beds.avgVacantDays}`} />
-                <Tile dense tone="plain" href="/money/food" label={t("mnTFood")} value={rupees(m.food.perHead)} />
+                <Tile dense tone="plain" href="/money/occupancy" label={t("dtFilledPct")} value={`${occupancy}`} progress={occupancy} />
+                <Tile dense tone="plain" href="/money/occupancy" label={t("dtFilled")} value={`${occupied}`} />
+                <Tile dense tone={beds.vacant ? "warn" : "good"} href="/money/vacancy" label={t("dtEmpty")} value={`${beds.vacant}`} />
+                <Tile dense tone={beds.vacant ? "warn" : "plain"} href="/money/vacancy" label={t("dtRentLost")} hint={t("dtPerMonth")} value={rupees(beds.vacantRent)} />
+                <Tile dense tone="plain" href="/money/vacancy" label={t("dtDaysEmpty")} value={`${beds.avgVacantDays}`} />
+                <Tile dense tone="plain" href="/money/food" label={t("dtFood")} hint={t("dtPerDay")} value={rupees(m.food.perHead)} />
               </div>
             </Section>
             <Section title={t("mnTLeak")}>
               <div className="grid grid-cols-2 gap-2" data-testid="leak-tiles">
-                <Tile dense tone={m.leak.total ? "warn" : "good"} href="/money/leakage" label={t("mnTLeak")} value={rupees(m.leak.total)} />
-                <Tile dense tone="plain" href="/money/leakage" label={t("mnLeakRent")} value={rupees(m.leak.rent)} />
-                <Tile dense tone="plain" href="/money/leakage" label={t("mnLeakDeposit")} value={rupees(m.leak.deposit)} />
-                <Tile dense tone="plain" href="/money/leakage" label={t("mnLeakOther")} value={rupees(m.leak.other)} />
-                <Tile dense tone={m.leak.left ? "warn" : "plain"} href="/money/leakage" label={t("mnTLeft")} value={rupees(m.leak.left)} />
-                <Tile dense tone="plain" href="/money/leakage" label={t("mnTBelow")} value={rupees(m.leak.discountTotal)} />
+                <Tile dense tone={m.leak.total ? "warn" : "good"} href="/money/leakage" label={t("dtTotal")} value={rupees(m.leak.total)} />
+                <Tile dense tone="plain" href="/money/leakage" label={t("dtUnpaidRent")} value={rupees(m.leak.rent)} />
+                <Tile dense tone="plain" href="/money/leakage" label={t("dtUnpaidDep")} value={rupees(m.leak.deposit)} />
+                <Tile dense tone="plain" href="/money/leakage" label={t("dtUnpaidOther")} value={rupees(m.leak.other)} />
+                <Tile dense tone={m.leak.left ? "warn" : "plain"} href="/money/leakage" label={t("dtMovedOut")} value={rupees(m.leak.left)} />
+                <Tile dense tone="plain" href="/money/leakage" label={t("dtDiscounts")} hint={t("dtPerMonth")} value={rupees(m.leak.discountTotal)} />
               </div>
             </Section>
-            <Section title={t("mnSecProperties")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
+            <Section title={t("dsProps")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
               <div className="grid grid-cols-2 gap-2" data-testid="property-tiles">
                 {[...m.profits.properties].sort((a, b) => b.profit - a.profit).map((p) => (
                   <Tile key={p.id} dense tone={p.profit < 0 ? "red" : "good"} href={`/money/profitability`} label={p.name} value={rupees(p.profit)} progress={p.beds ? Math.round((p.occupied / p.beds) * 100) : 0} />
