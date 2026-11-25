@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireCap } from "@/lib/auth";
+import { requireCap, requireCapActor } from "@/lib/auth";
+import { ownerScope } from "@/lib/scope";
+import { PropertyScope } from "@/components/property-scope";
 import { today } from "@/lib/dates";
 import { categoryText, fmtDate, methodText, rupees } from "@/lib/format";
 import { tenantBalances } from "@/lib/ledger";
@@ -65,8 +67,20 @@ async function Related({ kind }: { kind: MoneyKind }) {
 
 export default async function MoneyDetailPage(props: { params: Promise<{ kind: string }> }) {
   const { kind } = await props.params;
+  const actor = await requireCapActor("finance.view");
+  const { t } = await getT();
+  const sc = actor.role === "OWNER" ? await ownerScope(actor.owner.id) : null;
   return (
     <>
+      {sc && (
+        <div className="mx-auto max-w-3xl">
+          <PropertyScope
+            properties={sc.properties}
+            selected={sc.scope ?? []}
+            text={{ all: t("scopeAll"), n: t("scopeN", { n: "{n}" }), title: t("scopeTitle"), apply: t("scopeApply"), allBtn: t("scopeAll"), note: t("scopeNote") }}
+          />
+        </div>
+      )}
       <MoneyDetail {...props} />
       {(MONEY_KINDS as string[]).includes(kind) && <Related kind={kind as MoneyKind} />}
     </>
@@ -80,7 +94,10 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
   const owner = await requireCap("finance.view");
   const { t, lang } = await getT();
   const asOf = today();
-  const o = await moneyOverview(owner.id, asOf);
+  // The properties the owner chose to look at: the same ones as on the dashboard, so the rows add up to the tile.
+  const { scope } = await ownerScope(owner.id);
+  const inProp = scope ? { propertyId: { in: scope } } : {};
+  const o = await moneyOverview(owner.id, asOf, scope);
   const ok = (amt: number) => t("mnAddsUp", { amt: rupees(amt) });
   const bad = (rows: number, tile: number) => t("mnNoAdd", { rows: rupees(rows), tile: rupees(tile) });
   const d = (x: Date) => fmtDate(x, lang);
@@ -156,7 +173,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
   // ---- Cash held by caretakers ----
   if (kind === "caretaker") {
     const rows = sum(o.held.flatMap((h) => h.rows.map((r) => r.amount)));
-    const other = sum((await cashWithStaff(owner.id)).map((c) => c.amount));
+    const other = sum((await cashWithStaff(owner.id, undefined, scope)).map((c) => c.amount));
     return (
       <div className="mx-auto max-w-3xl">
         {sourceLine}
@@ -188,7 +205,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
   // ---- Empty beds ----
   if (kind === "vacancy") {
     const vacant = o.beds.properties.map((p) => ({ ...p, empty: p.beds.filter((b) => !b.tenant).sort((a, b) => b.vacantDays - a.vacantDays) })).filter((p) => p.empty.length);
-    const leads = await db.lead.findMany({ where: { ownerId: owner.id, status: { in: ["NEW", "CONTACTED", "VISIT"] } }, select: { id: true, name: true, phone: true, note: true, status: true, propertyId: true }, orderBy: { createdAt: "desc" } });
+    const leads = await db.lead.findMany({ where: { ownerId: owner.id, ...inProp, status: { in: ["NEW", "CONTACTED", "VISIT"] } }, select: { id: true, name: true, phone: true, note: true, status: true, propertyId: true }, orderBy: { createdAt: "desc" } });
     const rows = sum(vacant.flatMap((p) => p.empty.map((b) => b.rent)));
     return (
       <div className="mx-auto max-w-3xl">
@@ -259,8 +276,8 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
 
   // ---- Collected ----
   if (kind === "collected") {
-    const m = await monthMoney(owner.id, asOf);
-    const people = await db.tenant.findMany({ where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, name: true, monthlyRent: true }, orderBy: { name: "asc" } });
+    const m = await monthMoney(owner.id, asOf, scope);
+    const people = await db.tenant.findMany({ where: { ownerId: owner.id, ...inProp, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, name: true, monthlyRent: true }, orderBy: { name: "asc" } });
     const expectedRows = sum(people.map((p) => p.monthlyRent));
     return (
       <div className="mx-auto max-w-3xl">
@@ -307,7 +324,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
 
   // ---- Expenses ----
   if (kind === "expenses") {
-    const m = await monthMoney(owner.id, asOf);
+    const m = await monthMoney(owner.id, asOf, scope);
     const cashPaid = sum(m.outs.filter((x) => x.paidBy === "CASH").map((x) => x.amount));
     return (
       <div className="mx-auto max-w-3xl">
@@ -335,7 +352,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
 
   // ---- Profit ----
   if (kind === "profit") {
-    const m = await monthMoney(owner.id, asOf);
+    const m = await monthMoney(owner.id, asOf, scope);
     const byMethod = new Map<string, number>();
     for (const r of m.ins) if (r.amount - r.dep > 0) byMethod.set(r.method, (byMethod.get(r.method) ?? 0) + r.amount - r.dep);
     const byCat = new Map<string, number>();
@@ -425,7 +442,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
       { k: "OTHER", title: t("mnLeakOther"), total: L.other },
     ];
     const rowsSum = sum(L.rows.map((r) => r.amount));
-    const balances = await tenantBalances(owner.id);
+    const balances = await tenantBalances(owner.id, scope ? { propertyIds: scope } : {});
     const duesTile = sum([...balances.values()].map((b) => b.outstanding));
     return (
       <div className="mx-auto max-w-3xl">
@@ -468,7 +485,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
 
   // ---- Deposits collected this month ----
   if (kind === "depositin") {
-    const m = await monthMoney(owner.id, asOf);
+    const m = await monthMoney(owner.id, asOf, scope);
     const rows = m.ins.filter((r) => r.dep > 0);
     const rowsSum = sum(rows.map((r) => r.dep));
     return (
@@ -571,7 +588,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
 
   // ---- Dues ----
   if (kind === "dues") {
-    const balances = await tenantBalances(owner.id);
+    const balances = await tenantBalances(owner.id, scope ? { propertyIds: scope } : {});
     const owing = [...balances.values()].filter((b) => b.outstanding > 0);
     const tile = sum(owing.map((b) => b.outstanding));
     const people = await db.tenant.findMany({ where: { ownerId: owner.id, id: { in: owing.map((b) => b.tenantId) } }, select: { id: true, name: true, status: true, property: { select: { name: true } } } });
@@ -605,7 +622,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
 
   // ---- Deposits held ----
   const dep = o.deposits;
-  const agg = await db.tenant.aggregate({ where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } }, _sum: { deposit: true } });
+  const agg = await db.tenant.aggregate({ where: { ownerId: owner.id, ...inProp, status: { in: ["ACTIVE", "NOTICE"] } }, _sum: { deposit: true } });
   const rowsSum = sum(dep.rows.map((r) => r.deposit));
   const tile = agg._sum.deposit ?? 0;
   return (

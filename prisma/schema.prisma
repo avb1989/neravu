@@ -55,6 +55,8 @@ model Owner {
   emailVerifiedAt          DateTime?
   // How tenants pay: NONE (collect yourself) | UPI (direct to your UPI ID) | QR (the owner's own QR code) | RAZORPAY (your own Razorpay account)
   paymentMode              String            @default("UPI")
+  // The properties the owner last chose to see on the Owner dashboard: a JSON list of property ids. Empty or missing means all.
+  dashScope                String?
   // Not used any more. The "Pay in UPI app" button was removed; the column stays because its migration already ran in production.
   upiAppLink               Boolean           @default(false)
   // The text inside the owner's own UPI QR (upi://pay?...). Used when paymentMode is QR

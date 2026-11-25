@@ -12,6 +12,13 @@ import { depositPortions, ageDays, bedDays, costPerHead, expectedCash, FOOD_CATE
 
 const LIVE = ["ACTIVE", "NOTICE"];
 
+/**
+ * Which properties a number is about. null means every property (nothing chosen). With a list, only those properties' tenants,
+ * rooms and expenses count; an expense that belongs to no property (a general one) is left out, because it cannot be given to one.
+ */
+export type Scope = string[] | null;
+const inProp = (scope: Scope) => (scope ? { propertyId: { in: scope } } : {});
+
 // ---------- Cash in hand ----------
 
 export type CashLine = { id: string; dir: "in" | "out"; date: Date; kind: "RENT" | "EXPENSE" | "REFUND"; label: string; sub: string | null; amount: number; href: string };
@@ -22,17 +29,18 @@ export type CashPosition = { openingDay: Date | null; opening: number; lines: Ca
  * the cash (before `baselineBefore`), or from the 1st of the month when nothing was ever counted, then adds cash
  * received and takes off cash expenses and cash refunds.
  */
-export async function cashPosition(ownerId: string, upTo: Date, baselineBefore: Date = addDays(upTo, 1)): Promise<CashPosition> {
-  const base = await db.dayClose.findFirst({ where: { ownerId, cashCounted: { not: null }, day: { lt: baselineBefore } }, orderBy: { day: "desc" } });
+export async function cashPosition(ownerId: string, upTo: Date, baselineBefore: Date = addDays(upTo, 1), scope: Scope = null): Promise<CashPosition> {
+  // The drawer is counted for the whole business, so a count cannot be the starting point for some properties only.
+  const base = scope ? null : await db.dayClose.findFirst({ where: { ownerId, cashCounted: { not: null }, day: { lt: baselineBefore } }, orderBy: { day: "desc" } });
   const from = base ? addDays(base.day, 1) : new Date(Date.UTC(upTo.getUTCFullYear(), upTo.getUTCMonth(), 1));
   const to = addDays(upTo, 1);
   const [ins, refunds, spends] = await Promise.all([
     db.payment.findMany({
-      where: { tenant: { ownerId }, method: "CASH", amount: { gt: 0 }, paidOn: { gte: from, lt: to } },
+      where: { tenant: { ownerId, ...inProp(scope) }, method: "CASH", amount: { gt: 0 }, paidOn: { gte: from, lt: to } },
       include: { tenant: { select: { name: true } } },
     }),
-    db.payment.findMany({ where: { tenant: { ownerId }, method: "REFUND", paidOn: { gte: from, lt: to } }, include: { tenant: { select: { name: true } } } }),
-    db.expense.findMany({ where: { ownerId, paidBy: "CASH", spentOn: { gte: from, lt: to } } }),
+    db.payment.findMany({ where: { tenant: { ownerId, ...inProp(scope) }, method: "REFUND", paidOn: { gte: from, lt: to } }, include: { tenant: { select: { name: true } } } }),
+    db.expense.findMany({ where: { ownerId, ...inProp(scope), paidBy: "CASH", spentOn: { gte: from, lt: to } } }),
   ]);
   const lines: CashLine[] = [
     ...ins.map((p): CashLine => ({ id: `p${p.id}`, dir: "in", date: p.paidOn, kind: "RENT", label: p.tenant.name, sub: p.recordedByName, amount: p.amount, href: `/tenants/${p.tenantId}` })),
@@ -51,9 +59,9 @@ export type HeldRow = { id: number; tenantId: string; tenant: string; paidOn: Da
 export type HeldBy = { staffId: string; name: string; amount: number; oldestDays: number; rows: HeldRow[] };
 
 /** Cash payments a caretaker took that the owner has not yet confirmed receiving, with how old each is. */
-export async function caretakerCash(ownerId: string, asOf: Date): Promise<HeldBy[]> {
+export async function caretakerCash(ownerId: string, asOf: Date, scope: Scope = null): Promise<HeldBy[]> {
   const pays = await db.payment.findMany({
-    where: { method: "CASH", amount: { gt: 0 }, handedOverAt: null, recordedByStaffId: { not: null }, tenant: { ownerId } },
+    where: { method: "CASH", amount: { gt: 0 }, handedOverAt: null, recordedByStaffId: { not: null }, tenant: { ownerId, ...inProp(scope) } },
     include: { tenant: { select: { name: true } } },
     orderBy: { paidOn: "asc" },
   });
@@ -80,9 +88,9 @@ export type BedRow = { id: string; room: string; label: string; rent: number; te
 export type PropertyBeds = { id: string; name: string; beds: BedRow[]; occupied: number };
 export type BedsView = { avgVacantDays: number; properties: PropertyBeds[]; total: number; occupied: number; vacant: number; vacantRent: number; vacantPerDay: number; occupancy: number };
 
-export async function bedsView(ownerId: string, asOf: Date = today()): Promise<BedsView> {
+export async function bedsView(ownerId: string, asOf: Date = today(), scope: Scope = null): Promise<BedsView> {
   const props = await db.property.findMany({
-    where: { ownerId },
+    where: { ownerId, ...(scope ? { id: { in: scope } } : {}) },
     orderBy: { createdAt: "asc" },
     select: {
       id: true,
@@ -114,9 +122,9 @@ export async function bedsView(ownerId: string, asOf: Date = today()): Promise<B
 // ---------- Earnings: money collected without deposits ----------
 
 /** Deposit part of every payment made in [from, to): payment id -> rupees that were deposit. */
-export async function depositParts(ownerId: string, from: Date, to: Date): Promise<Map<number, number>> {
+export async function depositParts(ownerId: string, from: Date, to: Date, scope: Scope = null): Promise<Map<number, number>> {
   const tenants = await db.tenant.findMany({
-    where: { ownerId, payments: { some: { paidOn: { gte: from, lt: to }, amount: { gt: 0 } } } },
+    where: { ownerId, ...inProp(scope), payments: { some: { paidOn: { gte: from, lt: to }, amount: { gt: 0 } } } },
     select: { charges: { select: { type: true, amount: true, dueDate: true } }, payments: { select: { id: true, amount: true, paidOn: true } } },
   });
   const out = new Map<number, number>();
@@ -145,16 +153,16 @@ export async function earnedIn(ownerId: string, from: Date, to: Date) {
 export type InRow = { id: number; tenantId: string; tenant: string; paidOn: Date; method: string; amount: number; dep: number; by: string | null };
 export type OutRow = { id: string; category: string; spentOn: Date; vendor: string | null; note: string | null; paidBy: string; amount: number; by: string | null };
 
-export async function monthMoney(ownerId: string, asOf: Date) {
+export async function monthMoney(ownerId: string, asOf: Date, scope: Scope = null) {
   const range = monthRange(periodKey(asOf))!;
   const [parts, pays, spends] = await Promise.all([
-    depositParts(ownerId, range.start, range.end),
+    depositParts(ownerId, range.start, range.end, scope),
     db.payment.findMany({
-      where: { tenant: { ownerId }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } },
+      where: { tenant: { ownerId, ...inProp(scope) }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } },
       include: { tenant: { select: { id: true, name: true } } },
       orderBy: [{ paidOn: "desc" }, { id: "desc" }],
     }),
-    db.expense.findMany({ where: { ownerId, spentOn: { gte: range.start, lt: range.end } }, orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }] }),
+    db.expense.findMany({ where: { ownerId, ...inProp(scope), spentOn: { gte: range.start, lt: range.end } }, orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }] }),
   ]);
   const ins = pays.map((p): InRow => ({ id: p.id, tenantId: p.tenant.id, tenant: p.tenant.name, paidOn: p.paidOn, method: p.method, amount: p.amount, dep: parts.get(p.id) ?? 0, by: p.recordedByName }));
   const outs = spends.map((e): OutRow => ({ id: e.id, category: canonicalCategory(e.category), spentOn: e.spentOn, vendor: e.vendor, note: e.note, paidBy: e.paidBy, amount: e.amount, by: e.addedByName }));
@@ -166,15 +174,15 @@ export type FoodView = { rows: OutRow[]; total: number; people: { id: string; na
 /** Food is looked at over the last 30 days, so one big grocery bill early in a month does not distort it. */
 export const FOOD_WINDOW_DAYS = 30;
 
-export async function foodView(ownerId: string, asOf: Date): Promise<FoodView> {
+export async function foodView(ownerId: string, asOf: Date, scope: Scope = null): Promise<FoodView> {
   const to = addDays(asOf, 1);
   const from = addDays(asOf, -(FOOD_WINDOW_DAYS - 1));
-  const spends = await db.expense.findMany({ where: { ownerId, spentOn: { gte: from, lt: to } }, orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }] });
+  const spends = await db.expense.findMany({ where: { ownerId, ...inProp(scope), spentOn: { gte: from, lt: to } }, orderBy: [{ spentOn: "desc" }, { createdAt: "desc" }] });
   const rows = spends
     .map((e): OutRow => ({ id: e.id, category: canonicalCategory(e.category), spentOn: e.spentOn, vendor: e.vendor, note: e.note, paidBy: e.paidBy, amount: e.amount, by: e.addedByName }))
     .filter((o) => (FOOD_CATEGORIES as readonly string[]).includes(o.category));
   const tenants = await db.tenant.findMany({
-    where: { ownerId, moveInDate: { lt: to } },
+    where: { ownerId, ...inProp(scope), moveInDate: { lt: to } },
     select: { id: true, name: true, moveInDate: true, moveOutDate: true, status: true },
     orderBy: { name: "asc" },
   });
@@ -190,9 +198,9 @@ export async function foodView(ownerId: string, asOf: Date): Promise<FoodView> {
 
 export type DepositRow = { id: string; name: string; where: string; deposit: number; status: string };
 
-export async function depositsView(ownerId: string): Promise<{ rows: DepositRow[]; total: number }> {
+export async function depositsView(ownerId: string, scope: Scope = null): Promise<{ rows: DepositRow[]; total: number }> {
   const tenants = await db.tenant.findMany({
-    where: { ownerId, status: { in: LIVE }, deposit: { gt: 0 } },
+    where: { ownerId, ...inProp(scope), status: { in: LIVE }, deposit: { gt: 0 } },
     select: { id: true, name: true, deposit: true, status: true, property: { select: { name: true } }, bed: { select: { label: true, room: { select: { number: true } } } } },
     orderBy: { name: "asc" },
   });
@@ -210,9 +218,9 @@ export type DiscountRow = { tenantId: string; name: string; where: string; roomR
  * Where money is slipping away, with every rupee tied to a tenant and a charge: rent not paid, deposit not
  * collected, other charges not paid (they add up to the dues), and rent agreed below the room's rate.
  */
-export async function leakageView(ownerId: string, asOf: Date) {
+export async function leakageView(ownerId: string, asOf: Date, scope: Scope = null) {
   const tenants = await db.tenant.findMany({
-    where: { ownerId },
+    where: { ownerId, ...inProp(scope) },
     select: {
       id: true,
       name: true,
@@ -252,17 +260,17 @@ export type PropertyProfit = { id: string; name: string; beds: number; occupied:
  * This month, per property and room: money collected from the people in it, and the costs it carries (its own
  * expenses plus a share of shared ones, split by beds; a property's cost is split over its rooms by occupied beds).
  */
-export async function profitView(ownerId: string, asOf: Date): Promise<{ properties: PropertyProfit[]; collected: number; cost: number; profit: number }> {
+export async function profitView(ownerId: string, asOf: Date, scope: Scope = null): Promise<{ properties: PropertyProfit[]; collected: number; cost: number; profit: number }> {
   const range = monthRange(periodKey(asOf))!;
   const [parts, props, pays, spends] = await Promise.all([
-    depositParts(ownerId, range.start, range.end),
+    depositParts(ownerId, range.start, range.end, scope),
     db.property.findMany({
-      where: { ownerId },
+      where: { ownerId, ...(scope ? { id: { in: scope } } : {}) },
       orderBy: { createdAt: "asc" },
       select: { id: true, name: true, rooms: { orderBy: { number: "asc" }, select: { id: true, number: true, beds: { select: { id: true, tenants: { where: { status: { in: LIVE } }, select: { id: true }, take: 1 } } } } } },
     }),
-    db.payment.findMany({ where: { tenant: { ownerId }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } }, select: { id: true, amount: true, tenant: { select: { propertyId: true, bedId: true } } } }),
-    db.expense.findMany({ where: { ownerId, spentOn: { gte: range.start, lt: range.end } }, select: { amount: true, propertyId: true } }),
+    db.payment.findMany({ where: { tenant: { ownerId, ...inProp(scope) }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } }, select: { id: true, amount: true, tenant: { select: { propertyId: true, bedId: true } } } }),
+    db.expense.findMany({ where: { ownerId, ...inProp(scope), spentOn: { gte: range.start, lt: range.end } }, select: { amount: true, propertyId: true } }),
   ]);
   // Deposits are the tenant's money to give back: only rent and other charges count as collected.
   const earned = pays.map((x) => ({ ...x, amount: x.amount - (parts.get(x.id) ?? 0) }));
@@ -291,12 +299,12 @@ export async function profitView(ownerId: string, asOf: Date): Promise<{ propert
 
 // ---------- The owner's morning briefing ----------
 
-export async function briefingView(ownerId: string, asOf: Date) {
-  const balances = await tenantBalances(ownerId);
+export async function briefingView(ownerId: string, asOf: Date, scope: Scope = null) {
+  const balances = await tenantBalances(ownerId, scope ? { propertyIds: scope } : {});
   const [newLeads, moveOuts, complaints] = await Promise.all([
-    db.lead.count({ where: { ownerId, status: "NEW" } }),
-    db.tenant.findMany({ where: { ownerId, status: "NOTICE", moveOutDate: { lte: asOf } }, select: { id: true, name: true } }),
-    db.complaint.findMany({ where: { ownerId, status: { in: ["OPEN", "FIXER_ASSIGNED"] } }, select: { id: true, title: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
+    db.lead.count({ where: { ownerId, ...inProp(scope), status: "NEW" } }),
+    db.tenant.findMany({ where: { ownerId, ...inProp(scope), status: "NOTICE", moveOutDate: { lte: asOf } }, select: { id: true, name: true } }),
+    db.complaint.findMany({ where: { ownerId, ...inProp(scope), status: { in: ["OPEN", "FIXER_ASSIGNED"] } }, select: { id: true, title: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
   ]);
   const overdue = [...balances.values()].filter((b) => b.outstanding > 0 && b.overdueDays > 0);
   const stale = complaints.filter((c) => Date.now() - c.createdAt.getTime() > 48 * 3600_000);
@@ -315,23 +323,23 @@ export async function unmatchedView(ownerId: string): Promise<{ rows: UnmatchedR
 
 // ---------- Everything the dashboard tiles show ----------
 
-export async function moneyOverview(ownerId: string, asOf: Date) {
+export async function moneyOverview(ownerId: string, asOf: Date, scope: Scope = null) {
   const range = monthRange(periodKey(asOf))!;
   const [depParts, cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose, leak, profits, unmatched, brief] = await Promise.all([
-    depositParts(ownerId, range.start, range.end),
-    cashPosition(ownerId, asOf),
-    caretakerCash(ownerId, asOf),
-    bedsView(ownerId),
-    foodView(ownerId, asOf),
-    depositsView(ownerId),
-    db.payment.aggregate({ where: { tenant: { ownerId }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } }, _sum: { amount: true } }),
-    db.expense.aggregate({ where: { ownerId, spentOn: { gte: range.start, lt: range.end } }, _sum: { amount: true } }),
-    db.tenant.aggregate({ where: { ownerId, status: { in: LIVE } }, _sum: { monthlyRent: true } }),
-    db.dayClose.findFirst({ where: { ownerId, cashCounted: { not: null } }, orderBy: { day: "desc" } }),
-    leakageView(ownerId, asOf),
-    profitView(ownerId, asOf),
+    depositParts(ownerId, range.start, range.end, scope),
+    cashPosition(ownerId, asOf, undefined, scope),
+    caretakerCash(ownerId, asOf, scope),
+    bedsView(ownerId, undefined, scope),
+    foodView(ownerId, asOf, scope),
+    depositsView(ownerId, scope),
+    db.payment.aggregate({ where: { tenant: { ownerId, ...inProp(scope) }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } }, _sum: { amount: true } }),
+    db.expense.aggregate({ where: { ownerId, ...inProp(scope), spentOn: { gte: range.start, lt: range.end } }, _sum: { amount: true } }),
+    db.tenant.aggregate({ where: { ownerId, ...inProp(scope), status: { in: LIVE } }, _sum: { monthlyRent: true } }),
+    scope ? Promise.resolve(null) : db.dayClose.findFirst({ where: { ownerId, cashCounted: { not: null } }, orderBy: { day: "desc" } }),
+    leakageView(ownerId, asOf, scope),
+    profitView(ownerId, asOf, scope),
     unmatchedView(ownerId),
-    briefingView(ownerId, asOf),
+    briefingView(ownerId, asOf, scope),
   ]);
   const depositIn = [...depParts.values()].reduce((s, v) => s + v, 0);
   const collected = (collectedAgg._sum.amount ?? 0) - depositIn;

@@ -60,11 +60,12 @@ export type TenantBalance = LedgerSummary & { tenantId: string; /** Deposit alre
 /** Balance summary for each of the owner's tenants (optionally filtered). */
 export async function tenantBalances(
   ownerId: string,
-  where: { status?: { in: string[] }; id?: string; propertyId?: string } = {},
+  where: { status?: { in: string[] }; id?: string; propertyId?: string; propertyIds?: string[] } = {},
 ): Promise<Map<string, TenantBalance>> {
   const asOf = today();
+  const { propertyIds, ...rest } = where;
   const tenants = await db.tenant.findMany({
-    where: { ownerId, ...where },
+    where: { ownerId, ...rest, ...(propertyIds ? { propertyId: { in: propertyIds } } : {}) },
     select: {
       id: true,
       charges: { select: { amount: true, dueDate: true } },

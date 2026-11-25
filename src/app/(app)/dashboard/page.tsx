@@ -26,6 +26,8 @@ import { WhatsAppIcon } from "@/components/icons";
 import { taskBoard } from "@/lib/tasks";
 import { HomeHero } from "@/components/home-tiles";
 import { TILE_KEYWORDS } from "@/lib/tile-keywords";
+import { ownerScope } from "@/lib/scope";
+import { PropertyScope } from "@/components/property-scope";
 import { HomeTiles, type HomeTile, type HomePerson } from "@/components/home-tiles-grid";
 import { cashWithStaff } from "@/lib/cash";
 import { allowed } from "@/lib/permissions";
@@ -40,7 +42,8 @@ const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payment
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; v?: string }> }) {
   const sp = await searchParams;
   const view = sp.v === "today" || sp.v === "money" || sp.v === "coming" || sp.v === "full" ? sp.v : "home";
-  const show = (part: "today" | "money" | "coming") => view === part || view === "full";
+  // The Owner dashboard (full) is tiles only: the money tiles. Today's jobs and the lists have their own tiles on Home.
+  const show = (part: "today" | "money" | "coming") => (part === "money" ? view === "money" || view === "full" : view === part);
   const { owner, role, roles, staff } = await requireActor();
   const isOwner = role === "OWNER";
   const { t, lang } = await getT();
@@ -49,6 +52,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const range = monthRange(month)!;
   await syncRentCharges(owner.id);
 
+  // Which properties the owner chose to look at (kept from last time). null means all of them. Only the owner chooses.
+  const sc = isOwner ? await ownerScope(owner.id) : { properties: [] as { id: string; name: string }[], scope: null as string[] | null };
+  const scope = sc.scope;
+  const inProp = scope ? { propertyId: { in: scope } } : {};
+
   const [properties, tenants, balances, monthPayments, monthExpenses] = await Promise.all([
     db.property.findMany({
       where: { ownerId: owner.id },
@@ -56,23 +64,23 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       select: { id: true },
     }),
     db.tenant.findMany({
-      where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } },
+      where: { ownerId: owner.id, ...inProp, status: { in: ["ACTIVE", "NOTICE"] } },
       include: { property: true, bed: { include: { room: true } } },
     }),
-    tenantBalances(owner.id),
+    tenantBalances(owner.id, scope ? { propertyIds: scope } : {}),
     db.payment.aggregate({
-      where: { tenant: { ownerId: owner.id }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } },
+      where: { tenant: { ownerId: owner.id, ...inProp }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } },
       _sum: { amount: true },
     }),
     db.expense.aggregate({
-      where: { ownerId: owner.id, spentOn: { gte: range.start, lt: range.end } },
+      where: { ownerId: owner.id, ...inProp, spentOn: { gte: range.start, lt: range.end } },
       _sum: { amount: true },
     }),
   ]);
 
   // Every money number comes from lib/money, so the page behind each tile adds up to it.
-  const m = isOwner && (view === "money" || view === "today" || view === "full") ? await moneyOverview(owner.id, asOf) : null;
-  const beds = m?.beds ?? (await bedsView(owner.id));
+  const m = isOwner && (view === "money" || view === "today" || view === "full") ? await moneyOverview(owner.id, asOf, scope) : null;
+  const beds = m?.beds ?? (await bedsView(owner.id, undefined, scope));
   const todayClose = isOwner && (view === "money" || view === "full") ? await db.dayClose.findUnique({ where: { ownerId_day: { ownerId: owner.id, day: asOf } } }) : null;
   const totalBeds = beds.total;
   const occupied = beds.occupied;
@@ -81,7 +89,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const expected = tenants.reduce((n, x) => n + x.monthlyRent, 0);
   const recent = isOwner
     ? await db.payment.findMany({
-        where: { tenant: { ownerId: owner.id }, amount: { gt: 0 } },
+        where: { tenant: { ownerId: owner.id, ...inProp }, amount: { gt: 0 } },
         orderBy: [{ paidOn: "desc" }, { createdAt: "desc" }],
         take: 5,
         include: { tenant: { select: { id: true, name: true } } },
@@ -92,9 +100,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const board = view === "home" ? await taskBoard(owner.id, undefined, new Date(), { staff: !isOwner, finance: allowed({ owner: isOwner, roles: roles ?? [] }, "finance.edit") }) : { open: [] as unknown[] };
   // The numbers written on the home tiles.
   const [toConfirm, openRepairs, newLeads, staffCount] = await Promise.all([
-    db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: null } }),
-    db.complaint.count({ where: { ownerId: owner.id, status: { not: "CLOSED" } } }),
-    db.lead.count({ where: { ownerId: owner.id, status: "NEW" } }),
+    db.payment.count({ where: { tenant: { ownerId: owner.id, ...inProp }, amount: { gt: 0 }, reconciledAt: null } }),
+    db.complaint.count({ where: { ownerId: owner.id, ...inProp, status: { not: "CLOSED" } } }),
+    db.lead.count({ where: { ownerId: owner.id, ...inProp, status: "NEW" } }),
     isOwner ? db.staff.count({ where: { ownerId: owner.id, active: true } }) : Promise.resolve(0),
   ]);
 
@@ -146,10 +154,17 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   // ---- Home tiles: one tile per job an owner reaches for, each opening straight on that job. ----
   const who = { owner: isOwner, roles: roles ?? [] };
+  const scopeBar = isOwner ? (
+    <PropertyScope
+      properties={sc.properties}
+      selected={scope ?? []}
+      text={{ all: t("scopeAll"), n: t("scopeN", { n: "{n}" }), title: t("scopeTitle"), apply: t("scopeApply"), allBtn: t("scopeAll"), note: t("scopeNote") }}
+    />
+  ) : null;
   const nav = new Set(moreFor(who).map((n) => n.href));
   const [held, joiners, savedRow] = view === "home"
     ? await Promise.all([
-        isOwner ? cashWithStaff(owner.id) : Promise.resolve([]),
+        isOwner ? cashWithStaff(owner.id, undefined, scope) : Promise.resolve([]),
         isOwner || allowed(who, "tenants.manage") ? db.joinRequest.count({ where: { ownerId: owner.id, status: "PENDING" } }) : Promise.resolve(0),
         isOwner ? db.owner.findUnique({ where: { id: owner.id }, select: { homeTiles: true } }) : staff ? db.staff.findUnique({ where: { id: staff.id }, select: { homeTiles: true } }) : Promise.resolve(null),
       ])
@@ -215,6 +230,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         title={t("greeting", { name: (isOwner ? owner.name : (staff?.name ?? owner.name)).split(" ")[0] })}
         subtitle={t("howLook", { date: fmtDate(asOf, lang) })}
       />
+      {scopeBar}
       {setup}
       {!setup && <FirstWeekGuide
         id={isOwner ? "owner" : "staff"}
@@ -257,6 +273,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           back={{ href: "/dashboard", label: t("navDashboard") }}
         />
       )}
+      {view !== "home" && scopeBar}
       {show("today") && (
         <>
       {/* The first thing anyone sees: today's jobs, in order. Neravu closes each one when it sees the evidence. */}
@@ -342,46 +359,22 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <Tile dense tone="plain" href="/money/food" label={t("mnTFood")} value={rupees(m.food.perHead)} />
               </div>
             </Section>
-            <Section title={t("mnTLeak")} action={<Link href="/money/leakage" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
-              <Link href="/money/leakage" className="block">
-                <p className="text-2xl font-bold tracking-tight text-marigold-700" data-testid="leak-total">{rupees(m.leak.total)}</p>
-              </Link>
-              <ul className="mt-2 divide-y divide-line text-sm" data-testid="leak-lines">
-                {[
-                  [t("mnLeakRent"), m.leak.rent],
-                  [t("mnLeakDeposit"), m.leak.deposit],
-                  [t("mnLeakOther"), m.leak.other],
-                  [t("mnTLeft"), m.leak.left],
-                  [t("mnTBelow"), m.leak.discountTotal],
-                ].map(([label, amt]) => (
-                  <li key={String(label)} className="flex justify-between gap-2 py-1.5">
-                    <span className="text-muted">{label}</span>
-                    <span className="font-semibold">{rupees(Number(amt))}</span>
-                  </li>
-                ))}
-              </ul>
+            <Section title={t("mnTLeak")}>
+              <div className="grid grid-cols-2 gap-2" data-testid="leak-tiles">
+                <Tile dense tone={m.leak.total ? "warn" : "good"} href="/money/leakage" label={t("mnTLeak")} value={rupees(m.leak.total)} />
+                <Tile dense tone="plain" href="/money/leakage" label={t("mnLeakRent")} value={rupees(m.leak.rent)} />
+                <Tile dense tone="plain" href="/money/leakage" label={t("mnLeakDeposit")} value={rupees(m.leak.deposit)} />
+                <Tile dense tone="plain" href="/money/leakage" label={t("mnLeakOther")} value={rupees(m.leak.other)} />
+                <Tile dense tone={m.leak.left ? "warn" : "plain"} href="/money/leakage" label={t("mnTLeft")} value={rupees(m.leak.left)} />
+                <Tile dense tone="plain" href="/money/leakage" label={t("mnTBelow")} value={rupees(m.leak.discountTotal)} />
+              </div>
             </Section>
             <Section title={t("mnSecProperties")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
-              <table className="table" data-testid="property-profit">
-                <thead>
-                  <tr>
-                    <th>{t("mnColProperty")}</th>
-                    <th className="text-right whitespace-nowrap">{t("mnTOccupancy")}</th>
-                    <th className="text-right whitespace-nowrap">{t("mnColProfit")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {[...m.profits.properties].sort((a, b) => b.profit - a.profit).map((p) => (
-                    <tr key={p.id}>
-                      <td className="max-w-0 truncate py-1.5 pr-2">
-                        <Link href={`/properties/${p.id}`} className="hover:underline">{p.name}</Link>
-                      </td>
-                      <td className="whitespace-nowrap py-1.5 text-right text-muted">{p.beds ? Math.round((p.occupied / p.beds) * 100) : 0}</td>
-                      <td className={`whitespace-nowrap py-1.5 text-right font-semibold ${p.profit < 0 ? "text-red-700" : "text-brand-700"}`}>{rupees(p.profit)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="grid grid-cols-2 gap-2" data-testid="property-tiles">
+                {[...m.profits.properties].sort((a, b) => b.profit - a.profit).map((p) => (
+                  <Tile key={p.id} dense tone={p.profit < 0 ? "red" : "good"} href={`/money/profitability`} label={p.name} value={rupees(p.profit)} progress={p.beds ? Math.round((p.occupied / p.beds) * 100) : 0} />
+                ))}
+              </div>
             </Section>
           </div>
         </div>
