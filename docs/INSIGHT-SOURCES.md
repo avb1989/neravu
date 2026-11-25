@@ -25,3 +25,13 @@ Rules for any outside fact:
 
 ## Example cards while a source is missing
 Until a source is connected, PG Tips shows a marked example for each one that is wanted but blocked: groceries against the market price, cooking gas, the electricity rate and rents nearby. Each example has made-up numbers and a dashed frame saying "API NEEDED · sample numbers, not your data". They sit after the real tips, and the WhatsApp button is switched off so a made-up number can never be forwarded. They show only while `TESTING_PHASE` in `src/lib/testing.ts` is true, so they disappear for real owners when it is set to false. When a source is connected, replace its example in `sampleOutsideTips()` (src/lib/tips-outside.ts) with a real rule.
+
+## Groceries against the market price (built)
+Source: the government's daily market (mandi) prices on the open data portal, resource `9ef84268-d588-465a-a308-a864a43d0070`. Needs the environment variable `DATA_GOV_IN_KEY` (an owner key from the portal; never the shared sample key). `DATA_GOV_IN_URL` can point somewhere else for testing. When the key is set, the groceries example card disappears and the real rule runs; without the key the example stays (testing phase).
+
+How it works (src/lib/mandi.ts, mandi-server.ts; all of it hidden from owners):
+- Prices are per quintal; divided by 100 for a kilo. Onion, tomato and potato for now (the portal spells them `Onion`, `Tomato`, `Potato`; confirm any new vegetable's spelling on the portal first).
+- The portal has data errors (an onion at 0.12 a quintal, another at 125). Prices outside a plausible band per vegetable are dropped, then any far from the middle of the rest. At least 3 markets must agree, or there is no number. A state with too few prices borrows nearby states' (src/lib/mandi-server.ts `NEAR`), marked "nearby states" in How sure.
+- The wholesale price is not what a PG pays. A fair shop price is estimated: wholesale x (1 + transport and handling) x (1 + shop margin) / (1 - share that spoils). Per vegetable: onion 8% / 12 to 25% / 5%; tomato 8% / 15 to 30% / 12%; potato 7% / 12 to 22% / 4%. These are our assumptions, not measured; adjust them when we learn real shop prices. The card shows both the wholesale price and the fair shop range, never the sum.
+- What the PG pays per kg comes from its own bill lines (amount / quantity) over the last 60 days, at least 5 kg. The bill does not store a unit, so a line is only trusted if the sum works as a kilo price. The tip appears only when the PG pays more than 10% over the top of the fair range, and the saving is at least ₹300 a month (saving counted against the top of the range, so it is a floor).
+- The state comes from the city of the PG with most tenants, through the same free lookup used for weather.

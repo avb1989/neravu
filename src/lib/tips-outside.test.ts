@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forecastSignals, heatTip, rainTip, seasonTip, type Day } from "./tips-outside";
+import { forecastSignals, groceryTip, heatTip, rainTip, seasonTip, type Day } from "./tips-outside";
 
 const day = (i: number, max: number, rain = 0): Day => ({ date: `2026-04-${10 + i}`, max, min: max - 8, rain });
 
@@ -45,5 +45,28 @@ describe("seasonTip", () => {
   it("stays quiet in other months or with no empty bed", () => {
     expect(seasonTip({ ...base, now: new Date("2026-11-20T10:00:00Z") })).toBeNull();
     expect(seasonTip({ ...base, vacantBeds: 0 })).toBeNull();
+  });
+});
+
+describe("groceryTip", () => {
+  const base = { veg: "ONION" as const, paidKg: 78, kg: 30, buys: 2, wholesaleKg: 50, shopLow: 63, shopHigh: 71, near: false, tenants: 22, pgMonthlyRent: 150000 };
+  it("speaks when the PG pays clearly more than a fair shop price, and shows both prices", () => {
+    const t = groceryTip(base)!;
+    // (78 - 71) x 30 kg over two months = 105 a month: too small to matter
+    expect(t).toBeNull();
+    const big = groceryTip({ ...base, paidKg: 95, kg: 120, buys: 8 })!;
+    expect(big.amount).toEqual({ money: 1440 });
+    expect(big.ahead).toEqual({ key: "tpGroceryWholesale", vars: { wholesale: 50 } });
+    expect(big.head.vars).toMatchObject({ paid: 95, low: 63, high: 71 });
+    expect(big.kind).toBe("out");
+  });
+  it("stays quiet when the price paid is fair", () => {
+    expect(groceryTip({ ...base, paidKg: 70 })).toBeNull();
+    expect(groceryTip({ ...base, paidKg: 75, kg: 300 })).toBeNull(); // within 10% of the top of the range
+  });
+  it("says when the market price comes from nearby states, and names no one", () => {
+    const t = groceryTip({ ...base, paidKg: 95, kg: 120, near: true })!;
+    expect(t.sure.note.key).toBe("tsMandiNear");
+    expect(JSON.stringify(t.share)).not.toMatch(/data\.gov|mandi|agmarknet/i);
   });
 });
