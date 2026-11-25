@@ -13,7 +13,7 @@ export const home = {
   hsHeroOf: { en: "received out of {amt}", kn: "{amt} ರಲ್ಲಿ ಬಂದಿದ್ದು", te: "{amt} లో వచ్చింది", hi: "{amt} में से मिला" },
   hsHeroDues: { en: "{amt} still to collect", kn: "{amt} ಇನ್ನೂ ಬರಬೇಕು", te: "{amt} ఇంకా రావాలి", hi: "{amt} अभी लेना बाकी" },
   hsHeroNoDues: { en: "Nothing is due", kn: "ಬಾಕಿ ಇಲ್ಲ", te: "బాకీ లేదు", hi: "कुछ बाकी नहीं" },
-  hsDash: { en: "Property dashboard", kn: "ಪ್ರಾಪರ್ಟಿ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", te: "ప్రాపర్టీ డ్యాష్‌బోర్డ్", hi: "प्रॉपर्टी डैशबोर्ड" },
+  hsDash: { en: "Owner dashboard", kn: "ಓನರ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", te: "ఓనర్ డ్యాష్‌బోర్డ్", hi: "ओनर डैशबोर्ड" },
   hsDashS: { en: "{recv} in · {dues} due", kn: "{recv} ಬಂದಿದೆ · {dues} ಬಾಕಿ", te: "{recv} వచ్చింది · {dues} బాకీ", hi: "{recv} मिला · {dues} बाकी" },
   hsCollect: { en: "Collect dues", kn: "ಬಾಕಿ ವಸೂಲಿ ಮಾಡಿ", te: "బాకీ వసూలు చేయండి", hi: "बाकी वसूलें" },
   hsCollectS: { en: "{amt} to collect", kn: "{amt} ಬರಬೇಕು", te: "{amt} రావాలి", hi: "{amt} लेना है" },
@@ -66,4 +66,9 @@ export const home = {
   fwC2h: { en: "Write down every cash or UPI payment you take.", kn: "ನೀವು ತೆಗೆದುಕೊಳ್ಳುವ ಪ್ರತಿ ಕ್ಯಾಶ್ ಅಥವಾ ಯುಪಿಐ ಪೇಮೆಂಟ್ ಬರೆಯಿರಿ.", te: "మీరు తీసుకునే ప్రతి క్యాష్ లేదా యూపీఐ పేమెంట్ రాయండి.", hi: "आप जो भी कैश या यूपीआई पेमेंट लेते हैं, लिख लें।" },
   fwC3: { en: "Add bills", kn: "ಬಿಲ್ ಸೇರಿಸಿ", te: "బిల్లులు చేర్చండి", hi: "बिल जोड़ें" },
   fwC3h: { en: "Take a photo of every bill you pay.", kn: "ನೀವು ಕೊಡುವ ಪ್ರತಿ ಬಿಲ್‌ನ ಫೋಟೋ ತೆಗೆಯಿರಿ.", te: "మీరు చెల్లించే ప్రతి బిల్లు ఫోటో తీయండి.", hi: "जो भी बिल आप देते हैं, उसकी फ़ोटो लें।" },
+  scopeAll: { en: "All properties", kn: "ಎಲ್ಲಾ ಪ್ರಾಪರ್ಟಿಗಳು", te: "అన్ని ప్రాపర్టీలు", hi: "सभी प्रॉपर्टी" },
+  scopeN: { en: "{n} properties", kn: "{n} ಪ್ರಾಪರ್ಟಿಗಳು", te: "{n} ప్రాపర్టీలు", hi: "{n} प्रॉपर्टी" },
+  scopeTitle: { en: "Show data for", kn: "ಯಾವ ಪ್ರಾಪರ್ಟಿಯ ಡೇಟಾ ತೋರಿಸಬೇಕು", te: "ఏ ప్రాపర్టీ డేటా చూపించాలి", hi: "किस प्रॉपर्टी का डेटा दिखाना है" },
+  scopeApply: { en: "Show", kn: "ತೋರಿಸಿ", te: "చూపించు", hi: "दिखाएँ" },
+  scopeNote: { en: "General expenses that belong to no property are counted only when all properties are chosen.", kn: "ಯಾವ ಪ್ರಾಪರ್ಟಿಗೂ ಸೇರದ ಸಾಮಾನ್ಯ ಖರ್ಚುಗಳು ಎಲ್ಲಾ ಪ್ರಾಪರ್ಟಿಗಳನ್ನು ಆರಿಸಿದಾಗ ಮಾತ್ರ ಲೆಕ್ಕಕ್ಕೆ ಬರುತ್ತವೆ.", te: "ఏ ప్రాపర్టీకీ చెందని సాధారణ ఖర్చులు అన్ని ప్రాపర్టీలు ఎంచుకున్నప్పుడే లెక్కలోకి వస్తాయి.", hi: "किसी प्रॉपर्टी से न जुड़े आम खर्चे तभी गिने जाते हैं जब सभी प्रॉपर्टी चुनी हों।" },
 } satisfies Part;

@@ -4,7 +4,7 @@ import { db } from "./db";
 export type CashHeld = { staffId: string; name: string; amount: number; count: number };
 
 /** Cash payments caretakers recorded that the owner has not yet confirmed receiving. */
-export async function cashWithStaff(ownerId: string, staffId?: string): Promise<CashHeld[]> {
+export async function cashWithStaff(ownerId: string, staffId?: string, scope: string[] | null = null): Promise<CashHeld[]> {
   const rows = await db.payment.groupBy({
     by: ["recordedByStaffId"],
     where: {
@@ -12,7 +12,7 @@ export async function cashWithStaff(ownerId: string, staffId?: string): Promise<
       amount: { gt: 0 },
       handedOverAt: null,
       recordedByStaffId: staffId ?? { not: null },
-      tenant: { ownerId },
+      tenant: { ownerId, ...(scope ? { propertyId: { in: scope } } : {}) },
     },
     _sum: { amount: true },
     _count: { _all: true },
