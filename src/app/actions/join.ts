@@ -33,11 +33,12 @@ export async function submitJoin(propertyId: string, _: FormState, fd: FormData)
   if (str(fd, "agree") !== "yes") return { error: t("errJoinAgree") };
   const property = await db.property.findUnique({ where: { id: propertyId }, select: { id: true, ownerId: true, owner: { select: { noticeDays: true } } } });
   if (!property) return { error: t("errBadLink") };
-  // ID proof: a photo is required; its type and number are read from it, never typed. If the number
-  // cannot be read, the request still goes through with the photo, and the owner checks it.
+  // ID proof: a photo is required; its type and number are read from it, never typed. A photo whose number cannot be read
+  // (or an Aadhaar number that fails its check) is sent back for a clearer one.
   const id = await idFromForm(fd);
   if (!id) return { error: t("errIdPhoto") };
   if ("error" in id) return { error: t("idBadPhoto") };
+  if (id.status === "unreadable") return { error: t("idUnreadable") };
   const idData = { idType: id.type, idNumber: id.number, idPhoto: id.photo, idPhotoMime: id.mime, agreementAt: new Date(), agreementDays: property.owner.noticeDays };
 
   const key = phoneKey(c.value.phone);

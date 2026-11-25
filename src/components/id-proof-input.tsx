@@ -275,10 +275,12 @@ export function IdProofInput({
             {ok?.status === "ok" && (
               <>
                 <p className="text-base font-bold break-words text-brand-900">{t("idReadAs", { type: ok.type ?? "ID", number: ok.number ?? "" })}</p>
+                {ok.type === "Aadhaar" && ok.number && !ok.number.includes("X") && <p className="text-sm font-semibold text-brand-700" data-testid="id-aadhaar-valid">{t("idAadhaarValid")}</p>}
+                {ok.type === "Aadhaar" && ok.number?.includes("X") && <p className="text-xs text-muted">{t("idAadhaarMasked")}</p>}
                 <p className="text-xs text-muted">{t("idReadOk")}</p>
               </>
             )}
-            {ok?.status === "unreadable" && <p className="text-amber-700">{t("idUnreadable")}</p>}
+            {ok?.status === "unreadable" && <p className="text-red-700" data-testid="id-unreadable">{t("idUnreadable")}</p>}
             {ok?.status === "off" && <p className="text-muted">{t("idOffSaved")}</p>}
             {res && "error" in res && <p className="text-red-700">{res.error}</p>}
           </div>
