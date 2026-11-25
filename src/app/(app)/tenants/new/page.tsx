@@ -22,6 +22,7 @@ import { SheetButton } from "@/components/sheet";
 import { WaNote } from "@/components/wa-note";
 import { AgreementTerms } from "@/components/agreement-doc";
 import { appOrigin } from "@/lib/url";
+import { propertyReady } from "@/lib/property-ready";
 
 // Reading an ID photo can take a few seconds.
 export const maxDuration = 60;
@@ -55,6 +56,10 @@ export default async function NewTenantPage({
   const pick = properties.find((p) => p.id === (property ?? pre?.propertyId ?? beds.find((b) => b.id === bed)?.propertyId)) ?? properties[0];
   const joinUrl = pick ? `${await appOrigin()}/join/${pick.id}` : null;
   const joinQr = joinUrl ? await qrDataUrl(joinUrl, 360) : null;
+  // The second link, for people who already live here: it appears only when the property is set up (rooms, beds and rent).
+  const stayReady = pick ? (await propertyReady(pick.id)).ready : false;
+  const stayUrl = pick && stayReady ? `${await appOrigin()}/join/${pick.id}?stay=1` : null;
+  const stayQr = stayUrl ? await qrDataUrl(stayUrl, 360) : null;
   const selfFill = !jr && pick && joinUrl && joinQr && (
     <SheetButton label={t("selfFillOpen")} title={t("selfFillOpen")} className="btn-secondary" wide openByDefault={link === "1"} testid="self-fill-open">
       <div data-testid="self-fill">
@@ -68,7 +73,8 @@ export default async function NewTenantPage({
             ))}
           </div>
         )}
-        <div className="mt-3 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+        <p className="mt-4 text-sm font-bold text-brand-900">{t("selfFillNewTitle")}</p>
+        <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={joinQr} alt={t("joinQrScan")} className="h-40 w-40 shrink-0 rounded-lg ring-1 ring-line" data-testid="self-fill-qr" />
           <div className="min-w-0 flex-1 space-y-2">
@@ -81,6 +87,30 @@ export default async function NewTenantPage({
               <Link href={`/properties/${pick.id}/qr`} className="btn-secondary">{t("selfFillPrint")}</Link>
             </div>
           </div>
+        </div>
+        <div className="mt-6 border-t border-line pt-4" data-testid="stay-link">
+          <p className="text-sm font-bold text-brand-900">{t("selfFillStayTitle")}</p>
+          {stayUrl && stayQr ? (
+            <>
+              <p className="mt-1 text-sm text-muted">{t("selfFillStaySub")}</p>
+              <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={stayQr} alt={t("joinQrStayScan")} className="h-40 w-40 shrink-0 rounded-lg ring-1 ring-line" data-testid="stay-qr" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className="font-mono text-sm break-all text-brand-900" data-testid="stay-link-url">{stayUrl}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <a className="btn-wa" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(t("selfFillStayShare", { pg: pick.name, url: stayUrl }))}`}>
+                      <WhatsAppIcon className="h-4 w-4" /> {t("selfFillSend")}
+                    </a>
+                    <CopyButton text={stayUrl} />
+                    <Link href={`/properties/${pick.id}/qr?for=stay`} className="btn-secondary">{t("selfFillPrint")}</Link>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="mt-1 rounded-lg bg-canvas px-3 py-2 text-sm text-muted" data-testid="stay-link-not-ready">{t("selfFillStayNotReady")}</p>
+          )}
         </div>
       </div>
     </SheetButton>

@@ -4,7 +4,8 @@ import { submitJoin } from "@/app/actions/join";
 import { IdProofInput } from "@/components/id-proof-input";
 import { GenderField } from "@/components/gender-field";
 import { JoinForm } from "@/components/join-form";
-import { ExistingStay } from "@/components/existing-stay";
+import { ExistingStay, type StayRoom } from "@/components/existing-stay";
+import { propertyReady } from "@/lib/property-ready";
 import { toDateInput, today } from "@/lib/dates";
 import { AgreementTerms } from "@/components/agreement-doc";
 import { Card, Field } from "@/components/ui";
@@ -16,33 +17,47 @@ export const maxDuration = 60;
 
 export const metadata = { title: "Join this PG", robots: { index: false, follow: false } };
 
-export default async function JoinPage({ params }: { params: Promise<{ propertyId: string }> }) {
+export default async function JoinPage({ params, searchParams }: { params: Promise<{ propertyId: string }>; searchParams: Promise<{ stay?: string }> }) {
   const { propertyId } = await params;
+  // Two links, one page: the everyday link is for people who want to join; the other one (?stay=1) is for people who already live here.
+  const stay = (await searchParams).stay === "1";
   const { t, lang } = await getT();
   const property = await db.property.findUnique({
     where: { id: propertyId },
     select: { name: true, address: true, city: true, owner: { select: { name: true, businessName: true, houseRules: true, noticeDays: true } } },
   });
   if (!property) notFound();
-  // The beds nobody is recorded in yet: where someone who already lives here says they stay.
-  const free = await db.bed.findMany({
-    where: { room: { propertyId }, tenants: { none: { status: { in: ["ACTIVE", "NOTICE"] } } } },
-    select: { id: true, label: true, room: { select: { number: true } } },
-  });
-  const freeBeds = free
-    .map((b) => ({ id: b.id, room: b.room.number, label: b.label }))
-    .sort((a, b) => a.room.localeCompare(b.room, undefined, { numeric: true }) || a.label.localeCompare(b.label));
+  // The link for people who already live here only works once the PG is set up (rooms, beds, rent). Each bed is shown as taken when someone is recorded in it
+  // or has already chosen it.
+  let stayRooms: StayRoom[] = [];
+  let ready = true;
+  if (stay) {
+    ready = (await propertyReady(propertyId)).ready;
+    if (ready) {
+      const [rooms, claims] = await Promise.all([
+        db.room.findMany({ where: { propertyId }, select: { number: true, beds: { select: { id: true, label: true, tenants: { where: { status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true } } } } } }),
+        db.joinRequest.findMany({ where: { propertyId, status: "PENDING", existing: true, bedId: { not: null } }, select: { bedId: true } }),
+      ]);
+      const claimed = new Set(claims.map((c) => c.bedId));
+      stayRooms = rooms
+        .map((r) => ({ number: r.number, beds: r.beds.map((b) => ({ id: b.id, label: b.label, state: b.tenants.length > 0 || claimed.has(b.id) ? ("taken" as const) : ("free" as const) })) }))
+        .sort((x, y) => x.number.localeCompare(y.number, undefined, { numeric: true }));
+    }
+  }
   const title = property.owner.businessName ?? property.name;
   return (
     <Card>
-      <h1 className="text-lg font-semibold text-brand-900">{t("joinTitle")}</h1>
+      <h1 className="text-lg font-semibold text-brand-900">{stay ? t("joinStayTitle") : t("joinTitle")}</h1>
       <p className="font-medium">{title}</p>
       <p className="text-sm text-muted">
         {[property.name !== title ? property.name : null, property.address, property.city].filter(Boolean).join(" · ")}
       </p>
-      <p className="mt-2 mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{t("joinSub")}</p>
+      <p className="mt-2 mb-4 rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">{stay ? t("joinStaySub") : t("joinSub")}</p>
+      {stay && !ready ? (
+        <p className="rounded-lg bg-marigold-100 px-3 py-3 text-base font-semibold text-marigold-700" data-testid="stay-not-ready">{t("joinNotReady")}</p>
+      ) : (
       <JoinForm
-        action={submitJoin.bind(null, propertyId)}
+        action={submitJoin.bind(null, propertyId, stay)}
         submitLabel={t("joinSend")}
         agreement={
           <AgreementTerms
@@ -55,7 +70,7 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
           />
         }
       >
-        <ExistingStay beds={freeBeds} today={toDateInput(today())} />
+        {stay && <ExistingStay rooms={stayRooms} today={toDateInput(today())} />}
         <Field label={t("fullName")}>
           <input name="name" className="input" required maxLength={80} autoComplete="name" />
         </Field>
@@ -101,6 +116,7 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
         {/* Honeypot: hidden from people, tempting to bots. */}
         <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       </JoinForm>
+      )}
     </Card>
   );
 }
