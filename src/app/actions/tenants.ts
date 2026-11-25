@@ -93,7 +93,7 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   if (id && id.status === "unsupported") return { error: tr("idTypeNotAccepted") };
   if (id && id.status === "unreadable") return { error: tr("idUnreadable") };
   const joinId0 = str(fd, "joinId");
-  const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true, existing: true } }) : null;
+  const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true, existing: true, payToken: true } }) : null;
   const idData = id
     ? { idType: id.type, idNumber: id.number, idPhoto: id.photo, idPhotoMime: id.mime }
     : fromJoin
@@ -107,6 +107,8 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
       ...idData,
       // They accepted the agreement on the Join form: keep when.
       ...(fromJoin?.agreementAt ? { agreementAcceptedAt: fromJoin.agreementAt } : {}),
+      // The My PG link they already hold keeps working: it now opens their real page.
+      ...(fromJoin?.payToken ? { payToken: fromJoin.payToken } : {}),
       ownerId: owner.id,
       propertyId: bed.room.propertyId,
       bedId: bed.id,

@@ -70,7 +70,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
           />
         }
       >
-        {stay && <ExistingStay rooms={stayRooms} today={toDateInput(today())} />}
+        {stay && <ExistingStay rooms={stayRooms} today={toDateInput(today())} pgName={property.name} />}
         <Field label={t("fullName")}>
           <input name="name" className="input" required maxLength={80} autoComplete="name" />
         </Field>

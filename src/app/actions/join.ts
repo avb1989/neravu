@@ -1,5 +1,7 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { propertyReady } from "@/lib/property-ready";
@@ -74,16 +76,18 @@ export async function submitJoin(propertyId: string, stay: boolean, _: FormState
 
   const pending = await db.joinRequest.findMany({
     where: { ownerId: property.ownerId, status: "PENDING" },
-    select: { id: true, phone: true },
+    select: { id: true, phone: true, payToken: true },
   });
   if (pending.length >= 200) return { error: t("errContactOwner") };
   const same = pending.find((p) => phoneKey(p.phone) === key);
+  // Someone who already lives here gets their My PG link at once (a waiting page until the owner adds them); the same person sending again keeps it.
+  const payToken = claim ? (same?.payToken ?? randomBytes(16).toString("hex")) : null;
   try {
     if (same) {
       // Same person filling it twice: keep the latest answers, don't make a second entry.
-      await db.joinRequest.update({ where: { id: same.id }, data: { ...c.value, ...idData, ...stayData, propertyId: property.id } });
+      await db.joinRequest.update({ where: { id: same.id }, data: { ...c.value, ...idData, ...stayData, ...(payToken ? { payToken } : {}), propertyId: property.id } });
     } else {
-      await db.joinRequest.create({ data: { ...c.value, ...idData, ...stayData, ownerId: property.ownerId, propertyId: property.id } });
+      await db.joinRequest.create({ data: { ...c.value, ...idData, ...stayData, ...(payToken ? { payToken } : {}), ownerId: property.ownerId, propertyId: property.id } });
     }
   } catch (e) {
     // Two people chose the same bed at the same moment: the database lets only one through.
@@ -91,6 +95,7 @@ export async function submitJoin(propertyId: string, stay: boolean, _: FormState
     throw e;
   }
   revalidatePath("/", "layout");
+  if (payToken) redirect(`/pay/${payToken}`);
   return { ok: t("joinThanks"), at: Date.now() };
 }
 
