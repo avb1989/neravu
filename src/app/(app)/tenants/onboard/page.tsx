@@ -40,6 +40,7 @@ export default async function OnboardPage() {
     since: c.moveInDate ? fmtDate(c.moveInDate, lang) : "?",
     idLine: c.idNumber ? `${c.idType ?? "ID"} · ${c.idNumber}` : "—",
     hasPhoto: !!c.idPhotoMime,
+    leave: c.leaveDate ? fmtDate(c.leaveDate, lang) : null,
     flags: c.flags,
   }));
   return (

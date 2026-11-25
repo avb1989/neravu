@@ -8,6 +8,7 @@ export type WaitingClaim = StayClaim & {
   idType: string | null;
   idPhotoMime: string | null;
   createdAt: Date;
+  leaveDate: Date | null;
   flags: StayFlag[];
 };
 
@@ -44,7 +45,7 @@ export async function loadWaitingClaims(ownerId: string): Promise<{ claims: Wait
       deposit: r.claimedDeposit ?? 0,
       moveInDate: r.moveInDate,
     };
-    return { ...c, propertyName: r.property.name, idType: r.idType, idPhotoMime: r.idPhotoMime, createdAt: r.createdAt, flags: stayFlags(c, ctx) };
+    return { ...c, propertyName: r.property.name, idType: r.idType, idPhotoMime: r.idPhotoMime, createdAt: r.createdAt, leaveDate: r.leaveDate, flags: stayFlags(c, ctx) };
   });
   return { claims, ctx };
 }

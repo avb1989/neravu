@@ -6,28 +6,53 @@ import { I18nProvider } from "@/lib/i18n/client";
 import { catalogVersion } from "@/lib/i18n/dict";
 import { CopyButton } from "@/components/copy-button";
 import { appOrigin } from "@/lib/url";
-import { fmtDate, rupees } from "@/lib/format";
-import { AppIcon } from "@/components/icons";
+import { fmtDate, rupees, whatsappNumber } from "@/lib/format";
+import { AppIcon, WhatsAppIcon } from "@/components/icons";
 import { MyPgShell, type MyPgSection } from "@/components/mypg-shell";
+import { Card, Field } from "@/components/ui";
+import { ActionForm } from "@/components/action-form";
+import { ComplaintMedia } from "@/components/complaint-media";
+import { AudioNote } from "@/components/audio-note";
+import { MinDateInput } from "@/components/min-date-input";
+import { AgreementDoc } from "@/components/agreement-doc";
+import { requestLeave, submitTenantComplaint } from "@/app/actions/mypg";
+import { announcementText } from "@/lib/announce-server";
+import type { Announcement } from "@/lib/announce";
+import { earliestMoveOut } from "@/lib/notice";
+import { localeFor } from "@/lib/i18n";
+import { toDateInput, today } from "@/lib/dates";
 
 /**
- * The My PG link of someone who already lives here and has filled the form, before the manager has added them. It is the same My PG screen
- * (tiles, header), but Pay, Receipts, Problem and Move out are grey: they open, and say why they cannot be used yet. Once the owner adds
- * them, this same link opens their real page.
+ * The My PG link of someone who already lives here and has filled the form, before the manager has added them. It is the same My PG screen, with
+ * everything open except Pay and Receipts (grey: they open and say why). Once the owner adds them, this same link opens their real page.
  */
 export async function PendingStayPage({ token }: { token: string }) {
   const jr = await db.joinRequest.findUnique({
     where: { payToken: token },
     select: {
       name: true,
+      phone: true,
       status: true,
       language: true,
+      idType: true,
+      idNumber: true,
+      bedId: true,
+      propertyId: true,
+      ownerId: true,
       moveInDate: true,
       claimedRent: true,
       claimedDeposit: true,
-      property: { select: { name: true } },
+      leaveDate: true,
+      property: { select: { name: true, address: true, city: true } },
       owner: {
-        select: { name: true, businessName: true, phone: true, language: true },
+        select: {
+          name: true,
+          businessName: true,
+          phone: true,
+          language: true,
+          noticeDays: true,
+          houseRules: true,
+        },
       },
     },
   });
@@ -37,16 +62,44 @@ export async function PendingStayPage({ token }: { token: string }) {
     ? picked
     : asLang(jr.language ?? jr.owner.language);
   const t = makeT(lang);
-  const pg = jr.property.name || jr.owner.businessName || jr.owner.name;
+  const o = jr.owner;
+  const pg = jr.property.name || o.businessName || o.name;
   const url = `${await appOrigin()}/pay/${token}`;
   const rejected = jr.status === "REJECTED";
   const first = jr.name.split(" ")[0];
+  const bed = jr.bedId
+    ? await db.bed.findUnique({
+        where: { id: jr.bedId },
+        select: { label: true, room: { select: { number: true } } },
+      })
+    : null;
+  const notices = await db.notice.findMany({
+    where: {
+      ownerId: jr.ownerId,
+      createdAt: { gte: new Date(Date.now() - 60 * 86_400_000) },
+      OR: [{ propertyId: null }, { propertyId: jr.propertyId }],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+  const earliestLeave = earliestMoveOut(o.noticeDays, today());
   const ic = (n: Parameters<typeof AppIcon>[0]["name"]) => (
     <AppIcon name={n} className="h-7 w-7" />
   );
-  const why = rejected
-    ? t("msNotConfirmed", { phone: jr.owner.phone ?? "-" })
-    : t("msWaitingSub");
+  const lockedBody = (id: string) => (
+    <div
+      className="card space-y-2 p-4 opacity-70 grayscale"
+      data-testid={`locked-${id}`}
+    >
+      <p className="font-bold text-brand-900">
+        {rejected
+          ? t("msNotConfirmed", { phone: o.phone ?? "-" })
+          : t("msWaiting")}
+      </p>
+      <p className="text-sm text-muted">{t("msLockedWhy")}</p>
+      {!rejected && <p className="text-sm text-muted">{t("msWaitingSub")}</p>}
+    </div>
+  );
   const locked = (
     id: string,
     title: string,
@@ -57,21 +110,31 @@ export async function PendingStayPage({ token }: { token: string }) {
     status: t("msLockedSub"),
     icon: ic(icon),
     locked: true,
-    body: (
-      <div
-        className="card space-y-2 p-4 opacity-70 grayscale"
-        data-testid={`locked-${id}`}
-      >
-        <p className="font-bold text-brand-900">
-          {rejected
-            ? t("msNotConfirmed", { phone: jr.owner.phone ?? "-" })
-            : t("msWaiting")}
-        </p>
-        <p className="text-sm text-muted">{t("msLockedWhy")}</p>
-        {!rejected && <p className="text-sm text-muted">{why}</p>}
-      </div>
-    ),
+    body: lockedBody(id),
   });
+  // When the request was turned down, only reaching the manager stays open.
+  const gate = (
+    id: string,
+    title: string,
+    icon: Parameters<typeof AppIcon>[0]["name"],
+    status: string,
+    body: React.ReactNode,
+  ): MyPgSection =>
+    rejected
+      ? locked(id, title, icon)
+      : { id, title, status, icon: ic(icon), body };
+  const agreementTenant = {
+    name: jr.name,
+    phone: jr.phone,
+    idType: jr.idType,
+    idNumber: jr.idNumber,
+    moveInDate: jr.moveInDate ?? new Date(),
+    monthlyRent: jr.claimedRent ?? 0,
+    rentDueDay: Math.min((jr.moveInDate ?? new Date()).getUTCDate(), 28),
+    deposit: jr.claimedDeposit ?? 0,
+    property: jr.property,
+    bed,
+  };
   const sections: MyPgSection[] = [
     {
       id: "profile",
@@ -110,9 +173,191 @@ export async function PendingStayPage({ token }: { token: string }) {
       ),
     },
     locked("pay", t("tilePay"), "wallet"),
+    gate(
+      "agreement",
+      t("tileAgreement"),
+      "file",
+      t("tileAgreementSub", { n: o.noticeDays }),
+      <div className="space-y-3" data-testid="agreement-tile">
+        <p className="text-sm text-muted">{t("tileAgreementNote")}</p>
+        <AgreementDoc
+          lang={lang}
+          ownerName={o.name}
+          business={o.businessName ?? jr.property.name}
+          noticeDays={o.noticeDays}
+          tenant={agreementTenant}
+        />
+        <a
+          href={`/pay/${token}/agreement`}
+          target="_blank"
+          rel="noreferrer"
+          className="btn-secondary w-full justify-center"
+          data-testid="agreement-print"
+        >
+          {t("tileAgreementPrint")}
+        </a>
+      </div>,
+    ),
     locked("receipts", t("tileReceipts"), "receipt"),
-    locked("problem", t("tileProblem"), "alertchat"),
-    locked("leave", t("tileLeave"), "door"),
+    gate(
+      "problem",
+      t("tileProblem"),
+      "alertchat",
+      t("tileProblemSub"),
+      <Card>
+        <ActionForm
+          action={submitTenantComplaint.bind(null, token)}
+          submitLabel={t("mpSendProblem")}
+          submitClassName="btn-secondary"
+          resetOnSuccess
+        >
+          <Field label={t("mpWhat")}>
+            <input
+              name="title"
+              className="input"
+              required
+              maxLength={200}
+              placeholder={t("mpWhatPh")}
+            />
+          </Field>
+          <Field label={t("complaintDetails")}>
+            <input name="details" className="input" maxLength={1000} />
+          </Field>
+          <div>
+            <span className="label">{t("mpPhoto")}</span>
+            <ComplaintMedia />
+            <div className="mt-3">
+              <p className="label">{t("cmpVoiceNote")}</p>
+              <AudioNote />
+            </div>
+          </div>
+        </ActionForm>
+      </Card>,
+    ),
+    gate(
+      "leave",
+      t("tileLeave"),
+      "door",
+      jr.leaveDate ? t("tileAsked") : t("tileLeaveSub"),
+      <Card>
+        {jr.leaveDate ? (
+          <p className="text-sm text-marigold-700">
+            {t("mpLeaveWaiting", { date: fmtDate(jr.leaveDate, lang), pg })}
+          </p>
+        ) : (
+          <ActionForm
+            action={requestLeave.bind(null, token)}
+            submitLabel={t("mpLeaveSend")}
+            submitClassName="btn-secondary"
+            resetOnSuccess
+          >
+            <Field label={t("mpLeaveDate")}>
+              <MinDateInput
+                name="date"
+                min={toDateInput(earliestLeave)}
+                defaultValue={toDateInput(earliestLeave)}
+                locale={localeFor(lang)}
+                prevLabel={t("prevMonth")}
+                nextLabel={t("nextMonth")}
+                testId="leave-date"
+              />
+              <p
+                className="mt-1 text-xs text-muted"
+                data-testid="leave-earliest"
+              >
+                {t("mpLeaveEarliest", {
+                  date: fmtDate(earliestLeave, lang),
+                  n: o.noticeDays,
+                })}
+              </p>
+            </Field>
+            <Field label={t("note")}>
+              <input name="note" className="input" maxLength={300} />
+            </Field>
+          </ActionForm>
+        )}
+      </Card>,
+    ),
+    gate(
+      "notices",
+      t("tileNotices"),
+      "megaphone",
+      t("tileNoticesSub"),
+      <div className="space-y-4">
+        {o.houseRules && (
+          <Card>
+            <p className="text-sm font-semibold">{t("mpRulesTitle")}</p>
+            <p
+              className="mt-1 whitespace-pre-line text-sm text-muted"
+              data-testid="house-rules"
+            >
+              {o.houseRules}
+            </p>
+          </Card>
+        )}
+        <Card>
+          <p className="text-sm font-semibold">{t("mpNoticesTitle")}</p>
+          {notices.length === 0 ? (
+            <p className="mt-1 text-sm text-muted">{t("mpNoticesNone")}</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line" data-testid="notice-list">
+              {notices.map((n) => (
+                <li key={n.id} className="py-2 text-sm">
+                  <span className="block text-xs text-muted">
+                    {fmtDate(n.createdAt, lang)}
+                  </span>
+                  {announcementText(n.kind as Announcement, lang, {
+                    pg,
+                    when: n.whenText ?? "",
+                    note: n.note ?? "",
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>,
+    ),
+    {
+      id: "manager",
+      title: t("tileManager"),
+      status: pg,
+      icon: ic("phone"),
+      body: (
+        <Card>
+          {o.phone && (
+            <div className="flex flex-wrap gap-2">
+              <a className="btn-secondary" href={`tel:${o.phone}`}>
+                {t("call")}
+              </a>
+              <a
+                className="btn-wa"
+                target="_blank"
+                rel="noreferrer"
+                href={`https://wa.me/${whatsappNumber(o.phone)}`}
+              >
+                <WhatsAppIcon className="h-4 w-4" /> {t("whatsapp")}
+              </a>
+            </div>
+          )}
+        </Card>
+      ),
+    },
+    {
+      id: "phone",
+      title: t("tilePhone"),
+      status: t("tilePhoneSub"),
+      icon: ic("smartphone"),
+      body: (
+        <Card>
+          <p className="text-sm text-muted">{t("mpAddHomeBody")}</p>
+          <ul className="mt-2 space-y-1 text-sm" data-testid="add-home">
+            <li>📱 {t("mpAddAndroid")}</li>
+            <li>🍎 {t("mpAddIphone")}</li>
+          </ul>
+        </Card>
+      ),
+    },
   ];
   return (
     <I18nProvider lang={lang} version={catalogVersion(lang)}>
@@ -138,7 +383,7 @@ export async function PendingStayPage({ token }: { token: string }) {
             <div className="space-y-4">
               {rejected ? (
                 <p className="rounded-xl bg-marigold-100 p-3 text-sm font-semibold text-marigold-700">
-                  {t("msNotConfirmed", { phone: jr.owner.phone ?? "-" })}
+                  {t("msNotConfirmed", { phone: o.phone ?? "-" })}
                 </p>
               ) : (
                 <section

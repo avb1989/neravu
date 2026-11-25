@@ -27,6 +27,7 @@ export type OnboardClaim = {
   deposit: number;
   since: string;
   idLine: string;
+  leave: string | null;
   hasPhoto: boolean;
   flags: { key: StayFlagKey; params?: Record<string, string | number> }[];
 };
@@ -377,6 +378,14 @@ export function OnboardPanel({ claims }: { claims: OnboardClaim[] }) {
                 </div>
               </div>
             </div>
+            {c.leave && (
+              <p
+                className="rounded-lg bg-canvas px-3 py-1.5 text-sm font-semibold text-brand-900"
+                data-testid="onboard-leave"
+              >
+                {t("obLeave", { date: c.leave })}
+              </p>
+            )}
             {c.flags.map((f) => (
               <p
                 key={f.key}
