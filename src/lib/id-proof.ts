@@ -63,8 +63,18 @@ function fromAnswer(r: { is_id?: boolean; id_type?: string; id_number?: string |
   return number ? { status: "ok", type, number } : { status: "unreadable", type: r?.is_id ? type : null, number: null };
 }
 
-/** Read the ID type and number from a photo or a PDF. Never throws. */
+/**
+ * Read the ID type and number from a photo or a PDF. Never throws. When it is an ID but the number could not be read, or an Aadhaar number
+ * fails its check digit (a digit misread), it looks once more: a blurry digit is often read right the second time.
+ */
 export async function readIdPhoto(bytes: Uint8Array, mime: string): Promise<IdRead> {
+  const first = await readIdOnce(bytes, mime);
+  if (first.status !== "unreadable" || !first.type) return first;
+  const second = await readIdOnce(bytes, mime);
+  return second.status === "ok" ? second : first;
+}
+
+async function readIdOnce(bytes: Uint8Array, mime: string): Promise<IdRead> {
   if (!scanEnabled()) return { status: "off", type: null, number: null };
   try {
     if (isPdf(bytes)) {
