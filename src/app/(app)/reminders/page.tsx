@@ -11,10 +11,15 @@ import { getT } from "@/lib/i18n/server";
 import { asLang } from "@/lib/i18n";
 import { RemindButton } from "@/components/remind-button";
 import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
+import { FilterChips } from "@/components/filter-chips";
+
+type RemFilter = "all" | "d7" | "d30" | "d31" | "paid";
+const REM_FILTERS: RemFilter[] = ["all", "d7", "d30", "d31", "paid"];
 
 export const metadata = { title: "Remind overdue" };
 
-export default async function RemindersPage() {
+export default async function RemindersPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+  const sp = await searchParams;
   const { owner, role } = await requireActor();
   const { t: tr, lang } = await getT();
   await syncRentCharges(owner.id);
@@ -32,6 +37,18 @@ export default async function RemindersPage() {
     .map((t) => ({ t, b: balances.get(t.id)! }))
     .sort((x, y) => y.b.overdueDays - x.b.overdueDays || y.b.outstanding - x.b.outstanding);
   const total = rows.reduce((s, r) => s + r.b.outstanding, 0);
+  // Opens on All, unless the link or the owner picked a group. Nothing is remembered from the last visit.
+  const filter: RemFilter = REM_FILTERS.includes(sp.f as RemFilter) ? (sp.f as RemFilter) : "all";
+  const inGroup = (g: RemFilter) => (r: (typeof rows)[number]) =>
+    g === "d7" ? r.b.overdueDays <= 7 : g === "d30" ? r.b.overdueDays > 7 && r.b.overdueDays <= 30 : g === "d31" ? r.b.overdueDays > 30 : g === "paid" ? !!r.t.payClaimedAt : true;
+  const shown = rows.filter(inGroup(filter));
+  const chips = [
+    { key: "all", label: tr("ptAll"), n: null, href: "/reminders", on: filter === "all" },
+    { key: "d7", label: tr("rmf1"), n: rows.filter(inGroup("d7")).length, href: "/reminders?f=d7", on: filter === "d7" },
+    { key: "d30", label: tr("rmf2"), n: rows.filter(inGroup("d30")).length, href: "/reminders?f=d30", on: filter === "d30" },
+    { key: "d31", label: tr("rmf3"), n: rows.filter(inGroup("d31")).length, href: "/reminders?f=d31", on: filter === "d31" },
+    { key: "paid", label: tr("rmfPaid"), n: rows.filter(inGroup("paid")).length, href: "/reminders?f=paid", on: filter === "paid" },
+  ];
 
   return (
     <>
@@ -52,12 +69,19 @@ export default async function RemindersPage() {
           <Link href="/settings" className="font-medium underline">{tr("addUpiTip")}</Link>
         </p>
       )}
+      {rows.length > 0 && (
+        <div className="mb-4">
+          <FilterChips chips={chips} label={tr("remindTitle")} />
+        </div>
+      )}
       {rows.length === 0 ? (
         <EmptyState title={tr("nobodyOwes")} body={tr("nobodyOwesBody")} />
+      ) : shown.length === 0 ? (
+        <EmptyState title={tr("rmfNone")} />
       ) : (
         <Card padded={false}>
           <ul className="divide-y divide-line">
-            {rows.map(({ t, b }) => {
+            {shown.map(({ t, b }) => {
               const token = tokens.get(t.id);
               const href = reminderLink({
                 phone: t.phone,
