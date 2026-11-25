@@ -19,7 +19,7 @@ export type DeckCard = {
   sureNote: string;
   action: string;
   shareUrl: string;
-  /** A made-up example: marked "API needed", and not forwardable. */
+  /** A made-up example: marked "Example", and not forwardable. */
   sample?: boolean;
   sampleLabel?: string;
 };

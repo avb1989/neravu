@@ -93,7 +93,7 @@ export function seasonTip(i: SeasonInput): Tip | null {
 }
 
 // ---------- Examples for the tips that need a data connection we do not have yet ----------
-/** Four example cards with made-up numbers, shown only while the app is in its testing phase, each marked "API needed". */
+/** Four example cards with made-up numbers, shown only while the app is in its testing phase, each marked "Example". */
 export function sampleOutsideTips(without: string[] = []): Tip[] {
   const mk = (t: Omit<Tip, "score" | "level" | "rank" | "sample">): Tip => ({ ...finish(t), sample: true, rank: -1 });
   return [
