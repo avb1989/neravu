@@ -78,6 +78,24 @@ async function postMessage(body: Record<string, unknown>): Promise<SendResult> {
   return res;
 }
 
+/**
+ * Show "typing…" under the person's message and tick it as read, at once, so they see Neravu has it while the reply is being worked out.
+ * The indicator goes away by itself when the reply arrives (or after 25 seconds). Not a message: nothing is delivered. Never throws and never waits long.
+ */
+export async function showTyping(messageId: string): Promise<void> {
+  if (!whatsappConfigured() || !messageId) return;
+  try {
+    await fetch(`${apiBase()}/${process.env.WHATSAPP_PHONE_NUMBER_ID}/messages`, {
+      method: "POST",
+      signal: AbortSignal.timeout(3000),
+      headers: { Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: messageId, typing_indicator: { type: "text" } }),
+    });
+  } catch {
+    /* it is only a nicety */
+  }
+}
+
 async function postMessageOnce(body: Record<string, unknown>): Promise<SendResult> {
   if (!whatsappConfigured()) return { ok: false, reason: "off", detail: "WhatsApp is not connected" };
   const ctl = new AbortController();

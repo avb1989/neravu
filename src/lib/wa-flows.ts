@@ -355,6 +355,7 @@ export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/tell-tenant.ts", "src/l
 
 /** Newest first. Add a line whenever a WhatsApp message is added, changed or removed. */
 export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"; text: string }[] = [
+  { date: "2026-11-25", change: "changed", text: "Replies to owner and caretaker messages come faster: \"typing…\" and the read ticks show at once (not a message), and a typed expense with a clear category word like \"groceries 1500\" gets its question straight away instead of waiting for the reader." },
   { date: "2026-11-25", change: "changed", text: "Expenses sent on WhatsApp (a bill photo or a typed message like \"groceries 1500\"): the category is now understood from the words (plurals, spelling mistakes, Kannada, Telugu and Hindi words), shown in the question, and can be changed with a Change category button and a list. Before, a typed expense was saved as Other." },
   { date: "2026-11-20", change: "removed", text: "Payments on WhatsApp: a tenant's payment screenshot is no longer read or recorded. They are pointed to My PG." },
   { date: "2026-11-20", change: "added", text: "Payments waiting for the bank check: a reminder every 3 days to the owner and the accountant." },

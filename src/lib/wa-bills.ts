@@ -2,7 +2,7 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { makeT, type Lang } from "./i18n";
-import { findSender, photoNote, step, stepLast, type Sender } from "./wa-sender";
+import { findSender, photoNote, step, stepLast, traceBegin, traceFlush, underLimit, type Sender } from "./wa-sender";
 import { canonicalCategory, categoryText, fmtDate, rupees } from "./format";
 import { today, parseDateInput } from "./dates";
 import { scanEnabled } from "./receipt-ai";
@@ -17,18 +17,7 @@ import { findDuplicate } from "./duplicates";
 import { SIMILAR_BITS, hamming, normalizeBill } from "./image-hash";
 import { inFlow } from "./wa-flow-context";
 
-const DAILY_LIMIT = 100; // photos and messages read per PG per day, to cap reading costs
 const KEEP_DAYS = 7;
-
-/** Photos and messages read per PG per day, to cap reading costs. */
-async function underLimit(ownerId: string) {
-  const since = new Date(Date.now() - 86400_000);
-  const [bills, care] = await Promise.all([
-    db.pendingExpense.count({ where: { ownerId, createdAt: { gte: since } } }),
-    db.pendingCare.count({ where: { ownerId, createdAt: { gte: since } } }),
-  ]);
-  return bills + care < DAILY_LIMIT;
-}
 
 function summary(t: ReturnType<typeof makeT>, r: ReceiptData, lang: Lang) {
   const date = r.date ? parseDateInput(r.date) : null;
@@ -43,6 +32,28 @@ function summary(t: ReturnType<typeof makeT>, r: ReceiptData, lang: Lang) {
 /** Handle one incoming WhatsApp message. Never throws: problems become a polite reply. */
 export async function handleInbound(m: Inbound): Promise<void> {
   return inFlow("reply-bills", async () => {
+    try {
+      await handleOne(m);
+    } finally {
+      // After the reply: write the trace in one go, and now and then tidy old rows. Neither keeps the person waiting.
+      await traceFlush(m.id, m.from);
+      if (Math.random() < 0.05) await tidy();
+    }
+  });
+}
+
+/** Old message ids, waiting questions and care notices are cleared out. */
+async function tidy() {
+  const cutoff = new Date(Date.now() - KEEP_DAYS * 86400_000);
+  await Promise.all([
+    db.waInbound.deleteMany({ where: { createdAt: { lt: cutoff } } }),
+    db.pendingExpense.deleteMany({ where: { createdAt: { lt: cutoff } } }),
+    db.pendingCare.deleteMany({ where: { createdAt: { lt: cutoff } } }),
+    db.careNotice.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 40 * 86400_000) } } }),
+  ]).catch(() => undefined);
+}
+
+async function handleOne(m: Inbound): Promise<void> {
   // A webhook can be delivered more than once: handle each message id only once.
   try {
     await db.waInbound.create({ data: { id: m.id, waFrom: m.from } });
@@ -53,14 +64,7 @@ export async function handleInbound(m: Inbound): Promise<void> {
     }
     throw e;
   }
-  const cutoff = new Date(Date.now() - KEEP_DAYS * 86400_000);
-  await Promise.all([
-    db.waInbound.deleteMany({ where: { createdAt: { lt: cutoff } } }),
-    db.pendingExpense.deleteMany({ where: { createdAt: { lt: cutoff } } }),
-    db.pendingCare.deleteMany({ where: { createdAt: { lt: cutoff } } }),
-    db.careNotice.deleteMany({ where: { createdAt: { lt: new Date(Date.now() - 40 * 86400_000) } } }),
-  ]);
-
+  traceBegin(m.id, m.from);
   await step(m.id, m.kind);
   const sender = await findSender(m.from);
   console.log(`WhatsApp inbound: ${m.kind} from ...${m.from.slice(-4)} -> ${typeof sender === "string" ? sender : "known sender"}`);
@@ -103,10 +107,9 @@ export async function handleInbound(m: Inbound): Promise<void> {
       if (care && (!bill || care.createdAt > bill.createdAt)) return void (await careYesNo(m, sender, t, care.id, answer));
       return onAnswer(m.from, sender, t, answer);
     }
-    if ((await underLimit(sender.ownerId)) && (await careText(m, sender, t))) return;
+    if (await careText(m, sender, t)) return;
   }
   await sendText(m.from, t("waBillHelp", { name: sender.name.split(" ")[0], pg: sender.pg }));
-  });
 }
 
 const billButtons = (t: ReturnType<typeof makeT>, id: string, dup: boolean) => [

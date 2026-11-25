@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { handleInbound } from "@/lib/wa-bills";
 import { parseWebhook, verifySignature } from "@/lib/wa-inbound";
+import { showTyping } from "@/lib/whatsapp";
 
 // Reading a bill can take ~30 seconds.
 export const maxDuration = 60;
@@ -57,7 +58,8 @@ export async function POST(req: Request) {
   const messages = parseWebhook(body).slice(0, 20);
   const what = describe(body, messages);
   console.log(`WhatsApp webhook: ${what}`);
-  await logHook(`accepted: ${what}`);
+  // First thing: show "typing…" and the read ticks on each message, so the person sees it was received. The note for the WhatsApp check is written alongside the work, not before it.
+  const quick = Promise.all([...messages.map((m) => showTyping(m.id)), logHook(`accepted: ${what}`)]);
   // Handled before answering Meta, not in the background: background work is not reliable on Vercel.
   // If it takes long, Meta may resend; each message id is only processed once.
   for (const m of messages) {
@@ -67,5 +69,6 @@ export async function POST(req: Request) {
       console.error("WhatsApp webhook: failed to handle a message:", (e as Error).message);
     }
   }
+  await quick;
   return new Response("OK", { status: 200 });
 }

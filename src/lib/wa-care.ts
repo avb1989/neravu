@@ -8,13 +8,14 @@ import { periodFor, vendorMessage } from "./upkeep";
 import { thingType } from "./things";
 import { readCare, type CareContext } from "./care-ai";
 import { categoryChoices, chooseCategory } from "./expense-category";
+import { isQuickExpense } from "./wa-quick";
 import { scanEnabled } from "./receipt-ai";
 import { attachBill, billCandidates, saveCare, tickItems, type Actor, type PhotoIn, type Saved, type SaveInput } from "./care";
 import { amountIn, careOptions, clock, guessCare, jobsToMention, type CareGuess, type CareRead } from "./care-rules";
 import { careTemplates, sendButtons, sendImage, sendList, sendTemplate, sendText, uploadMedia, type SendResult } from "./whatsapp";
 import { waNumber } from "./whatsapp-utils";
 import { appOrigin } from "./url";
-import { photoNote, step, stepLast, type Sender } from "./wa-sender";
+import { photoNote, step, stepLast, underLimit, type Sender } from "./wa-sender";
 import type { Inbound } from "./wa-inbound";
 import type { ReceiptData } from "./receipt";
 import { inFlow } from "./wa-flow-context";
@@ -204,9 +205,13 @@ export async function careText(m: Inbound, s: Sender, t: T): Promise<boolean> {
   if (text.length < 3) return false;
   let read: CareRead | null = null;
   let aiCategory: string | null = null;
-  if (scanEnabled()) {
+  const ctx = await careContext(s.ownerId);
+  // The quick way: an amount and a clear category word ("groceries 1500") that is not about one of this PG's services, checklists or
+  // equipment and does not say something is broken. No need to wait for the reader: the question goes out at once.
+  const quick = isQuickExpense(text, [...ctx.services.map((x) => x.title), ...ctx.checklists.map((x) => x.title), ...ctx.assets.map((x) => x.name)]);
+  if (!quick && scanEnabled() && (await underLimit(s.ownerId))) {
     try {
-      const res = await readCare({ text, ctx: await careContext(s.ownerId) });
+      const res = await readCare({ text, ctx });
       read = res.read;
       aiCategory = res.receipt.category;
     } catch {
