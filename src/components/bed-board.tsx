@@ -21,7 +21,7 @@ export type PickRoom = {
  * Choose a bed by tapping it on the room cards. "Fill rooms that already have someone" (on by default)
  * shows only rooms where somebody already stays, so fewer rooms are in use. Sets `bedId` (and the rent).
  */
-export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = null, settings }: { rooms: PickRoom[]; defaultBed?: string; withRent?: boolean; tenantGender?: string | null; settings?: ReactNode }) {
+export function BedBoard({ rooms, defaultBed, defaultRent, withRent = true, tenantGender = null, settings }: { rooms: PickRoom[]; defaultBed?: string; /** A rent to start with instead of the room's (a person who already lives here says what they pay). */ defaultRent?: number; withRent?: boolean; tenantGender?: string | null; settings?: ReactNode }) {
   const t = useT();
   // The rent and move-in fields (passed as `settings`) open right under the room card of the chosen bed, so nothing is far down the page.
   const panel = useRef<HTMLDivElement>(null);
@@ -59,7 +59,7 @@ export function BedBoard({ rooms, defaultBed, withRent = true, tenantGender = nu
       if (top > window.innerHeight - 200 || top < 110) window.scrollBy({ top: top - 230, behavior: "smooth" });
     });
   }, [bedId]);
-  const [rent, setRent] = useState(initialRoom ? String(initialRoom.rent) : "");
+  const [rent, setRent] = useState(defaultRent ? String(defaultRent) : initialRoom ? String(initialRoom.rent) : "");
   const properties = [...new Map(rooms.map((r) => [r.propertyId, r.propertyName])).entries()];
   const [prop, setProp] = useState(initialRoom?.propertyId ?? properties[0]?.[0] ?? "");
 

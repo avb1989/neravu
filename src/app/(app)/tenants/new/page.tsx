@@ -3,7 +3,7 @@ import { requireCap } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { vacantBeds } from "@/lib/beds";
 import { toDateInput, today } from "@/lib/dates";
-import { ID_TYPES, PAYMENT_METHODS, methodText } from "@/lib/format";
+import { ID_TYPES, PAYMENT_METHODS, fmtDate, methodText, rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { LANGS } from "@/lib/i18n";
 import { IdProofInput } from "@/components/id-proof-input";
@@ -44,7 +44,11 @@ export default async function NewTenantPage({
   const jr = join ? await db.joinRequest.findFirst({ where: { id: join, ownerId: owner.id, status: "PENDING" } }) : null;
   const ld = !jr && lead ? await db.lead.findFirst({ where: { id: lead, ownerId: owner.id } }) : null;
   const pre = jr ?? (ld ? { name: ld.name, phone: ld.phone, propertyId: ld.propertyId } : null);
-  const defaultBed = bed ?? beds.find((b) => b.propertyId === (property ?? pre?.propertyId))?.id;
+  // Someone who already lives here filled the form: start from the bed, date, rent and deposit they said, for the owner to check against the register.
+  const claim = jr?.existing ? jr : null;
+  const claimedBedFree = !!claim?.bedId && beds.some((b) => b.id === claim.bedId);
+  const claimedBed = claim?.bedId ? rooms.flatMap((r) => r.beds.map((b) => ({ ...b, room: r.number }))).find((b) => b.id === claim.bedId) : undefined;
+  const defaultBed = bed ?? (claimedBedFree ? claim!.bedId! : undefined) ?? beds.find((b) => b.propertyId === (property ?? pre?.propertyId))?.id;
 
   // The other way in: the tenant fills the Join form themselves (QR at the reception, or the link on WhatsApp).
   const properties = await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true, address: true, city: true }, orderBy: { createdAt: "asc" } });
@@ -108,6 +112,22 @@ export default async function NewTenantPage({
           {jr && (
             <p className="rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700">{t("joinPrefilled", { name: jr.name })}</p>
           )}
+          {claim && (
+            <div className="space-y-1 rounded-lg bg-marigold-100 px-4 py-3 text-sm text-marigold-700" data-testid="existing-claim">
+              <p className="font-semibold">
+                {t("joinClaimLine", {
+                  room: claimedBed?.room ?? "?",
+                  bed: claimedBed?.label ?? "?",
+                  rent: rupees(claim.claimedRent ?? 0),
+                  deposit: rupees(claim.claimedDeposit ?? 0),
+                  date: claim.moveInDate ? fmtDate(claim.moveInDate, lang) : "?",
+                })}
+              </p>
+              <p>{t("joinCheckRegister")}</p>
+              <p>{t("existingAddNote")}</p>
+              {claim.bedId && !claimedBedFree && <p className="font-semibold text-red-700">{t("joinBedTaken")}</p>}
+            </div>
+          )}
           <Card title={t("tenantDetails")}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("fullName")}>
@@ -154,6 +174,7 @@ export default async function NewTenantPage({
               <BedBoard
                 rooms={rooms}
                 defaultBed={defaultBed}
+                defaultRent={claim?.claimedRent ?? undefined}
                 settings={
                   <>
               <div className="grid gap-4 sm:grid-cols-3">
@@ -162,7 +183,7 @@ export default async function NewTenantPage({
                     className="input"
                     type="date"
                     name="moveInDate"
-                    defaultValue={toDateInput(today())}
+                    defaultValue={claim?.moveInDate ? toDateInput(claim.moveInDate) : toDateInput(today())}
                     required
                   />
                 </Field>
@@ -170,7 +191,7 @@ export default async function NewTenantPage({
                   <input className="input" name="rentDueDay" inputMode="numeric" placeholder={t("phDueDay")} />
                 </Field>
                 <Field label={t("depositRs")}>
-                  <input className="input" name="deposit" inputMode="numeric" placeholder="0" />
+                  <input className="input" name="deposit" inputMode="numeric" placeholder="0" defaultValue={claim?.claimedDeposit ?? ""} />
                 </Field>
               </div>
               <div className="grid gap-4 rounded-xl bg-canvas p-4 sm:grid-cols-2">

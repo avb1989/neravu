@@ -1,5 +1,6 @@
 "use server";
 
+import { nextDueDate } from "@/lib/billing";
 import { isLang } from "@/lib/i18n";
 import { revalidatePath } from "next/cache";
 import { sendPaymentReceipt } from "@/lib/payment-receipt";
@@ -92,13 +93,14 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   if (id && id.status === "unsupported") return { error: tr("idTypeNotAccepted") };
   if (id && id.status === "unreadable") return { error: tr("idUnreadable") };
   const joinId0 = str(fd, "joinId");
-  const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true } }) : null;
+  const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true, existing: true } }) : null;
   const idData = id
     ? { idType: id.type, idNumber: id.number, idPhoto: id.photo, idPhotoMime: id.mime }
     : fromJoin
       ? { idType: fromJoin.idType, idNumber: fromJoin.idNumber, idPhoto: fromJoin.idPhoto, idPhotoMime: fromJoin.idPhotoMime }
       : {};
 
+  const existing = !!fromJoin?.existing;
   const tenant = await db.tenant.create({
     data: {
       ...p,
@@ -112,7 +114,10 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
       deposit,
       rentDueDay: dueDay,
       moveInDate: moveIn,
-      charges: deposit
+      // Someone who already lives here (from their own Join form): the deposit is already with the owner, so none is billed, and rent is billed from
+      // the next due date on, not for the months gone by.
+      ...(existing ? { billFrom: nextDueDate({ moveIn, dueDay, asOf: today() }) } : {}),
+      charges: deposit && !existing
         ? {
             create: {
               type: "DEPOSIT",

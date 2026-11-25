@@ -2,7 +2,7 @@ import { genderKey } from "@/components/gender-field";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
-import { fmtDate, whatsappNumber } from "@/lib/format";
+import { fmtDate, rupees, whatsappNumber } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { AttachmentButton, PhotoThumb } from "@/components/photo-lightbox";
 import { ActionForm } from "@/components/action-form";
@@ -38,13 +38,27 @@ export default async function JoiningPage() {
             <Card key={r.id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-base font-semibold text-brand-900">{r.name}</p>
+                  <p className="text-base font-semibold text-brand-900">
+                    {r.name}{" "}
+                    {r.existing && <span className="ml-1 rounded-full bg-marigold-100 px-2.5 py-0.5 text-xs font-bold text-marigold-700" data-testid="joiner-existing">{t("joinExistingBadge")}</span>}
+                  </p>
                   <p className="text-sm text-muted">
                     <a href={`tel:${r.phone}`} className="hover:underline">
                       {r.phone}
                     </a>{" "}
                     · {r.property.name} · {t("joiningFilledOn", { date: fmtDate(r.createdAt, lang) })}
                   </p>
+                  {r.existing && (() => {
+                    const bd = rooms.flatMap((x) => x.beds.map((b) => ({ ...b, room: x.number }))).find((b) => b.id === r.bedId);
+                    return (
+                      <div className="mt-2 rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700" data-testid="joiner-claim">
+                        <p className="font-semibold">
+                          {t("joinClaimLine", { room: bd?.room ?? "?", bed: bd?.label ?? "?", rent: rupees(r.claimedRent ?? 0), deposit: rupees(r.claimedDeposit ?? 0), date: r.moveInDate ? fmtDate(r.moveInDate, lang) : "?" })}
+                        </p>
+                        <p>{t("joinCheckRegister")}</p>
+                      </div>
+                    );
+                  })()}
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                     <dt className="text-muted">{t("idProof")}</dt>
                     <dd className="flex flex-wrap items-center gap-2">
@@ -101,7 +115,7 @@ export default async function JoiningPage() {
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
                 <Link href={`/tenants/new?join=${r.id}`} className="btn-primary">
-                  {t("joiningApprove")}
+                  {r.existing ? t("joiningApproveExisting") : t("joiningApprove")}
                 </Link>
                 <ActionForm
                   action={async () => {

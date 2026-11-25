@@ -391,6 +391,12 @@ model JoinRequest {
   // Accepted the rent agreement before sending: when, and the notice days it said
   agreementAt      DateTime?
   agreementDays    Int?
+  // Someone who already lives here (and is not yet in Neravu) filled the form: the bed they say they have, since when, and the rent and deposit they say they pay. The owner checks these against the PG's own register before adding them.
+  existing         Boolean  @default(false)
+  bedId            String?
+  moveInDate       DateTime?
+  claimedRent      Int?
+  claimedDeposit   Int?
   // PENDING | APPROVED | REJECTED
   status           String   @default("PENDING")
   tenantId         String?

@@ -8,6 +8,8 @@ import { cleanJoin, phoneKey } from "@/lib/join";
 import { tooMany } from "@/lib/throttle";
 import { idFromForm } from "@/lib/id-proof";
 import { getT } from "@/lib/i18n/server";
+import { checkExistingStay, type ExistingStay } from "@/lib/join-existing";
+import { today } from "@/lib/dates";
 import type { FormState } from "@/components/action-form";
 
 /** Public: submitted from the Join page (property QR or WhatsApp link). No login. */
@@ -40,6 +42,15 @@ export async function submitJoin(propertyId: string, _: FormState, fd: FormData)
   if ("error" in id) return { error: t("idBadPhoto") };
   if (id.status === "unsupported") return { error: t("idTypeNotAccepted") };
   if (id.status === "unreadable") return { error: t("idUnreadable") };
+  // "I already live here": the bed, since when, and the rent and deposit they say they pay. The owner checks these against the PG's own register.
+  let stay: ExistingStay | null = null;
+  if (str(fd, "kind") === "existing") {
+    const free = await db.bed.findMany({ where: { room: { propertyId: property.id }, tenants: { none: { status: { in: ["ACTIVE", "NOTICE"] } } } }, select: { id: true } });
+    const r = checkExistingStay({ bedId: str(fd, "bedId"), moveIn: str(fd, "moveInDate"), rent: str(fd, "claimedRent"), deposit: str(fd, "claimedDeposit") }, new Set(free.map((b) => b.id)), today());
+    if ("error" in r) return { error: t(r.error) };
+    stay = r.value;
+  }
+  const stayData = stay ? { existing: true, ...stay } : { existing: false, bedId: null, moveInDate: null, claimedRent: null, claimedDeposit: null };
   const idData = { idType: id.type, idNumber: id.number, idPhoto: id.photo, idPhotoMime: id.mime, agreementAt: new Date(), agreementDays: property.owner.noticeDays };
 
   const key = phoneKey(c.value.phone);
@@ -57,9 +68,9 @@ export async function submitJoin(propertyId: string, _: FormState, fd: FormData)
   const same = pending.find((p) => phoneKey(p.phone) === key);
   if (same) {
     // Same person filling it twice: keep the latest answers, don't make a second entry.
-    await db.joinRequest.update({ where: { id: same.id }, data: { ...c.value, ...idData, propertyId: property.id } });
+    await db.joinRequest.update({ where: { id: same.id }, data: { ...c.value, ...idData, ...stayData, propertyId: property.id } });
   } else {
-    await db.joinRequest.create({ data: { ...c.value, ...idData, ownerId: property.ownerId, propertyId: property.id } });
+    await db.joinRequest.create({ data: { ...c.value, ...idData, ...stayData, ownerId: property.ownerId, propertyId: property.id } });
   }
   revalidatePath("/", "layout");
   return { ok: t("joinThanks"), at: Date.now() };
