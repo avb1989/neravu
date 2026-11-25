@@ -43,7 +43,8 @@ describe("trustedOcrRead", () => {
     expect(r?.status).toBe("success");
   });
   it("leaves it to the vision model when the amount is not the due", () => {
-    expect(trustedOcrRead(text, "banyannest@okhdfcbank", 650000)).toBeNull();
+    expect(trustedOcrRead(text, "banyannest@okhdfcbank", 650000)).toBeNull(); // more than what is left
+    expect(trustedOcrRead(text, "banyannest@okhdfcbank", 900000)?.amount).toBe(7000); // part of a bigger due is fine
   });
   it("leaves it to the vision model when the owner's UPI id is not on the screen", () => {
     expect(trustedOcrRead(text, "someoneelse@okhdfcbank", 700000)).toBeNull();
