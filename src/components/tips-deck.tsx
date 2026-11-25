@@ -31,7 +31,9 @@ const LEVEL = { BIG: { bg: "bg-red-700", pill: "text-white", fg: "text-red-700",
 /** One tip per screen. Swipe sideways to see the next one; the dots and the counter follow. */
 export function TipsDeck({ cards, text, ownerId, lang }: { cards: DeckCard[]; text: DeckText; ownerId: string; lang: Lang }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const [shown, setShown] = useState(cards);
+  // The cards come from the page every time it is drawn, so a new language or new figures show at once. Only the ones the owner set aside are remembered here.
+  const [gone, setGone] = useState<string[]>([]);
+  const shown = cards.filter((c) => !gone.includes(c.id));
   const [at, setAt] = useState(0);
   const [, start] = useTransition();
 
@@ -47,7 +49,7 @@ export function TipsDeck({ cards, text, ownerId, lang }: { cards: DeckCard[]; te
   }, [shown.length]);
 
   function notNow(id: string) {
-    setShown((s) => s.filter((c) => c.id !== id));
+    setGone((g) => [...g, id]);
     start(() => {
       void dismissTip(id);
     });
