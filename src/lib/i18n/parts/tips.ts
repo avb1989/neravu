@@ -126,6 +126,10 @@ export const tips = {
   tpGroceryAmt: { en: "you could save every month", kn: "ಪ್ರತಿ ತಿಂಗಳು ಉಳಿಸಬಹುದಾದ ಹಣ", te: "ప్రతి నెల ఆదా చేయగల డబ్బు", hi: "हर महीने बच सकने वाला पैसा" },
   tpGroceryWholesale: { en: "Wholesale price today: about {wholesale} a kg.", kn: "ಇಂದಿನ ಸಗಟು ಬೆಲೆ: ಕೆಜಿಗೆ ಸುಮಾರು {wholesale}.", te: "ఈరోజు హోల్‌సేల్ ధర: కిలోకు సుమారు {wholesale}.", hi: "आज का थोक भाव: किलो करीब {wholesale}।" },
   tpGroceryAct: { en: "Ask your vendor for {fair} a kg or less.", kn: "ನಿಮ್ಮ ವ್ಯಾಪಾರಿಯನ್ನು ಕೆಜಿಗೆ {fair} ಅಥವಾ ಕಡಿಮೆಗೆ ಕೇಳಿ.", te: "మీ వ్యాపారిని కిలోకు {fair} లేదా తక్కువకు అడగండి.", hi: "अपने विक्रेता से किलो के {fair} या उससे कम में माँगें।" },
+  tpGcTitle: { en: "{what}: {paid} a kg paid", kn: "{what}: ಕೊಂಡ ಬೆಲೆ ಕೆಜಿಗೆ {paid}", te: "{what}: కొన్న ధర కిలోకు {paid}", hi: "{what}: खरीद भाव {paid} किलो" },
+  tpGcFair: { en: "Fair shop price today: {low} to {high}", kn: "ಇಂದು ಅಂಗಡಿಯಲ್ಲಿ ಸರಿಯಾದ ಬೆಲೆ: {low} ರಿಂದ {high}", te: "ఈరోజు షాపులో సరైన ధర: {low} నుండి {high}", hi: "आज दुकान पर सही भाव: {low} से {high}" },
+  tpGcWhole: { en: "Wholesale: about {wholesale} a kg", kn: "ಸಗಟು: ಕೆಜಿಗೆ ಸುಮಾರು {wholesale}", te: "హోల్‌సేల్: కిలోకు సుమారు {wholesale}", hi: "थोक भाव: लगभग {wholesale} किलो" },
+  tpGcCaption: { en: "{what}: a fair shop price today is {low} to {high} a kg. Compare your own vegetable bills with the market price.", kn: "{what}: ಇಂದು ಅಂಗಡಿಯಲ್ಲಿ ಸರಿಯಾದ ಬೆಲೆ ಕೆಜಿಗೆ {low} ರಿಂದ {high}. ನಿಮ್ಮ ತರಕಾರಿ ಬಿಲ್‌ಗಳನ್ನು ಮಾರುಕಟ್ಟೆ ಬೆಲೆಯೊಂದಿಗೆ ಹೋಲಿಸಿ.", te: "{what}: ఈరోజు షాపులో సరైన ధర కిలోకు {low} నుండి {high}. మీ కూరగాయల బిల్లులను మార్కెట్ ధరతో పోల్చండి.", hi: "{what}: आज दुकान पर सही भाव {low} से {high} किलो। अपने सब्ज़ी के बिल बाज़ार भाव से मिलाकर देखें।" },
   tpGroceryShare: {
     en: "{emoji} *{what}: {paid} a kg paid*\nFair shop price today: {low} to {high}\nWholesale: about {wholesale} a kg\n💰 About *{amt} a month* to save\n\nCompare your own vegetable bills with the market price.",
     kn: "{emoji} *{what}: ಕೊಂಡ ಬೆಲೆ ಕೆಜಿಗೆ {paid}*\nಇಂದು ಅಂಗಡಿಯಲ್ಲಿ ಸರಿಯಾದ ಬೆಲೆ: {low} ರಿಂದ {high}\nಸಗಟು: ಕೆಜಿಗೆ ಸುಮಾರು {wholesale}\n💰 ತಿಂಗಳಿಗೆ ಸುಮಾರು *{amt}* ಉಳಿಸಬಹುದು\n\nನಿಮ್ಮ ತರಕಾರಿ ಬಿಲ್‌ಗಳನ್ನು ಮಾರುಕಟ್ಟೆ ಬೆಲೆಯೊಂದಿಗೆ ಹೋಲಿಸಿ ನೋಡಿ.",

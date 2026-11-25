@@ -43,6 +43,24 @@ export default async function TipsPage() {
     }
     return t(m.key as MsgKey, vars as never);
   };
+  // A picture card goes with the groceries tips; the rest are shared as text.
+  const imageOf = (x: Tip): { image: DeckCard["image"]; caption: string } | null => {
+    const v = x.share.vars;
+    if (x.share.key !== "tpGroceryShare" || !v || typeof v.veg !== "string") return null;
+    const what = t(`vegName_${v.veg}` as MsgKey);
+    const m = (n: unknown) => rupees(Number(n));
+    return {
+      image: {
+        emoji: VEG_EMOJI[v.veg] ?? "🛒",
+        title: t("tpGcTitle", { what, paid: m(v.paid) }),
+        lines: [t("tpGcFair", { low: m(v.low), high: m(v.high) }), t("tpGcWhole", { wholesale: m(v.wholesale) })],
+        big: m(v.amt),
+        bigLabel: t("tpGroceryAmt"),
+        footer: t("tipsShareTail"),
+      },
+      caption: `${t("tpGcCaption", { what, low: m(v.low), high: m(v.high) })}\n\nneravupg.com`,
+    };
+  };
   const plain = (n: number) => rupees(n);
   const card = (x: Tip): DeckCard => ({
     id: x.id,
@@ -60,6 +78,7 @@ export default async function TipsPage() {
     sureNote: say(x.sure.note),
     action: say(x.action),
     // What goes to a fellow owner: no names, no room numbers, and a small neravu line.
+    ...(imageOf(x) ?? {}),
     shareUrl: `https://wa.me/?text=${encodeURIComponent(`${say(x.share)}\n\n${t("tipsShareTail")} https://neravupg.com`)}`,
   });
 
