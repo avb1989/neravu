@@ -65,14 +65,15 @@ export function readFromOcrText(raw: string): OcrRead {
 
 /**
  * The OCR text as a finished payment read, or null when the vision model should look at the picture instead.
- * It is trusted only when everything agrees: a success status, a 12-digit UTR, exactly the amount of the due, and a UPI id on
+ * It is trusted only when everything agrees: a success status, a 12-digit UTR, the amount of the due or part of it, and a UPI id on
  * the screen that is the owner's. Anything less (a different amount, no UPI id, a masked id that is not the owner's) goes to the model.
  */
 export function trustedOcrRead(text: string, ownerUpi: string | null, duePaise: number): PaymentRead | null {
   if (!ownerUpi) return null;
   const { read, confident } = readFromOcrText(text);
   if (!confident || read.amount === null || read.utr === null) return null;
-  if (Math.round(read.amount * 100) !== duePaise) return null;
+  const paise = Math.round(read.amount * 100);
+  if (paise < 100 || paise > duePaise) return null; // the whole due or part of it, never more
   const payee = read.payeeUpis.find((id) => samePayee(ownerUpi, id));
   if (!payee) return null;
   return { isPayment: true, status: "success", amount: read.amount, utr: read.utr, date: null, payeeUpi: payee, payeeName: null, payerName: null, app: read.app, signs: [], likelihood: 0 };

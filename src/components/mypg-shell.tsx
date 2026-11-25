@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LogoMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -30,15 +30,25 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
   const key = `mypg-seen-${token.slice(0, 12)}`;
 
   // The browser's Back button closes an open screen: the open flow lives in the address (#pay, #receipts ...).
+  const ids = useRef<string[]>([]);
+  ids.current = sections.map((s) => s.id);
   useEffect(() => {
     const read = () => {
       const h = decodeURIComponent(location.hash.replace(/^#/, ""));
-      setOpen(sections.some((s) => s.id === h) ? h : null);
+      setOpen(ids.current.includes(h) ? h : null);
     };
     read();
     addEventListener("hashchange", read);
     return () => removeEventListener("hashchange", read);
-  }, [sections]);
+  }, []);
+
+  // When the page is refreshed in place after a payment, the open screen stays open: the address is put back if the refresh dropped it,
+  // so the tenant sees the new balance and can pay the rest without going back and returning to the Pay screen.
+  useEffect(() => {
+    if (!open) return;
+    if (!sections.some((s) => s.id === open)) setOpen(null);
+    else if (decodeURIComponent(location.hash.replace(/^#/, "")) !== open) history.replaceState(history.state, "", `#${encodeURIComponent(open)}`);
+  }, [sections, open]);
 
   useEffect(() => {
     try {

@@ -148,7 +148,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const txLine = (p: (typeof receipts)[number]) => (
     <li key={p.id} className="flex items-start justify-between gap-3" data-testid="tx-line">
       <span className="min-w-0 text-xs text-muted">
-        {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)}{p.reference ? ` · UTR ${p.reference}` : ""}
+        {fmtDate(p.paidOn, lang)} · {methodText(t, p.method)} · <span className="font-mono">{paymentRef(p.id)}</span>{p.reference ? ` · UTR ${p.reference}` : ""}
         {standing(p) && <span className="block font-semibold text-brand-700">{standing(p)}</span>}
       </span>
       <span className="shrink-0 text-sm font-semibold text-brand-900">{rupees(p.amount)}</span>
@@ -252,7 +252,10 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   <p className="text-sm text-muted">{room ? t("pxRoom", { room, pg: tenant.property.name }) : tenant.property.name}</p>
                   <p className="text-xs text-muted">{t("pxRef")} <span className="font-mono font-semibold text-brand-700" data-testid="due-ref">{c.ref}</span></p>
                 </div>
-                <p className="text-2xl font-bold text-brand-900">{rupees(c.open)}</p>
+                <div className="text-right">
+                  <p className="text-2xl font-bold text-brand-900" data-testid="due-open">{rupees(c.open)}</p>
+                  {c.paid > 0 && <p className="text-xs font-semibold text-brand-700" data-testid="due-paid-so-far">{t("pxPaidSoFar", { paid: rupees(c.paid), total: rupees(c.amount) })}</p>}
+                </div>
               </div>
               {rzp ? (
                 <div className="mt-3">
@@ -265,10 +268,10 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   {pays.length > 2 ? (
                     // Several dues: the page stays short, one button per due opens the upload in a sheet.
                     <SheetButton label={t("pxAddShot")} title={t("pxShotFor", { amt: rupees(c.open) })} className="btn-primary w-full justify-center" testid={`add-shot-${c.ref}`}>
-                      <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
+                      <ScreenshotUpload key={c.open} action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
                     </SheetButton>
                   ) : (
-                    <ScreenshotUpload action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
+                    <ScreenshotUpload key={c.open} action={uploadPaymentScreenshot.bind(null, token, c.id)} amount={rupees(c.open)} />
                   )}
                 </div>
               ) : (

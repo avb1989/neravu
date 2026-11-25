@@ -71,8 +71,14 @@ describe("tenant's screenshot field checks", () => {
     expect(checkProofFields(ok, "pg@okbank", 700000)).toEqual([]);
   });
   it("reports payee, UTR and amount together when all three are wrong", () => {
-    const p = checkProofFields({ amount: 6500, utr: null, payeeUpi: "friend@okaxis" }, "pg@okbank", 700000);
+    const p = checkProofFields({ amount: 7500, utr: null, payeeUpi: "friend@okaxis" }, "pg@okbank", 700000);
     expect(p.map((x) => x.code)).toEqual(["WRONG_PAYEE", "NO_UTR", "WRONG_AMOUNT"]);
+  });
+  it("accepts a part payment, never more than what is left, and at least a rupee", () => {
+    expect(checkProofFields({ ...ok, amount: 3000 }, "pg@okbank", 700000)).toEqual([]);
+    expect(checkProofFields({ ...ok, amount: 1 }, "pg@okbank", 700000)).toEqual([]);
+    expect(checkProofFields({ ...ok, amount: 7000.5 }, "pg@okbank", 700000).map((x) => x.code)).toEqual(["WRONG_AMOUNT"]);
+    expect(checkProofFields({ ...ok, amount: 0.5 }, "pg@okbank", 700000).map((x) => x.code)).toEqual(["NO_AMOUNT"]);
   });
   it("checks each one on its own", () => {
     expect(checkProofFields({ ...ok, utr: "12" }, "pg@okbank", 700000).map((x) => x.code)).toEqual(["NO_UTR"]);

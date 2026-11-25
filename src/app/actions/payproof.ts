@@ -23,7 +23,7 @@ const MAX_BYTES = 4_000_000;
 /**
  * Public (the secret My PG link is the key): a tenant uploads the screenshot of a payment on one due's own box. The due is the one the
  * box belongs to, so nothing has to be guessed. The picture is read; it must be a payment of exactly that amount with a transaction
- * id, and must not have been used before. Then the payment is recorded at once and the dues drop. The owner's bank check later
+ * id, and must not have been used before. The amount may be the whole due or part of it. Then the payment is recorded at once and the dues drop. The owner's bank check later
  * confirms the money really arrived (and adds the amount back if it did not).
  */
 export async function uploadPaymentScreenshot(token: string, chargeId: string, _: FormState, fd: FormData): Promise<FormState> {
@@ -67,8 +67,11 @@ export async function uploadPaymentScreenshot(token: string, chargeId: string, _
       : t("pxWrongAmount", { shown: rupees(p.shown), amt: rupees(due.open) });
     return { error: problems.map(msg).join("\n") };
   }
-  // Every due is paid in full and on its own: the checks above made sure the amount is exactly this due and the UTR is there.
-  const paidPaise = due.open * 100;
+  // A due can be paid in parts. The checks above made sure the amount is at least a rupee and no more than what is left, and that the
+  // UTR is there. Each screenshot is one payment with its own UTR and its own reference; the due drops by that amount.
+  const paidPaise = Math.round((read.amount as number) * 100);
+  const paidRupees = Math.min(due.open, Math.floor(paidPaise / 100));
+  const part = paidRupees < due.open;
 
   const utr = read.utr as string;
   const [sameImage, usedUtr] = await Promise.all([
@@ -87,23 +90,24 @@ export async function uploadPaymentScreenshot(token: string, chargeId: string, _
       data: {
         tenantId: tenant.id,
         chargeId: due.id,
-        amount: due.open,
-        roundingPaise: 0,
+        amount: paidRupees,
+        roundingPaise: paidPaise - paidRupees * 100,
         forLabel: due.ref,
         paidOn,
         method: "UPI",
         reference: utr,
-        note: `Screenshot uploaded on My PG (for ${due.ref})`,
+        note: `Screenshot uploaded on My PG (for ${due.ref})${part ? ", part payment" : ""}`,
         // The bank check looks for payments by this prefix, so screenshots from My PG and from WhatsApp are checked the same way.
         externalId: `wa:${tenant.ownerId}:${utr}`,
         screenshot: { create: proof },
       },
     });
-    await closePendingClaims(tenant.id, pay.id, "My PG screenshot", due.id);
+    // An "I have paid" waiting for the owner is settled only when this payment clears the due.
+    if (!part) await closePendingClaims(tenant.id, pay.id, "My PG screenshot", due.id);
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { error: t("wtDup") };
     throw e;
   }
   revalidatePath("/", "layout");
-  return { ok: t("pxOk", { amt: rupees(due.open), utr, ref: due.ref }), at: Date.now() };
+  return { ok: part ? t("pxOkPart", { amt: rupees(paidRupees), utr, ref: due.ref, left: rupees(due.open - paidRupees) }) : t("pxOk", { amt: rupees(paidRupees), utr, ref: due.ref }), at: Date.now() };
 }

@@ -78,8 +78,8 @@ export type FieldProblem =
   | { field: "amount"; code: "WRONG_AMOUNT"; shown: number };
 
 /**
- * The tenant's own checks on a payment screenshot for one due: paid to the owner's UPI id, a readable transaction id, and exactly
- * the due's amount. Each is checked on its own and every one that fails is returned, so the tenant can fix them all in one go.
+ * The tenant's own checks on a payment screenshot for one due: paid to the owner's UPI id, a readable transaction id, and an amount
+ * no more than the amount left on the due (a part payment is fine). Each is checked on its own and every one that fails is returned, so the tenant can fix them all in one go.
  * The payee is judged only when the screenshot shows a full UPI ID (with an @).
  */
 export function checkProofFields(read: Pick<PaymentRead, "amount" | "utr" | "payeeUpi">, ownerUpi: string | null, duePaise: number): FieldProblem[] {
@@ -87,7 +87,9 @@ export function checkProofFields(read: Pick<PaymentRead, "amount" | "utr" | "pay
   if (ownerUpi && read.payeeUpi && read.payeeUpi.includes("@") && !samePayee(ownerUpi, read.payeeUpi)) out.push({ field: "payee", code: "WRONG_PAYEE", shown: read.payeeUpi });
   if (!read.utr || !/^[A-Za-z0-9]{8,24}$/.test(read.utr)) out.push({ field: "utr", code: "NO_UTR" });
   if (read.amount === null) out.push({ field: "amount", code: "NO_AMOUNT" });
-  else if (Math.round(read.amount * 100) !== duePaise) out.push({ field: "amount", code: "WRONG_AMOUNT", shown: read.amount });
+  // The whole due, or part of it. Never more than what is left on it, and at least one rupee.
+  else if (Math.round(read.amount * 100) < 100) out.push({ field: "amount", code: "NO_AMOUNT" });
+  else if (Math.round(read.amount * 100) > duePaise) out.push({ field: "amount", code: "WRONG_AMOUNT", shown: read.amount });
   return out;
 }
 
