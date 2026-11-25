@@ -53,6 +53,22 @@ export async function setOwnerPaused(id: string, paused: boolean): Promise<void>
   revalidatePath("/admin", "layout");
 }
 
+/** Approve a new sign-up: the owner can sign in from now on. */
+export async function approveOwner(id: string): Promise<void> {
+  await requireAdmin();
+  await db.owner.updateMany({ where: { id }, data: { approvalStatus: "APPROVED", approvedAt: new Date() } });
+  await adminLog("owner.approve", id);
+  revalidatePath("/admin", "layout");
+}
+
+/** Do not approve a sign-up: the owner cannot sign in. It can be approved later from the owner's page. */
+export async function rejectOwner(id: string): Promise<void> {
+  await requireAdmin();
+  await db.owner.updateMany({ where: { id }, data: { approvalStatus: "REJECTED", approvedAt: null } });
+  await adminLog("owner.reject", id);
+  revalidatePath("/admin", "layout");
+}
+
 const WORDS = "abcdefghjkmnpqrstuvwxyz23456789"; // no look-alike letters
 
 /**

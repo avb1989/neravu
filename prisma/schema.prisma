@@ -107,6 +107,9 @@ model Owner {
   onboardedBy              String?
   // The account is paused: nobody on it can sign in until it is switched back on.
   blockedAt                DateTime?
+  // New sign-ups wait here until the person who runs Neravu approves them (Admin, Approvals): PENDING | APPROVED | REJECTED. Accounts from before this existed are APPROVED.
+  approvalStatus           String         @default("APPROVED")
+  approvedAt               DateTime?
   tipDismissals            TipDismissal[]
 }
 

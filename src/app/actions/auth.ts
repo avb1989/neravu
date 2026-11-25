@@ -14,6 +14,7 @@ import { nameMatches, normName } from "@/lib/login";
 import { normPhone } from "@/lib/phone";
 import { phoneTaken } from "@/lib/phone-taken";
 import { endSession, startSession } from "@/lib/auth";
+import { alertAdminNewSignup } from "@/lib/admin-alert";
 import type { FormState } from "@/components/action-form";
 
 const signupSchema = (t: Awaited<ReturnType<typeof getT>>["t"]) =>
@@ -34,12 +35,13 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   if (await phoneTaken(phoneKey)) return { error: t("errMobileTaken") };
   const email = parsed.data.email || null;
   if (email && (await db.owner.findUnique({ where: { email } }))) return { error: t("errExists") };
+  // A new account waits for approval from the person who runs Neravu: nobody is signed in, and the sign-up is told to the admin by WhatsApp.
   const owner = await db.owner.create({
-    data: { name, email, phone: parsed.data.phone, phoneKey, passwordHash: await bcrypt.hash(password, 10), language: lang },
+    data: { name, email, phone: parsed.data.phone, phoneKey, passwordHash: await bcrypt.hash(password, 10), language: lang, approvalStatus: "PENDING" },
   });
   if (email) await sendVerificationEmail({ id: owner.id, name: owner.name, email, language: lang });
-  await startSession(owner.id);
-  redirect("/dashboard");
+  await alertAdminNewSignup({ name: owner.name, phone: parsed.data.phone });
+  redirect("/signup/pending");
 }
 
 // Compared when nobody matched, so a wrong number takes as long to answer as a wrong password.
@@ -64,14 +66,16 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (overLimit(keys[0], 8, 15 * 60 * 1000) || overLimit(keys[1], 40, 15 * 60 * 1000)) return { error: t("errTooManyLogin") };
 
   const [owner, staff] = await Promise.all([
-    db.owner.findUnique({ where: { phoneKey: phone }, select: { id: true, name: true, passwordHash: true, language: true, blockedAt: true } }),
-    db.staff.findUnique({ where: { phone }, include: { owner: { select: { language: true, blockedAt: true } } } }),
+    db.owner.findUnique({ where: { phoneKey: phone }, select: { id: true, name: true, passwordHash: true, language: true, blockedAt: true, approvalStatus: true } }),
+    db.staff.findUnique({ where: { phone }, include: { owner: { select: { language: true, blockedAt: true, approvalStatus: true } } } }),
   ]);
   const setLang = async (l: string) =>
     (await cookies()).set(LANG_COOKIE, asLang(l), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
 
   if (owner && nameMatches(name, owner.name) && (await bcrypt.compare(password, owner.passwordHash))) {
     if (owner.blockedAt) return { error: t("errPaused") };
+    if (owner.approvalStatus === "PENDING") return { error: t("errPending") };
+    if (owner.approvalStatus === "REJECTED") return { error: t("errRejected") };
     await db.owner.update({ where: { id: owner.id }, data: { lastLoginAt: new Date() } });
     // Open in the language the owner last chose, on any device.
     await setLang(owner.language);
@@ -80,6 +84,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   }
   if (staff && staff.active && nameMatches(name, staff.name) && (await bcrypt.compare(password, staff.passwordHash))) {
     if (staff.owner.blockedAt) return { error: t("errPaused") };
+    if (staff.owner.approvalStatus !== "APPROVED") return { error: t("errPending") };
     await db.staff.update({ where: { id: staff.id }, data: { lastLoginAt: new Date() } });
     await setLang(staff.owner.language);
     await startSession(staff.ownerId, staff.id);

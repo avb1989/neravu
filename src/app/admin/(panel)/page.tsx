@@ -3,6 +3,7 @@ import { overview, pct, STAGES } from "@/lib/admin-stats";
 import { ownerCode } from "@/lib/ids";
 import { rupees } from "@/lib/format";
 import { Card } from "@/components/ui";
+import { db } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin overview" };
@@ -17,10 +18,16 @@ const Tile = ({ label, value, sub, testid }: { label: string; value: string | nu
 
 export default async function AdminOverview() {
   const o = await overview();
+  const waiting = await db.owner.count({ where: { approvalStatus: "PENDING" } });
   const top = o.funnel[0]?.n ?? 0;
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-brand-900">Overview</h1>
+      {waiting > 0 && (
+        <Link href="/admin/approvals" className="block rounded-xl bg-marigold-100 px-4 py-3 text-base font-semibold text-marigold-700" data-testid="waiting-banner">
+          {waiting} new sign-up{waiting === 1 ? " is" : "s are"} waiting for your approval →
+        </Link>
+      )}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Owners" value={o.owners} sub={`${o.new7} new this week · ${o.new30} this month`} testid="t-owners" />
         <Tile label="Active owners" value={o.active7} sub={`signed in last 7 days · ${o.active30} in 30`} />

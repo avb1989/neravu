@@ -20,7 +20,7 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
     where: { id },
     select: {
       id: true, ownerNo: true, name: true, businessName: true, phone: true, email: true, createdAt: true, lastLoginAt: true, language: true, upiId: true, paymentMode: true,
-      autoReminders: true, remindersTurnedOn: true, houseRules: true, autoReceipts: true, payConfirm: true, adminStage: true, adminNote: true, onboardedBy: true, blockedAt: true, emailVerifiedAt: true,
+      autoReminders: true, remindersTurnedOn: true, houseRules: true, autoReceipts: true, payConfirm: true, adminStage: true, adminNote: true, onboardedBy: true, blockedAt: true, approvalStatus: true, emailVerifiedAt: true,
     },
   });
   if (!o) notFound();
@@ -60,6 +60,8 @@ export default async function AdminOwnerPage({ params }: { params: Promise<{ id:
         <h1 className="mt-1 text-xl font-bold text-brand-900">
           {o.businessName ?? o.name} <span className="font-mono text-sm font-normal text-muted">{ownerCode(o.ownerNo)}</span>{" "}
           {o.blockedAt && <Badge tone="red">paused</Badge>}
+          {o.approvalStatus === "PENDING" && <Badge tone="amber">waiting for approval</Badge>}
+          {o.approvalStatus === "REJECTED" && <Badge tone="red">not approved</Badge>}
         </h1>
         <p className="text-sm text-muted">{o.name} · {o.phone ?? "no phone"}{o.email ? ` · ${o.email}` : ""} · signed up {day(o.createdAt)} · last sign-in {day(o.lastLoginAt)}</p>
       </div>

@@ -24,7 +24,7 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
         ...(q ? { OR: [{ name: { contains: q, mode: "insensitive" } }, { businessName: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }, { email: { contains: q, mode: "insensitive" } }] } : {}),
         ...(stage === "NONE" ? { adminStage: null } : stage ? { adminStage: stage } : {}),
       },
-      select: { id: true, ownerNo: true, name: true, businessName: true, phone: true, createdAt: true, lastLoginAt: true, adminStage: true, onboardedBy: true, blockedAt: true },
+      select: { id: true, ownerNo: true, name: true, businessName: true, phone: true, createdAt: true, lastLoginAt: true, adminStage: true, onboardedBy: true, blockedAt: true, approvalStatus: true },
       orderBy: { createdAt: "desc" },
     }),
     ownerUsage(),
@@ -64,6 +64,8 @@ export default async function AdminOwners({ searchParams }: { searchParams: Prom
                     <Link href={`/admin/owners/${o.id}`} className="row-link font-semibold text-brand-700 hover:underline">{o.businessName ?? o.name}</Link>
                     {o.businessName && <span className="block text-xs text-muted">{o.name}</span>}
                     {o.blockedAt && <Badge tone="red">paused</Badge>}
+                    {o.approvalStatus === "PENDING" && <Badge tone="amber">waiting for approval</Badge>}
+                    {o.approvalStatus === "REJECTED" && <Badge tone="red">not approved</Badge>}
                   </td>
                   <td className="text-sm whitespace-nowrap">{o.phone ?? "-"}</td>
                   <td className="text-sm whitespace-nowrap text-muted">{o.createdAt.toISOString().slice(0, 10)}</td>

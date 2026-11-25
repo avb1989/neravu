@@ -157,6 +157,16 @@ export const WA_FLOWS: WaFlow[] = [
     sources: ["src/lib/wa-care.ts"],
   },
   {
+    id: "admin-signup", group: "owner", kind: "EVENT", title: "New sign-up waiting for approval (to the Neravu admin)",
+    scenario: "Someone creates a new Neravu account on the website.",
+    trigger: "A new account is created. It cannot be used until the admin approves it (Admin, Approvals).",
+    when: "At once.",
+    who: "The person who runs Neravu (the admin WhatsApp number, set in ADMIN_ALERT_PHONE).",
+    off: "No.",
+    sample: "New sign-up waiting for your approval: Ravi, 98xxxxxx12. Approve or reject: https://neravupg.com/admin/approvals",
+    sources: ["src/lib/admin-alert.ts"],
+  },
+  {
     id: "owner-cash", group: "owner", kind: "EVENT", title: "Caretaker collected cash",
     scenario: "A caretaker took cash from a tenant.",
     trigger: "The caretaker records a cash payment.",
@@ -355,6 +365,7 @@ export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/tell-tenant.ts", "src/l
 
 /** Newest first. Add a line whenever a WhatsApp message is added, changed or removed. */
 export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"; text: string }[] = [
+  { date: "2026-11-25", change: "added", text: "New sign-ups: the admin gets a WhatsApp message when someone creates an account, which waits for approval in Admin, Approvals." },
   { date: "2026-11-25", change: "changed", text: "Replies to owner and caretaker messages come faster: \"typing…\" and the read ticks show at once (not a message), and a typed expense with a clear category word like \"groceries 1500\" gets its question straight away instead of waiting for the reader." },
   { date: "2026-11-25", change: "changed", text: "Expenses sent on WhatsApp (a bill photo or a typed message like \"groceries 1500\"): the category is now understood from the words (plurals, spelling mistakes, Kannada, Telugu and Hindi words), shown in the question, and can be changed with a Change category button and a list. Before, a typed expense was saved as Other." },
   { date: "2026-11-20", change: "removed", text: "Payments on WhatsApp: a tenant's payment screenshot is no longer read or recorded. They are pointed to My PG." },
