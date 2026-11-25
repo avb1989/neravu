@@ -4,6 +4,9 @@ import { db } from "@/lib/db";
 import { asLang, makeT } from "@/lib/i18n";
 import { fmtDate } from "@/lib/format";
 import { Card } from "@/components/ui";
+import { PhotoLarge } from "@/components/photo-lightbox";
+import { I18nProvider } from "@/lib/i18n/client";
+import { catalogVersion } from "@/lib/i18n/dict";
 
 export const metadata = { title: "Repair request", robots: { index: false, follow: false } };
 
@@ -41,8 +44,12 @@ export default async function RepairSharePage({ params }: { params: Promise<{ to
       <p className="mt-2 text-xs text-muted">{fmtDate(c.createdAt, lang)}</p>
       <div className="mt-4 space-y-3">
         {c.photoMime && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/r/${token}/photo`} alt={c.title} className="max-h-96 w-full rounded-xl object-contain" data-testid="share-photo" />
+          // Tap the photo to open it large: zoom in and out (tap, pinch or the buttons), and download it. In the owner's language, like the rest of the page.
+          <div data-testid="share-photo">
+            <I18nProvider lang={lang} version={catalogVersion(lang)}>
+              <PhotoLarge src={`/r/${token}/photo`} alt={c.title} />
+            </I18nProvider>
+          </div>
         )}
         {c.videoMime && <video src={`/r/${token}/video`} controls playsInline preload="metadata" className="max-h-96 w-full rounded-xl bg-black" data-testid="share-video" />}
         {c.audioMime && <VoicePlayer src={`/r/${token}/audio`} cantPlay={t("mtAudioCantPlay")} className="w-full" testid="share-audio" />}
