@@ -13,6 +13,20 @@ const TYPES: Record<string, string> = { rent: "RENT", deposit: "DEPOSIT", electr
 const MAX_INT = 2_147_483_647;
 const METHODS = ["CASH", "UPI", "BANK", "CARD", "OTHER"];
 
+/**
+ * Typed text as the search should read it: phone keyboards turn "-" into a longer dash (– — − ‑) and people use _ . : # between a code and its
+ * number, so the dashes become a plain "-" ("NVP–50", "N12–P34–T123"), a payment, tenant or charge code followed by _ . : # becomes "NVP-50", "R-317", and
+ * a payment or tenant code gets one clean form. Amounts, dates, emails and UTRs are left alone.
+ */
+export function normaliseQuery(q: string): string {
+  return q
+    .normalize("NFKC")
+    .replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g, "-")
+    .replace(/\b(NV[PT]|[RDEMC])[_.:#]+(?=\d)/gi, "$1-")
+    .replace(/\b(NV[PT])[\s-]*#?0*(\d{1,9})\b/gi, (_, k: string, n: string) => `${k.toUpperCase()}-${n}`)
+    .replace(/(^|\s)#(\d{1,9})\b/g, "$1$2");
+}
+
 /** Words that go with the number after them ("NVP 45", "R 540"): joined so the pair is read as one code. */
 function tokens(q: string): string[] {
   const raw = q.replace(/[₹]/g, " ").split(/\s+/).filter(Boolean);
@@ -115,7 +129,7 @@ export function wordMatches(w: string): W[] {
  * an amount (7,500 or 7998.52), a date, or a note. Several words narrow it down: every word has to match something.
  */
 export function paymentSearchWhere(q: string): W | null {
-  const words = tokens(q.trim());
+  const words = tokens(normaliseQuery(q).trim());
   if (!words.length) return null;
   return { AND: words.map((w) => ({ OR: wordMatches(w) })) };
 }
