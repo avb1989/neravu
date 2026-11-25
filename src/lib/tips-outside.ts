@@ -4,6 +4,7 @@
  * (The sources are written down in docs/INSIGHT-SOURCES.md, for us.)
  */
 import { levelOf, moneyBoxes, scoreFactors, type Factor, type Tip } from "./tips";
+import type { Veg } from "./mandi";
 
 export type Day = { date: string; max: number; min: number; rain: number };
 export type Signals = { heat: { startsIn: number; max: number } | null; rain: { startsIn: number; mm: number } | null };
@@ -93,7 +94,7 @@ export function seasonTip(i: SeasonInput): Tip | null {
 
 // ---------- Examples for the tips that need a data connection we do not have yet ----------
 /** Four example cards with made-up numbers, shown only while the app is in its testing phase, each marked "API needed". */
-export function sampleOutsideTips(): Tip[] {
+export function sampleOutsideTips(without: string[] = []): Tip[] {
   const mk = (t: Omit<Tip, "score" | "level" | "rank" | "sample">): Tip => ({ ...finish(t), sample: true, rank: -1 });
   return [
     mk({
@@ -138,5 +139,43 @@ export function sampleOutsideTips(): Tip[] {
       ],
       sure: { n: 1, note: { key: "tsFewPgs" } }, action: { key: "tpSg4Act", vars: { market: 9500 } }, share: { key: "tpSg4Act", vars: { market: 9500 } }, href: "/properties",
     }),
-  ];
+  ].filter((t) => !without.includes(t.id));
+}
+
+// ---------- Groceries: what the PG pays against the market ----------
+export type GroceryInput = {
+  veg: Veg;
+  /** What the PG paid per kg, and how many kg it bought in the last two months, in how many buys. */
+  paidKg: number;
+  kg: number;
+  buys: number;
+  /** The wholesale price per kg, and a fair range for a shop (see mandi.ts). */
+  wholesaleKg: number;
+  shopLow: number;
+  shopHigh: number;
+  /** The wholesale price comes from nearby states, not the PG's own. */
+  near: boolean;
+  tenants: number;
+  pgMonthlyRent: number;
+};
+export const GROCERY_MIN_SAVING = 300;
+/** Speaks only when the PG pays clearly more than a fair shop price: over the top of the range by 10%, and worth at least a few hundred rupees a month. */
+export function groceryTip(i: GroceryInput): Tip | null {
+  if (i.paidKg <= i.shopHigh * 1.1) return null;
+  const perMonth = Math.round(((i.paidKg - i.shopHigh) * i.kg) / 2);
+  if (perMonth < GROCERY_MIN_SAVING) return null;
+  return finish({
+    id: `grocery-${i.veg}`, kind: "out",
+    head: { key: "tpGroceryHead", vars: { veg: i.veg, paid: i.paidKg, low: i.shopLow, high: i.shopHigh } },
+    amount: { money: perMonth }, amountLabel: { key: "tpGroceryAmt" },
+    ahead: { key: "tpGroceryWholesale", vars: { wholesale: i.wholesaleKg } },
+    factors: [
+      { key: "money", n: moneyBoxes(perMonth, i.pgMonthlyRent), note: { key: "tnMoneyPct", vars: { pct: i.pgMonthlyRent > 0 ? Math.max(1, Math.round((perMonth / i.pgMonthlyRent) * 100)) : 0 } } },
+      { key: "repeats", n: i.buys >= 6 ? 4 : i.buys >= 3 ? 3 : 2, note: { key: "tnBuys", vars: { n: i.buys } } },
+    ],
+    sure: { n: 2, note: { key: i.near ? "tsMandiNear" : "tsMandiState" } },
+    action: { key: "tpGroceryAct", vars: { fair: i.shopHigh } },
+    share: { key: "tpGroceryShare", vars: { veg: i.veg, amt: perMonth } },
+    href: "/expenses",
+  });
 }

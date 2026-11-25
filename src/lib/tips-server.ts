@@ -3,8 +3,10 @@ import { db } from "./db";
 import { bedsView, leakageView } from "./money";
 import { ownerReplaceWatch } from "./replace-watch-server";
 import { diffDays, today } from "./dates";
-import { cityForecast } from "./weather";
-import { forecastSignals, heatTip, rainTip, sampleOutsideTips, seasonTip } from "./tips-outside";
+import { cityForecast, cityState } from "./weather";
+import { VEG_LIST, paidPerKg, shopPriceRange } from "./mandi";
+import { wholesaleFor } from "./mandi-server";
+import { forecastSignals, groceryTip, heatTip, rainTip, sampleOutsideTips, seasonTip } from "./tips-outside";
 import { TESTING_PHASE } from "./testing";
 import { detectItem } from "./replace-watch";
 import { emptyBedTip, jobRisk, jobTip, overDepositTip, rankTips, repairTip, type Tip } from "./tips";
@@ -115,8 +117,26 @@ export async function ownerTips(ownerId: string, now = new Date()): Promise<Tip[
   }
   tips.push(seasonTip({ now, vacantBeds: beds.vacant, vacantRent: beds.vacantRent, totalBeds: beds.total, pgMonthlyRent }));
 
+  // 6. Groceries: what the PG paid per kg on its bills against the market. Needs the connection to the price data; without it the example card stays.
+  const mandiOn = !!process.env.DATA_GOV_IN_KEY;
+  if (mandiOn) {
+    const biggest = props.map((p) => ({ city: (p.city ?? "").trim(), n: tenants.filter((t) => t.propertyId === p.id).length })).filter((x) => x.city).sort((a, b) => b.n - a.n)[0];
+    const state = biggest ? await cityState(biggest.city) : null;
+    if (state) {
+      const lines = await db.expenseItem.findMany({ where: { expense: { ownerId, spentOn: { gte: new Date(now.getTime() - 60 * 86400000) } } }, select: { name: true, quantity: true, amount: true } });
+      for (const veg of VEG_LIST) {
+        const paid = paidPerKg(lines, veg);
+        if (!paid) continue;
+        const w = await wholesaleFor(state, veg);
+        if (!w) continue;
+        const range = shopPriceRange(veg, w.perKg);
+        tips.push(groceryTip({ veg, paidKg: paid.perKg, kg: paid.kg, buys: paid.buys, wholesaleKg: w.perKg, shopLow: range.low, shopHigh: range.high, near: w.near, tenants: tenants.length, pgMonthlyRent }));
+      }
+    }
+  }
+
   const hide = new Set(hidden.map((h) => h.key));
   const real = rankTips(tips.filter((t) => !t || !hide.has(t.id)));
   // While the app is in its testing phase, the tips that still need a data connection show as marked examples, after the real ones.
-  return TESTING_PHASE ? [...real, ...sampleOutsideTips().filter((t) => !hide.has(t.id))] : real;
+  return TESTING_PHASE ? [...real, ...sampleOutsideTips(mandiOn ? ["sample-groceries"] : []).filter((t) => !hide.has(t.id))] : real;
 }

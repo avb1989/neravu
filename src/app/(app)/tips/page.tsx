@@ -9,7 +9,7 @@ import { TipsDeck, type DeckCard } from "@/components/tips-deck";
 
 export const metadata = { title: "PG Tips" };
 
-const MONEY_VARS = new Set(["owed", "deposit", "amt", "price", "paid", "market", "rise", "fair"]);
+const MONEY_VARS = new Set(["owed", "deposit", "amt", "price", "paid", "market", "rise", "fair", "wholesale", "low", "high"]);
 const ICON: Record<string, string> = { money: "💰", soon: "⏰", worse: "📈", people: "👥", repeats: "🔁", risk: "⚠️", beds: "🛏️", pattern: "🔁" };
 const FACTOR_LABEL: Record<string, MsgKey> = { money: "tfMoney", soon: "tfSoon", worse: "tfWorse", people: "tfPeople", repeats: "tfRepeats", risk: "tfRisk", beds: "tfBeds", pattern: "tfPattern" };
 const LEVEL_LABEL = { BIG: "tipsBig", MEDIUM: "tipsMedium", SMALL: "tipsSmall" } as const;
@@ -32,6 +32,7 @@ export default async function TipsPage() {
     if (typeof vars.startsIn === "number") {
       vars.when = vars.startsIn <= 0 ? t("tpWhenToday") : vars.startsIn === 1 ? t("tpWhenTomorrow") : t("tpWhenDays", { n: vars.startsIn });
     }
+    if (typeof vars.veg === "string") vars.what = t(`vegName_${vars.veg}` as MsgKey);
     if (typeof vars.item === "string") {
       const room = String(vars.room ?? "");
       vars.what = `${t(`rwItem_${vars.item}` as MsgKey)}${room ? ` · ${t("rwRoom", { n: room })}` : ""}`;

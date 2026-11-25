@@ -1,6 +1,19 @@
 import "server-only";
 import type { Day } from "./tips-outside";
 
+/** The state a city is in, as named in the price data (nothing but the city name is sent). Null when it cannot be told. */
+export async function cityState(city: string): Promise<string | null> {
+  const name = city.trim().slice(0, 60);
+  if (!name) return null;
+  try {
+    const g = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&country_code=IN&language=en`, { next: { revalidate: 30 * 86400 }, signal: AbortSignal.timeout(4000) });
+    if (!g.ok) return null;
+    return ((await g.json()) as { results?: { admin1?: string }[] }).results?.[0]?.admin1 ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Seven days of forecast for a city, or null if it cannot be had. Only the city's name is sent, never anything about the owner. */
 export async function cityForecast(city: string): Promise<Day[] | null> {
   const name = city.trim().slice(0, 60);

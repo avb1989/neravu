@@ -254,6 +254,15 @@ export async function fillDemo(db: Db, ownerId: string) {
       await db.complaint.create({ data: { ownerId, tenantId: someone.id, propertyId: someone.propertyId, title, status: "RESOLVED", actualCost: cost, completedAt: addDays(now, -ago + 1), resolvedAt: addDays(now, -ago + 1), createdAt: addDays(now, -ago) } });
     }
   }
+  // Vegetable bills with quantities, for the groceries tip (what was paid per kg).
+  for (const [ago, lines] of [[9, [["Onion", 30, 2340], ["Potato", 15, 600]]], [23, [["Onion", 20, 1580], ["Tomato", 12, 840]]]] as [number, [string, number, number][]][]) {
+    await db.expense.create({
+      data: {
+        ownerId, propertyId: propertyIds[0], category: "Daily fresh", amount: lines.reduce((s, l) => s + l[2], 0), spentOn: addDays(now, -ago), note: "Vegetables",
+        items: { create: lines.map(([name, quantity, amount]) => ({ name, quantity, amount })) },
+      },
+    });
+  }
   // A routine job that is long overdue, for PG Tips.
   await db.recurringJob.create({ data: { ownerId, title: "Clean the water tank", everyDays: 90, nextDue: addDays(now, -70), lastDone: addDays(now, -160), category: "OTHER" } });
   await db.joinRequest.create({
