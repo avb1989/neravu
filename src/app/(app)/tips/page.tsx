@@ -43,10 +43,27 @@ export default async function TipsPage() {
     }
     return t(m.key as MsgKey, vars as never);
   };
-  // A picture card goes with the groceries tips; the rest are shared as text.
-  const imageOf = (x: Tip): { image: DeckCard["image"]; caption: string } | null => {
+  const plain = (n: number) => rupees(n);
+  // Every tip goes out as a picture card. It carries no names or room numbers: the groceries card is built from its own figures, the others from the anonymous share text.
+  const emojiOf = (id: string) => {
+    const p = id.replace(/^sample-/, "").split("-")[0];
+    return ({ over: "💰", empty: "🛏️", repair: "🔧", job: "🧰", heat: "🌡️", rain: "🌧️", season: "📅", gas: "🔥", power: "⚡", rent: "🏠" } as Record<string, string>)[p] ?? "💡";
+  };
+  const imageOf = (x: Tip): { image: DeckCard["image"]; caption: string } => {
     const v = x.share.vars;
-    if (x.share.key !== "tpGroceryShare" || !v || typeof v.veg !== "string") return null;
+    if (!(x.share.key === "tpGroceryShare" && v && typeof v.veg === "string")) {
+      return {
+        image: {
+          emoji: emojiOf(x.id),
+          title: say(x.share),
+          lines: x.ahead ? [say(x.ahead)] : [],
+          big: "money" in x.amount ? plain(x.amount.money) : say(x.amount.text),
+          bigLabel: say(x.amountLabel),
+          footer: t("tipsShareTail"),
+        },
+        caption: `${t("tipsShareTail")} neravupg.com`,
+      };
+    }
     const what = t(`vegName_${v.veg}` as MsgKey);
     const m = (n: unknown) => rupees(Number(n));
     return {
@@ -61,7 +78,6 @@ export default async function TipsPage() {
       caption: `${t("tpGcCaption", { what, low: m(v.low), high: m(v.high) })}\n\nneravupg.com`,
     };
   };
-  const plain = (n: number) => rupees(n);
   const card = (x: Tip): DeckCard => ({
     id: x.id,
     kind: x.kind,
@@ -78,7 +94,7 @@ export default async function TipsPage() {
     sureNote: say(x.sure.note),
     action: say(x.action),
     // What goes to a fellow owner: no names, no room numbers, and a small neravu line.
-    ...(imageOf(x) ?? {}),
+    ...imageOf(x),
     shareUrl: `https://wa.me/?text=${encodeURIComponent(`${say(x.share)}\n\n${t("tipsShareTail")} https://neravupg.com`)}`,
   });
 
