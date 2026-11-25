@@ -138,5 +138,5 @@ export async function ownerTips(ownerId: string, now = new Date()): Promise<Tip[
   const hide = new Set(hidden.map((h) => h.key));
   const real = rankTips(tips.filter((t) => !t || !hide.has(t.id)));
   // While the app is in its testing phase, the tips that still need a data connection show as marked examples, after the real ones.
-  return TESTING_PHASE ? [...real, ...sampleOutsideTips(mandiOn ? ["sample-groceries"] : []).filter((t) => !hide.has(t.id))] : real;
+  return TESTING_PHASE ? [...real, ...sampleOutsideTips([...(mandiOn ? ["sample-groceries"] : []), ...(real.some((t) => t.id.startsWith("repair-AC")) ? ["sample-ac"] : [])]).filter((t) => !hide.has(t.id))] : real;
 }

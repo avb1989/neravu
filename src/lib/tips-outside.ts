@@ -3,7 +3,7 @@
  * The owner is never shown where an outside fact came from; they see the fact, what it means for their PG and what to do.
  * (The sources are written down in docs/INSIGHT-SOURCES.md, for us.)
  */
-import { levelOf, moneyBoxes, scoreFactors, type Factor, type Tip } from "./tips";
+import { levelOf, moneyBoxes, repairTip, scoreFactors, type Factor, type Tip } from "./tips";
 import type { Veg } from "./mandi";
 
 export type Day = { date: string; max: number; min: number; rain: number };
@@ -97,6 +97,8 @@ export function seasonTip(i: SeasonInput): Tip | null {
 export function sampleOutsideTips(without: string[] = []): Tip[] {
   const mk = (t: Omit<Tip, "score" | "level" | "rank" | "sample">): Tip => ({ ...finish(t), sample: true, rank: -1 });
   return [
+    // The repair-or-replace example: an AC with 3 repairs. Shown only until the owner has a real AC card.
+    { ...repairTip({ item: "AC", room: "201", repairs: 3, spent: 11500, price: 38000, pct: 30, recent: 3, level: "watch", people: 2, sharedBy: false }), id: "sample-ac", sample: true, rank: -1 },
     mk({
       id: "sample-groceries", kind: "out",
       head: { key: "tpSg1Head", vars: { paid: 52, market: 34 } }, amount: { money: 1100 }, amountLabel: { key: "tpSg1Amt" },

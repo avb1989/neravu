@@ -57,7 +57,7 @@ export default async function TipsPage() {
     action: say(x.action),
     // What goes to a fellow owner: no names, no room numbers, and a small neravu line.
     sample: x.sample,
-    sampleLabel: x.sample ? t("tipsApiNeeded") : undefined,
+    sampleLabel: x.sample ? (x.id === "sample-ac" ? t("tipsExample") : t("tipsApiNeeded")) : undefined,
     shareUrl: `https://wa.me/?text=${encodeURIComponent(`${say(x.share)}\n\n${t("tipsShareTail")} https://neravupg.com`)}`,
   });
 
