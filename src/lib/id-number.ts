@@ -49,9 +49,28 @@ export function normalizeIdNumber(type: string | null, raw: string | null | unde
   }
   if (type === "PAN") return /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(s) ? s : null;
   if (type === "Passport") return /^[A-Z][0-9]{7}$/.test(s) ? s : null;
-  if (type === "Voter ID") return /^[A-Z]{3}[0-9]{7}$/.test(s) ? s : null;
-  // Driving licences and others vary by state / country: keep letters and digits, sensible length.
-  return s.length >= 5 && s.length <= 20 ? s : null;
+  // Any other kind of ID is not accepted.
+  return null;
+}
+
+/** The holder's name as people write it: "RAMESH KUMAR" becomes "Ramesh Kumar". Null when it does not look like a name. */
+export function cleanName(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const s = raw
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{M}.'\- ]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (s.length < 2 || s.length > 80 || !/\p{L}{2}/u.test(s)) return null;
+  // Capital letters only (PAN and passports print names so): make it Title Case. A mixed-case name is left as printed.
+  const shout = s === s.toUpperCase() && s !== s.toLowerCase();
+  return shout ? s.toLowerCase().replace(/(^|[ \-'])(\p{L})/gu, (_m, p: string, c: string) => p + c.toUpperCase()) : s;
+}
+
+/** Male or Female from what an Aadhaar card prints ("MALE", "M", "Female"). Anything else (the card also has a third option): null, and the person picks. */
+export function cleanGender(raw: string | null | undefined): "MALE" | "FEMALE" | null {
+  const g = (raw ?? "").trim().toUpperCase();
+  return g === "MALE" || g === "M" ? "MALE" : g === "FEMALE" || g === "F" ? "FEMALE" : null;
 }
 
 export const asIdType = (t: unknown): string | null => (typeof t === "string" && (ID_TYPES as readonly string[]).includes(t) ? t : null);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { aadhaarValid, normalizeIdNumber, signIdRead, verhoeffCheckDigit, verhoeffValid, verifyIdRead } from "./id-number";
+import { ID_TYPES } from "./format";
+import { aadhaarValid, cleanGender, cleanName, normalizeIdNumber, signIdRead, verhoeffCheckDigit, verhoeffValid, verifyIdRead } from "./id-number";
 
 // A number that passes the Aadhaar check: eleven digits and the check digit worked out from them.
 const BASE = "23456789012";
@@ -29,13 +30,37 @@ describe("ID numbers read from photos", () => {
     expect(aadhaarValid(one)).toBe(false);
     expect(normalizeIdNumber("Aadhaar", "123456789012")).toBeNull();
   });
-  it("checks PAN, passport and voter ID shapes", () => {
+  it("accepts only Aadhaar, PAN and passport, each in its standard shape", () => {
+    expect(ID_TYPES).toEqual(["Aadhaar", "PAN", "Passport"]);
     expect(normalizeIdNumber("PAN", "abcde1234f")).toBe("ABCDE1234F");
     expect(normalizeIdNumber("PAN", "ABCDE12345")).toBeNull();
     expect(normalizeIdNumber("Passport", "K1234567")).toBe("K1234567");
-    expect(normalizeIdNumber("Voter ID", "ABC1234567")).toBe("ABC1234567");
-    expect(normalizeIdNumber("Driving licence", "KA01 20190012345")).toBe("KA0120190012345");
-    expect(normalizeIdNumber("Driving licence", "")).toBeNull();
+    expect(normalizeIdNumber("Passport", "K12345")).toBeNull();
+    // other documents are not accepted any more
+    expect(normalizeIdNumber("Voter ID", "ABC1234567")).toBeNull();
+    expect(normalizeIdNumber("Driving licence", "KA01 20190012345")).toBeNull();
+    expect(normalizeIdNumber("Other", "ANYTHING123")).toBeNull();
+    expect(normalizeIdNumber("PAN", "")).toBeNull();
+  });
+  it("tidies the name read from an ID", () => {
+    expect(cleanName("RAMESH KUMAR")).toBe("Ramesh Kumar");
+    expect(cleanName("  priya   nair ")).toBe("priya nair"); // mixed case is left as printed
+    expect(cleanName("Priya Nair")).toBe("Priya Nair");
+    expect(cleanName("ANANYA DESHPANDE-RAO")).toBe("Ananya Deshpande-Rao");
+    expect(cleanName("D'SOUZA")).toBe("D'Souza");
+    expect(cleanName("A K SHARMA")).toBe("A K Sharma");
+    expect(cleanName("1234 5678")).toBeNull();
+    expect(cleanName("X")).toBeNull();
+    expect(cleanName(null)).toBeNull();
+  });
+  it("reads Male or Female from an Aadhaar, nothing else", () => {
+    expect(cleanGender("Male")).toBe("MALE");
+    expect(cleanGender("M")).toBe("MALE");
+    expect(cleanGender("FEMALE")).toBe("FEMALE");
+    expect(cleanGender("f")).toBe("FEMALE");
+    expect(cleanGender("Transgender")).toBeNull();
+    expect(cleanGender("Other")).toBeNull();
+    expect(cleanGender(null)).toBeNull();
   });
   it("signs what was read so it cannot be changed on the way", () => {
     const sig = signIdRead("abc", "Aadhaar", "1234 5678 9012");
