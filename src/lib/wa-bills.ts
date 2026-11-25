@@ -9,7 +9,8 @@ import { scanEnabled } from "./receipt-ai";
 import { careButton, carePhoto, careText, careWaitingText, careYesNo, latestCarePending, logExpenseEntry } from "./wa-care";
 import { parseReceipt, type ReceiptData } from "./receipt";
 import { billAmount, parseButton, replyIntent, type Inbound } from "./wa-inbound";
-import { fetchMedia, sendButtons, sendText } from "./whatsapp";
+import { fetchMedia, sendButtons, sendList, sendText } from "./whatsapp";
+import { categoryChoices } from "./expense-category";
 import { tellExpense } from "./money-alerts";
 import { handleTenantInbound, tenantsByPhone } from "./wa-tenant";
 import { findDuplicate } from "./duplicates";
@@ -83,6 +84,10 @@ export async function handleInbound(m: Inbound): Promise<void> {
     await sendText(m.from, t("waBillPhotoOnly"));
     return;
   }
+  const catAsk = /^exp_cat_([a-z0-9]{10,40})$/.exec(m.buttonId ?? "");
+  if (catAsk) return askBillCategory(m.from, sender, t, catAsk[1]);
+  const catPick = /^expk_([a-z0-9]{10,40})_(\d{1,2})$/.exec(m.buttonId ?? "");
+  if (catPick) return pickBillCategory(m.from, sender, t, catPick[1], Number(catPick[2]));
   const button = parseButton(m.buttonId);
   if (button) return onAnswer(m.from, sender, t, button.answer, button.pendingId);
   if (m.kind === "button" && (await careButton(m, sender, t))) return;
@@ -98,10 +103,39 @@ export async function handleInbound(m: Inbound): Promise<void> {
       if (care && (!bill || care.createdAt > bill.createdAt)) return void (await careYesNo(m, sender, t, care.id, answer));
       return onAnswer(m.from, sender, t, answer);
     }
-    if (scanEnabled() && (await underLimit(sender.ownerId)) && (await careText(m, sender, t))) return;
+    if ((await underLimit(sender.ownerId)) && (await careText(m, sender, t))) return;
   }
   await sendText(m.from, t("waBillHelp", { name: sender.name.split(" ")[0], pg: sender.pg }));
   });
+}
+
+const billButtons = (t: ReturnType<typeof makeT>, id: string, dup: boolean) => [
+  { id: `exp_yes_${id}`, title: dup ? t("waAddAnyway") : t("waYes") },
+  { id: `exp_cat_${id}`, title: t("wcBtnCategory") },
+  { id: `exp_no_${id}`, title: t("waNo") },
+];
+
+/** "Change category" was tapped on a bill: offer the likely categories first, then the usual ones. */
+async function askBillCategory(from: string, sender: Sender, t: ReturnType<typeof makeT>, pendingId: string) {
+  const p = await db.pendingExpense.findFirst({ where: { id: pendingId, waFrom: from, ownerId: sender.ownerId } });
+  if (!p || p.status !== "PENDING") return void (await sendText(from, t("waBillAlready")));
+  const d = p.data as unknown as ReceiptData & { catOptions?: string[] };
+  const text = [d.vendor ?? "", ...(d.items ?? []).map((i) => i.name)].join(" ");
+  const options = categoryChoices(text, canonicalCategory(d.category), 10);
+  await db.pendingExpense.update({ where: { id: p.id }, data: { data: { ...d, catOptions: options } as unknown as Prisma.InputJsonValue } });
+  await sendList(from, t("wcCatPick"), t("wcChoose"), options.map((c, i) => ({ id: `expk_${p.id}_${i}`, title: categoryText(t, c).slice(0, 24), description: categoryText(t, c).length > 24 ? categoryText(t, c).slice(0, 72) : undefined })));
+}
+
+/** A category row was tapped on a bill: ask again with the new category, so the person sees what will be saved. */
+async function pickBillCategory(from: string, sender: Sender, t: ReturnType<typeof makeT>, pendingId: string, i: number) {
+  const p = await db.pendingExpense.findFirst({ where: { id: pendingId, waFrom: from, ownerId: sender.ownerId } });
+  if (!p || p.status !== "PENDING") return void (await sendText(from, t("waBillAlready")));
+  const d = p.data as unknown as ReceiptData & { catOptions?: string[]; dup?: unknown };
+  const cat = d.catOptions?.[i];
+  if (!cat) return void (await sendText(from, t("waBillNoPending")));
+  const next = { ...d, category: cat };
+  await db.pendingExpense.update({ where: { id: p.id }, data: { data: next as unknown as Prisma.InputJsonValue } });
+  await sendButtons(from, summary(t, next, sender.lang), billButtons(t, p.id, !!d.dup));
 }
 
 async function onPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>) {
@@ -159,10 +193,7 @@ async function onPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>) 
   const ask = dup
     ? `${summary(t, data, sender.lang)}\n\n${t("waDupAsk", { date: fmtDate(dup.spentOn, sender.lang), amt: rupees(dup.amount), vendor: dup.vendor ? ` · ${dup.vendor}` : "", why: t(`dup_${dup.reason}`) })}`
     : summary(t, data, sender.lang);
-  const res = await sendButtons(m.from, ask, [
-    { id: `exp_yes_${pending.id}`, title: dup ? t("waAddAnyway") : t("waYes") },
-    { id: `exp_no_${pending.id}`, title: t("waNo") },
-  ]);
+  const res = await sendButtons(m.from, ask, billButtons(t, pending.id, !!dup));
   await step(m.id, res.ok ? "asked OK" : `ASK FAILED (${res.detail.slice(0, 160)})`);
   if (!res.ok) console.error("WhatsApp bill: could not ask", res.detail);
 }
@@ -188,12 +219,12 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
 
   // Re-check what we stored, the same way as a fresh reading.
   const extra = pending.data as unknown as { sha256?: string; phash?: string; dup?: { expenseId: string } | null };
-  const r = parseReceipt(
-    (() => {
-      const d = pending.data as unknown as ReceiptData;
-      return { is_receipt: d.isReceipt, vendor: d.vendor, date: d.date, category: d.category, items: d.items, total: d.total };
-    })(),
-  );
+  const stored = pending.data as unknown as ReceiptData;
+  // The category shown in the question (or picked with Change category) is the one saved, even if it is "Other".
+  const r = {
+    ...parseReceipt({ is_receipt: stored.isReceipt, vendor: stored.vendor, date: stored.date, category: stored.category, items: stored.items, total: stored.total }),
+    category: canonicalCategory(stored.category),
+  };
   const amount = billAmount(r);
   const properties = await db.property.findMany({ where: { ownerId: sender.ownerId }, select: { id: true }, take: 2 });
 

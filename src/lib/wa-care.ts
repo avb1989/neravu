@@ -2,11 +2,13 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "./db";
 import { makeT, type Lang } from "./i18n";
-import { fmtDate, rupees, whatsappNumber } from "./format";
+import { categoryText, fmtDate, rupees, whatsappNumber } from "./format";
 import { addDays, parseDateInput, today } from "./dates";
 import { periodFor, vendorMessage } from "./upkeep";
 import { thingType } from "./things";
 import { readCare, type CareContext } from "./care-ai";
+import { categoryChoices, chooseCategory } from "./expense-category";
+import { scanEnabled } from "./receipt-ai";
 import { attachBill, billCandidates, saveCare, tickItems, type Actor, type PhotoIn, type Saved, type SaveInput } from "./care";
 import { amountIn, careOptions, clock, guessCare, jobsToMention, type CareGuess, type CareRead } from "./care-rules";
 import { careTemplates, sendButtons, sendImage, sendList, sendTemplate, sendText, uploadMedia, type SendResult } from "./whatsapp";
@@ -65,6 +67,10 @@ type Pending = {
   attachTo?: string; // an entry waiting for this bill
   want?: "problem" | "amount";
   kind?: "PROBLEM" | "EXPENSE";
+  /** The expense category worked out from the words, and the choices offered when the person wants another. */
+  category?: string;
+  catSure?: boolean;
+  catOptions?: string[];
   sha256?: string;
   phash?: string;
 };
@@ -122,7 +128,13 @@ async function askGuess(to: string, t: T, lang: Lang, ownerId: string, id: strin
     return true;
   }
   if (g.kind === "EXPENSE" && g.amount) {
-    await sendButtons(to, t("wcAskExpense", { amt: rupees(g.amount), vendor: p.read?.vendor ? ` · ${p.read.vendor}` : "" }), yesNo(t, id));
+    const cat = p.category ?? p.receipt?.category ?? "Other";
+    const key = cat === "Other" || p.catSure === false ? "wcAskExpenseCatMaybe" : "wcAskExpenseCat";
+    await sendButtons(to, t(key, { amt: rupees(g.amount), vendor: p.read?.vendor ? ` · ${p.read.vendor}` : "", cat: categoryText(t, cat) }), [
+      { id: `care_y_${id}`, title: t("waYes") },
+      { id: `care_c_${id}`, title: t("wcBtnCategory") },
+      { id: `care_n_${id}`, title: t("waNo") },
+    ]);
     return true;
   }
   return false;
@@ -182,24 +194,69 @@ export async function carePhoto(m: Inbound, s: Sender, t: T, img: { data: Buffer
   return null;
 }
 
-/** A typed message that is not Yes/No: "tank cleaning ho gaya 1500". false when it is not about upkeep. */
+/**
+ * A typed message that is not Yes/No: "tank cleaning ho gaya 1500", "groceries 2000", "plumer 500". false when it is not about upkeep or money.
+ * The category comes from the typed words themselves (plurals, spelling mistakes and Kannada / Telugu / Hindi words included), checked with the
+ * reader when it is on. The person always sees the category in the question and can change it.
+ */
 export async function careText(m: Inbound, s: Sender, t: T): Promise<boolean> {
   const text = m.text?.trim() ?? "";
-  if (text.length < 4) return false;
-  let read: CareRead;
-  try {
-    read = (await readCare({ text, ctx: await careContext(s.ownerId) })).read;
-  } catch {
-    return false;
+  if (text.length < 3) return false;
+  let read: CareRead | null = null;
+  let aiCategory: string | null = null;
+  if (scanEnabled()) {
+    try {
+      const res = await readCare({ text, ctx: await careContext(s.ownerId) });
+      read = res.read;
+      aiCategory = res.receipt.category;
+    } catch {
+      read = null;
+    }
   }
-  await step(m.id, `care text: ${read.kind}`);
-  if (read.kind === "other") return false;
-  let guess = guessCare({ ...read, kind: read.kind === "bill" ? "work" : read.kind });
+  await step(m.id, `care text: ${read?.kind ?? "not read"}`);
+  const amount = read?.amount ?? amountIn(text);
+  const typed = chooseCategory(aiCategory, `${text} ${read?.what ?? ""}`);
+  // Money and a category in a few words ("groceries 1500") is an expense, even if the reader called it something else.
+  const aboutWork = !!read && (read.kind === "broken" || !!read.serviceId || !!read.checklistId || !!read.assetId);
+  const plainExpense = !!amount && (typed.category !== "Other" || read?.kind === "bill") && !aboutWork;
+  if (!read && !plainExpense) return false;
+  if (read && read.kind === "other" && !plainExpense) return false;
+  const base: CareRead = read ?? { kind: "bill", what: null, amount, vendor: null, date: null, serviceId: null, checklistId: null, assetId: null, nextDate: null, dateKind: null };
+  let guess: CareGuess = plainExpense ? { kind: "EXPENSE", amount, isBill: false } : guessCare({ ...base, kind: base.kind === "bill" ? "work" : base.kind });
   if (guess?.kind === "PROBLEM" && !guess.title) guess = { kind: "PROBLEM", title: text.slice(0, 200) };
-  if (!guess && read.amount && read.kind === "bill") guess = { kind: "EXPENSE", amount: read.amount, isBill: false };
-  const data: Pending = { read, receipt: null, guess, caption: text };
+  if (!guess && base.amount && base.kind === "bill") guess = { kind: "EXPENSE", amount: base.amount, isBill: false };
+  const data: Pending = { read: base, receipt: null, guess, caption: text, category: typed.category, catSure: typed.sure };
   const p = await newPending(m, s, data, null);
   if (!(await askGuess(m.from, t, s.lang, s.ownerId, p.id, data))) await askWhat(m.from, t, s.ownerId, p.id);
+  return true;
+}
+
+/** "Which category?": the likely ones first, then the usual ones, and a last row for "not an expense". */
+async function askCategory(to: string, t: T, id: string, d: Pending) {
+  const current = d.category ?? "Other";
+  const options = categoryChoices(`${d.caption ?? ""} ${d.read?.what ?? ""} ${d.read?.vendor ?? ""}`, current, 9);
+  await db.pendingCare.update({ where: { id }, data: { data: { ...d, catOptions: options } as unknown as Prisma.InputJsonValue } });
+  const rows = [
+    ...options.map((c, i) => ({ id: `care_k_${id}_${i}`, title: categoryText(t, c).slice(0, 24), description: categoryText(t, c).length > 24 ? categoryText(t, c).slice(0, 72) : undefined })),
+    { id: `care_k_${id}_x`, title: t("wcCatSomethingElse") },
+  ];
+  await sendList(to, t("wcCatPick"), t("wcChoose"), rows);
+}
+
+/** A category row was tapped: ask again with it, so the person sees what will be saved. */
+async function onCategoryPick(m: Inbound, s: Sender, t: T, id: string, pick: string): Promise<boolean> {
+  const p = await claim(id, s, m.from);
+  if (!p || p.status !== "ASK") return say(m.from, t("wcGone"));
+  const d = p.data as unknown as Pending;
+  if (pick === "x") {
+    await askWhat(m.from, t, s.ownerId, id);
+    return true;
+  }
+  const cat = d.catOptions?.[Number(pick)];
+  if (!cat) return say(m.from, t("wcGone"));
+  const next: Pending = { ...d, category: cat, catSure: true };
+  await db.pendingCare.update({ where: { id }, data: { data: next as unknown as Prisma.InputJsonValue } });
+  if (!(await askGuess(m.from, t, s.lang, s.ownerId, id, next))) await askWhat(m.from, t, s.ownerId, id);
   return true;
 }
 
@@ -239,6 +296,7 @@ export async function careButton(m: Inbound, s: Sender, t: T): Promise<boolean> 
   let r: RegExpExecArray | null;
   if ((r = /^care_([ycns])_([a-z0-9]{10,40})$/.exec(id))) return onCareAnswer(m, s, t, r[1] as "y" | "c" | "n" | "s", r[2]);
   if ((r = /^care_p_([a-z0-9]{10,40})_(\d{1,2})$/.exec(id))) return onPick(m, s, t, r[1], Number(r[2]));
+  if ((r = /^care_k_([a-z0-9]{10,40})_(\d{1,2}|x)$/.exec(id))) return onCategoryPick(m, s, t, r[1], r[2]);
   if (id === "ckstart") return startChecklist(m.from, s, t);
   if ((r = /^ckpick_([a-z0-9]{10,40})$/.exec(id))) return sendChecklist(m.from, s, t, r[1]);
   if ((r = /^cknext_([a-z0-9]{10,40})$/.exec(id))) return sendChecklist(m.from, s, t, r[1]);
@@ -268,7 +326,8 @@ async function onCareAnswer(m: Inbound, s: Sender, t: T, a: "y" | "c" | "n" | "s
     return true;
   }
   if (a === "c") {
-    await askWhat(m.from, t, s.ownerId, id);
+    if (d.guess?.kind === "EXPENSE") await askCategory(m.from, t, id, d);
+    else await askWhat(m.from, t, s.ownerId, id);
     return true;
   }
   if (a === "s") return finish(m.from, s, t, id, { ...d, guess: { kind: "PROBLEM", title: d.read?.what ?? d.caption ?? "-" } });
@@ -347,7 +406,7 @@ async function finish(to: string, s: Sender, t: T, id: string, d: Pending): Prom
   if (g.kind === "HOUSEKEEPING") Object.assign(input, { checklistId: g.checklistId });
   if (g.kind === "EQUIPMENT") Object.assign(input, { assetId: g.assetId, assetField: g.field, assetDate: parseDateInput(g.date) });
   if (g.kind === "PROBLEM") Object.assign(input, { title: g.title });
-  if (g.kind === "EXPENSE") Object.assign(input, { amount: g.amount, isBill: g.isBill, category: r?.category ?? null, title: d.read?.what ?? r?.vendor ?? null });
+  if (g.kind === "EXPENSE") Object.assign(input, { amount: g.amount, isBill: g.isBill, category: d.category ?? r?.category ?? null, title: d.read?.what ?? r?.vendor ?? null });
   let saved: Awaited<ReturnType<typeof saveCare>>;
   try {
     saved = await saveCare(input);
