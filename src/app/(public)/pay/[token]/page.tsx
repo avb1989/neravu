@@ -42,6 +42,7 @@ import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
 import { catalogVersion } from "@/lib/i18n/dict";
 import { AppIcon, WhatsAppIcon } from "@/components/icons";
+import { PendingStayPage } from "@/components/pending-stay";
 import { MyPgShell, type MyPgSection } from "@/components/mypg-shell";
 
 /** Each tenant's page is its own home-screen app: its own manifest (so it opens on this page) and the Neravu icon. */
@@ -84,7 +85,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       property: { select: { name: true, address: true, city: true } },
     },
   });
-  if (!tenant) notFound();
+  if (!tenant) return <PendingStayPage token={token} />;
   await syncRentCharges(tenant.ownerId, tenant.id);
   const [ledger, leave, depositAsked, receipts, maintenanceTickets, notices] = await Promise.all([
     db.tenant.findUnique({ where: { id: tenant.id }, select: { charges: true, payments: { select: { amount: true, chargeId: true } } } }),

@@ -397,6 +397,8 @@ model JoinRequest {
   moveInDate       DateTime?
   claimedRent      Int?
   claimedDeposit   Int?
+  // The My PG link they get on submitting: it shows a waiting page until the owner adds them, and the tenant keeps the same link
+  payToken         String?  @unique
   // PENDING | APPROVED | REJECTED
   status           String   @default("PENDING")
   tenantId         String?

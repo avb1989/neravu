@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/client";
+import { SheetButton } from "@/components/sheet";
 import { bedLayout } from "@/lib/bed-layout";
 
 export type StayBed = { id: string; label: string; state: "free" | "taken" };
@@ -15,9 +16,11 @@ export type StayRoom = { number: string; beds: StayBed[] };
 export function ExistingStay({
   rooms,
   today,
+  pgName,
 }: {
   rooms: StayRoom[];
   today: string;
+  pgName: string;
 }) {
   const t = useT();
   const [room, setRoom] = useState("");
@@ -86,13 +89,11 @@ export function ExistingStay({
                     </div>
                     <div className="flex min-w-0 justify-center gap-6 rounded-xl border-4 border-brand-900 bg-white px-3 py-6">
                       {[0, 1].map((i) => {
-                        const bed = current.beds
-                          .slice()
-                          .sort((x, y) =>
-                            x.label.localeCompare(y.label, undefined, {
-                              numeric: true,
-                            }),
-                          )[i];
+                        const bed = current.beds.slice().sort((x, y) =>
+                          x.label.localeCompare(y.label, undefined, {
+                            numeric: true,
+                          }),
+                        )[i];
                         if (!bed)
                           return <span key={i} className="w-16" aria-hidden />;
                         const taken = bed.state === "taken";
@@ -257,6 +258,18 @@ export function ExistingStay({
       >
         {t("joinVerifyNote")}
       </p>
+      {/* What the My PG link is, told before they send the form. */}
+      <SheetButton
+        label={t("joinMypgLink")}
+        title={t("joinMypgTitle")}
+        className="tap text-sm font-semibold text-brand-700 underline"
+        testid="mypg-what"
+      >
+        <div className="space-y-2 text-sm text-brand-900">
+          <p>{t("msWhatIs", { pg: pgName })}</p>
+          <p className="text-muted">{t("msWhatIsKeep")}</p>
+        </div>
+      </SheetButton>
     </div>
   );
 }
