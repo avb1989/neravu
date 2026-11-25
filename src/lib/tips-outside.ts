@@ -119,7 +119,7 @@ export function sampleOutsideTips(): Tip[] {
     }),
     mk({
       id: "sample-power", kind: "out",
-      head: { key: "tpSg3Head", vars: { when: "1 April" } }, amount: { money: 1800 }, amountLabel: { key: "tpSg3Amt" },
+      head: { key: "tpSg3Head" }, amount: { money: 1800 }, amountLabel: { key: "tpSg3Amt" },
       factors: [
         { key: "money", n: 2, note: { key: "tnMoneyPct", vars: { pct: 1 } } },
         { key: "soon", n: 2, note: { key: "tnWeeks", vars: { weeks: 6 } } },

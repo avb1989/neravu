@@ -21,7 +21,6 @@ export type DeckCard = {
   /** A made-up example: marked "API needed", and not forwardable. */
   sample?: boolean;
   sampleLabel?: string;
-  sampleNote?: string;
 };
 export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string; sampleOnly: string };
 
@@ -55,7 +54,7 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
 
   return (
     <div data-testid="tips-deck">
-      <div className="mb-2 flex items-center justify-between px-1">
+      <div className="mb-1.5 flex items-center justify-between px-1">
         <div className="flex items-center gap-1.5" aria-hidden>
           {shown.map((c, i) => (
             <span key={c.id} className={`h-2 rounded-full transition-all ${i === at ? "w-6 bg-brand-900" : "w-2 bg-line"}`} />
@@ -63,72 +62,84 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
         </div>
         <span className="text-sm font-semibold text-muted" data-testid="tips-count">{text.count.replace("{n}", String(at + 1)).replace("{total}", String(shown.length))}</span>
       </div>
-      <div ref={scroller} className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      <div ref={scroller} className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
         {shown.map((c) => {
           const lv = LEVEL[c.level];
           return (
-            <article key={c.id} className={`card w-[88%] max-w-md shrink-0 snap-center p-4 sm:w-[26rem] ${c.sample ? "border-2 border-dashed border-marigold-400" : ""}`} data-testid="tip-card" data-level={c.level} data-kind={c.kind} data-sample={c.sample ? "1" : undefined}>
-              {c.sample && (
-                <p className="mb-3 rounded-lg bg-marigold-100 px-3 py-2 text-sm font-extrabold text-marigold-800" data-testid="tip-api-needed">
-                  {c.sampleLabel} <span className="font-semibold">· {c.sampleNote}</span>
-                </p>
-              )}
-              <span className={`mb-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-extrabold text-white ${c.kind === "in" ? "bg-emerald-700" : "bg-indigo-700"}`}>
-                <span aria-hidden>{c.kind === "in" ? "▲" : "▼"}</span> {c.typeLabel}
-              </span>
-              <h2 className="text-xl leading-snug font-extrabold text-brand-900">{c.head}</h2>
-              <p className={`mt-3 text-4xl font-black ${c.kind === "in" ? "text-emerald-700" : "text-indigo-700"}`}>{c.amount}</p>
-              <p className="mb-3 text-sm font-medium text-muted">{c.amountLabel}</p>
-
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-xs font-extrabold tracking-wide text-muted">{c.level === "BIG" || c.level === "MEDIUM" || c.level === "SMALL" ? text.howBig : ""}</span>
-                <span className={`rounded-full px-4 py-1 text-base font-black text-white ${lv.bg}`}>{c.levelLabel}</span>
+            <article
+              key={c.id}
+              className={`card flex h-[calc(100dvh-8rem)] min-h-[28rem] w-[88%] max-w-md shrink-0 snap-center flex-col gap-1 overflow-y-auto p-3 sm:w-[26rem] lg:h-auto ${c.sample ? "border-2 border-dashed border-marigold-400" : ""}`}
+              data-testid="tip-card"
+              data-level={c.level}
+              data-kind={c.kind}
+              data-sample={c.sample ? "1" : undefined}
+            >
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-white ${c.kind === "in" ? "bg-emerald-700" : "bg-indigo-700"}`}>
+                  <span aria-hidden>{c.kind === "in" ? "▲" : "▼"}</span> {c.typeLabel}
+                </span>
+                {c.sample && (
+                  <span className="rounded-full bg-marigold-100 px-2.5 py-1 text-xs font-extrabold text-marigold-800" data-testid="tip-api-needed">
+                    {c.sampleLabel}
+                  </span>
+                )}
               </div>
-              <ul className="mb-3 rounded-xl bg-canvas px-3 py-1" data-testid="tip-factors">
+              <h2 className="text-[1.05rem] leading-snug font-extrabold text-brand-900">{c.head}</h2>
+              <div>
+                <p className={`text-[1.7rem] leading-none font-black ${c.kind === "in" ? "text-emerald-700" : "text-indigo-700"}`}>{c.amount}</p>
+                <p className="mt-1 text-xs font-medium text-muted">{c.amountLabel}</p>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-extrabold tracking-wide text-muted">{text.howBig}</span>
+                <span className={`rounded-full px-3 py-0.5 text-sm font-black text-white ${lv.bg}`}>{c.levelLabel}</span>
+              </div>
+              <ul className="rounded-xl bg-canvas px-2.5 py-0.5" data-testid="tip-factors">
                 {c.factors.map((f) => (
-                  <li key={f.label} className="border-b border-line py-1.5 last:border-0">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span className="w-5 text-center" aria-hidden>{f.icon}</span>
+                  <li key={f.label} className="border-b border-line py-0.5 last:border-0">
+                    <div className="flex items-center gap-2 text-[13px]">
+                      <span className="w-4 text-center" aria-hidden>{f.icon}</span>
                       <span className="flex-1 font-bold text-brand-900">{f.label}</span>
                       <span className="flex shrink-0 gap-0.5" aria-hidden>
                         {[0, 1, 2, 3].map((i) => (
-                          <i key={i} className={`block h-2.5 w-6 rounded-sm ${i < f.n ? lv.box : "bg-line"}`} />
+                          <i key={i} className={`block h-2 w-5 rounded-sm ${i < f.n ? lv.box : "bg-line"}`} />
                         ))}
                       </span>
                     </div>
-                    <p className="pl-7 text-xs leading-snug text-muted">{f.note}</p>
+                    <p className="pl-6 text-[11px] leading-tight text-muted">{f.note}</p>
                   </li>
                 ))}
-                <li className="py-1.5">
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="w-5 text-center" aria-hidden>🔍</span>
+                <li className="py-0.5">
+                  <div className="flex items-center gap-2 text-[13px]">
+                    <span className="w-4 text-center" aria-hidden>🔍</span>
                     <span className="flex-1 font-bold text-brand-900">{c.sureLabel}</span>
                     <span className="flex shrink-0 gap-0.5" aria-hidden>
                       {[0, 1, 2].map((i) => (
-                        <i key={i} className={`block h-2.5 w-8 rounded-full ${i < c.sureN ? "bg-brand-900" : "bg-line"}`} />
+                        <i key={i} className={`block h-2 w-[1.65rem] rounded-full ${i < c.sureN ? "bg-brand-900" : "bg-line"}`} />
                       ))}
                     </span>
                   </div>
-                  <p className="pl-7 text-xs leading-snug text-muted">{c.sureNote}</p>
+                  <p className="pl-6 text-[11px] leading-tight text-muted">{c.sureNote}</p>
                 </li>
               </ul>
 
-              <p className={`mb-3 rounded-lg border-l-4 bg-canvas px-3 py-2.5 text-lg font-extrabold text-brand-900 ${lv.fg.replace("text-", "border-")}`} data-testid="tip-action">
-                <span aria-hidden>👉</span> {c.action}
-              </p>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => notNow(c.id)} className="btn-secondary flex-1 justify-center" data-testid="tip-not-now">{text.notNow}</button>
-                {c.sample ? (
-                  <span className="btn-secondary flex-1 cursor-not-allowed justify-center text-center opacity-60" aria-disabled data-testid="tip-share-off">{text.sampleOnly}</span>
-                ) : (
-                  <a href={c.shareUrl} target="_blank" rel="noreferrer" className="btn-wa flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
-                )}
+              <div className="mt-auto flex flex-col gap-2">
+                <p className={`rounded-lg border-l-4 bg-canvas px-3 py-1.5 text-[0.95rem] leading-snug font-extrabold text-brand-900 ${lv.fg.replace("text-", "border-")}`} data-testid="tip-action">
+                  <span aria-hidden>👉</span> {c.action}
+                </p>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => notNow(c.id)} className="btn-secondary min-h-11 flex-1 justify-center" data-testid="tip-not-now">{text.notNow}</button>
+                  {c.sample ? (
+                    <span className="btn-secondary min-h-11 flex-1 cursor-not-allowed justify-center text-center opacity-60" aria-disabled data-testid="tip-share-off">{text.sampleOnly}</span>
+                  ) : (
+                    <a href={c.shareUrl} target="_blank" rel="noreferrer" className="btn-wa min-h-11 flex-1 justify-center text-center" data-testid="tip-share">{text.share}</a>
+                  )}
+                </div>
               </div>
             </article>
           );
         })}
       </div>
-      {shown.length > 1 && at === 0 && <p className="mt-1 text-center text-sm font-semibold text-muted">{text.swipe} ›</p>}
     </div>
   );
 }
