@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forecastSignals, groceryTip, heatTip, rainTip, seasonTip, type Day } from "./tips-outside";
+import { forecastSignals, groceryTip, heatTip, rainTip, sampleGroceryTips, seasonTip, type Day } from "./tips-outside";
 
 const day = (i: number, max: number, rain = 0): Day => ({ date: `2026-04-${10 + i}`, max, min: max - 8, rain });
 
@@ -68,5 +68,18 @@ describe("groceryTip", () => {
     const t = groceryTip({ ...base, paidKg: 95, kg: 120, near: true })!;
     expect(t.sure.note.key).toBe("tsMandiNear");
     expect(JSON.stringify(t.share)).not.toMatch(/data\.gov|mandi|agmarknet/i);
+  });
+});
+
+describe("sampleGroceryTips", () => {
+  it("gives onion and tur dal cards from the assumed wholesale prices, and none for a veg that has a real card", () => {
+    const all = sampleGroceryTips({}, { tenants: 22, pgMonthlyRent: 150000 });
+    expect(all.map((t) => t.id)).toEqual(["sample-grocery-ONION", "sample-grocery-TUR_DAL"]);
+    expect(all[0].ahead?.vars).toMatchObject({ wholesale: 44 });
+    expect(all[1].ahead?.vars).toMatchObject({ wholesale: 118 });
+    expect(sampleGroceryTips({}, { tenants: 22, pgMonthlyRent: 150000 }, ["ONION"]).map((t) => t.id)).toEqual(["sample-grocery-TUR_DAL"]);
+  });
+  it("uses today's wholesale price when there is one", () => {
+    expect(sampleGroceryTips({ ONION: { perKg: 30, near: true } }, { tenants: 22, pgMonthlyRent: 150000 })[0].ahead?.vars).toMatchObject({ wholesale: 30 });
   });
 });

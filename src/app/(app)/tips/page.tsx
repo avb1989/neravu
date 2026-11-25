@@ -12,6 +12,7 @@ export const metadata = { title: "PG Tips" };
 const MONEY_VARS = new Set(["owed", "deposit", "amt", "price", "paid", "market", "rise", "fair", "wholesale", "low", "high"]);
 const ICON: Record<string, string> = { money: "💰", soon: "⏰", worse: "📈", people: "👥", repeats: "🔁", risk: "⚠️", beds: "🛏️", pattern: "🔁" };
 const FACTOR_LABEL: Record<string, MsgKey> = { money: "tfMoney", soon: "tfSoon", worse: "tfWorse", people: "tfPeople", repeats: "tfRepeats", risk: "tfRisk", beds: "tfBeds", pattern: "tfPattern" };
+const VEG_EMOJI: Record<string, string> = { ONION: "🧅", TOMATO: "🍅", POTATO: "🥔", TUR_DAL: "🫘" };
 const LEVEL_LABEL = { BIG: "tipsBig", MEDIUM: "tipsMedium", SMALL: "tipsSmall" } as const;
 
 /** Three factors fit a phone screen: the ones that matter most for this tip, in their usual order. */
@@ -32,7 +33,10 @@ export default async function TipsPage() {
     if (typeof vars.startsIn === "number") {
       vars.when = vars.startsIn <= 0 ? t("tpWhenToday") : vars.startsIn === 1 ? t("tpWhenTomorrow") : t("tpWhenDays", { n: vars.startsIn });
     }
-    if (typeof vars.veg === "string") vars.what = t(`vegName_${vars.veg}` as MsgKey);
+    if (typeof vars.veg === "string") {
+      vars.what = t(`vegName_${vars.veg}` as MsgKey);
+      vars.emoji = VEG_EMOJI[vars.veg] ?? "🛒";
+    }
     if (typeof vars.item === "string") {
       const room = String(vars.room ?? "");
       vars.what = `${t(`rwItem_${vars.item}` as MsgKey)}${room ? ` · ${t("rwRoom", { n: room })}` : ""}`;
@@ -53,11 +57,9 @@ export default async function TipsPage() {
     factors: topFactors(x.factors).map((f) => ({ icon: ICON[f.key], label: t(FACTOR_LABEL[f.key]), n: f.n, note: say(f.note) })),
     sureN: x.sure.n,
     sureLabel: t("tipsSure"),
-    sureNote: x.sample ? t("tipsSampleNote") : say(x.sure.note),
+    sureNote: say(x.sure.note),
     action: say(x.action),
     // What goes to a fellow owner: no names, no room numbers, and a small neravu line.
-    sample: x.sample,
-    sampleLabel: x.sample ? t("tipsExample") : undefined,
     shareUrl: `https://wa.me/?text=${encodeURIComponent(`${say(x.share)}\n\n${t("tipsShareTail")} https://neravupg.com`)}`,
   });
 
@@ -69,7 +71,7 @@ export default async function TipsPage() {
       {tips.length === 0 ? (
         <EmptyState title={t("tipsEmptyTitle")} body={t("tipsEmptyBody")} />
       ) : (
-        <TipsDeck cards={tips.map(card)} text={{ howBig: t("tipsHowBig"), notNow: t("tipsNotNow"), share: t("tipsShare"), swipe: t("tipsSwipe"), sampleOnly: t("tipsSampleBtn"), count: t("tipsCount", { n: "{n}", total: "{total}" }) }} />
+        <TipsDeck cards={tips.map(card)} text={{ howBig: t("tipsHowBig"), notNow: t("tipsNotNow"), share: t("tipsShare"), swipe: t("tipsSwipe"), count: t("tipsCount", { n: "{n}", total: "{total}" }) }} />
       )}
     </div>
   );
