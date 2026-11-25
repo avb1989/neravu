@@ -54,6 +54,8 @@ export default async function TipsPage() {
       vars[k] = bold && typeof v === "number" ? `${BOLD_ON}${shown}${BOLD_OFF}` : shown;
     }
     if (typeof vars.veg === "string") vars.what = tl(`vegName_${vars.veg}` as MsgKey);
+    // An appliance is named in the language, without the room.
+    if (typeof vars.item === "string" && vars.item) vars.what = tl(`rwItem_${vars.item}` as MsgKey);
     return tl(m.key as MsgKey, vars as never);
   };
   const sharesOf = (x: Tip): DeckCard["shares"] => {

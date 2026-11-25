@@ -17,9 +17,9 @@ export function cardSpec(x: Tip): CardSpec {
       return { emoji: "🛏️", cat: "scCat_VACANCY", bullets: [{ key: "scB_emptyDays", vars: { days: num(v.days) } }, { key: "scB_emptyLost", vars: { amt: num(v.amt) || money } }, { key: "scB_emptyAct" }] };
     case "ac": // the repair example
     case "repair":
-      return { emoji: "🔧", cat: "scCat_REPAIRS", bullets: [{ key: "scB_repairSpent", vars: { amt: num(v.amt) } }, { key: "scB_repairNew", vars: { price: num(v.price) } }, ...(x.ahead ? [x.ahead] : [])] };
+      return { emoji: "🔧", cat: "scCat_REPAIRS", bullets: [{ key: "scB_repairSpent", vars: { item: String(v.item ?? ""), amt: num(v.amt) } }, { key: "scB_repairNew", vars: { item: String(v.item ?? ""), price: num(v.price) } }, ...(x.ahead ? [x.ahead] : [])] };
     case "job":
-      return { emoji: "🧰", cat: "scCat_UPKEEP", bullets: [{ key: "scB_jobLate", vars: { days: num(v.days) } }, { key: "scB_jobAct" }] };
+      return { emoji: "🧰", cat: "scCat_UPKEEP", bullets: [{ key: "scB_jobLate", vars: { what: String(v.what ?? ""), days: num(v.days) } }, { key: "scB_jobAct" }] };
     case "heat":
       return { emoji: "🌡️", cat: "scCat_WEATHER", bullets: [{ key: "scB_heatMax", vars: { max: num(v.max) } }, { key: "scB_heatAct" }] };
     case "rain":
