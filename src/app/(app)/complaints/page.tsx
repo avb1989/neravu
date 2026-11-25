@@ -18,7 +18,11 @@ import { CloseRepair, ForwardRepair, RepairQuick } from "@/components/repair-act
 
 export const metadata = { title: "Repairs" };
 
-export default async function ComplaintsPage() {
+type RepairFilter = "all" | "open" | "assigned" | "waiting" | "closed";
+const REPAIR_FILTERS: RepairFilter[] = ["all", "open", "assigned", "waiting", "closed"];
+
+export default async function ComplaintsPage({ searchParams }: { searchParams: Promise<{ f?: string }> }) {
+  const sp = await searchParams;
   const actor = await requireActor();
   const { owner, role } = actor;
   // Forwarding, closing and reopening are for the owner, managers and caretakers.
@@ -64,11 +68,32 @@ export default async function ComplaintsPage() {
     db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
     db.fixer.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true, phone: true, trade: true }, orderBy: { name: "asc" } }),
   ]);
-  const sections: { key: "OPEN" | "FIXER_ASSIGNED" | "CLOSED"; title: string; items: typeof complaints }[] = [
-    { key: "OPEN", title: t("rpSecOpen"), items: complaints.filter((c) => c.status === "OPEN") },
-    { key: "FIXER_ASSIGNED", title: t("rpSecAssigned"), items: complaints.filter((c) => c.status === "FIXER_ASSIGNED") },
-    { key: "CLOSED", title: t("rpSecClosed"), items: complaints.filter((c) => c.status === "CLOSED").slice(0, 15) },
+  // The list always opens on All, unless the link or the owner picked a status. Nothing is remembered from the last visit.
+  const filter: RepairFilter = REPAIR_FILTERS.includes(sp.f as RepairFilter) ? (sp.f as RepairFilter) : "all";
+  const open = complaints.filter((c) => c.status === "OPEN");
+  const assigned = complaints.filter((c) => c.status === "FIXER_ASSIGNED");
+  const waitingLong = assigned.filter((c) => daysSince(c.forwardedAt) >= WAITING_DAYS);
+  const closed = complaints.filter((c) => c.status === "CLOSED");
+  const allSections: { key: "OPEN" | "FIXER_ASSIGNED" | "CLOSED"; title: string; items: typeof complaints }[] = [
+    { key: "OPEN", title: t("rpSecOpen"), items: open },
+    { key: "FIXER_ASSIGNED", title: t("rpSecAssigned"), items: assigned },
+    { key: "CLOSED", title: t("rpSecClosed"), items: closed.slice(0, 15) },
   ];
+  // All shows the three groups, closed ones capped to the latest 15. A status shows only its own repairs.
+  const sections =
+    filter === "open" ? [allSections[0]]
+    : filter === "assigned" ? [allSections[1]]
+    : filter === "waiting" ? [{ key: "FIXER_ASSIGNED" as const, title: t("rpFWaiting", { days: WAITING_DAYS }), items: waitingLong }]
+    : filter === "closed" ? [{ ...allSections[2], items: closed.slice(0, 100) }]
+    : allSections;
+  const chips: { key: RepairFilter; label: string; n: number | null }[] = [
+    { key: "all", label: t("ptAll"), n: null },
+    { key: "open", label: t("rpSecOpen"), n: open.length },
+    { key: "assigned", label: t("rpSecAssigned"), n: assigned.length },
+    { key: "waiting", label: t("rpFWaiting", { days: WAITING_DAYS }), n: waitingLong.length },
+    { key: "closed", label: t("rpSecClosed"), n: closed.length },
+  ];
+  const chip = (on: boolean) => `whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold ${on ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink"}`;
   const message = (c: (typeof complaints)[number]) =>
     shareText({
       pg: owner.businessName ?? c.property?.name ?? owner.name,
@@ -112,6 +137,13 @@ export default async function ComplaintsPage() {
               </Field>
             </ActionForm>
           </SheetButton>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("complaintsTitle")} data-testid="repair-filters">
+          {chips.map((c) => (
+            <Link key={c.key} href={c.key === "all" ? "/complaints" : `/complaints?f=${c.key}`} className={chip(filter === c.key)} aria-current={filter === c.key ? "true" : undefined} data-testid={`chip-${c.key}`}>
+              {c.label}{c.n ? ` ${c.n}` : ""}
+            </Link>
+          ))}
         </div>
         {sections.map((sec) => (
           <section key={sec.key} data-testid={`sec-${sec.key}`}>
