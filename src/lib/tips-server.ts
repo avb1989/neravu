@@ -135,8 +135,20 @@ export async function ownerTips(ownerId: string, now = new Date()): Promise<Tip[
     }
   }
 
+  // With the price connection on and no real groceries card yet, show an example built from today's real wholesale price (onion) and a made-up price paid.
+  let groceryExample: Tip[] = [];
+  if (mandiOn && TESTING_PHASE && !tips.some((t) => t?.id.startsWith("grocery-"))) {
+    const biggest = props.map((p) => ({ city: (p.city ?? "").trim(), n: tenants.filter((t) => t.propertyId === p.id).length })).filter((x) => x.city).sort((a, b) => b.n - a.n)[0];
+    const state = (biggest ? await cityState(biggest.city) : null) ?? "Karnataka";
+    const w = await wholesaleFor(state, "ONION");
+    if (w) {
+      const range = shopPriceRange("ONION", w.perKg);
+      const t = groceryTip({ veg: "ONION", paidKg: Math.round(range.high * 1.4), kg: 60, buys: 4, wholesaleKg: w.perKg, shopLow: range.low, shopHigh: range.high, near: w.near, tenants: tenants.length, pgMonthlyRent });
+      if (t) groceryExample = [{ ...t, id: "sample-grocery-live", sample: true, rank: -1 }];
+    }
+  }
   const hide = new Set(hidden.map((h) => h.key));
   const real = rankTips(tips.filter((t) => !t || !hide.has(t.id)));
   // While the app is in its testing phase, the tips that still need a data connection show as marked examples, after the real ones.
-  return TESTING_PHASE ? [...real, ...sampleOutsideTips([...(mandiOn ? ["sample-groceries"] : []), ...(real.some((t) => t.id.startsWith("repair-AC")) ? ["sample-ac"] : [])]).filter((t) => !hide.has(t.id))] : real;
+  return TESTING_PHASE ? [...real, ...groceryExample.filter((t) => !hide.has(t.id)), ...sampleOutsideTips([...(mandiOn ? ["sample-groceries"] : []), ...(real.some((t) => t.id.startsWith("repair-AC")) ? ["sample-ac"] : [])]).filter((t) => !hide.has(t.id))] : real;
 }
