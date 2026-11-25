@@ -60,4 +60,6 @@ export const onboard = {
   obNoneBody: { en: "When current tenants send their details, they show here.", kn: "ಈಗಿರುವ ಟೆನೆಂಟ್‌ಗಳು ವಿವರ ಕಳುಹಿಸಿದಾಗ ಇಲ್ಲಿ ಕಾಣುತ್ತದೆ.", te: "ప్రస్తుత టెనెంట్లు వివరాలు పంపితే ఇక్కడ కనిపిస్తాయి.", hi: "मौजूदा टेनेंट जानकारी भेजेंगे तो यहाँ दिखेगी।" },
   obRejectAsk: { en: "Reject this request?", kn: "ಈ ವಿನಂತಿಯನ್ನು ತಿರಸ್ಕರಿಸಬೇಕೇ?", te: "ఈ అభ్యర్థనను తిరస్కరించాలా?", hi: "यह अनुरोध अस्वीकार करें?" },
   obSeeId: { en: "ID", kn: "ID", te: "ID", hi: "ID" },
+  msComplaintFrom: { en: "From {name}, room {room} (waiting to be confirmed).", kn: "{name}, ರೂಮ್ {room} (ಕನ್ಫರ್ಮ್ ಆಗಲು ಕಾಯುತ್ತಿದ್ದಾರೆ) ಕಡೆಯಿಂದ.", te: "{name}, రూమ్ {room} (కన్ఫర్మ్ కోసం ఎదురు చూస్తున్నారు) నుండి.", hi: "{name}, रूम {room} की ओर से (कन्फ़र्म होने का इंतज़ार)।" },
+  obLeave: { en: "Plans to leave on {date}.", kn: "{date} ರಂದು ಹೊರಡಲು ಯೋಜಿಸಿದ್ದಾರೆ.", te: "{date} న వెళ్లాలని అనుకుంటున్నారు.", hi: "{date} को जाने की योजना है।" },
 } satisfies Part;

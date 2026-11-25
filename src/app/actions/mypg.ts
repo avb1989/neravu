@@ -19,6 +19,18 @@ async function tenantFor(token: string) {
   });
 }
 
+/** Someone who filled the "already live here" form and waits for the manager: they have a My PG link but are not a tenant yet. */
+async function pendingFor(token: string) {
+  if (!/^[a-f0-9]{32}$/.test(token)) return null;
+  const j = await db.joinRequest.findFirst({
+    where: { payToken: token, status: "PENDING" },
+    select: { id: true, ownerId: true, propertyId: true, name: true, bedId: true },
+  });
+  if (!j) return null;
+  const bed = j.bedId ? await db.bed.findUnique({ where: { id: j.bedId }, select: { room: { select: { number: true } } } }) : null;
+  return { ...j, room: bed?.room.number ?? "-" };
+}
+
 async function shrinkPhoto(file: File): Promise<{ data: Uint8Array<ArrayBuffer>; mime: string } | null> {
   if (!file.type.startsWith("image/") || file.size === 0 || file.size > 8 * 1024 * 1024) return null;
   try {
@@ -47,11 +59,15 @@ function videoKind(b: Uint8Array): string | null {
 export async function submitTenantComplaint(token: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t } = await getT();
   if (await tooMany("tenant-complaint", 8, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
-  const tn = await tenantFor(token);
-  if (!tn || tn.status === "MOVED_OUT") return { error: t("errBadLink") };
+  const real = await tenantFor(token);
+  const waiting = real ? null : await pendingFor(token);
+  if ((!real || real.status === "MOVED_OUT") && !waiting) return { error: t("errBadLink") };
+  const tn = real
+    ? { id: real.id as string | null, ownerId: real.ownerId, propertyId: real.propertyId as string | null, name: real.name, room: real.bed?.room.number ?? "-" }
+    : { id: null as string | null, ownerId: waiting!.ownerId, propertyId: waiting!.propertyId as string | null, name: waiting!.name, room: waiting!.room };
   const title = str(fd, "title").slice(0, 200);
   if (!title) return { error: t("mpComplaintNeedTitle") };
-  const open = await db.complaint.count({ where: { tenantId: tn.id, status: { not: "CLOSED" }, source: "TENANT" } });
+  const open = await db.complaint.count({ where: tn.id ? { tenantId: tn.id, status: { not: "CLOSED" }, source: "TENANT" } : { ownerId: tn.ownerId, tenantId: null, propertyId: tn.propertyId, source: "TENANT", status: { not: "CLOSED" }, details: { startsWith: t("msComplaintFrom", { name: tn.name, room: tn.room }) } } });
   if (open >= 10) return { error: t("tryAgainLater") };
   const file = fd.get("photo");
   const photo = file instanceof File && file.size > 0 ? await shrinkPhoto(file) : null;
@@ -81,7 +97,8 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
       tenantId: tn.id,
       propertyId: tn.propertyId,
       title,
-      details: optStr(fd, "details")?.slice(0, 1000) ?? null,
+      // Not a tenant yet: say who it is from, so the manager knows whom to answer.
+      details: (tn.id ? "" : t("msComplaintFrom", { name: tn.name, room: tn.room }) + " ") + (optStr(fd, "details")?.slice(0, 1000) ?? ""),
       source: "TENANT",
       photo: photo?.data,
       photoMime: photo?.mime,
@@ -91,7 +108,7 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
       audioMime: audio?.mime,
     },
   });
-  await alertStaff(tn.ownerId, (tt, origin) => tt("alProblem", { name: tn.name, room: tn.bed?.room.number ?? "-", what: title, url: `${origin}/complaints` }));
+  await alertStaff(tn.ownerId, (tt, origin) => tt("alProblem", { name: tn.name, room: tn.room, what: title, url: `${origin}/complaints` }));
   revalidatePath("/", "layout");
   return { ok: t("mpComplaintSent"), at: Date.now() };
 }
@@ -101,15 +118,23 @@ export async function requestLeave(token: string, _: FormState, fd: FormData): P
   const { t, lang } = await getT();
   if (await tooMany("tenant-leave", 6, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
   const tn = await tenantFor(token);
-  if (!tn || tn.status !== "ACTIVE") return { error: t("errBadLink") };
+  const waiting = tn ? null : await pendingFor(token);
+  if ((!tn || tn.status !== "ACTIVE") && !waiting) return { error: t("errBadLink") };
+  const ownerId = tn ? tn.ownerId : waiting!.ownerId;
   const date = parseDateInput(str(fd, "date"));
   if (!date || date < today() || date > addDays(today(), 365)) return { error: t("mpLeaveBadDate") };
   // The agreement's notice period. Leaving earlier is for the manager to allow (with a written reason), not for the tenant to pick.
-  const o = await db.owner.findUnique({ where: { id: tn.ownerId }, select: { noticeDays: true } });
+  const o = await db.owner.findUnique({ where: { id: ownerId }, select: { noticeDays: true } });
   const earliest = earliestMoveOut(o?.noticeDays ?? 30, today());
   if (date < earliest) return { error: t("mpLeaveTooSoon", { date: fmtDate(earliest, lang), n: o?.noticeDays ?? 30 }) };
-  const pending = await db.tenantRequest.findFirst({ where: { tenantId: tn.id, kind: "NOTICE", status: "PENDING" } });
   const data = { date, note: optStr(fd, "note")?.slice(0, 300) ?? null };
+  if (!tn) {
+    // Not added yet: the date is kept with their form and becomes their notice when the manager adds them.
+    await db.joinRequest.update({ where: { id: waiting!.id }, data: { leaveDate: date, leaveNote: data.note } });
+    revalidatePath("/", "layout");
+    return { ok: t("mpLeaveSent"), at: Date.now() };
+  }
+  const pending = await db.tenantRequest.findFirst({ where: { tenantId: tn.id, kind: "NOTICE", status: "PENDING" } });
   if (pending) await db.tenantRequest.update({ where: { id: pending.id }, data });
   else await db.tenantRequest.create({ data: { ...data, ownerId: tn.ownerId, tenantId: tn.id, kind: "NOTICE" } });
   revalidatePath("/", "layout");

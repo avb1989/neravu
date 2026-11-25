@@ -406,6 +406,9 @@ model JoinRequest {
   confirmedRent    Int?
   confirmedDeposit Int?
   batchId          String?
+  // Said in My PG, before being confirmed, that they plan to leave: the date and a note (passed on as their notice when they are added)
+  leaveDate        DateTime?
+  leaveNote        String?
   // PENDING | APPROVED | REJECTED
   status           String   @default("PENDING")
   tenantId         String?
