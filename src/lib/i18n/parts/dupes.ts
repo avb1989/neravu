@@ -25,6 +25,7 @@ export const dupes = {
   noPhoto: { en: "No bill photo", kn: "ಬಿಲ್ ಫೋಟೋ ಇಲ್ಲ", te: "బిల్లు ఫోటో లేదు", hi: "बिल की फ़ोटो नहीं" },
   waDupAsk: { en: "⚠️ This looks like a bill already added on {date} ({amt}{vendor}). {why}\nAdd it anyway?", kn: "⚠️ ಇದು {date} ರಂದು ಈಗಾಗಲೇ ಸೇರಿಸಿದ ಬಿಲ್‌ನಂತೆ ಕಾಣುತ್ತದೆ ({amt}{vendor}). {why}\nಆದರೂ ಸೇರಿಸಬೇಕೇ?", te: "⚠️ ఇది {date} న ఇప్పటికే చేర్చిన బిల్లులా ఉంది ({amt}{vendor}). {why}\nఅయినా చేర్చాలా?", hi: "⚠️ यह {date} को पहले जोड़े गए बिल जैसा लगता है ({amt}{vendor})। {why}\nफिर भी जोड़ें?" },
   waAddAnyway: { en: "Add anyway", kn: "ಆದರೂ ಸೇರಿಸಿ", te: "అయినా చేర్చండి", hi: "फिर भी जोड़ें" },
+  viewerDownload: { en: "Download", kn: "ಡೌನ್‌ಲೋಡ್", te: "డౌన్‌లోడ్", hi: "डाउनलोड" },
   magnify: { en: "Zoom", kn: "ಜೂಮ್", te: "జూమ్", hi: "ज़ूम" },
   zoomInHint: { en: "Click or tap the bill to zoom in", kn: "ಜೂಮ್ ಮಾಡಲು ಬಿಲ್ ಅನ್ನು ಕ್ಲಿಕ್ ಅಥವಾ ಟ್ಯಾಪ್ ಮಾಡಿ", te: "జూమ్ చేయడానికి బిల్లును క్లిక్ లేదా ట్యాప్ చేయండి", hi: "ज़ूम करने के लिए बिल पर क्लिक या टैप करें" },
   zoomOutHint: { en: "Move to look around · click again to zoom out", kn: "ಸುತ್ತಲೂ ನೋಡಲು ಸರಿಸಿ · ಜೂಮ್ ಔಟ್ ಮಾಡಲು ಮತ್ತೆ ಕ್ಲಿಕ್ ಮಾಡಿ", te: "చుట్టూ చూడటానికి కదపండి · జూమ్ అవుట్ చేయడానికి మళ్ళీ క్లిక్ చేయండి", hi: "आसपास देखने के लिए हिलाएँ · ज़ूम आउट के लिए फिर क्लिक करें" },

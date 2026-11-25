@@ -81,6 +81,14 @@ export type AttachmentKind = "image" | "pdf";
  */
 export function AttachmentViewer({ src, alt, kind = "image", onClose }: { src: string; alt: string; kind?: AttachmentKind; onClose: () => void }) {
   const t = useT();
+  // Two fingers on the photo zoom it (pinch), the way phones do everywhere else.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ d: number; s: number } | null>(null);
+  const skipClick = useRef(false);
+  const spread = () => {
+    const [a, b] = [...pointers.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y) || 1;
+  };
   const [scale, setScale] = useState(1);
   const [origin, setOrigin] = useState({ x: 50, y: 50 });
   const imgRef = useRef<HTMLImageElement>(null);
@@ -107,7 +115,7 @@ export function AttachmentViewer({ src, alt, kind = "image", onClose }: { src: s
       className="no-print fixed inset-0 z-[70] flex flex-col bg-black/95"
       onClick={(e) => {
         // A tap anywhere on the dark area (not on the attachment or a button) closes it.
-        if (!(e.target as HTMLElement).closest("img,button,iframe")) onClose();
+        if (!(e.target as HTMLElement).closest("img,button,a,iframe")) onClose();
       }}
     >
       <div className="flex items-center justify-between gap-3 px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-sm text-white">
@@ -118,6 +126,18 @@ export function AttachmentViewer({ src, alt, kind = "image", onClose }: { src: s
               {scale > 1 ? "−" : "+"}
             </button>
           )}
+          <a
+            href={`${src}${src.includes("?") ? "&" : "?"}download=1`}
+            download
+            className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/25"
+            aria-label={t("viewerDownload")}
+            title={t("viewerDownload")}
+            data-testid="viewer-download"
+          >
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+            </svg>
+          </a>
           <CloseCross onClick={onClose} label={t("close")} />
         </span>
       </div>
@@ -128,7 +148,32 @@ export function AttachmentViewer({ src, alt, kind = "image", onClose }: { src: s
       ) : (
         <div
           className="flex flex-1 items-center justify-center overflow-hidden p-2"
-          style={{ touchAction: scale > 1 ? "none" : "auto" }}
+          style={{ touchAction: "none" }}
+          onPointerDown={(e) => {
+            pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pointers.current.size === 2) {
+              pinch.current = { d: spread(), s: scale };
+              skipClick.current = true;
+              dragged.current = true;
+            }
+          }}
+          onPointerMove={(e) => {
+            if (!pointers.current.has(e.pointerId)) return;
+            pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (pointers.current.size === 2 && pinch.current) {
+              const [a, b] = [...pointers.current.values()];
+              setOrigin(at((a.x + b.x) / 2, (a.y + b.y) / 2));
+              setScale(Math.min(MAX, Math.max(1, pinch.current.s * (spread() / pinch.current.d))));
+            }
+          }}
+          onPointerUp={(e) => {
+            pointers.current.delete(e.pointerId);
+            if (pointers.current.size < 2) pinch.current = null;
+          }}
+          onPointerCancel={(e) => {
+            pointers.current.delete(e.pointerId);
+            pinch.current = null;
+          }}
           onWheel={(e) => {
             setOrigin(at(e.clientX, e.clientY));
             setScale((s) => Math.min(MAX, Math.max(1, s * (e.deltaY < 0 ? 1.2 : 1 / 1.2))));
@@ -151,6 +196,11 @@ export function AttachmentViewer({ src, alt, kind = "image", onClose }: { src: s
               }
             }}
             onClick={(e) => {
+              // The tap that ends a pinch is not a tap on the photo.
+              if (skipClick.current) {
+                skipClick.current = false;
+                return;
+              }
               if (scale > 1) {
                 if (!dragged.current || e.detail > 1) setScale(1);
                 dragged.current = false;
