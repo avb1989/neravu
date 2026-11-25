@@ -17,6 +17,8 @@ export type Tip = {
   /** The big figure: rupees, or a plain number with its own label. */
   amount: { money: number } | { text: Msg };
   amountLabel: Msg;
+  /** An optional line under the figure: what is coming if nothing changes. */
+  ahead?: Msg;
   factors: Factor[];
   /** 1 to 3: how sure we are. 3 = from the owner's own records, 2 = partly a guess. */
   sure: { n: number; note: Msg };
@@ -106,12 +108,24 @@ export function emptyBedTip(i: EmptyBedInput): Tip | null {
 
 // ---------- 3. An appliance keeps needing repairs ----------
 export type RepairTipInput = { item: ItemKind; room: string | null; repairs: number; spent: number; price: number; pct: number; recent: number; level: "watch" | "replace"; people: number; sharedBy: boolean };
+/** If repairs keep costing what they have cost so far: how many more it takes to reach half the price of a new one, or the whole price. */
+export function repairsAhead(spent: number, repairs: number, price: number): Msg | undefined {
+  if (repairs < 1 || price <= 0 || spent <= 0) return undefined;
+  const share = spent / price;
+  const target = share < 0.5 ? 0.5 : share < 1 ? 1 : null;
+  if (target === null) return undefined;
+  const more = Math.max(1, Math.ceil((target * price - spent) / (spent / repairs)));
+  const key = target === 0.5 ? (more === 1 ? "tpRepairAheadHalf1" : "tpRepairAheadHalfN") : more === 1 ? "tpRepairAheadFull1" : "tpRepairAheadFullN";
+  return { key, vars: { n: more } };
+}
+
 export function repairTip(i: RepairTipInput): Tip {
   const spentBoxes = i.pct >= 70 ? 4 : i.pct >= 50 ? 3 : i.pct >= 30 ? 2 : 1;
   return finish({
     id: `repair-${i.item}-${i.room ?? "all"}`, kind: "out",
     head: { key: "tpRepairHead", vars: { item: i.item, room: i.room ?? "" } },
     amount: { money: i.spent }, amountLabel: { key: "tpRepairAmt", vars: { n: i.repairs, price: i.price } },
+    ahead: repairsAhead(i.spent, i.repairs, i.price),
     factors: [
       { key: "money", n: spentBoxes, note: { key: "tnSpentShare", vars: { pct: Math.min(i.pct, 100) } } },
       { key: "soon", n: i.level === "replace" ? 4 : i.recent >= 3 ? 3 : 2, note: { key: "tnRecent", vars: { n: i.recent } } },
@@ -154,6 +168,6 @@ export function jobTip(i: JobTipInput): Tip | null {
 }
 
 /** Strongest first, only the ones that are sure enough, at most `max`. */
-export function rankTips(tips: (Tip | null)[], max = 6): Tip[] {
+export function rankTips(tips: (Tip | null)[], max = 8): Tip[] {
   return tips.filter((t): t is Tip => !!t && t.sure.n >= 2).sort((a, b) => b.rank - a.rank || b.score - a.score).slice(0, max);
 }

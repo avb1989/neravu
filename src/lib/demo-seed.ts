@@ -254,6 +254,8 @@ export async function fillDemo(db: Db, ownerId: string) {
       await db.complaint.create({ data: { ownerId, tenantId: someone.id, propertyId: someone.propertyId, title, status: "RESOLVED", actualCost: cost, completedAt: addDays(now, -ago + 1), resolvedAt: addDays(now, -ago + 1), createdAt: addDays(now, -ago) } });
     }
   }
+  // A routine job that is long overdue, for PG Tips.
+  await db.recurringJob.create({ data: { ownerId, title: "Clean the water tank", everyDays: 90, nextDue: addDays(now, -70), lastDone: addDays(now, -160), category: "OTHER" } });
   await db.joinRequest.create({
     data: {
       ownerId,

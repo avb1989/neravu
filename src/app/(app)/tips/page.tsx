@@ -46,6 +46,7 @@ export default async function TipsPage() {
     head: say(x.head),
     amount: "money" in x.amount ? plain(x.amount.money) : say(x.amount.text),
     amountLabel: say(x.amountLabel),
+    ahead: x.ahead ? say(x.ahead) : undefined,
     level: x.level,
     levelLabel: t(LEVEL_LABEL[x.level]),
     factors: topFactors(x.factors).map((f) => ({ icon: ICON[f.key], label: t(FACTOR_LABEL[f.key]), n: f.n, note: say(f.note) })),

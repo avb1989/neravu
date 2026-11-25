@@ -10,6 +10,7 @@ export type DeckCard = {
   head: string;
   amount: string;
   amountLabel: string;
+  ahead?: string;
   level: "BIG" | "MEDIUM" | "SMALL";
   levelLabel: string;
   factors: { icon: string; label: string; n: number; note: string }[];
@@ -24,7 +25,7 @@ export type DeckCard = {
 };
 export type DeckText = { howBig: string; notNow: string; share: string; swipe: string; count: string; sampleOnly: string };
 
-const LEVEL = { BIG: { bg: "bg-red-700", fg: "text-red-700", box: "bg-red-700" }, MEDIUM: { bg: "bg-marigold-600", fg: "text-marigold-700", box: "bg-marigold-600" }, SMALL: { bg: "bg-brand-500", fg: "text-brand-600", box: "bg-brand-500" } } as const;
+const LEVEL = { BIG: { bg: "bg-red-700", pill: "text-white", fg: "text-red-700", box: "bg-red-700" }, MEDIUM: { bg: "bg-marigold-500", pill: "text-brand-900", fg: "text-marigold-700", box: "bg-marigold-500" }, SMALL: { bg: "bg-brand-500", pill: "text-white", fg: "text-brand-600", box: "bg-brand-500" } } as const;
 
 /** One tip per screen. Swipe sideways to see the next one; the dots and the counter follow. */
 export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText }) {
@@ -88,11 +89,12 @@ export function TipsDeck({ cards, text }: { cards: DeckCard[]; text: DeckText })
               <div>
                 <p className={`text-[1.7rem] leading-none font-black ${c.kind === "in" ? "text-emerald-700" : "text-indigo-700"}`}>{c.amount}</p>
                 <p className="mt-1 text-xs font-medium text-muted">{c.amountLabel}</p>
+                {c.ahead && <p className="mt-1 text-xs font-bold text-brand-800" data-testid="tip-ahead">{c.ahead}</p>}
               </div>
 
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-extrabold tracking-wide text-muted">{text.howBig}</span>
-                <span className={`rounded-full px-3 py-0.5 text-sm font-black text-white ${lv.bg}`}>{c.levelLabel}</span>
+                <span className={`rounded-full px-3 py-0.5 text-sm font-black ${lv.pill} ${lv.bg}`}>{c.levelLabel}</span>
               </div>
               <ul className="rounded-xl bg-canvas px-2.5 py-0.5" data-testid="tip-factors">
                 {c.factors.map((f) => (

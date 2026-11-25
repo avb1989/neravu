@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyBedTip, jobRisk, jobTip, levelOf, moneyBoxes, overDepositTip, rankTips, repairTip, scoreFactors } from "./tips";
+import { emptyBedTip, repairsAhead, jobRisk, jobTip, levelOf, moneyBoxes, overDepositTip, rankTips, repairTip, scoreFactors } from "./tips";
 
 describe("scoring", () => {
   it("is mostly the weighted average, but one very high factor lifts it", () => {
@@ -67,5 +67,18 @@ describe("repairTip and ranking", () => {
   it("drops a tip that is not sure enough", () => {
     const r = repairTip({ item: "FAN", room: null, repairs: 3, spent: 1500, price: 2800, pct: 54, recent: 3, level: "watch", people: 1, sharedBy: false });
     expect(rankTips([{ ...r, sure: { n: 1, note: { key: "x" } } }])).toEqual([]);
+  });
+});
+
+describe("repairsAhead", () => {
+  it("says how many more repairs it takes to reach half a new one", () => {
+    // 3 repairs, 11,500 spent: about 3,833 each; half of 38,000 is 19,000; 7,500 more is 2 repairs
+    expect(repairsAhead(11500, 3, 38000)).toEqual({ key: "tpRepairAheadHalfN", vars: { n: 2 } });
+    expect(repairsAhead(17000, 3, 38000)?.key).toBe("tpRepairAheadHalf1");
+  });
+  it("then counts towards the whole price, and says nothing once it has been passed", () => {
+    expect(repairsAhead(20000, 4, 38000)).toEqual({ key: "tpRepairAheadFullN", vars: { n: 4 } });
+    expect(repairsAhead(38000, 4, 38000)).toBeUndefined();
+    expect(repairsAhead(0, 0, 38000)).toBeUndefined();
   });
 });
