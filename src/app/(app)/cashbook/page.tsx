@@ -11,15 +11,20 @@ import { closeDay, reopenDay } from "@/app/actions/cashbook";
 import { ActionForm } from "@/components/action-form";
 import { ActionButton } from "@/components/today-actions";
 import { Card, Field, PageHeader } from "@/components/ui";
+import { FilterChips } from "@/components/filter-chips";
+
+type InFilter = "all" | "cash" | "upi" | "bank" | "held";
+const IN_FILTERS: InFilter[] = ["all", "cash", "upi", "bank", "held"];
 
 export const metadata = { title: "Cash book" };
 
 /** The day's money, the way owners keep it in a notebook: what came in, what went out, what is in hand. */
-export default async function CashBookPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
+export default async function CashBookPage({ searchParams }: { searchParams: Promise<{ day?: string; m?: string }> }) {
   const owner = await requireCap("finance.view");
   const { t, lang } = await getT();
   const asOf = today();
-  const picked = parseDateInput((await searchParams).day ?? "");
+  const sp = await searchParams;
+  const picked = parseDateInput(sp.day ?? "");
   const day = picked && picked <= asOf ? picked : asOf;
   const next = addDays(day, 1);
   const [ins, outs, refunds, closed, cash, week, pos] = await Promise.all([
@@ -43,6 +48,19 @@ export default async function CashBookPage({ searchParams }: { searchParams: Pro
   const held = cash.reduce((n, c) => n + c.amount, 0);
   const closedDays = new Set(week.map((w) => toDateInput(w.day)));
   const iso = toDateInput(day);
+  // The money-in list opens on All, unless the link or the owner picked a group. Nothing is remembered from the last visit.
+  const mf: InFilter = IN_FILTERS.includes(sp.m as InFilter) ? (sp.m as InFilter) : "all";
+  const inGroup = (g: InFilter) => (p: (typeof ins)[number]) =>
+    g === "cash" ? p.method === "CASH" : g === "upi" ? p.method === "UPI" : g === "bank" ? p.method === "BANK" : g === "held" ? p.method === "CASH" && !!p.recordedByStaffId && !p.handedOverAt : true;
+  const shownIns = ins.filter(inGroup(mf));
+  const inHref = (g: InFilter) => `/cashbook?day=${iso}${g !== "all" ? `&m=${g}` : ""}`;
+  const inChips = [
+    { key: "all", label: t("ptAll"), n: null, href: inHref("all"), on: mf === "all" },
+    { key: "cash", label: t("cbfCash"), n: ins.filter(inGroup("cash")).length, href: inHref("cash"), on: mf === "cash" },
+    { key: "upi", label: t("cbfUpi"), n: ins.filter(inGroup("upi")).length, href: inHref("upi"), on: mf === "upi" },
+    { key: "bank", label: t("cbfBank"), n: ins.filter(inGroup("bank")).length, href: inHref("bank"), on: mf === "bank" },
+    { key: "held", label: t("cbfHeld"), n: ins.filter(inGroup("held")).length, href: inHref("held"), on: mf === "held" },
+  ];
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -53,7 +71,7 @@ export default async function CashBookPage({ searchParams }: { searchParams: Pro
           const k = toDateInput(d);
           const on = k === iso;
           return (
-            <Link key={k} href={`/cashbook?day=${k}`} className={`min-w-16 rounded-xl px-3 py-2 text-center text-sm ${on ? "bg-brand-600 text-white" : "bg-white ring-1 ring-line"}`}>
+            <Link key={k} href={`/cashbook?day=${k}${sp.m && IN_FILTERS.includes(sp.m as InFilter) && sp.m !== "all" ? `&m=${sp.m}` : ""}`} className={`min-w-16 rounded-xl px-3 py-2 text-center text-sm ${on ? "bg-brand-600 text-white" : "bg-white ring-1 ring-line"}`}>
               <span className="block font-semibold">{fmtDate(d, lang).split(" ").slice(0, 2).join(" ")}</span>
               <span className="block text-xs">{closedDays.has(k) ? "✓" : "·"}</span>
             </Link>
@@ -78,8 +96,15 @@ export default async function CashBookPage({ searchParams }: { searchParams: Pro
 
       <div className="space-y-4">
         <Card title={t("cbMoneyIn")}>
+          {ins.length > 0 && (
+            <div className="mb-3">
+              <FilterChips chips={inChips} label={t("cbMoneyIn")} />
+            </div>
+          )}
           {ins.length === 0 ? (
             <p className="text-sm text-muted">{t("cbNothingIn")}</p>
+          ) : shownIns.length === 0 ? (
+            <p className="text-sm text-muted">{t("cbfNone")}</p>
           ) : (
             <>
               <p className="mb-2 flex flex-wrap gap-3 text-sm">
@@ -90,7 +115,7 @@ export default async function CashBookPage({ searchParams }: { searchParams: Pro
                 ))}
               </p>
               <ul className="divide-y divide-line text-sm">
-                {ins.map((p) => (
+                {shownIns.map((p) => (
                   <li key={p.id} className="flex justify-between gap-3 py-2">
                     <span>
                       {p.tenant.name} · {methodText(t, p.method)}

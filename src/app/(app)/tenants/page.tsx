@@ -1,3 +1,4 @@
+import { FilterChips } from "@/components/filter-chips";
 import { settle } from "@/lib/settlement";
 import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
@@ -25,9 +26,9 @@ const TABS: { key: string; label: MsgKey; statuses: string[] }[] = [
 export default async function TenantsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; q?: string }>;
+  searchParams: Promise<{ tab?: string; q?: string; p?: string }>;
 }) {
-  const { tab = "current", q = "" } = await searchParams;
+  const { tab = "current", q = "", p = "" } = await searchParams;
   const { owner, role, roles } = await requireActor();
   const isOwner = role === "OWNER";
   const canAdd = isOwner || allowed({ owner: isOwner, roles }, "tenants.manage");
@@ -36,12 +37,26 @@ export default async function TenantsPage({
   await syncRentCharges(owner.id);
   const joining = isOwner ? await db.joinRequest.count({ where: { ownerId: owner.id, status: "PENDING" } }) : 0;
   const code = parseCode(q);
+  const properties = await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  // A property only narrows the list when the link or the owner picked one. Nothing is remembered from the last visit.
+  const property = properties.find((x) => x.id === p) ?? null;
   const [tenants, balances] = await Promise.all([
     db.tenant.findMany({
       where: {
         ownerId: owner.id,
         status: { in: active.statuses },
-        ...(q ? { OR: [{ name: { contains: q } }, { phone: { contains: q } }, ...(code?.kind === "tenant" ? ["code" in code ? [{ code: code.code }, ...(code.n ? [{ tenantNo: code.n }] : [])] : [{ tenantNo: code.n }]].flat() : [])] } : {}),
+        ...(property ? { propertyId: property.id } : {}),
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q, mode: "insensitive" as const } },
+                { phone: { contains: q } },
+                { email: { contains: q, mode: "insensitive" as const } },
+                { bed: { room: { number: { equals: q, mode: "insensitive" as const } } } },
+                ...(code?.kind === "tenant" ? ["code" in code ? [{ code: code.code }, ...(code.n ? [{ tenantNo: code.n }] : [])] : [{ tenantNo: code.n }]].flat() : []),
+              ],
+            }
+          : {}),
       },
       include: { property: true, bed: { include: { room: true } } },
       orderBy: { name: "asc" },
@@ -104,7 +119,7 @@ export default async function TenantsPage({
           {TABS.map((tab) => (
             <Link
               key={tab.key}
-              href={`/tenants?tab=${tab.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+              href={`/tenants?tab=${tab.key}${property ? `&p=${property.id}` : ""}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
               className={`rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap ${
                 tab.key === active.key ? "bg-brand-600 text-white" : "text-muted hover:text-ink"
               }`}
@@ -115,10 +130,22 @@ export default async function TenantsPage({
         </div>
         <form className="sm:w-64">
           <input type="hidden" name="tab" value={active.key} />
+          {property && <input type="hidden" name="p" value={property.id} />}
           <input className="input" name="q" defaultValue={q} placeholder={t("searchTenants")} aria-label={t("searchTenants")} />
         </form>
       </div>
 
+      {properties.length > 1 && (
+        <div className="mb-3 sm:mb-4" data-testid="tenant-properties">
+          <FilterChips
+            label={t("tenantsTitle")}
+            chips={[
+              { key: "all", label: t("ptAll"), n: null, href: `/tenants?tab=${active.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`, on: !property },
+              ...properties.map((x) => ({ key: `p-${x.id}`, label: x.name, n: null, href: `/tenants?tab=${active.key}&p=${x.id}${q ? `&q=${encodeURIComponent(q)}` : ""}`, on: property?.id === x.id })),
+            ]}
+          />
+        </div>
+      )}
       {rows.length === 0 ? (
         <EmptyState
           title={q ? t("noMatch") : t("noTenantsHere")}

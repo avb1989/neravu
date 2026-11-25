@@ -8,10 +8,14 @@ import { ElectricityApplyAll } from "@/components/electricity-apply-all";
 import { ElectricityRow } from "@/components/electricity-row";
 import { MonthPicker } from "@/components/month-picker";
 import { EmptyState, PageHeader } from "@/components/ui";
+import { FilterChips } from "@/components/filter-chips";
+
+type ElecFilter = "all" | "missing" | "saved" | "applied";
+const ELEC_FILTERS: ElecFilter[] = ["all", "missing", "saved", "applied"];
 
 export const metadata = { title: "Electricity" };
 
-export default async function ElectricityPage({ searchParams }: { searchParams: Promise<{ month?: string; property?: string }> }) {
+export default async function ElectricityPage({ searchParams }: { searchParams: Promise<{ month?: string; property?: string; f?: string }> }) {
   const sp = await searchParams;
   const owner = await requireCap("finance.edit");
   const { t } = await getT();
@@ -47,6 +51,20 @@ export default async function ElectricityPage({ searchParams }: { searchParams: 
 
   const saved = bills.length;
   const applied = bills.filter((b) => b.appliedAt).length;
+  // Opens on All, unless the link or the owner picked one. Nothing is remembered from the last visit.
+  const filter: ElecFilter = ELEC_FILTERS.includes(sp.f as ElecFilter) ? (sp.f as ElecFilter) : "all";
+  const stateOf = (roomId: string): ElecFilter => {
+    const b = billOf.get(roomId);
+    return !b ? "missing" : b.appliedAt ? "applied" : "saved";
+  };
+  const shownRooms = filter === "all" ? rooms : rooms.filter((r) => stateOf(r.id) === filter);
+  const base = `/electricity?month=${month}${property ? `&property=${property.id}` : ""}`;
+  const chips = [
+    { key: "all", label: t("ptAll"), n: null, href: base, on: filter === "all" },
+    { key: "missing", label: t("elfMissing"), n: rooms.length - saved, href: `${base}&f=missing`, on: filter === "missing" },
+    { key: "saved", label: t("elfSaved"), n: saved - applied, href: `${base}&f=saved`, on: filter === "saved" },
+    { key: "applied", label: t("elfApplied"), n: applied, href: `${base}&f=applied`, on: filter === "applied" },
+  ];
 
   return (
     <>
@@ -69,8 +87,12 @@ export default async function ElectricityPage({ searchParams }: { searchParams: 
             <ElectricityApplyAll propertyId={property.id} period={month} pending={saved - applied} />
             <p className="text-xs text-muted">{t("elecNote")}</p>
           </div>
+          <div className="mb-4">
+            <FilterChips chips={chips} label={t("elecTitle")} />
+          </div>
+          {shownRooms.length === 0 && <p className="rounded-xl bg-white px-4 py-3 text-sm text-muted ring-1 ring-line">{t("elfNone")}</p>}
           <div className="grid gap-4 lg:grid-cols-2">
-            {rooms.map((r) => {
+            {shownRooms.map((r) => {
               const b = billOf.get(r.id);
               const last = lastOf.get(r.id);
               return (

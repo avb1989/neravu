@@ -14,13 +14,17 @@ import { MonthPicker } from "@/components/month-picker";
 import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { deleteExpense } from "@/app/actions/expenses";
+import { FilterChips } from "@/components/filter-chips";
+
+type ExpFilter = "all" | "dup" | "nobill" | "wa" | "staff";
+const EXP_FILTERS: ExpFilter[] = ["all", "dup", "nobill", "wa", "staff"];
 
 export const metadata = { title: "Expenses" };
 
 export default async function ExpensesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{ month?: string; f?: string; c?: string }>;
 }) {
   const sp = await searchParams;
   const { owner, role, staff } = await requireActor();
@@ -28,7 +32,7 @@ export default async function ExpensesPage({
   const { t, lang } = await getT();
   const month = sp.month && monthRange(sp.month) ? sp.month : periodKey(today());
   const range = monthRange(month)!;
-  const [expenses, properties] = await Promise.all([
+  const [monthList, properties] = await Promise.all([
     db.expense.findMany({
       // A caretaker sees only the bills they added, never the PG's spending.
       where: { ownerId: owner.id, spentOn: { gte: range.start, lt: range.end }, ...(isOwner ? {} : { addedByStaffId: staff?.id ?? "-" }) },
@@ -37,10 +41,26 @@ export default async function ExpensesPage({
     }),
     db.property.findMany({ where: { ownerId: owner.id }, orderBy: { name: "asc" } }),
   ]);
-  const total = expenses.reduce((s, e) => s + e.amount, 0);
+  // The month's total and the category bars always show the whole month. The buttons and a tapped category narrow the list below.
+  const total = monthList.reduce((s, e) => s + e.amount, 0);
   const byCat = new Map<string, number>();
-  for (const e of expenses) byCat.set(canonicalCategory(e.category), (byCat.get(canonicalCategory(e.category)) ?? 0) + e.amount);
+  for (const e of monthList) byCat.set(canonicalCategory(e.category), (byCat.get(canonicalCategory(e.category)) ?? 0) + e.amount);
   const cats = [...byCat].sort((a, b) => b[1] - a[1]);
+  // Opens on All, unless the link or the owner picked one. Nothing is remembered from the last visit.
+  const asked = sp.f as ExpFilter;
+  const filter: ExpFilter = EXP_FILTERS.includes(asked) && (asked !== "staff" || isOwner) ? asked : "all";
+  const cat = sp.c && byCat.has(sp.c) ? sp.c : null;
+  const matches = (f: ExpFilter) => (e: (typeof monthList)[number]) =>
+    f === "dup" ? e.mayBeDuplicate : f === "nobill" ? !e.receipt : f === "wa" ? e.source === "WHATSAPP" : f === "staff" ? !!e.addedByStaffId : true;
+  const expenses = monthList.filter(matches(filter)).filter((e) => !cat || canonicalCategory(e.category) === cat);
+  const hrefFor = (f: ExpFilter, c: string | null) => `/expenses?month=${month}${f !== "all" ? `&f=${f}` : ""}${c ? `&c=${encodeURIComponent(c)}` : ""}`;
+  const chips = [
+    { key: "all", label: t("ptAll"), n: null, href: hrefFor("all", cat), on: filter === "all" },
+    { key: "dup", label: t("dupBadge"), n: monthList.filter(matches("dup")).length, href: hrefFor("dup", cat), on: filter === "dup" },
+    { key: "nobill", label: t("exfNoBill"), n: monthList.filter(matches("nobill")).length, href: hrefFor("nobill", cat), on: filter === "nobill" },
+    { key: "wa", label: t("waBadge"), n: monthList.filter(matches("wa")).length, href: hrefFor("wa", cat), on: filter === "wa" },
+    ...(isOwner ? [{ key: "staff", label: t("exfStaff"), n: monthList.filter(matches("staff")).length, href: hrefFor("staff", cat), on: filter === "staff" }] : []),
+  ];
 
   return (
     <>
@@ -82,14 +102,23 @@ export default async function ExpensesPage({
             </SheetButton>
       <div className="space-y-4">
         <div className="space-y-4">
+          <FilterChips chips={chips} label={t("expensesTitle")} />
+          {cat && (
+            <p>
+              <Link href={hrefFor(filter, null)} className="inline-block rounded-full bg-marigold-100 px-3.5 py-2 text-sm font-semibold text-marigold-700" data-testid="chip-cat">
+                {t("exfCat", { cat: categoryText(t, cat) })}
+              </Link>
+            </p>
+          )}
           {isOwner && (
           <div className="card p-4">
             <p className="text-xs text-muted uppercase">{t("spentThisMonth")}</p>
             <p className="text-2xl font-bold text-brand-900">{rupees(total)}</p>
             {cats.length > 0 && (
               <div className="mt-4 space-y-2">
+                <p className="text-xs text-muted">{t("exfTapCat")}</p>
                 {cats.map(([c, v]) => (
-                  <div key={c} className="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-center gap-2 text-sm sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_minmax(5rem,auto)] sm:gap-3">
+                  <Link key={c} href={hrefFor(filter, c)} data-testid="cat-bar" className={`grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)_auto] items-center gap-2 rounded-lg text-sm sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)_minmax(5rem,auto)] sm:gap-3 ${c === cat ? "bg-marigold-100/60" : ""}`}>
                     <span className="truncate text-muted">{categoryText(t, c)}</span>
                     <span className="h-2 rounded-full bg-canvas">
                       <span
@@ -98,14 +127,14 @@ export default async function ExpensesPage({
                       />
                     </span>
                     <span className="text-right font-medium">{rupees(v)}</span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )}
           </div>
           )}
           {expenses.length === 0 ? (
-            <EmptyState title={t("noExpenses")} body={t("noExpensesBody")} />
+            <EmptyState title={filter !== "all" || cat ? t("exfNone") : t("noExpenses")} body={filter !== "all" || cat ? undefined : t("noExpensesBody")} />
           ) : (
             <>
             <ul className="space-y-2 md:hidden">
