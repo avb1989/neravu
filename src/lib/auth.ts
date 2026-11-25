@@ -77,6 +77,7 @@ const OWNER_FIELDS = {
   remindBefore: true,
   remindOverdueEvery: true,
   blockedAt: true,
+  approvalStatus: true,
 } as const;
 
 export type Role = "OWNER" | "STAFF";
@@ -92,6 +93,8 @@ export const currentActor = cache(async () => {
   if (!owner) return null;
   // A paused account (from the admin panel) is signed out at once, owner and caretakers alike.
   if (owner.blockedAt) return null;
+  // A new account that is not approved yet (or was not approved) is never signed in, whatever session it holds.
+  if (owner.approvalStatus !== "APPROVED") return null;
   if (!session.staffId) {
     // A password reset signs out every session issued before it.
     if (owner.passwordChangedAt && Math.floor(owner.passwordChangedAt.getTime() / 1000) > session.iat) return null;

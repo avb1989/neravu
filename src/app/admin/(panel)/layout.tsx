@@ -2,9 +2,11 @@ import Link from "next/link";
 import { adminSignOut } from "@/app/actions/admin";
 import { requireAdmin } from "@/lib/admin-auth";
 import { LogoMark } from "@/components/logo";
+import { db } from "@/lib/db";
 
 const LINKS = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/approvals", label: "Approvals" },
   { href: "/admin/owners", label: "Owners" },
   { href: "/admin/health", label: "Health" },
   { href: "/admin/whatsapp", label: "WhatsApp" },
@@ -14,6 +16,7 @@ const LINKS = [
 /** Every page in the panel sits under this layout, so none of them can be opened without signing in. */
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   const who = await requireAdmin();
+  const waiting = await db.owner.count({ where: { approvalStatus: "PENDING" } });
   return (
     <>
       <header className="border-b border-line bg-white">
@@ -26,6 +29,9 @@ export default async function PanelLayout({ children }: { children: React.ReactN
               {LINKS.map((l) => (
                 <Link key={l.href} href={l.href} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50">
                   {l.label}
+                  {l.href === "/admin/approvals" && waiting > 0 && (
+                    <span className="ml-1.5 rounded-full bg-red-700 px-2 py-0.5 text-xs font-bold text-white" data-testid="approvals-count">{waiting}</span>
+                  )}
                 </Link>
               ))}
             </nav>
