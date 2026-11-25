@@ -3,8 +3,39 @@ import { db } from "./db";
 import { asLang, type Lang } from "./i18n";
 import { phoneKey } from "./join";
 
+// The trace of a message is kept in memory while it is handled and written once at the end: a write per step (each one a read and an
+// update) used to sit in front of the reply the person is waiting for.
+const trace = new Map<string, string[]>();
+const latest = new Map<string, string>();
+
+/** Start collecting the steps of one incoming message. */
+export function traceBegin(id: string, from: string) {
+  trace.set(id, []);
+  latest.set(from, id);
+}
+
+/** Write the collected steps in one go. Call it once the reply has gone out. */
+export async function traceFlush(id: string, from: string) {
+  const parts = trace.get(id);
+  trace.delete(id);
+  if (latest.get(from) === id) latest.delete(from);
+  if (!parts?.length) return;
+  try {
+    const row = await db.waInbound.findUnique({ where: { id }, select: { trace: true } });
+    const next = `${row?.trace ? row.trace + " > " : ""}${parts.join(" > ")}`.slice(-900);
+    await db.waInbound.update({ where: { id }, data: { trace: next } });
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Append a step to this message's trace (shown in the WhatsApp check). Best effort: never breaks the flow. */
 export async function step(id: string, text: string) {
+  const mine = trace.get(id);
+  if (mine) {
+    mine.push(text);
+    return;
+  }
   try {
     const row = await db.waInbound.findUnique({ where: { id }, select: { trace: true } });
     const next = `${row?.trace ? row.trace + " > " : ""}${text}`.slice(-900);
@@ -16,6 +47,11 @@ export async function step(id: string, text: string) {
 
 /** Append a step to the latest message from this number: for answers (Yes / No taps) handled after the message itself. */
 export async function stepLast(from: string, text: string) {
+  const id = latest.get(from);
+  if (id && trace.has(id)) {
+    trace.get(id)!.push(text);
+    return;
+  }
   try {
     const row = await db.waInbound.findFirst({ where: { waFrom: from }, orderBy: { createdAt: "desc" }, select: { id: true } });
     if (row) await step(row.id, text);
@@ -62,3 +98,15 @@ export async function findSender(from: string): Promise<Sender | "unknown" | "am
   return { ownerId: o.id, staffId: null, name: o.name, lang: asLang(o.language), pg: o.businessName ?? o.name };
 }
 
+
+const DAILY_LIMIT = 100; // photos and messages read per PG per day, to cap reading costs
+
+/** Photos and messages read per PG per day, to cap reading costs. */
+export async function underLimit(ownerId: string) {
+  const since = new Date(Date.now() - 86400_000);
+  const [bills, care] = await Promise.all([
+    db.pendingExpense.count({ where: { ownerId, createdAt: { gte: since } } }),
+    db.pendingCare.count({ where: { ownerId, createdAt: { gte: since } } }),
+  ]);
+  return bills + care < DAILY_LIMIT;
+}
