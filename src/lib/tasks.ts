@@ -45,7 +45,7 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
       orderBy: { createdAt: "asc" },
       take: 30,
     }),
-    db.joinRequest.findMany({ where: { ownerId, status: "PENDING" }, select: { id: true, name: true }, orderBy: { createdAt: "asc" }, take: 30 }),
+    db.joinRequest.findMany({ where: { ownerId, status: "PENDING", existing: false }, select: { id: true, name: true }, orderBy: { createdAt: "asc" }, take: 30 }),
     db.tenantRequest.findMany({ where: { ownerId, kind: "NOTICE", status: "PENDING" }, select: { id: true, date: true, tenant: { select: { name: true } } }, orderBy: { createdAt: "asc" }, take: 30 }),
     // UPI payments waiting for the bank check (the ones the bank check compares with a statement).
     db.payment.findMany({

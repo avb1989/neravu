@@ -27,7 +27,7 @@ type Props = { ownerId: string; isOwner: boolean; staffId: string | null; autoRe
 export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare = false }: Props) {
   const { t, lang } = await getT();
   const ownerRow = await db.owner.findUnique({ where: { id: ownerId }, select: ownerSelect });
-  const [m, depReqs, claims, waiting, credits, leaves, complaints, joining, cash, lad, bills, tenants] = await Promise.all([
+  const [m, depReqs, claims, waiting, credits, leaves, complaints, joining, onboarding, cash, lad, bills, tenants] = await Promise.all([
     maintenanceState(ownerId),
     // A tenant asked for the deposit back: the owner and the caretaker both see it and either can pay it.
     db.tenantRequest.findMany({ where: { ownerId, kind: "DEPOSIT", status: "PENDING" }, include: { tenant: { select: { name: true } } }, orderBy: { createdAt: "asc" } }),
@@ -44,7 +44,8 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
     isOwner ? db.bankCredit.findMany({ where: { ownerId, status: "UNMATCHED" }, orderBy: { createdAt: "asc" }, take: 20 }) : [],
     isOwner ? db.tenantRequest.findMany({ where: { ownerId, status: "PENDING", kind: "NOTICE" }, include: { tenant: { select: { name: true } } } }) : [],
     db.complaint.count({ where: { ownerId, status: { not: "CLOSED" } } }),
-    isOwner ? db.joinRequest.count({ where: { ownerId, status: "PENDING" } }) : 0,
+    isOwner ? db.joinRequest.count({ where: { ownerId, status: "PENDING", existing: false } }) : 0,
+    isOwner ? db.joinRequest.count({ where: { ownerId, status: "PENDING", existing: true } }) : 0,
     cashWithStaff(ownerId, isOwner ? undefined : (staffId ?? "-")),
     ownerRow ? ladder(ownerRow) : { items: [], calls: [] },
     billCandidates(ownerId),
@@ -64,7 +65,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
   const cashTotal = cash.reduce((n, c) => n + c.amount, 0);
   const billIds = new Set(bills.map((b) => b.id));
   const remindOnly = remind.filter((r) => !billIds.has(r.tenantId));
-  const count = (mParts.length ? 1 : 0) + claims.length + waiting.length + credits.length + leaves.length + depReqs.length + (complaints ? 1 : 0) + (joining ? 1 : 0) + (cashTotal ? 1 : 0) + bills.length + remindOnly.length + lad.calls.length;
+  const count = (mParts.length ? 1 : 0) + claims.length + waiting.length + credits.length + leaves.length + depReqs.length + (complaints ? 1 : 0) + (joining ? 1 : 0) + (onboarding ? 1 : 0) + (cashTotal ? 1 : 0) + bills.length + remindOnly.length + lad.calls.length;
 
   const Row = ({ children }: { children: React.ReactNode }) => <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">{children}</li>;
   const cardCls = (warm: boolean) => `card flex w-full flex-col items-start gap-1 p-3.5 text-left transition hover:shadow-sm active:scale-[0.99] ${warm ? "border-marigold-400/50 bg-marigold-100/70" : "bg-white"}`;
@@ -220,6 +221,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
               </Row>
             ))}
           </Group>
+          {onboarding > 0 && <LinkTile href="/tenants/onboard" n={onboarding} icon="userplus" label={t("obToday")} testid="today-onboard" />}
           {joining > 0 && <LinkTile href="/tenants/joining" n={joining} icon="userplus" label={t("tdJoiners")} testid="today-joiners" />}
           {complaints > 0 && <LinkTile href="/complaints" n={complaints} icon="alertchat" label={t("tdComplaints")} warm={false} testid="today-complaints" />}
           {cashTotal > 0 && (isOwner ? <LinkTile href="/staff" n={rupees(cashTotal)} icon="cash" label={t("tdCash")} warm={false} testid="today-cash" /> : <div className={cardCls(false)}><Num n={rupees(cashTotal)} icon="cash" label={t("tdCashMine")} /></div>)}

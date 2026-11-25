@@ -35,7 +35,8 @@ export default async function TenantsPage({
   const { t, lang } = await getT();
   const active = TABS.find((t) => t.key === tab) ?? TABS[0];
   await syncRentCharges(owner.id);
-  const joining = isOwner ? await db.joinRequest.count({ where: { ownerId: owner.id, status: "PENDING" } }) : 0;
+  const joining = isOwner ? await db.joinRequest.count({ where: { ownerId: owner.id, status: "PENDING", existing: false } }) : 0;
+  const onboarding = isOwner ? await db.joinRequest.count({ where: { ownerId: owner.id, status: "PENDING", existing: true } }) : 0;
   const code = parseCode(q);
   const properties = await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true }, orderBy: { name: "asc" } });
   // A property only narrows the list when the link or the owner picked one. Nothing is remembered from the last visit.
@@ -103,6 +104,16 @@ export default async function TenantsPage({
       {canAdd && (
         <Link href="/tenants/new" className="fab" data-testid="fab">
           <span aria-hidden className="text-2xl leading-none">+</span> {t("addTenant")}
+        </Link>
+      )}
+      {onboarding > 0 && (
+        <Link
+          href="/tenants/onboard"
+          className="mb-4 flex items-center justify-between gap-3 rounded-xl bg-marigold-100 px-4 py-3 text-base font-semibold text-marigold-700 hover:bg-marigold-400/30"
+          data-testid="onboard-banner"
+        >
+          <span>{t("obBanner", { n: onboarding })}</span>
+          <span aria-hidden>→</span>
         </Link>
       )}
       {joining > 0 && (
