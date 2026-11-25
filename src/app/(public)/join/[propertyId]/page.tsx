@@ -4,6 +4,8 @@ import { submitJoin } from "@/app/actions/join";
 import { IdProofInput } from "@/components/id-proof-input";
 import { GenderField } from "@/components/gender-field";
 import { JoinForm } from "@/components/join-form";
+import { ExistingStay } from "@/components/existing-stay";
+import { toDateInput, today } from "@/lib/dates";
 import { AgreementTerms } from "@/components/agreement-doc";
 import { Card, Field } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
@@ -22,6 +24,14 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
     select: { name: true, address: true, city: true, owner: { select: { name: true, businessName: true, houseRules: true, noticeDays: true } } },
   });
   if (!property) notFound();
+  // The beds nobody is recorded in yet: where someone who already lives here says they stay.
+  const free = await db.bed.findMany({
+    where: { room: { propertyId }, tenants: { none: { status: { in: ["ACTIVE", "NOTICE"] } } } },
+    select: { id: true, label: true, room: { select: { number: true } } },
+  });
+  const freeBeds = free
+    .map((b) => ({ id: b.id, room: b.room.number, label: b.label }))
+    .sort((a, b) => a.room.localeCompare(b.room, undefined, { numeric: true }) || a.label.localeCompare(b.label));
   const title = property.owner.businessName ?? property.name;
   return (
     <Card>
@@ -45,6 +55,7 @@ export default async function JoinPage({ params }: { params: Promise<{ propertyI
           />
         }
       >
+        <ExistingStay beds={freeBeds} today={toDateInput(today())} />
         <Field label={t("fullName")}>
           <input name="name" className="input" required maxLength={80} autoComplete="name" />
         </Field>
