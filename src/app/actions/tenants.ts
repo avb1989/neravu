@@ -133,6 +133,7 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
     },
   });
 
+  if (joinId0 && fromJoin) await db.complaint.updateMany({ where: { joinRequestId: joinId0, tenantId: null }, data: { tenantId: tenant.id } });
   if (fromJoin?.leaveDate) await db.tenantRequest.create({ data: { ownerId: owner.id, tenantId: tenant.id, kind: "NOTICE", date: fromJoin.leaveDate, note: fromJoin.leaveNote } });
   await noteRoomGenderMismatch(owner.id, tenant.id, tenant.gender, bed.id, staff?.name ?? owner.name);
   // Came from a Join request or a lead: close it so it leaves the waiting lists.

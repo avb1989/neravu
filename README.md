@@ -91,10 +91,11 @@ git clone https://github.com/ajkirat/neravu.git
 cd neravu
 cp .env.example .env          # set DATABASE_URL and a long random AUTH_SECRET
 npm install                   # also generates the Prisma client
-npx prisma migrate deploy     # creates the tables
-npm run db:seed               # optional: demo data
+bash scripts/test-db.sh       # an EMPTY local database: tables + demo data (see the note below)
 npm run dev
 ```
+
+> `prisma migrate deploy` only brings an existing database up to date; it cannot build an empty one from nothing, because the oldest migrations assume tables made another way. Use `scripts/test-db.sh` for a new local or preview database. Production already has the right history, so deploys keep using `migrate deploy`.
 
 Open http://localhost:3000. Owners and caretakers sign in on the same page with **mobile number, name
 and password** (all three required; the first name is enough). With demo data loaded, log in as the owner

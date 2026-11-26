@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { LANG_COOKIE, asLang, isLang, makeT } from "@/lib/i18n";
+import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
 import { catalogVersion } from "@/lib/i18n/dict";
 import { CopyButton } from "@/components/copy-button";
@@ -30,6 +30,7 @@ export async function PendingStayPage({ token }: { token: string }) {
   const jr = await db.joinRequest.findUnique({
     where: { payToken: token },
     select: {
+      id: true,
       name: true,
       phone: true,
       status: true,
@@ -79,6 +80,12 @@ export async function PendingStayPage({ token }: { token: string }) {
       createdAt: { gte: new Date(Date.now() - 60 * 86_400_000) },
       OR: [{ propertyId: null }, { propertyId: jr.propertyId }],
     },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+  const myProblems = await db.complaint.findMany({
+    where: { joinRequestId: jr.id },
+    select: { id: true, title: true, status: true, createdAt: true },
     orderBy: { createdAt: "desc" },
     take: 20,
   });
@@ -204,35 +211,61 @@ export async function PendingStayPage({ token }: { token: string }) {
       t("tileProblem"),
       "alertchat",
       t("tileProblemSub"),
-      <Card>
-        <ActionForm
-          action={submitTenantComplaint.bind(null, token)}
-          submitLabel={t("mpSendProblem")}
-          submitClassName="btn-secondary"
-          resetOnSuccess
-        >
-          <Field label={t("mpWhat")}>
-            <input
-              name="title"
-              className="input"
-              required
-              maxLength={200}
-              placeholder={t("mpWhatPh")}
-            />
-          </Field>
-          <Field label={t("complaintDetails")}>
-            <input name="details" className="input" maxLength={1000} />
-          </Field>
-          <div>
-            <span className="label">{t("mpPhoto")}</span>
-            <ComplaintMedia />
-            <div className="mt-3">
-              <p className="label">{t("cmpVoiceNote")}</p>
-              <AudioNote />
+      <div className="space-y-4">
+        {myProblems.length > 0 && (
+          <Card>
+            <ul className="divide-y divide-line" data-testid="my-problems">
+              {myProblems.map((x) => (
+                <li
+                  key={x.id}
+                  className="flex items-start justify-between gap-3 py-2 text-sm"
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-brand-900">
+                      {x.title}
+                    </span>
+                    <span className="block text-xs text-muted">
+                      {fmtDate(x.createdAt, lang)}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-brand-50 px-2 py-1 text-xs font-semibold">
+                    {t(`cmp_${x.status}` as MsgKey)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
+        <Card>
+          <ActionForm
+            action={submitTenantComplaint.bind(null, token)}
+            submitLabel={t("mpSendProblem")}
+            submitClassName="btn-secondary"
+            resetOnSuccess
+          >
+            <Field label={t("mpWhat")}>
+              <input
+                name="title"
+                className="input"
+                required
+                maxLength={200}
+                placeholder={t("mpWhatPh")}
+              />
+            </Field>
+            <Field label={t("complaintDetails")}>
+              <input name="details" className="input" maxLength={1000} />
+            </Field>
+            <div>
+              <span className="label">{t("mpPhoto")}</span>
+              <ComplaintMedia />
+              <div className="mt-3">
+                <p className="label">{t("cmpVoiceNote")}</p>
+                <AudioNote />
+              </div>
             </div>
-          </div>
-        </ActionForm>
-      </Card>,
+          </ActionForm>
+        </Card>
+      </div>,
     ),
     gate(
       "leave",

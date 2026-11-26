@@ -425,6 +425,8 @@ model Complaint {
   tenantId               String?
   tenant                 Tenant?             @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   propertyId             String?
+  // A current tenant who is waiting to be confirmed reported it from their My PG link: their form, so the problem follows them when they are added
+  joinRequestId          String?
   property               Property?           @relation(fields: [propertyId], references: [id], onDelete: SetNull)
   title                  String
   details                String?
@@ -475,6 +477,7 @@ model Complaint {
   @@index([ownerId, status])
   @@index([ownerId, source, createdAt])
   @@index([assignedStaffId, status])
+  @@index([joinRequestId])
 }
 
 // Immutable maintenance activity history. Publicly visible entries are shown on the tenant's My PG page.
