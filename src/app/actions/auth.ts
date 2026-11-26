@@ -7,6 +7,9 @@ import { cookies } from "next/headers";
 import { getT } from "@/lib/i18n/server";
 import { clientIp, noteHit, overLimit, tooMany } from "@/lib/throttle";
 import { sendVerificationEmail } from "./account";
+import { emailEnabled } from "@/lib/email";
+import { startOtp } from "@/lib/email-otp";
+import { SIGNUP_COOKIE } from "@/lib/signup-cookie";
 import { LANG_COOKIE, asLang } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { str } from "@/lib/forms";
@@ -34,7 +37,16 @@ export async function signup(_: FormState, fd: FormData): Promise<FormState> {
   if (!phoneKey) return { error: t("errMobile") };
   if (await phoneTaken(phoneKey)) return { error: t("errMobileTaken") };
   const email = parsed.data.email || null;
+  if (emailEnabled() && !email) return { error: t("errEmail") };
   if (email && (await db.owner.findUnique({ where: { email } }))) return { error: t("errExists") };
+  // With email on, nothing is saved until the person types the 6-digit code we email: no account is made for an address that is not theirs.
+  if (email && emailEnabled()) {
+    if (await tooMany("signup-otp", 5, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
+    const id = await startOtp({ purpose: "SIGNUP", email, subject: email, payload: { name, phone: parsed.data.phone, phoneKey, passwordHash: await bcrypt.hash(password, 10), lang }, lang });
+    if (!id) return { error: t("otpNotSent") };
+    (await cookies()).set(SIGNUP_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 60 });
+    redirect("/signup/verify");
+  }
   // A new account waits for approval from the person who runs Neravu: nobody is signed in, and the sign-up is told to the admin by WhatsApp.
   const owner = await db.owner.create({
     data: { name, email, phone: parsed.data.phone, phoneKey, passwordHash: await bcrypt.hash(password, 10), language: lang, approvalStatus: "PENDING" },

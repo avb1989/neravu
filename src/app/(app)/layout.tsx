@@ -76,7 +76,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
           </div>
         )}
-        {isOwner && emailEnabled() && owner.email && !owner.emailVerifiedAt && <VerifyBanner email={owner.email} />}
+        {isOwner && emailEnabled() && !owner.emailVerifiedAt && <VerifyBanner email={owner.email} />}
         {children}
         <Toaster />
       </main>

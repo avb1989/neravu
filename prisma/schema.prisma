@@ -1227,3 +1227,23 @@ model AppKey {
   value     String
   createdAt DateTime @default(now())
 }
+
+// A 6-digit code emailed to prove someone owns an email address (owner sign-up, adding an email later, a tenant's join form).
+// Only a hash of the code is kept. `payload` holds what is waiting to be saved once the code is right (a new sign-up's details).
+model EmailOtp {
+  id        String    @id @default(cuid())
+  // SIGNUP | OWNER_EMAIL | JOIN
+  purpose   String
+  email     String
+  // Who or what it is for: the email (SIGNUP, found by the id in a cookie), the owner id (OWNER_EMAIL), or a join link (JOIN). A new code cancels the earlier one with the same purpose and subject.
+  subject   String
+  codeHash  String
+  payload   Json?
+  tries     Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([purpose, subject, createdAt])
+  @@index([email, createdAt])
+}
