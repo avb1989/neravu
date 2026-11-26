@@ -20,6 +20,23 @@ export async function tooMany(bucket: string, max: number, windowMs: number): Pr
   return false;
 }
 
+/**
+ * Count one try against a key that is not an address (like one property's link) and say whether it is over the allowance. Many tenants of one PG
+ * share the PG's Wi-Fi, so one address can legitimately send a whole building's forms; a ceiling per link keeps a flood out instead.
+ */
+export function tooManyKey(key: string, max: number, windowMs: number): boolean {
+  const now = Date.now();
+  const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) {
+    hits.set(key, recent);
+    return true;
+  }
+  recent.push(now);
+  hits.set(key, recent);
+  if (hits.size > 5000) hits.clear();
+  return false;
+}
+
 /** The caller's address, as far as the server can tell. */
 export async function clientIp(): Promise<string> {
   return ((await headers()).get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
