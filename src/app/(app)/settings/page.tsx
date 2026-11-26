@@ -19,6 +19,8 @@ import { ActionButton } from "@/components/today-actions";
 import { taggedRupees } from "@/lib/paycode";
 import type { MsgKey } from "@/lib/i18n";
 import { ActionForm } from "@/components/action-form";
+import { sendTestEmail } from "@/app/actions/account";
+import { emailEnabled } from "@/lib/email";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { parseUpiQr } from "@/lib/upi";
 import { qrDataUrl } from "@/lib/qr";
@@ -87,6 +89,10 @@ export default async function SettingsPage() {
                 <LanguageSwitcher />
                 <TextSizeToggle large={large} />
               </div>
+            </SheetButton>
+            <SheetButton label={<TileLabel icon="✉️" title={t("emTileTitle")} hint={emailEnabled() ? t("emTileOn") : t("emTileOff")} />} title={t("emTileTitle")} className={TILE_CLASS} testid="tile-email">
+              <p className="mb-3 text-sm text-muted">{t("emTestInfo")}</p>
+              <ActionForm action={sendTestEmail} submitLabel={t("emTestBtn")} submitClassName="btn-secondary btn-sm" />
             </SheetButton>
             {isDemoOwner(owner.email) && (
               <Card className="col-span-full" title={t("demoTitle")}>
