@@ -76,8 +76,7 @@ export default async function Home() {
           <div>
             <p className="mb-3 inline-block rounded-full bg-marigold-100 px-3 py-1 text-sm font-semibold text-marigold-700">{t("lpTag")}</p>
             <h1 className="max-w-3xl text-4xl leading-tight font-extrabold tracking-tight text-brand-900 md:text-6xl">{t("lpTitle")}</h1>
-            <p className="mt-2 max-w-2xl text-xl font-bold text-brand-600 md:text-3xl">{t("lpTitle2")}</p>
-            <p className="mt-4 max-w-xl text-lg text-muted">{t("lpSub")}</p>
+            <p className="mt-4 max-w-xl text-lg text-muted md:text-xl">{t("lpSub")}</p>
             <div className="mt-6 grid max-w-md grid-cols-2 gap-3" data-testid="lp-offer">
               <div className="flex flex-col justify-center rounded-2xl bg-marigold-400 px-3 py-3 text-center text-brand-900 shadow-[0_5px_0_var(--color-marigold-700)]">
                 <p className="text-xs font-extrabold tracking-widest uppercase">{t("lpGuar")}</p>
