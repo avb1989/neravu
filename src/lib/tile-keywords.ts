@@ -21,3 +21,20 @@ export const TILE_KEYWORDS: Record<string, string> = {
   leads: "leads lead enquiry enquiries inquiry visit visitor prospect new tenant call booking poochtaach पूछताछ ವಿಚಾರಣೆ విచారణ",
   more: "more settings setting reports report export excel cash book cashbook electricity whatsapp announcements announcement caretakers staff help language logout password upi qr",
 };
+
+/**
+ * The same for the other pages (they have no tile on Home, but the search finds them): keyed by the page's address.
+ */
+export const PAGE_KEYWORDS: Record<string, string> = {
+  "/electricity": "electricity electric current power bill bills meter reading units unit light eb bijli bijlee karent ವಿದ್ಯುತ್ ಕರೆಂಟ್ కరెంట్ కరెంటు बिजली",
+  "/reports": "reports report summary monthly income profit loss statement analytics chart graph numbers rapat ವರದಿ నివేదిక रिपोर्ट",
+  "/announce": "announce announcement announcements notice notices message messages broadcast circular send everyone all tenants whatsapp ಪ್ರಕಟಣೆ ప్రకటన घोषणा संदेश",
+  "/staff": "staff caretaker caretakers manager warden team employees employee salary access roles role permission permissions login ಸಿಬ್ಬಂದಿ సిబ్బంది स्टाफ़ केयरटेकर",
+  "/cashbook": "cash book cashbook daily close day close register nagad nakad roj ದಿನದ ನಗದು",
+  "/reminders": "reminders reminder remind dues chase send late list yaad ನೆನಪು",
+  "/auto-reminders": "auto automatic automatically reminders schedule daily before due overdue quiet hours",
+  "/export": "export excel csv download backup data police register police verification sheet print",
+  "/settings": "settings setting profile account password upi qr payment mode notice period rules house rules email language text size alerts notifications details",
+  "/help": "help support guide training how contact faq madad sahayata ಸಹಾಯ సహాయం मदद",
+  "/tenants/new": "add new tenant register join admission naya kirayedar hosa kotta ಟೆನೆಂಟ್ కొత్త नया",
+};
