@@ -104,6 +104,7 @@ export async function addStayTenants(ids: string[], method: "ROW" | "BULK" | "EX
       where: { id },
       data: { status: "APPROVED", tenantId: tenant.id, checkedBy: by, checkedAt: new Date(), checkMethod: method, confirmedRent: rent, confirmedDeposit: deposit, batchId },
     });
+    await db.complaint.updateMany({ where: { joinRequestId: jr.id, tenantId: null }, data: { tenantId: tenant.id } });
     if (jr.leaveDate) await db.tenantRequest.create({ data: { ownerId: owner.id, tenantId: tenant.id, kind: "NOTICE", date: jr.leaveDate, note: jr.leaveNote } });
     await noteRoomGenderMismatch(owner.id, tenant.id, tenant.gender, bed.id, by);
     await syncRentCharges(owner.id, tenant.id);

@@ -67,7 +67,7 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
     : { id: null as string | null, ownerId: waiting!.ownerId, propertyId: waiting!.propertyId as string | null, name: waiting!.name, room: waiting!.room };
   const title = str(fd, "title").slice(0, 200);
   if (!title) return { error: t("mpComplaintNeedTitle") };
-  const open = await db.complaint.count({ where: tn.id ? { tenantId: tn.id, status: { not: "CLOSED" }, source: "TENANT" } : { ownerId: tn.ownerId, tenantId: null, propertyId: tn.propertyId, source: "TENANT", status: { not: "CLOSED" }, details: { startsWith: t("msComplaintFrom", { name: tn.name, room: tn.room }) } } });
+  const open = await db.complaint.count({ where: tn.id ? { tenantId: tn.id, status: { not: "CLOSED" }, source: "TENANT" } : { joinRequestId: waiting!.id, status: { not: "CLOSED" }, source: "TENANT" } });
   if (open >= 10) return { error: t("tryAgainLater") };
   const file = fd.get("photo");
   const photo = file instanceof File && file.size > 0 ? await shrinkPhoto(file) : null;
@@ -95,6 +95,7 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
     data: {
       ownerId: tn.ownerId,
       tenantId: tn.id,
+      ...(waiting ? { joinRequestId: waiting.id } : {}),
       propertyId: tn.propertyId,
       title,
       // Not a tenant yet: say who it is from, so the manager knows whom to answer.

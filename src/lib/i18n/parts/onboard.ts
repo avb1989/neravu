@@ -73,4 +73,7 @@ export const onboard = {
   obReady: { en: "No flags: ready to add ({n})", kn: "ಫ್ಲ್ಯಾಗ್ ಇಲ್ಲ: ಸೇರಿಸಲು ಸಿದ್ಧ ({n})", te: "ఫ్లాగ్ లేదు: చేర్చడానికి సిద్ధం ({n})", hi: "फ़्लैग नहीं: जोड़ने को तैयार ({n})" },
   obLook: { en: "Needs a closer look ({n})", kn: "ಹತ್ತಿರದಿಂದ ನೋಡಬೇಕು ({n})", te: "దగ్గరగా చూడాలి ({n})", hi: "ध्यान से देखना है ({n})" },
   obSwipe: { en: "swipe sideways", kn: "ಪಕ್ಕಕ್ಕೆ ಸರಿಸಿ", te: "పక్కకు జరపండి", hi: "बगल में स्वाइप करें" },
+  obCardAddChecked: { en: "I checked it: Add", kn: "ನಾನು ಚೆಕ್ ಮಾಡಿದ್ದೇನೆ: ಸೇರಿಸಿ", te: "నేను చెక్ చేశాను: చేర్చండి", hi: "मैंने जाँच लिया: जोड़ें" },
+  obLess: { en: "Less", kn: "ಕಡಿಮೆ", te: "తక్కువ", hi: "कम" },
+  obMore: { en: "More details", kn: "ಇನ್ನಷ್ಟು ವಿವರ", te: "మరిన్ని వివరాలు", hi: "और जानकारी" },
 } satisfies Part;
