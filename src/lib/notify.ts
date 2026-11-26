@@ -1,0 +1,134 @@
+import "server-only";
+import * as webpush from "web-push";
+import { db } from "./db";
+import { asLang, makeT, type Lang, type MsgKey, type TFn } from "./i18n";
+import { appOrigin } from "./url";
+import { payTokens } from "./paylink";
+
+/**
+ * The notification core. Anything Neravu tells a tenant (or tells the team about something a tenant did) goes through here: it is written down
+ * ("Messages" in My PG) and sent as a push alert to every phone that agreed to alerts. WhatsApp (and soon email) work alongside it. Nothing here
+ * ever throws: an alert that cannot be sent must not break the payment, the receipt or the repair it is about.
+ */
+export const pushConfigured = () => !!process.env.VAPID_PUBLIC_KEY && !!process.env.VAPID_PRIVATE_KEY;
+export const vapidPublicKey = () => process.env.VAPID_PUBLIC_KEY ?? "";
+
+let ready = false;
+function setup(): boolean {
+  if (!pushConfigured()) return false;
+  if (!ready) {
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "mailto:hello@neravupg.com", process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
+    ready = true;
+  }
+  return true;
+}
+
+/** The short title of each kind of message (the id in wa-flows.ts), in the person's language. */
+const TITLE: Record<string, MsgKey> = {
+  welcome: "ntWelcome",
+  "rent-reminder": "ntRent",
+  receipt: "ntReceipt",
+  "not-found": "ntNotFound",
+  "not-received": "ntNotReceived",
+  "refund-paid": "ntRefund",
+  "moveout-reminder": "ntMoveOut",
+  "agreement-changed": "ntAgreement",
+  "repair-updates": "ntRepair",
+  announcement: "ntAnnounce",
+  "staff-alerts": "ntTeamAlert",
+};
+export const flowTitle = (flow: string, lang: Lang): string => makeT(lang)(TITLE[flow] ?? "ntTeamAlert");
+
+type Sub = { id: string; endpoint: string; p256dh: string; auth: string };
+type Payload = { title: string; body: string; url?: string; tag?: string };
+
+/** Send one payload to some phones. Phones that have gone (the person cleared the browser, or removed the app) are forgotten. */
+export async function pushTo(subs: Sub[], payload: Payload): Promise<{ tried: number; ok: number }> {
+  if (!subs.length || !setup()) return { tried: 0, ok: 0 };
+  const data = JSON.stringify({ ...payload, body: payload.body.slice(0, 400) });
+  const results = await Promise.allSettled(
+    subs.map(async (s) => {
+      try {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, data, { TTL: 24 * 3600, timeout: 8000 });
+        await db.pushSubscription.update({ where: { id: s.id }, data: { lastOkAt: new Date(), failCount: 0 } }).catch(() => undefined);
+        return true;
+      } catch (e) {
+        const code = (e as { statusCode?: number }).statusCode;
+        if (code === 404 || code === 410) await db.pushSubscription.deleteMany({ where: { id: s.id } }).catch(() => undefined);
+        else {
+          const row = await db.pushSubscription.update({ where: { id: s.id }, data: { failCount: { increment: 1 } }, select: { failCount: true } }).catch(() => null);
+          if (row && row.failCount >= 10) await db.pushSubscription.deleteMany({ where: { id: s.id } }).catch(() => undefined);
+        }
+        return false;
+      }
+    }),
+  );
+  return { tried: subs.length, ok: results.filter((r) => r.status === "fulfilled" && r.value).length };
+}
+
+/** The tenant's My PG link (optionally opening one tile), where a tapped alert takes them. */
+export async function tenantUrl(ownerId: string, tenantId: string, tile?: string): Promise<string | undefined> {
+  try {
+    const token = (await payTokens(ownerId, [tenantId])).get(tenantId);
+    if (!token) return undefined;
+    return `${await appOrigin()}/pay/${token}${tile ? `#${tile}` : ""}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Tell a tenant something: kept as a message in My PG, and pushed to every phone of theirs that has alerts on. `body` is the text in the tenant's
+ * language (the same words the WhatsApp message carries). Returns how many phones got it.
+ */
+export async function notifyTenant(o: { ownerId: string; tenantId: string; flow: string; body: string; url?: string; lang?: Lang }): Promise<{ pushed: number }> {
+  try {
+    const tn = await db.tenant.findFirst({ where: { id: o.tenantId, ownerId: o.ownerId }, select: { language: true, owner: { select: { language: true } } } });
+    if (!tn) return { pushed: 0 };
+    const lang = o.lang ?? asLang(tn.language ?? tn.owner.language);
+    const title = flowTitle(o.flow, lang);
+    const url = o.url ?? (await tenantUrl(o.ownerId, o.tenantId));
+    const note = await db.notification.create({ data: { ownerId: o.ownerId, tenantId: o.tenantId, flow: o.flow, title, body: o.body.slice(0, 600), url: url ?? null } });
+    const subs = await db.pushSubscription.findMany({ where: { tenantId: o.tenantId, audience: "TENANT" }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
+    const r = await pushTo(subs, { title, body: o.body, url, tag: o.flow });
+    if (r.tried) await db.notification.update({ where: { id: note.id }, data: { pushTried: r.tried, pushOk: r.ok } }).catch(() => undefined);
+    return { pushed: r.ok };
+  } catch (e) {
+    console.error("Notify tenant failed:", (e as Error).message);
+    return { pushed: 0 };
+  }
+}
+
+/**
+ * Tell the team (the owner and everyone on the staff list who turned alerts on) that something needs them, each in their own language.
+ * `text` builds the message for a language, like the WhatsApp alert does.
+ */
+export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: TFn, origin: string) => string; path?: string }): Promise<{ pushed: number }> {
+  try {
+    if (!pushConfigured()) return { pushed: 0 };
+    const subs = await db.pushSubscription.findMany({ where: { ownerId: o.ownerId, audience: "TEAM" }, select: { id: true, endpoint: true, p256dh: true, auth: true, staffId: true } });
+    if (!subs.length) return { pushed: 0 };
+    const [owner, staff, origin] = await Promise.all([
+      db.owner.findUnique({ where: { id: o.ownerId }, select: { language: true } }),
+      db.staff.findMany({ where: { ownerId: o.ownerId, active: true }, select: { id: true, language: true } }),
+      appOrigin().catch(() => process.env.APP_URL ?? ""),
+    ]);
+    const langOf = new Map(staff.map((s) => [s.id, asLang(s.language ?? owner?.language)]));
+    const active = new Set(staff.map((s) => s.id));
+    let pushed = 0;
+    const groups = new Map<Lang, Sub[]>();
+    for (const s of subs) {
+      if (s.staffId && !active.has(s.staffId)) continue; // someone no longer on the team
+      const lang = s.staffId ? (langOf.get(s.staffId) ?? asLang(owner?.language)) : asLang(owner?.language);
+      groups.set(lang, [...(groups.get(lang) ?? []), s]);
+    }
+    for (const [lang, list] of groups) {
+      const r = await pushTo(list, { title: flowTitle(o.flow, lang), body: o.text(makeT(lang), origin), url: o.path ? `${origin}${o.path}` : origin || undefined, tag: o.flow });
+      pushed += r.ok;
+    }
+    return { pushed };
+  } catch (e) {
+    console.error("Notify team failed:", (e as Error).message);
+    return { pushed: 0 };
+  }
+}

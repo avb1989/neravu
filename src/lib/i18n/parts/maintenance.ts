@@ -18,6 +18,8 @@ export const maintenance = {
   annDuesLink: { en: "Dues list", kn: "ಬಾಕಿ ಪಟ್ಟಿ", te: "బాకీ లిస్ట్", hi: "बाकी की लिस्ट" },
   annMsgType: { en: "Message type", kn: "ಮೆಸೇಜ್ ವಿಧ", te: "మెసేజ్ రకం", hi: "मैसेज का टाइप" },
   annMsgTypeHint: { en: "Choose what you want to tell tenants.", kn: "ಟೆನೆಂಟ್‌ಗಳಿಗೆ ಏನು ಹೇಳಬೇಕು ಎಂದು ಆರಿಸಿ.", te: "టెనెంట్‌లకు ఏం చెప్పాలో ఎంచుకోండి.", hi: "चुनें कि टेनेंट को क्या बताना है।" },
+  annAlertsOnly: { en: "Goes as an alert on phones and in My PG", kn: "ಫೋನ್‌ಗಳಲ್ಲಿ ಅಲರ್ಟ್ ಆಗಿ ಮತ್ತು My PG ಯಲ್ಲಿ ಹೋಗುತ್ತದೆ", te: "ఫోన్‌లలో అలర్ట్‌గా, My PG లో వెళ్తుంది", hi: "फ़ोन पर अलर्ट और My PG में जाएगा" },
+  annSendAlertBtn: { en: "Send to {n} tenants as an alert", kn: "{n} ಟೆನೆಂಟ್‌ಗಳಿಗೆ ಅಲರ್ಟ್ ಆಗಿ ಕಳುಹಿಸಿ", te: "{n} టెనెంట్లకు అలర్ట్‌గా పంపండి", hi: "{n} टेनेंट को अलर्ट के रूप में भेजें" },
   annConnected: { en: "WhatsApp is connected", kn: "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿದೆ", te: "వాట్సాప్ కనెక్ట్ అయింది", hi: "व्हाट्सऐप कनेक्ट है" },
   annNotConnected: { en: "WhatsApp is not connected", kn: "ವಾಟ್ಸಾಪ್ ಕನೆಕ್ಟ್ ಆಗಿಲ್ಲ", te: "వాట్సాప్ కనెక్ట్ కాలేదు", hi: "व्हाट्सऐप कनेक्ट नहीं है" },
   annSendTo: { en: "Send to", kn: "ಯಾರಿಗೆ ಕಳುಹಿಸಬೇಕು", te: "ఎవరికి పంపాలి", hi: "किसे भेजना है" },

@@ -147,6 +147,12 @@ describe("caretaker access", () => {
         expect(/shareToken: token/.test(src), f).toBe(true);
         continue;
       }
+      // A phone signing up for alerts: a tenant's phone is known by the secret in their link, a team member's by the sign-in; the other two only act on the phone's own secret address. All are throttled.
+      if (f.startsWith("api/push/")) {
+        expect(/tooMany\(/.test(src), f).toBe(true);
+        if (f === "api/push/subscribe/route.ts") expect(/currentActor\(/.test(src) && /payToken: body\.token/.test(src), f).toBe(true);
+        continue;
+      }
       // Reading a bill photo returns only what is on the photo, so caretakers may use it.
       if (CARETAKER_ROUTES.has(f)) {
         expect(/currentActor\(/.test(src), f).toBe(true);

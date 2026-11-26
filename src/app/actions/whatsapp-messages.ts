@@ -10,6 +10,7 @@ import { getT } from "@/lib/i18n/server";
 import { isQuietHours } from "@/lib/dates";
 import { tooMany } from "@/lib/throttle";
 import { sendTemplate, templateNames, whatsappConfigured } from "@/lib/whatsapp";
+import { notifyTenant, pushConfigured, tenantUrl } from "@/lib/notify";
 import { inFlow } from "@/lib/wa-flow-context";
 
 const KINDS: Announcement[] = ["WATER", "POWER", "PEST", "TANK", "NOTICE", "OWN"];
@@ -27,7 +28,8 @@ export async function sendBulkAnnouncement(input: {
   return inFlow("announcement", async () => {
   const owner = await requireCap("messaging.manage");
   const { t } = await getT();
-  if (!whatsappConfigured()) return { error: t("waErrNotConnected") };
+  const waOn = whatsappConfigured();
+  if (!waOn && !pushConfigured()) return { error: t("waErrNotConnected") };
   if (isQuietHours()) return { error: t("waErrQuiet") };
   if (await tooMany(`wa-bulk:${owner.id}`, 3, 60 * 60 * 1000)) return { error: t("waErrTooMany") };
 
@@ -56,6 +58,7 @@ export async function sendBulkAnnouncement(input: {
   const template = templateNames().announcement;
   let next = 0;
   let sent = 0;
+  let pushedTo = 0;
   let failed = 0;
   let stopped: string | undefined;
   const workers = Array.from({ length: Math.min(5, tenants.length) }, async () => {
@@ -68,13 +71,18 @@ export async function sendBulkAnnouncement(input: {
         when,
         note,
       });
-      const result = await sendTemplate({
-        phone: tenant.phone,
-        template,
-        language: lang,
-        params: [tenant.name.split(" ")[0], `${tenant.property.name || owner.businessName || owner.name}: ${message}`],
-      });
-      await db.reminderLog.create({
+      // The alert on the tenant's phone and in My PG, whether or not WhatsApp is working.
+      const alert = await notifyTenant({ ownerId: owner.id, tenantId: tenant.id, flow: "announcement", lang, body: message, url: await tenantUrl(owner.id, tenant.id, "notices") });
+      if (alert.pushed > 0) pushedTo++;
+      const result: Awaited<ReturnType<typeof sendTemplate>> = waOn
+        ? await sendTemplate({
+            phone: tenant.phone,
+            template,
+            language: lang,
+            params: [tenant.name.split(" ")[0], `${tenant.property.name || owner.businessName || owner.name}: ${message}`],
+          })
+        : { ok: false, reason: "off", detail: "WhatsApp is not connected" };
+      if (waOn || alert.pushed > 0) await db.reminderLog.create({
         data: {
           ownerId: owner.id,
           tenantId: tenant.id,
@@ -83,10 +91,10 @@ export async function sendBulkAnnouncement(input: {
           detail: result.ok ? `${kind}: ${message.slice(0, 160)}` : result.detail.slice(0, 200),
         },
       });
-      if (result.ok) sent++;
+      if (result.ok || alert.pushed > 0) sent++;
       else {
         failed++;
-        if (result.reason === "auth" || result.reason === "off") stopped = result.detail;
+        if (result.reason === "auth") stopped = result.detail;
       }
     }
   });
