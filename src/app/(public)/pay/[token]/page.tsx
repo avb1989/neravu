@@ -535,7 +535,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       body: (
         <div className="space-y-4">
           <Card>
-            <PushPrompt publicKey={vapidPublicKey()} token={token} audience="tenant" />
+            <PushPrompt publicKey={await vapidPublicKey()} token={token} audience="tenant" />
           </Card>
           <Card>
             <p className="font-semibold text-brand-900">{t("ntInboxTitle")}</p>

@@ -1218,3 +1218,10 @@ model Notification {
   @@index([tenantId, createdAt])
   @@index([ownerId, createdAt])
 }
+
+// Small secrets Neravu makes for itself (today: the pair of keys that sign push alerts), so nobody has to create and paste them.
+model AppKey {
+  name      String   @id
+  value     String
+  createdAt DateTime @default(now())
+}
