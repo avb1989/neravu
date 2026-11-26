@@ -9,6 +9,7 @@ import { moreFor, navFor } from "@/lib/nav-items";
 import { AppBar } from "@/components/app-bar";
 import { Toaster } from "@/components/toast";
 import { emailEnabled } from "@/lib/email";
+import { AlertsAsk } from "@/components/alerts-ask";
 import { VerifyBanner } from "@/components/verify-banner";
 import { getT } from "@/lib/i18n/server";
 import { catalogVersion } from "@/lib/i18n/dict";
@@ -76,6 +77,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </Link>
           </div>
         )}
+        <AlertsAsk publicKey={pushKey} audience="team" />
         {isOwner && emailEnabled() && !owner.emailVerifiedAt && <VerifyBanner email={owner.email} />}
         {children}
         <Toaster />

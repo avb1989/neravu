@@ -43,6 +43,7 @@ import { I18nProvider } from "@/lib/i18n/client";
 import { catalogVersion } from "@/lib/i18n/dict";
 import { AppIcon, WhatsAppIcon } from "@/components/icons";
 import { PushPrompt } from "@/components/push-prompt";
+import { AlertsAsk } from "@/components/alerts-ask";
 import { vapidPublicKey } from "@/lib/notify";
 import { PendingStayPage } from "@/components/pending-stay";
 import { MyPgShell, type MyPgSection } from "@/components/mypg-shell";
@@ -595,6 +596,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
         }
         top={
           <div className="space-y-4">
+            <AlertsAsk publicKey={await vapidPublicKey()} token={token} audience="tenant" />
             {fresh && <CelebrateOnPaid id={fresh.id} amount={rupees(fresh.amount)} who={payee} />}
             {justPaid && (
           <Card>

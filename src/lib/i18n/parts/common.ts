@@ -54,6 +54,7 @@ export const common = {
   emTestNoAddress: { en: "Add your email address in Your details first.", kn: "ಮೊದಲು ನಿಮ್ಮ ವಿವರಗಳಲ್ಲಿ ಇಮೇಲ್ ವಿಳಾಸ ಸೇರಿಸಿ.", te: "ముందుగా మీ వివరాల్లో ఇమెయిల్ అడ్రస్ జోడించండి.", hi: "पहले अपने विवरण में ईमेल पता जोड़ें।" },
   emTestSubject: { en: "Neravu test email", kn: "Neravu ಟೆಸ್ಟ್ ಇಮೇಲ್", te: "Neravu టెస్ట్ ఇమెయిల్", hi: "Neravu टेस्ट ईमेल" },
   emTestBody: { en: "Email is working. Tenants and your team will get their messages from Neravu like this.", kn: "ಇಮೇಲ್ ಕೆಲಸ ಮಾಡುತ್ತಿದೆ. Tenant ಗಳಿಗೆ ಮತ್ತು ನಿಮ್ಮ ತಂಡಕ್ಕೆ Neravu ಸಂದೇಶಗಳು ಹೀಗೆ ಬರುತ್ತವೆ.", te: "ఇమెయిల్ పనిచేస్తోంది. Tenant లకు, మీ టీమ్‌కు Neravu సందేశాలు ఇలా వస్తాయి.", hi: "ईमेल चल रहा है। Tenant और आपकी टीम को Neravu के संदेश ऐसे मिलेंगे।" },
+  ntNotNow: { en: "Not now", kn: "ಈಗ ಬೇಡ", te: "ఇప్పుడు వద్దు", hi: "अभी नहीं" },
   ntInboxTitle: { en: "Messages from your PG", kn: "ನಿಮ್ಮ PG ಯ ಸಂದೇಶಗಳು", te: "మీ PG సందేశాలు", hi: "आपके PG के संदेश" },
   ntInboxNone: { en: "Nothing yet.", kn: "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.", te: "ఇంకా ఏమీ లేవు.", hi: "अभी कुछ नहीं।" },
   ntRentSoon: { en: "Rent {amt} for {pg} is due soon. You can pay in My PG.", kn: "{pg} ಗೆ ರೆಂಟ್ {amt} ಶೀಘ್ರದಲ್ಲೇ ಕೊಡಬೇಕು. My PG ಯಲ್ಲಿ ಪೇಮೆಂಟ್ ಮಾಡಬಹುದು.", te: "{pg} కు రెంట్ {amt} త్వరలో కట్టాలి. My PG లో పేమెంట్ చేయవచ్చు.", hi: "{pg} का रेंट {amt} जल्द देना है। My PG में पेमेंट कर सकते हैं।" },
