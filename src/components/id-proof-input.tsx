@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DropZone } from "@/components/drop-zone";
 import { shrinkImage } from "@/lib/image";
 import { useI18n } from "@/lib/i18n/client";
 import { AttachmentButton, PhotoThumb } from "@/components/photo-lightbox";
@@ -277,6 +278,7 @@ export function IdProofInput({
         </div>
       )}
 
+      <DropZone kind="box">
       <div className="grid grid-cols-2 gap-2">
         <label className={btn} onClick={openPicker}>
           <AppIcon name="camera" className="h-4 w-4" /> {preview ? t("idRetake") : current?.photoUrl ? t("idReplace") : t("idTake")}
@@ -287,6 +289,7 @@ export function IdProofInput({
           <input type="file" accept="image/*,.heic,.heif,.tif,.tiff,.avif,application/pdf,.pdf" className="sr-only" onChange={(e) => onFile(e.currentTarget)} data-testid="id-choose" />
         </label>
       </div>
+      </DropZone>
 
       {inApp && <p className="rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700">{t("idInApp")}</p>}
       {noPhoto && !preview && !busy && <p className="rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700" role="status">{t("idNoPhotoCame")}</p>}

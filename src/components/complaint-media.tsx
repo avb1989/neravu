@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { DropZone } from "@/components/drop-zone";
 import { shrinkImage } from "@/lib/image";
 import { useI18n } from "@/lib/i18n/client";
 import { AppIcon } from "@/components/icons";
@@ -188,6 +189,7 @@ export function ComplaintMedia() {
       <input ref={videoField} type="file" name="video" accept="video/*" className="hidden" tabIndex={-1} aria-hidden />
 
       {mode === "idle" && (
+        <DropZone kind="box">
         <div className="grid grid-cols-2 gap-2">
           <label className={btn}>
             <AppIcon name="camera" className="h-4 w-4" /> {t("mpTakePhoto")}
@@ -205,6 +207,7 @@ export function ComplaintMedia() {
             <input type="file" accept="video/*" className="sr-only" onChange={(e) => chooseVideo(e.target.files?.[0])} data-testid="upload-video" />
           </label>
         </div>
+        </DropZone>
       )}
 
       {mode === "recording" && (

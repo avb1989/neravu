@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { DropZone } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
 import { importTenants } from "@/app/actions/import";
 import { shrinkImage } from "@/lib/image";
@@ -94,6 +95,7 @@ export function TenantImport({ properties, scanOn }: { properties: { id: string;
             </select>
           </label>
         )}
+        <DropZone kind="box">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <input ref={photoRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onPhoto(e.target.files?.[0])} />
@@ -115,6 +117,7 @@ export function TenantImport({ properties, scanOn }: { properties: { id: string;
             <p className="mt-1 text-xs text-muted">{t("impFileHint")}</p>
           </div>
         </div>
+        </DropZone>
         {msg && (
           <p role={msg.tone === "err" ? "alert" : "status"} className={`rounded-lg px-3 py-2 text-sm ${msg.tone === "err" ? "bg-red-50 text-red-700" : "bg-brand-50 text-brand-700"}`}>
             {msg.text}

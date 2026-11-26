@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DropZone } from "@/components/drop-zone";
 import { useActionState, useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/client";
 import { rupees } from "@/lib/format";
@@ -123,7 +124,7 @@ export function BankCheckPanel({
               <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">2</span>
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-brand-900">{t("bkStep2T")}</p>
-                <label className="mt-2 block cursor-pointer rounded-xl border-2 border-dashed border-brand-500 bg-brand-50 px-3 py-5 text-center font-bold text-brand-700" data-testid="bank-drop">
+                <DropZone kind="label" compact testid="bank-drop" className="mt-2" title={file ? undefined : t("bkChoose")} hint={file ? undefined : t("bkTypes")}>
                   <input
                     type="file"
                     name="statement"
@@ -132,8 +133,8 @@ export function BankCheckPanel({
                     onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)}
                     data-testid="bank-file"
                   />
-                  {file ? <span data-testid="bank-file-name">📄 {file}</span> : <>{t("bkChoose")}<span className="block text-xs font-medium text-muted">{t("bkTypes")}</span></>}
-                </label>
+                  {file ? <span className="mt-1.5 max-w-full truncate text-[15px] font-bold text-[#183b68]" data-testid="bank-file-name">📄 {file}</span> : null}
+                </DropZone>
               </div>
             </div>
             <div className="flex gap-3">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FileDrop } from "@/components/drop-zone";
 import { isDemoOwner } from "@/lib/demo";
 import { DEMO_STAFF_PASSWORD, DEMO_STAFF_PHONE } from "@/lib/demo-seed";
 import { resetDemo } from "@/app/actions/demo";
@@ -177,7 +178,7 @@ export default async function SettingsPage() {
                     <p className="font-semibold text-brand-900">{t("bankUploadTitle")}</p>
                     <p className="mb-2 text-muted">{t("bankUploadHint")}</p>
                     <ActionForm action={uploadBankEmail} submitLabel={t("bankUploadBtn")} submitClassName="btn-secondary btn-sm" className="flex flex-wrap items-center gap-2">
-                      <input name="eml" type="file" accept=".eml,message/rfc822" className="block text-sm" required />
+                      <FileDrop boxClassName="w-full" name="eml" accept=".eml,message/rfc822" required title={t("bankUploadTitle")} />
                     </ActionForm>
                     {isDemoOwner(owner.email) && (
                       <div className="mt-3 border-t border-line pt-3">

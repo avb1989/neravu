@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
+import { FileDrop } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import { Sheet } from "@/components/sheet";
@@ -398,14 +399,7 @@ export function OnboardPanel({ claims }: { claims: OnboardClaim[] }) {
             start(async () => setReg(await matchRegisterFile(fd)));
           }}
         >
-          <input
-            ref={file}
-            type="file"
-            name="register"
-            accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
-            className="block w-full min-w-0 max-w-full text-sm"
-            data-testid="register-file"
-          />
+          <FileDrop boxClassName="w-full" inputRef={file} name="register" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" testid="register-file" title={t("obRegPick")} hint="Excel (.xlsx, .xls)" />
           <button
             type="submit"
             className="btn-primary btn-sm"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { DropZone } from "@/components/drop-zone";
 import jsQR from "jsqr";
 import { useT } from "@/lib/i18n/client";
 import { parseUpiQr } from "@/lib/upi";
@@ -74,10 +75,7 @@ export function QrUpload({ saved }: { saved: Saved | null }) {
           </div>
         </div>
       )}
-      <button type="button" className="btn-secondary" onClick={() => input.current?.click()} disabled={reading}>
-        {reading ? t("qrReading") : found ? t("qrChange") : t("qrPick")}
-      </button>
-      <p className="text-xs text-muted">{t("qrHint")}</p>
+      <DropZone kind="button" compact onClick={() => input.current?.click()} disabled={reading} title={reading ? t("qrReading") : found ? t("qrChange") : t("qrPick")} hint={t("qrHint")} />
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
     </div>
   );

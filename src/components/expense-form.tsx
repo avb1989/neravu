@@ -133,7 +133,7 @@ export function ExpenseForm({
         startTransition(() => dispatch(fd));
       }}
     >
-      <div className="col-span-full rounded-xl border border-dashed border-brand-200 bg-brand-50/50 p-3">
+      <div className="col-span-full rounded-2xl border-2 border-dashed border-[#9db4d3] bg-[#f2f7fd] p-3">
         {/* Camera on phones; the second button picks a photo you already have (e.g. received on WhatsApp). */}
         <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         <input ref={galleryRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
+import { DropZone, dropButtonClass } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import { shrinkImage } from "@/lib/image";
@@ -266,7 +267,8 @@ export function AddCarePhoto({ options, onSaved }: { options: CareOptions; onSav
   return (
     <div className="rounded-2xl border border-line bg-white p-4" data-testid="add-care">
       {stage !== "form" && (
-        <div className="flex flex-wrap items-center gap-3">
+        <DropZone kind="box">
+        <div className="flex flex-wrap items-center justify-center gap-3">
           <button type="button" className="btn-primary" onClick={() => fileRef.current?.click()} disabled={stage === "reading"}>
             {stage === "reading" ? t("clReading") : t("clAddPhoto")}
           </button>
@@ -285,6 +287,7 @@ export function AddCarePhoto({ options, onSaved }: { options: CareOptions; onSav
           <span className="text-sm text-muted">{t("clAddHint")}</span>
           {state?.ok && <span role="status" className="text-sm font-semibold text-brand-700">{state.ok}</span>}
         </div>
+        </DropZone>
       )}
       <input
         ref={fileRef}
@@ -333,7 +336,7 @@ export function AddBillButton({ entryId }: { entryId: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <span className="inline-flex items-center gap-2">
-      <button type="button" className="btn-secondary btn-sm" disabled={busy} onClick={() => ref.current?.click()}>
+      <button type="button" className={dropButtonClass} disabled={busy} onClick={() => ref.current?.click()}>
         {busy ? t("clReading") : t("clAddBill")}
       </button>
       <input
