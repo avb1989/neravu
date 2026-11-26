@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { currentOwner } from "@/lib/auth";
 import { ID_PDF_MAX, ID_PHOTO_MAX, canOpenImage, isHeic, isLockedPdf, isPdf, readIdBytes } from "@/lib/id-proof";
-import { tooMany } from "@/lib/throttle";
+import { tooMany, tooManyKey } from "@/lib/throttle";
 
 export const maxDuration = 60;
 
@@ -21,7 +21,8 @@ export async function POST(req: Request) {
   }
   const propertyId = typeof body.propertyId === "string" ? body.propertyId.slice(0, 40) : null;
   if (propertyId) {
-    if (await tooMany("id-read", 12, 60 * 60 * 1000)) return NextResponse.json({ error: "rate" }, { status: 429 });
+    // Per address, with room for a PG's tenants sharing one Wi-Fi; and a ceiling per PG link (each read costs money).
+    if (await tooMany("id-read", 60, 60 * 60 * 1000) || tooManyKey(`id-read-prop:${propertyId}`, 400, 60 * 60 * 1000)) return NextResponse.json({ error: "rate" }, { status: 429 });
     if (!(await db.property.findUnique({ where: { id: propertyId }, select: { id: true } }))) return NextResponse.json({ error: "link" }, { status: 404 });
   } else {
     const owner = await currentOwner();

@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
 import { str } from "@/lib/forms";
 import { cleanJoin, phoneKey } from "@/lib/join";
-import { tooMany } from "@/lib/throttle";
+import { tooMany, tooManyKey } from "@/lib/throttle";
 import { idFromForm } from "@/lib/id-proof";
 import { getT } from "@/lib/i18n/server";
 import { checkExistingStay, type ExistingStay } from "@/lib/join-existing";
@@ -22,7 +22,11 @@ export async function submitJoin(propertyId: string, stay: boolean, _: FormState
   const { t } = await getT();
   // Honeypot: real people never fill the hidden "website" field.
   if (str(fd, "website")) return { ok: t("joinThanks"), at: Date.now() };
-  if (await tooMany("join", 6, 15 * 60 * 1000)) return { error: t("tryAgainLater") };
+  // The everyday link is for one person at a time. The link for people who already live here is shared with a whole PG, often over the PG's own
+  // Wi-Fi (one address for everyone), so it allows many forms from one address and keeps a ceiling per PG instead.
+  if (stay) {
+    if (await tooMany(`join-stay:${propertyId.slice(0, 40)}`, 80, 15 * 60 * 1000) || tooManyKey(`join-stay-all:${propertyId.slice(0, 40)}`, 250, 15 * 60 * 1000)) return { error: t("tryAgainLater") };
+  } else if (await tooMany("join", 6, 15 * 60 * 1000)) return { error: t("tryAgainLater") };
   const c = cleanJoin({
     name: str(fd, "name"),
     phone: str(fd, "phone"),
