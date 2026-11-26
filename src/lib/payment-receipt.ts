@@ -5,7 +5,8 @@ import { summarizeLedger } from "./billing";
 import { fmtDate, methodText, rupees } from "./format";
 import { asLang, makeT, type Lang } from "./i18n";
 import { today } from "./dates";
-import { receiptImageData, renderReceiptPng } from "./receipt-image";
+import { receiptImageData, renderReceiptPdf, renderReceiptPng } from "./receipt-image";
+import { emailEnabled } from "./email";
 import { sendTemplate, templateHasImageHeader, uploadMedia, whatsappConfigured, type SendResult } from "./whatsapp";
 import { inFlow } from "./wa-flow-context";
 import { notifyTenant, tenantUrl } from "./notify";
@@ -65,6 +66,18 @@ export function explainSendError(detail: string): string {
  * outcome is saved on the payment, so the owner can see it (and send the receipt by hand if it failed).
  * Awaited by every caller: background work after the response is not reliable on Vercel.
  */
+/** The receipt as a PDF file to attach, or null if it cannot be made (never throws). */
+async function receiptPdfFile(paymentId: number): Promise<{ filename: string; content: Buffer } | null> {
+  try {
+    const d = await receiptImageData(paymentId);
+    if (!d) return null;
+    return { filename: `${d.no}.pdf`, content: await renderReceiptPdf(d) };
+  } catch (e) {
+    console.error(`Receipt PDF #${paymentId} failed:`, (e as Error).message);
+    return null;
+  }
+}
+
 export async function sendPaymentReceipt(paymentId: number, opts: { force?: boolean } = {}): Promise<{ ok: boolean; status: string } | null> {
   return inFlow("receipt", async () => {
   // No receipt before the payment is reconciled (confirmed): the tenant is not told "received" for money nobody has checked.
@@ -75,7 +88,12 @@ export async function sendPaymentReceipt(paymentId: number, opts: { force?: bool
     const r0 = await receiptParams(paymentId);
     if (r0 && (r0.auto || opts.force)) {
       const [name, amt, pg, when, balance] = r0.params;
-      await notifyTenant({ ownerId: gate.tenant.ownerId, tenantId: gate.tenantId, flow: "receipt", lang: r0.lang, body: makeT(r0.lang)("rcptWaText", { pg, amt, name, when, balance }), url: await tenantUrl(gate.tenant.ownerId, gate.tenantId, "receipts"),
+      // The receipt itself, as a PDF, goes with the email, so the tenant does not have to open anything. If it cannot be made the email still goes without it.
+      const mailTo = emailEnabled() ? await db.tenant.findUnique({ where: { id: gate.tenantId }, select: { email: true } }) : null;
+      const pdf = mailTo?.email ? await receiptPdfFile(paymentId) : null;
+      const rt = makeT(r0.lang);
+      await notifyTenant({ ownerId: gate.tenant.ownerId, tenantId: gate.tenantId, flow: "receipt", lang: r0.lang, body: rt("rcptWaText", { pg, amt, name, when, balance }),
+        ...(pdf ? { attachments: [pdf], emailLead: `${rt("rcptWaText", { pg, amt, name, when, balance })}\n${rt("ntEmailPdf")}` } : {}), url: await tenantUrl(gate.tenant.ownerId, gate.tenantId, "receipts"),
         facts: [[makeT(r0.lang)("efAmount"), amt], [makeT(r0.lang)("efPaidOn"), when], [makeT(r0.lang)("efBalance"), balance]] });
     }
   } catch (e) {

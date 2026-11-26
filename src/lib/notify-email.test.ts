@@ -2,9 +2,9 @@ import { vi, describe, expect, it, beforeEach } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("./url", () => ({ appOrigin: async () => "https://neravupg.com" }));
 vi.mock("./paylink", () => ({ payTokens: async () => new Map([["t1", "tok"]]) }));
-const sent: { to: string; subject: string; text: string; html?: string }[] = [];
+const sent: { to: string; subject: string; text: string; html?: string; attachments?: { filename: string; content: Buffer }[] }[] = [];
 let enabled = true;
-vi.mock("./email", () => ({ emailEnabled: () => enabled, sendEmail: async (m: { to: string; subject: string; text: string; html?: string }) => (sent.push(m), true) }));
+vi.mock("./email", () => ({ emailEnabled: () => enabled, sendEmail: async (m: { to: string; subject: string; text: string; html?: string; attachments?: { filename: string; content: Buffer }[] }) => (sent.push(m), true) }));
 const notes: { emailOk?: boolean }[] = [];
 let tenantEmail: string | null = "t@example.com";
 vi.mock("./db", () => ({
@@ -38,6 +38,10 @@ describe("email alongside alerts", () => {
     expect(sent[0].html).toContain("sunrise@upi");
     expect(sent[0].text).toContain("https://neravupg.com/pay/tok");
     expect(notes[0]?.emailOk).toBe(true);
+  });
+  it("passes an attachment (the receipt PDF) on to the email", async () => {
+    await notifyTenant({ ownerId: "o1", tenantId: "t1", flow: "receipt", body: "Receipt", attachments: [{ filename: "R-1.pdf", content: Buffer.from("%PDF") }] });
+    expect(sent[0].attachments?.[0].filename).toBe("R-1.pdf");
   });
   it("sends nothing when the tenant has no email, or email is off", async () => {
     tenantEmail = null;
