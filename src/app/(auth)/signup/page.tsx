@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
 import { signup } from "@/app/actions/auth";
+import { emailEnabled } from "@/lib/email";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Create account" };
@@ -23,9 +24,15 @@ export default async function SignupPage() {
         <Field label={t("loginMobile")} hint={t("signupMobileHint")}>
           <input className="input" name="phone" type="tel" inputMode="numeric" autoComplete="tel" required />
         </Field>
-        <Field label={t("emailOptional")}>
-          <input className="input" name="email" type="email" autoComplete="email" />
-        </Field>
+        {emailEnabled() ? (
+          <Field label={t("emailRequiredLbl")} hint={t("emailRequiredHint")}>
+            <input className="input" name="email" type="email" autoComplete="email" required />
+          </Field>
+        ) : (
+          <Field label={t("emailOptional")}>
+            <input className="input" name="email" type="email" autoComplete="email" />
+          </Field>
+        )}
         <Field label={t("password")} hint={t("passwordHint")}>
           <PasswordInput name="password" autoComplete="new-password" minLength={8} required />
         </Field>

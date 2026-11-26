@@ -68,6 +68,8 @@ const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "
 const PUBLIC_ACTIONS = new Set([
   "signup", "login", "logout", "claimPayment", "startOnlinePayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave", "requestDeposit",
   "requestPasswordReset", "resetPassword", "resendVerification", "verifyEmailToken", "sendVerificationEmail",
+  // Sign-up step two: the waiting sign-up is found by a cookie and the emailed code; wrong tries and new-code requests are limited.
+  "verifySignupCode", "resendSignupCode", "cancelSignup",
   "setLanguage", "setTextSize", "uploadPaymentScreenshot",
   // Admin panel: sign-in has its own rate limit; sign-out only clears the admin cookie.
   "adminSignIn", "adminSignOut",

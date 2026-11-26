@@ -7,6 +7,8 @@ import { currentOwner } from "@/lib/auth";
 import { consumeToken, createToken } from "@/lib/auth-tokens";
 import { emailEnabled, sendEmail } from "@/lib/email";
 import { str } from "@/lib/forms";
+import { revalidatePath } from "next/cache";
+import { checkOtp, maskEmail, startOtp } from "@/lib/email-otp";
 import { asLang, makeT, type Lang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { tooMany } from "@/lib/throttle";
@@ -100,6 +102,40 @@ export async function resendVerification(_: FormState): Promise<FormState> {
   if (!emailEnabled()) return { error: t("forgotNoEmail") };
   await sendVerification(owner);
   return { ok: t("verifySent"), at: Date.now() };
+}
+
+const OTP_REASON = { bad: "otpBad", expired: "otpExpired", locked: "otpLocked", none: "otpNone" } as const;
+
+/** The owner asks for a 6-digit code: for the email they have, or for one they just typed (only saved once the code is right). */
+export async function startOwnerEmailCode(_: FormState, fd: FormData): Promise<FormState> {
+  const { t } = await getT();
+  const owner = await currentOwner();
+  if (!owner || owner.emailVerifiedAt) return undefined;
+  if (!emailEnabled()) return { error: t("forgotNoEmail") };
+  const typed = str(fd, "email").toLowerCase();
+  const email = typed || owner.email;
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: t("errEmail") };
+  const clash = await db.owner.findUnique({ where: { email }, select: { id: true } });
+  if (clash && clash.id !== owner.id) return { error: t("otpEmailTaken") };
+  if (await tooMany("owner-otp", 5, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
+  const id = await startOtp({ purpose: "OWNER_EMAIL", email, subject: owner.id, lang: asLang(owner.language) as Lang });
+  if (!id) return { error: t("otpNotSent") };
+  return { ok: t("otpSent", { email: maskEmail(email) }), at: Date.now() };
+}
+
+/** The owner types the code: the email is saved (if new) and marked verified. */
+export async function confirmOwnerEmailCode(_: FormState, fd: FormData): Promise<FormState> {
+  const { t } = await getT();
+  const owner = await currentOwner();
+  if (!owner) return undefined;
+  if (await tooMany("owner-otp-check", 20, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
+  const r = await checkOtp({ purpose: "OWNER_EMAIL", subject: owner.id }, str(fd, "code"));
+  if (!r.ok) return { error: t(OTP_REASON[r.reason]) };
+  const clash = await db.owner.findUnique({ where: { email: r.email }, select: { id: true } });
+  if (clash && clash.id !== owner.id) return { error: t("otpEmailTaken") };
+  await db.owner.update({ where: { id: owner.id }, data: { email: r.email, emailVerifiedAt: new Date() } });
+  revalidatePath("/", "layout");
+  return { ok: t("otpVerified"), at: Date.now() };
 }
 
 /** Consumes a verification link; returns whether it worked. */
