@@ -7,6 +7,7 @@ import { asLang, makeT, type TFn } from "./i18n";
 import { appOrigin } from "./url";
 import { allowed, parseRoles } from "./permissions";
 import { inFlow } from "./wa-flow-context";
+import { notifyTeam } from "./notify";
 
 /** Tell the owner and every active caretaker, as a normal message when WhatsApp allows, else the alert template. */
 export async function tellCaretakers(ownerId: string, text: string): Promise<void> {
@@ -34,6 +35,8 @@ export async function tellCaretakers(ownerId: string, text: string): Promise<voi
 export async function alertStaff(ownerId: string, text: (t: TFn, origin: string) => string): Promise<void> {
   return inFlow("staff-alerts", async () => {
   try {
+    // Every team member who turned alerts on gets it on their phone too, whether or not WhatsApp is working.
+    await notifyTeam({ ownerId, flow: "staff-alerts", text });
     const [owner, staff, origin] = await Promise.all([
       db.owner.findUnique({ where: { id: ownerId }, select: { language: true, businessName: true, name: true } }),
       db.staff.findMany({ where: { ownerId, active: true }, select: { phone: true, whatsappPhone: true, language: true } }),

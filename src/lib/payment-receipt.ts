@@ -8,6 +8,7 @@ import { today } from "./dates";
 import { receiptImageData, renderReceiptPng } from "./receipt-image";
 import { sendTemplate, templateHasImageHeader, uploadMedia, whatsappConfigured, type SendResult } from "./whatsapp";
 import { inFlow } from "./wa-flow-context";
+import { notifyTenant, tenantUrl } from "./notify";
 
 export const receiptTemplate = () => process.env.WHATSAPP_TEMPLATE_RECEIPT ?? "payment_receipt";
 
@@ -66,10 +67,20 @@ export function explainSendError(detail: string): string {
  */
 export async function sendPaymentReceipt(paymentId: number, opts: { force?: boolean } = {}): Promise<{ ok: boolean; status: string } | null> {
   return inFlow("receipt", async () => {
-  if (!whatsappConfigured()) return null;
   // No receipt before the payment is reconciled (confirmed): the tenant is not told "received" for money nobody has checked.
-  const gate = await db.payment.findUnique({ where: { id: paymentId }, select: { reconciledAt: true } });
+  const gate = await db.payment.findUnique({ where: { id: paymentId }, select: { reconciledAt: true, tenantId: true, tenant: { select: { ownerId: true } } } });
   if (!gate?.reconciledAt) return null;
+  // The alert on the tenant's phone and in My PG goes whether or not WhatsApp is working.
+  try {
+    const r0 = await receiptParams(paymentId);
+    if (r0 && (r0.auto || opts.force)) {
+      const [name, amt, pg, when, balance] = r0.params;
+      await notifyTenant({ ownerId: gate.tenant.ownerId, tenantId: gate.tenantId, flow: "receipt", lang: r0.lang, body: makeT(r0.lang)("rcptWaText", { pg, amt, name, when, balance }), url: await tenantUrl(gate.tenant.ownerId, gate.tenantId, "receipts") });
+    }
+  } catch (e) {
+    console.error(`Receipt alert #${paymentId} failed:`, (e as Error).message);
+  }
+  if (!whatsappConfigured()) return null;
   let status: string;
   try {
     let r = await receiptParams(paymentId);

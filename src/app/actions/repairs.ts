@@ -11,6 +11,7 @@ import { findDuplicate } from "@/lib/duplicates";
 import { normalizeBill } from "@/lib/image-hash";
 import { REPAIR_CATEGORY } from "@/lib/repairs";
 import { sendTemplate, templateNames } from "@/lib/whatsapp";
+import { notifyTenant, tenantUrl } from "@/lib/notify";
 import { alertOwner } from "@/lib/wa-care";
 import { tellCaretakers } from "@/lib/wa-staff";
 import type { FormState } from "@/components/action-form";
@@ -27,9 +28,12 @@ async function log(complaintId: string, who: string, role: string, message: stri
 /** A short WhatsApp message to the tenant, in their own language. Best effort: the repair never waits for it. */
 async function tellTenant(complaintId: string, key: "rpTenantAssigned" | "rpTenantClosed") {
   return inFlow("repair-updates", async () => {
-  const c = await db.complaint.findUnique({ where: { id: complaintId }, select: { title: true, tenant: { select: { name: true, phone: true, language: true } }, owner: { select: { language: true } } } });
-  if (!c?.tenant?.phone) return;
+  const c = await db.complaint.findUnique({ where: { id: complaintId }, select: { title: true, ownerId: true, tenantId: true, tenant: { select: { name: true, phone: true, language: true } }, owner: { select: { language: true } } } });
+  if (!c?.tenant || !c.tenantId) return;
   const t = makeT(asLang(c.tenant.language ?? c.owner.language));
+  // The alert on the tenant's phone and in My PG, whether or not WhatsApp is working.
+  await notifyTenant({ ownerId: c.ownerId, tenantId: c.tenantId, flow: "repair-updates", body: t(key, { what: c.title }).slice(0, 400), url: await tenantUrl(c.ownerId, c.tenantId, "problem") });
+  if (!c.tenant.phone) return;
   await sendTemplate({
     phone: c.tenant.phone,
     template: templateNames().maintenanceUpdate,

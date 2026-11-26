@@ -4,6 +4,7 @@ import { requireCap } from "@/lib/auth";
 import { AnnounceComposer } from "@/components/announce-composer";
 import { PageHeader } from "@/components/ui";
 import { whatsappConfigured } from "@/lib/whatsapp";
+import { pushConfigured } from "@/lib/notify";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Announcements" };
@@ -23,7 +24,7 @@ export default async function AnnouncePage() {
   return (
     <>
       <PageHeader title={t("mtWaTitle")} subtitle={t("annPageSub")} actions={<><Link href="/auto-reminders" className="btn-secondary">{t("annRemindersLink")}</Link><Link href="/reminders" className="btn-secondary">{t("annDuesLink")}</Link></>} />
-      <AnnounceComposer properties={properties} tenants={tenants} pgName={owner.businessName ?? properties[0]?.name ?? owner.name} connected={whatsappConfigured()} />
+      <AnnounceComposer properties={properties} tenants={tenants} pgName={owner.businessName ?? properties[0]?.name ?? owner.name} connected={whatsappConfigured() || pushConfigured()} whatsapp={whatsappConfigured()} />
     </>
   );
 }

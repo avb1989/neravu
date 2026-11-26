@@ -14,6 +14,7 @@ import { getT } from "@/lib/i18n/server";
 import { catalogVersion } from "@/lib/i18n/dict";
 import { logout } from "@/app/actions/auth";
 import { NotificationTray } from "@/components/notification-tray";
+import { vapidPublicKey } from "@/lib/notify";
 import { buildNotifications } from "@/lib/notifications";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -56,14 +57,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items={moreFor({ owner: isOwner, roles })}
         right={
           <>
-            <NotificationTray notes={notes} />
+            <NotificationTray notes={notes} pushKey={vapidPublicKey()} />
             <LanguageButton />
           </>
         }
       />
       <main className="mx-auto max-w-[100rem] px-4 pt-4 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:pt-10 lg:pb-12">
         <div className="no-print mb-4 hidden items-center justify-end gap-3 lg:flex">
-          <NotificationTray notes={notes} />
+          <NotificationTray notes={notes} pushKey={vapidPublicKey()} />
           <TextSizeToggle large={large} />
         </div>
         {isOwner && !owner.phoneKey && (

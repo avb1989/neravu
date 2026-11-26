@@ -1178,3 +1178,43 @@ model TipDismissal {
 
   @@unique([ownerId, key])
 }
+
+// A phone (browser) that agreed to receive alerts from Neravu: a tenant's, or someone on the team (owner, co-owner, manager, caretaker). One row per browser.
+model PushSubscription {
+  id          String    @id @default(cuid())
+  endpoint    String    @unique
+  p256dh      String
+  auth        String
+  // TENANT | TEAM
+  audience    String
+  ownerId     String
+  tenantId    String?
+  // The team member (null for the owner's own login)
+  staffId     String?
+  userAgent   String?
+  createdAt   DateTime  @default(now())
+  lastOkAt    DateTime?
+  failCount   Int       @default(0)
+
+  @@index([tenantId])
+  @@index([ownerId, audience])
+}
+
+// Everything Neravu told a tenant (or the team) through the notification core: shown to the tenant as "Messages", and the base for the WhatsApp outbox and email.
+model Notification {
+  id         String    @id @default(cuid())
+  ownerId    String
+  tenantId   String?
+  // The message id in wa-flows.ts (welcome, rent-reminder, receipt ...)
+  flow       String
+  title      String
+  body       String
+  url        String?
+  createdAt  DateTime  @default(now())
+  // How many phones it was sent to, and how many accepted it
+  pushTried  Int       @default(0)
+  pushOk     Int       @default(0)
+
+  @@index([tenantId, createdAt])
+  @@index([ownerId, createdAt])
+}

@@ -42,6 +42,8 @@ import { LANG_COOKIE, asLang, isLang, makeT, type MsgKey } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/client";
 import { catalogVersion } from "@/lib/i18n/dict";
 import { AppIcon, WhatsAppIcon } from "@/components/icons";
+import { PushPrompt } from "@/components/push-prompt";
+import { vapidPublicKey } from "@/lib/notify";
 import { PendingStayPage } from "@/components/pending-stay";
 import { MyPgShell, type MyPgSection } from "@/components/mypg-shell";
 
@@ -87,6 +89,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   });
   if (!tenant) return <PendingStayPage token={token} />;
   await syncRentCharges(tenant.ownerId, tenant.id);
+  const inbox = await db.notification.findMany({ where: { tenantId: tenant.id, createdAt: { gte: new Date(Date.now() - 60 * 86_400_000) } }, orderBy: { createdAt: "desc" }, take: 30, select: { id: true, title: true, body: true, createdAt: true } });
   const [ledger, leave, depositAsked, receipts, maintenanceTickets, notices] = await Promise.all([
     db.tenant.findUnique({ where: { id: tenant.id }, select: { charges: true, payments: { select: { amount: true, chargeId: true } } } }),
     db.tenantRequest.findFirst({ where: { tenantId: tenant.id, kind: "NOTICE", status: "PENDING" } }),
@@ -524,6 +527,34 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
           ),
         }]
       : []),
+    {
+      id: "alerts",
+      title: t("ntTileTitle"),
+      status: t("ntTileSub"),
+      icon: ic("bell"),
+      body: (
+        <div className="space-y-4">
+          <Card>
+            <PushPrompt publicKey={vapidPublicKey()} token={token} audience="tenant" />
+          </Card>
+          <Card>
+            <p className="font-semibold text-brand-900">{t("ntInboxTitle")}</p>
+            {inbox.length === 0 ? (
+              <p className="mt-1 text-sm text-muted">{t("ntInboxNone")}</p>
+            ) : (
+              <ul className="mt-2 divide-y divide-line" data-testid="inbox-list">
+                {inbox.map((n) => (
+                  <li key={n.id} className="py-2 text-sm">
+                    <span className="block text-xs text-muted">{fmtDate(n.createdAt, lang)} · {n.title}</span>
+                    {n.body}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
+      ),
+    },
     { id: "manager", title: t("tileManager"), status: payee, icon: ic("phone"), body:         <Card>
           {o.phone && (
             <div className="flex flex-wrap gap-2">

@@ -3,7 +3,8 @@ import { db } from "./db";
 import { nextDueDate } from "./billing";
 import { isQuietHours, today } from "./dates";
 import { rupees } from "./format";
-import { asLang } from "./i18n";
+import { asLang, makeT } from "./i18n";
+import { notifyTenant, pushConfigured } from "./notify";
 import { syncRentCharges, tenantBalances } from "./ledger";
 import { payLinksOn } from "./pay-mode";
 import { payTokens } from "./paylink";
@@ -88,7 +89,8 @@ export type RunSummary = { planned: number; sent: number; failed: number; stoppe
 /** Send today's reminders for one owner and log every attempt. */
 export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
   return inFlow("rent-reminder", async () => {
-  if (!whatsappConfigured()) return { planned: 0, sent: 0, failed: 0, stopped: "WhatsApp is not connected" };
+  const waOn = whatsappConfigured();
+  if (!waOn && !pushConfigured()) return { planned: 0, sent: 0, failed: 0, stopped: "WhatsApp is not connected" };
   // Never message people at night, whoever starts the run.
   if (isQuietHours()) return { planned: 0, sent: 0, failed: 0, stopped: "Quiet hours (9 pm - 8 am)" };
   const plan = (await buildPlan(owner)).slice(0, MAX_PER_OWNER);
@@ -103,22 +105,28 @@ export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
     const token = tokens.get(t.id);
     // {{4}} is the pay link, or the owner's phone when online payment is not set up.
     const contact = token ? `${origin}/pay/${token}` : (owner.phone ?? "-");
-    const res = await sendTemplate({
-      phone: t.phone,
-      template: item.kind === "DUE_SOON" ? names.dueSoon : names.overdue,
-      language: asLang(t.language ?? owner.language),
-      params: [t.name.split(" ")[0], pg, rupees(item.amount), contact],
-    });
+    const lang = asLang(t.language ?? owner.language);
+    // The alert on the tenant's phone and in My PG, whether or not WhatsApp is working.
+    const alert = await notifyTenant({ ownerId: owner.id, tenantId: t.id, flow: "rent-reminder", lang, body: makeT(lang)(item.kind === "DUE_SOON" ? "ntRentSoon" : "ntRentLate", { amt: rupees(item.amount), pg }), url: token ? `${origin}/pay/${token}#pay` : undefined });
+    const res: Awaited<ReturnType<typeof sendTemplate>> = waOn
+      ? await sendTemplate({
+          phone: t.phone,
+          template: item.kind === "DUE_SOON" ? names.dueSoon : names.overdue,
+          language: lang,
+          params: [t.name.split(" ")[0], pg, rupees(item.amount), contact],
+        })
+      : { ok: false, reason: "off", detail: "WhatsApp is not connected" };
+    const reached = res.ok || alert.pushed > 0;
     await db.reminderLog.create({
-      data: { ownerId: owner.id, tenantId: t.id, kind: item.kind, status: res.ok ? "SENT" : "FAILED", amount: item.amount, detail: res.ok ? null : res.detail.slice(0, 200) },
+      data: { ownerId: owner.id, tenantId: t.id, kind: item.kind, status: reached ? "SENT" : "FAILED", amount: item.amount, detail: res.ok ? null : alert.pushed > 0 ? "Alert on the tenant's phone" : res.detail.slice(0, 200) },
     });
-    if (res.ok) {
+    if (reached) {
       sent += 1;
       await db.tenant.update({ where: { id: t.id }, data: { lastRemindedAt: new Date() } });
     } else {
       failed += 1;
       // If WhatsApp refuses our access, every other message would fail too: stop for this run.
-      if (res.reason === "auth" || res.reason === "off") return { planned: plan.length, sent, failed, stopped: res.detail };
+      if (res.ok === false && res.reason === "auth") return { planned: plan.length, sent, failed, stopped: res.detail };
     }
   }
   return { planned: plan.length, sent, failed };

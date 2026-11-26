@@ -5,6 +5,7 @@ import { payTokens } from "./paylink";
 import { appOrigin } from "./url";
 import { sendTemplate, templateNames, whatsappConfigured, type SendResult } from "./whatsapp";
 import { inFlow } from "./wa-flow-context";
+import { notifyTenant } from "./notify";
 
 /** Meta's "this template does not exist (in this language)". */
 const missingTemplate = (r: SendResult) => !r.ok && /#132001\b/.test(r.detail);
@@ -20,19 +21,21 @@ const oneLine = (s: string) => s.replace(/[\r\n\t]+/g, " · ").replace(/ {2,}/g,
  */
 export async function sendWelcome(ownerId: string, tenantId: string): Promise<{ ok: boolean; detail: string } | null> {
   return inFlow("welcome", async () => {
-  if (!whatsappConfigured()) return null;
   try {
     const tn = await db.tenant.findFirst({
       where: { id: tenantId, ownerId },
       select: { name: true, phone: true, language: true, property: { select: { name: true } }, owner: { select: { name: true, businessName: true, phone: true, language: true } } },
     });
-    if (!tn?.phone) return null;
+    if (!tn) return null;
     const lang = asLang(tn.language ?? tn.owner.language);
     const token = (await payTokens(ownerId, [tenantId])).get(tenantId);
     const url = token ? `${await appOrigin()}/pay/${token}` : "";
     const pg = tn.property.name || tn.owner.businessName || tn.owner.name;
     const first = tn.name.split(" ")[0];
     const call = tn.owner.phone ?? "-";
+    // Kept in My PG (and pushed, if they already have alerts on), whether or not WhatsApp is working.
+    await notifyTenant({ ownerId, tenantId, flow: "welcome", lang, url: url || undefined, body: oneLine(makeT(lang)("welAuto", { pg, url: url || "-", phone: call })) });
+    if (!whatsappConfigured() || !tn.phone) return null;
 
     let res = await sendTemplate({ phone: tn.phone, template: templateNames().welcome, language: lang, params: [first, pg, url || "-", call] });
     if (missingTemplate(res)) {

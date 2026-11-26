@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SheetButton } from "@/components/sheet";
+import { PushPrompt } from "@/components/push-prompt";
 import { useI18n } from "@/lib/i18n/client";
 import type { MsgKey } from "@/lib/i18n";
 import type { Note } from "@/lib/notifications";
@@ -122,7 +123,7 @@ function TrayBody({ notes }: { notes: Note[] }) {
 }
 
 /** The bell in the header. Opening it shows the list; closing it stops any voice. */
-export function NotificationTray({ notes }: { notes: Note[] }) {
+export function NotificationTray({ notes, pushKey }: { notes: Note[]; pushKey?: string }) {
   const { t } = useI18n();
   const label = (
     <span className="relative inline-flex items-center" data-testid="bell">
@@ -142,6 +143,9 @@ export function NotificationTray({ notes }: { notes: Note[] }) {
   return (
     <SheetButton label={label} title={t("ntTitle")} className="rounded-full p-2 text-brand-700 hover:bg-brand-50" testid="bell-button">
       <TrayBody notes={notes} />
+      <div className="mt-4 border-t border-line pt-4">
+        <PushPrompt publicKey={pushKey ?? ""} audience="team" />
+      </div>
     </SheetButton>
   );
 }
