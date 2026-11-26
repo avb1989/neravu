@@ -399,12 +399,23 @@ model JoinRequest {
   claimedDeposit   Int?
   // The My PG link they get on submitting: it shows a waiting page until the owner adds them, and the tenant keeps the same link
   payToken         String?  @unique
+  // Added after the manager checked the figures against the PG's register: who, when, how (ROW one by one, BULK many at once, EXCEL matched with the register file), the figures that were confirmed, and the batch (for a short undo)
+  checkedBy        String?
+  checkedAt        DateTime?
+  checkMethod      String?
+  confirmedRent    Int?
+  confirmedDeposit Int?
+  batchId          String?
+  // Said in My PG, before being confirmed, that they plan to leave: the date and a note (passed on as their notice when they are added)
+  leaveDate        DateTime?
+  leaveNote        String?
   // PENDING | APPROVED | REJECTED
   status           String   @default("PENDING")
   tenantId         String?
   createdAt        DateTime @default(now())
 
   @@index([ownerId, status])
+  @@index([batchId])
 }
 
 model Complaint {

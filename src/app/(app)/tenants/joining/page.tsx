@@ -18,7 +18,7 @@ export default async function JoiningPage() {
   const owner = await requireCap("tenants.manage");
   const { t, lang } = await getT();
   const requests = await db.joinRequest.findMany({
-    where: { ownerId: owner.id, status: "PENDING" },
+    where: { ownerId: owner.id, status: "PENDING", existing: false },
     include: { property: { select: { name: true } } },
     orderBy: { createdAt: "asc" },
   });

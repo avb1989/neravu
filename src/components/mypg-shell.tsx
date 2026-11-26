@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LogoMark } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -12,6 +18,8 @@ export type MyPgSection = {
   icon: ReactNode;
   /** Something the tenant must do: the yellow dot stays until it is done. */
   needs?: boolean;
+  /** Not usable yet (waiting for the manager to confirm): the tile is grey but can still be opened to read why. */
+  locked?: boolean;
   /** When this flow last changed (ms): the dot shows if that is newer than the last time they opened it. */
   stamp?: number;
   body: ReactNode;
@@ -23,7 +31,19 @@ const WEEK = 7 * 24 * 3600 * 1000;
  * The tenant's page as tiles: one tile per flow, each opening as its own screen. A short logo animation plays first,
  * on the web app's own background, then fades into the tiles.
  */
-export function MyPgShell({ token, sections, top, header, backLabel }: { token: string; sections: MyPgSection[]; top: ReactNode; header: ReactNode; backLabel: string }) {
+export function MyPgShell({
+  token,
+  sections,
+  top,
+  header,
+  backLabel,
+}: {
+  token: string;
+  sections: MyPgSection[];
+  top: ReactNode;
+  header: ReactNode;
+  backLabel: string;
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const [seen, setSeen] = useState<Record<string, number>>({});
   const [splash, setSplash] = useState(true);
@@ -47,7 +67,8 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
   useEffect(() => {
     if (!open) return;
     if (!sections.some((s) => s.id === open)) setOpen(null);
-    else if (decodeURIComponent(location.hash.replace(/^#/, "")) !== open) history.replaceState(history.state, "", `#${encodeURIComponent(open)}`);
+    else if (decodeURIComponent(location.hash.replace(/^#/, "")) !== open)
+      history.replaceState(history.state, "", `#${encodeURIComponent(open)}`);
   }, [sections, open]);
 
   useEffect(() => {
@@ -84,29 +105,47 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
     if (location.hash) history.back();
     else setOpen(null);
   };
-  const dot = (s: MyPgSection) => !!s.needs || (!!s.stamp && s.stamp > (seen[s.id] ?? Date.now() - WEEK));
+  const dot = (s: MyPgSection) =>
+    !!s.needs || (!!s.stamp && s.stamp > (seen[s.id] ?? Date.now() - WEEK));
   const current = sections.find((s) => s.id === open);
 
   return (
     <main data-mypg="">
       {splash && (
-        <div className="mypg-splash" aria-hidden="true" data-testid="mypg-splash" onAnimationEnd={(e) => e.target === e.currentTarget && setSplash(false)}>
+        <div
+          className="mypg-splash"
+          aria-hidden="true"
+          data-testid="mypg-splash"
+          onAnimationEnd={(e) =>
+            e.target === e.currentTarget && setSplash(false)
+          }
+        >
           <LogoMark className="mypg-splash-logo h-28 w-28" />
           <span className="mypg-splash-word">neravu</span>
         </div>
       )}
       {/* Always on top, on every screen, and it stays put while the page scrolls. */}
-      <header className="sticky top-16 z-30 -mx-4 mb-4 flex items-center gap-3 border-b border-line/70 bg-canvas/90 px-4 py-2.5 backdrop-blur" data-testid="mypg-header">
+      <header
+        className="sticky top-16 z-30 -mx-4 mb-4 flex items-center gap-3 border-b border-line/70 bg-canvas/90 px-4 py-2.5 backdrop-blur"
+        data-testid="mypg-header"
+      >
         <div className="min-w-0 flex-1">{header}</div>
         <ThemeToggle />
       </header>
       {current ? (
         <div data-testid={`screen-${current.id}`}>
           <div className="mb-4 flex items-center gap-3">
-            <button type="button" onClick={close} className="btn-secondary btn-sm" data-testid="screen-back">
+            <button
+              type="button"
+              onClick={close}
+              className="btn-secondary btn-sm"
+              data-testid="screen-back"
+            >
               ← {backLabel}
             </button>
-            <h2 className="text-lg font-bold text-brand-900">{current.title}</h2>
+            <h2 className="text-lg font-bold text-brand-900">
+              {current.title}
+            </h2>
           </div>
         </div>
       ) : (
@@ -120,14 +159,23 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
               type="button"
               onClick={() => show(s.id)}
               data-testid={`tile-${s.id}`}
-              className="relative flex min-h-32 flex-col items-start justify-between gap-4 rounded-3xl border border-line/80 bg-white p-4 text-left shadow-[0_1px_2px_rgba(12,31,58,0.04),0_8px_20px_-12px_rgba(12,31,58,0.18)] transition duration-150 active:scale-[.97]"
+              className={`relative flex min-h-32 flex-col items-start justify-between gap-4 rounded-3xl border border-line/80 p-4 text-left shadow-[0_1px_2px_rgba(12,31,58,0.04),0_8px_20px_-12px_rgba(12,31,58,0.18)] transition duration-150 active:scale-[.97] ${s.locked ? "bg-canvas opacity-60 grayscale" : "bg-white"}`}
             >
               {dot(s) && (
-                <span data-testid={`dot-${s.id}`} role="img" aria-label="!" className="absolute top-3.5 right-3.5 h-3.5 w-3.5 rounded-full bg-[#facc15] shadow-[0_0_0_4px_rgba(250,204,21,0.25)] ring-2 ring-white" />
+                <span
+                  data-testid={`dot-${s.id}`}
+                  role="img"
+                  aria-label="!"
+                  className="absolute top-3.5 right-3.5 h-3.5 w-3.5 rounded-full bg-[#facc15] shadow-[0_0_0_4px_rgba(250,204,21,0.25)] ring-2 ring-white"
+                />
               )}
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eef2f8] text-[#183b68] ring-1 ring-[#d6e0ee]/70">{s.icon}</span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eef2f8] text-[#183b68] ring-1 ring-[#d6e0ee]/70">
+                {s.icon}
+              </span>
               <span>
-                <span className="block text-base font-bold text-brand-900">{s.title}</span>
+                <span className="block text-base font-bold text-brand-900">
+                  {s.title}
+                </span>
                 <span className="block text-sm text-muted">{s.status}</span>
               </span>
             </button>
@@ -135,7 +183,12 @@ export function MyPgShell({ token, sections, top, header, backLabel }: { token: 
         </div>
       )}
       {sections.map((s) => (
-        <div key={s.id} hidden={open !== s.id} data-testid={`panel-${s.id}`} className="mt-0">
+        <div
+          key={s.id}
+          hidden={open !== s.id}
+          data-testid={`panel-${s.id}`}
+          className="mt-0"
+        >
           {s.body}
         </div>
       ))}

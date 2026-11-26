@@ -165,7 +165,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const [held, joiners, savedRow] = view === "home"
     ? await Promise.all([
         isOwner ? cashWithStaff(owner.id, undefined, scope) : Promise.resolve([]),
-        isOwner || allowed(who, "tenants.manage") ? db.joinRequest.count({ where: { ownerId: owner.id, status: "PENDING" } }) : Promise.resolve(0),
+        isOwner || allowed(who, "tenants.manage") ? db.joinRequest.count({ where: { ownerId: owner.id, status: "PENDING", existing: false } }) : Promise.resolve(0),
         isOwner ? db.owner.findUnique({ where: { id: owner.id }, select: { homeTiles: true } }) : staff ? db.staff.findUnique({ where: { id: staff.id }, select: { homeTiles: true } }) : Promise.resolve(null),
       ])
     : [[], 0, null];

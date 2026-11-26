@@ -7,7 +7,9 @@ import { db } from "@/lib/db";
 export async function GET(_: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   if (!/^[a-f0-9]{32}$/.test(token)) return new Response("Not found", { status: 404 });
-  const t = await db.tenant.findUnique({ where: { payToken: token }, select: { property: { select: { name: true } }, owner: { select: { businessName: true } } } });
+  const t =
+    (await db.tenant.findUnique({ where: { payToken: token }, select: { property: { select: { name: true } }, owner: { select: { businessName: true } } } })) ??
+    (await db.joinRequest.findUnique({ where: { payToken: token }, select: { property: { select: { name: true } }, owner: { select: { businessName: true } } } }));
   if (!t) return new Response("Not found", { status: 404 });
   const pg = t.owner.businessName ?? t.property.name;
   const manifest = {

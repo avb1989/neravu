@@ -93,7 +93,7 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
   if (id && id.status === "unsupported") return { error: tr("idTypeNotAccepted") };
   if (id && id.status === "unreadable") return { error: tr("idUnreadable") };
   const joinId0 = str(fd, "joinId");
-  const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true, existing: true, payToken: true } }) : null;
+  const fromJoin = joinId0 ? await db.joinRequest.findFirst({ where: { id: joinId0, ownerId: owner.id }, select: { idType: true, idNumber: true, idPhoto: true, idPhotoMime: true, agreementAt: true, existing: true, payToken: true, leaveDate: true, leaveNote: true } }) : null;
   const idData = id
     ? { idType: id.type, idNumber: id.number, idPhoto: id.photo, idPhotoMime: id.mime }
     : fromJoin
@@ -133,6 +133,7 @@ export async function createTenant(_: FormState, fd: FormData): Promise<FormStat
     },
   });
 
+  if (fromJoin?.leaveDate) await db.tenantRequest.create({ data: { ownerId: owner.id, tenantId: tenant.id, kind: "NOTICE", date: fromJoin.leaveDate, note: fromJoin.leaveNote } });
   await noteRoomGenderMismatch(owner.id, tenant.id, tenant.gender, bed.id, staff?.name ?? owner.name);
   // Came from a Join request or a lead: close it so it leaves the waiting lists.
   const joinId = str(fd, "joinId");

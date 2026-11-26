@@ -22,8 +22,17 @@ export default async function MyAgreementPage({ params }: { params: Promise<{ to
       owner: { select: { name: true, businessName: true, language: true, noticeDays: true } },
     },
   });
-  if (!tn || tn.status === "MOVED_OUT") notFound();
-  const lang = asLang(tn.language ?? tn.owner.language);
+  if (tn && tn.status === "MOVED_OUT") notFound();
+  const jr = tn
+    ? null
+    : await db.joinRequest.findUnique({
+        where: { payToken: token },
+        select: { name: true, phone: true, idType: true, idNumber: true, moveInDate: true, claimedRent: true, claimedDeposit: true, language: true, property: { select: { name: true, address: true, city: true } }, bedId: true, owner: { select: { name: true, businessName: true, language: true, noticeDays: true } } },
+      });
+  if (!tn && !jr) notFound();
+  const jbed = jr?.bedId ? await db.bed.findUnique({ where: { id: jr.bedId }, select: { label: true, room: { select: { number: true } } } }) : null;
+  const doc = tn ?? { name: jr!.name, phone: jr!.phone, idType: jr!.idType, idNumber: jr!.idNumber, moveInDate: jr!.moveInDate ?? new Date(), monthlyRent: jr!.claimedRent ?? 0, rentDueDay: Math.min((jr!.moveInDate ?? new Date()).getUTCDate(), 28), deposit: jr!.claimedDeposit ?? 0, property: jr!.property, bed: jbed, language: jr!.language, owner: jr!.owner };
+  const lang = asLang(doc.language ?? doc.owner.language);
   const t = makeT(lang);
   return (
     <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">
@@ -31,7 +40,7 @@ export default async function MyAgreementPage({ params }: { params: Promise<{ to
         <Link href={`/pay/${token}#agreement`} className="text-sm text-brand-600 hover:underline">← {t("agrBack")}</Link>
         <PrintButton />
       </div>
-      <AgreementDoc lang={lang} ownerName={tn.owner.name} business={tn.owner.businessName ?? tn.property.name} noticeDays={tn.owner.noticeDays} tenant={tn} />
+      <AgreementDoc lang={lang} ownerName={doc.owner.name} business={doc.owner.businessName ?? doc.property.name} noticeDays={doc.owner.noticeDays} tenant={doc} />
     </main>
   );
 }
