@@ -11,7 +11,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Neravu · PG management", template: "%s · Neravu" },
-  description: "Your whole PG, sorted: rent, receipts, repairs, staff, bills, beds and tenants, from the first enquiry to the final receipt. First 3 months free, flat pricing, no per-bed charges.",
+  description: "Run your PG from your phone: rent, repairs, staff, bills, beds and tenants, every job looked after. First 3 months free, flat pricing, no per-bed charges.",
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Neravu", statusBarStyle: "default" },
