@@ -34,7 +34,7 @@ export async function sendWelcome(ownerId: string, tenantId: string): Promise<{ 
     const first = tn.name.split(" ")[0];
     const call = tn.owner.phone ?? "-";
     // Kept in My PG (and pushed, if they already have alerts on), whether or not WhatsApp is working.
-    await notifyTenant({ ownerId, tenantId, flow: "welcome", lang, url: url || undefined, body: oneLine(makeT(lang)("welAuto", { pg, url: url || "-", phone: call })) });
+    await notifyTenant({ ownerId, tenantId, flow: "welcome", lang, url: url || undefined, body: oneLine(makeT(lang)("welAuto", { pg, url: url || "-", phone: call })), facts: [[makeT(lang)("efManager"), call === "-" ? "" : call]] });
     if (!whatsappConfigured() || !tn.phone) return null;
 
     let res = await sendTemplate({ phone: tn.phone, template: templateNames().welcome, language: lang, params: [first, pg, url || "-", call] });

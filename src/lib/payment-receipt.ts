@@ -75,7 +75,8 @@ export async function sendPaymentReceipt(paymentId: number, opts: { force?: bool
     const r0 = await receiptParams(paymentId);
     if (r0 && (r0.auto || opts.force)) {
       const [name, amt, pg, when, balance] = r0.params;
-      await notifyTenant({ ownerId: gate.tenant.ownerId, tenantId: gate.tenantId, flow: "receipt", lang: r0.lang, body: makeT(r0.lang)("rcptWaText", { pg, amt, name, when, balance }), url: await tenantUrl(gate.tenant.ownerId, gate.tenantId, "receipts") });
+      await notifyTenant({ ownerId: gate.tenant.ownerId, tenantId: gate.tenantId, flow: "receipt", lang: r0.lang, body: makeT(r0.lang)("rcptWaText", { pg, amt, name, when, balance }), url: await tenantUrl(gate.tenant.ownerId, gate.tenantId, "receipts"),
+        facts: [[makeT(r0.lang)("efAmount"), amt], [makeT(r0.lang)("efPaidOn"), when], [makeT(r0.lang)("efBalance"), balance]] });
     }
   } catch (e) {
     console.error(`Receipt alert #${paymentId} failed:`, (e as Error).message);
