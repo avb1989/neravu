@@ -6,7 +6,7 @@ export const emailEnabled = () => !!process.env.RESEND_API_KEY && !!process.env.
  * Send a plain-text email through Resend. Returns false (and never throws) when email is not
  * configured or the provider rejects it. With no provider in development, the message is logged.
  */
-export async function sendEmail(opts: { to: string; subject: string; text: string }): Promise<boolean> {
+export async function sendEmail(opts: { to: string; subject: string; text: string; html?: string }): Promise<boolean> {
   if (!emailEnabled()) {
     if (process.env.NODE_ENV !== "production") console.log(`[email not configured] to=${opts.to}\n${opts.subject}\n${opts.text}`);
     return false;
@@ -15,7 +15,7 @@ export async function sendEmail(opts: { to: string; subject: string; text: strin
     const res = await fetch(`${process.env.RESEND_API_BASE ?? "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [opts.to], subject: opts.subject, text: opts.text }),
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [opts.to], subject: opts.subject, text: opts.text, ...(opts.html ? { html: opts.html } : {}) }),
     });
     if (!res.ok) console.error(`Email provider returned ${res.status}`);
     return res.ok;

@@ -108,7 +108,9 @@ export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
     const contact = token ? `${origin}/pay/${token}` : (owner.phone ?? "-");
     const lang = asLang(t.language ?? owner.language);
     // The alert on the tenant's phone and in My PG, whether or not WhatsApp is working.
-    const alert = await notifyTenant({ ownerId: owner.id, tenantId: t.id, flow: "rent-reminder", lang, body: makeT(lang)(item.kind === "DUE_SOON" ? "ntRentSoon" : "ntRentLate", { amt: rupees(item.amount), pg }), url: token ? `${origin}/pay/${token}#pay` : undefined });
+    const alert = await notifyTenant({ ownerId: owner.id, tenantId: t.id, flow: "rent-reminder", lang, body: makeT(lang)(item.kind === "DUE_SOON" ? "ntRentSoon" : "ntRentLate", { amt: rupees(item.amount), pg }), url: token ? `${origin}/pay/${token}#pay` : undefined,
+      emailLead: makeT(lang)(item.kind === "DUE_SOON" ? "ntRentSoonMail" : "ntRentLateMail", { amt: rupees(item.amount), pg }),
+      facts: [[makeT(lang)("efAmount"), rupees(item.amount)], ...(item.kind === "OVERDUE" ? ([[makeT(lang)("efDaysLate"), String(item.daysLate)]] as [string, string][]) : []), [makeT(lang)("efPayTo"), owner.paymentMode === "UPI" ? (owner.upiId ?? "") : ""], [makeT(lang)("efManager"), owner.phone ?? ""]] });
     const res: Awaited<ReturnType<typeof sendTemplate>> = waOn
       ? await sendTemplate({
           phone: t.phone,

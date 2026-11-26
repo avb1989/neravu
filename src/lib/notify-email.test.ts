@@ -2,9 +2,9 @@ import { vi, describe, expect, it, beforeEach } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("./url", () => ({ appOrigin: async () => "https://neravupg.com" }));
 vi.mock("./paylink", () => ({ payTokens: async () => new Map([["t1", "tok"]]) }));
-const sent: { to: string; subject: string; text: string }[] = [];
+const sent: { to: string; subject: string; text: string; html?: string }[] = [];
 let enabled = true;
-vi.mock("./email", () => ({ emailEnabled: () => enabled, sendEmail: async (m: { to: string; subject: string; text: string }) => (sent.push(m), true) }));
+vi.mock("./email", () => ({ emailEnabled: () => enabled, sendEmail: async (m: { to: string; subject: string; text: string; html?: string }) => (sent.push(m), true) }));
 const notes: { emailOk?: boolean }[] = [];
 let tenantEmail: string | null = "t@example.com";
 vi.mock("./db", () => ({
@@ -28,11 +28,14 @@ beforeEach(() => {
 
 describe("email alongside alerts", () => {
   it("emails the tenant the same words, with the My PG link and the PG name", async () => {
-    await notifyTenant({ ownerId: "o1", tenantId: "t1", flow: "rent-reminder", body: "Rent of 8,000 is due." });
+    await notifyTenant({ ownerId: "o1", tenantId: "t1", flow: "rent-reminder", body: "Rent of 8,000 is due. Pay in My PG.", emailLead: "Rent of 8,000 is due.", facts: [["Amount", "₹8,000"], ["Pay to (UPI ID)", "sunrise@upi"]] });
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("t@example.com");
     expect(sent[0].subject).toContain("Sunrise PG");
     expect(sent[0].text).toContain("Rent of 8,000 is due.");
+    expect(sent[0].text).not.toContain("Pay in My PG"); // the email says it all; My PG is only a button
+    expect(sent[0].text).toContain("Pay to (UPI ID): sunrise@upi");
+    expect(sent[0].html).toContain("sunrise@upi");
     expect(sent[0].text).toContain("https://neravupg.com/pay/tok");
     expect(notes[0]?.emailOk).toBe(true);
   });
