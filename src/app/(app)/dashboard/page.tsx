@@ -25,10 +25,10 @@ import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components
 import { WhatsAppIcon } from "@/components/icons";
 import { taskBoard } from "@/lib/tasks";
 import { HomeHero } from "@/components/home-tiles";
-import { TILE_KEYWORDS } from "@/lib/tile-keywords";
+import { PAGE_KEYWORDS, TILE_KEYWORDS } from "@/lib/tile-keywords";
 import { ownerScope } from "@/lib/scope";
 import { PropertyScope } from "@/components/property-scope";
-import { HomeTiles, type HomeTile, type HomePerson } from "@/components/home-tiles-grid";
+import { HomeTiles, type HomeTile, type HomePage, type HomePerson } from "@/components/home-tiles-grid";
 import { cashWithStaff } from "@/lib/cash";
 import { allowed } from "@/lib/permissions";
 import { moreFor } from "@/lib/nav-items";
@@ -195,7 +195,21 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   ];
   const tilesList = all.filter((x): x is HomeTile => !!x).map((x) => ({ ...x, keywords: TILE_KEYWORDS[x.id] ?? "" }));
   // Tenants for the search box: name, number and where they stay.
-  const people: HomePerson[] = view === "home" ? tenants.map((tn) => ({ id: tn.id, name: tn.name, phone: tn.phone, place: bedText(tn) })) : [];
+  // Tenants with dues show what they owe (the owner only), so "who owes" can list them.
+  const people: HomePerson[] = view === "home"
+    ? tenants.map((tn) => {
+        const due = isOwner ? (balances.get(tn.id)?.outstanding ?? 0) : 0;
+        return { id: tn.id, name: tn.name, phone: tn.phone, place: bedText(tn), ...(due > 0 ? { due, dueLabel: t("hsDueAmt", { amt: rupees(due) }) } : {}) };
+      })
+    : [];
+  // Every other page the person may open, so the search finds "electricity" or "reports" without going through More.
+  const tilePaths = new Set(tilesList.map((x) => x.href.split("?")[0]));
+  const pages: HomePage[] = view === "home"
+    ? [
+        ...moreFor(who).filter((n) => !tilePaths.has(n.href) && n.href !== "/more" && n.href !== "/dashboard").map((n) => ({ href: n.href, title: t(n.key), icon: n.icon as HomePage["icon"], keywords: PAGE_KEYWORDS[n.href] ?? "" })),
+        ...(isOwner || allowed(who, "tenants.manage") ? [{ href: "/tenants/new", title: t("qaAddTenant"), icon: "userplus" as HomePage["icon"], keywords: PAGE_KEYWORDS["/tenants/new"] }] : []),
+      ]
+    : [];
   let saved: string[] = [];
   try {
     saved = savedRow?.homeTiles ? (JSON.parse(savedRow.homeTiles) as string[]) : [];
@@ -262,8 +276,9 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <HomeTiles
         tiles={homeTiles}
         defaultOrder={DEFAULT_TILES}
-        labels={{ hint: t("hsMoveHint"), arranging: t("hsArranging"), done: t("hsDone"), reset: t("hsReset"), earlier: t("hsEarlier"), later: t("hsLater"), drag: t("hsDrag"), search: t("hsSearchAll"), tenants: t("navTenants"), noMatch: t("hsNoMatch"), allTenants: t("hsAllTenants") }}
+        labels={{ hint: t("hsMoveHint"), arranging: t("hsArranging"), done: t("hsDone"), reset: t("hsReset"), earlier: t("hsEarlier"), later: t("hsLater"), drag: t("hsDrag"), search: t("hsSearchAll"), tenants: t("navTenants"), noMatch: t("hsNoMatch"), allTenants: t("hsAllTenants"), pages: t("hsPagesTitle"), owes: t("hsOwesTitle"), clear: t("hsSearchClear") }}
         people={people}
+        pages={pages}
       />
         </>
       )}

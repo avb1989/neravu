@@ -4,29 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/nav";
 import type { NavIcon } from "@/lib/nav-items";
+import { matchPeople, owing, score, wantsDues } from "@/lib/home-search";
 
 export type HomeTile = { id: string; href: string; title: string; icon: NavIcon; status?: string; needs?: boolean; keywords?: string };
-export type HomePerson = { id: string; name: string; phone: string; place: string };
-
-/** Lower-case words a query is matched against: letters and digits in any script. */
-const words = (s: string) => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-/** How well a tile answers the query: every word typed must start a word of the tile (or sit inside one, 3+ letters). */
-function score(tile: HomeTile, q: string): number {
-  const qs = words(q);
-  if (!qs.length) return 0;
-  const title = words(tile.title);
-  const rest = words(`${tile.status ?? ""} ${tile.keywords ?? ""}`);
-  let total = 0;
-  for (const w of qs) {
-    const inTitle = title.some((t) => t.startsWith(w)) ? 3 : 0;
-    const inRest = rest.some((t) => t.startsWith(w)) ? 2 : w.length >= 3 && [...title, ...rest].some((t) => t.includes(w)) ? 1 : 0;
-    const best = Math.max(inTitle, inRest);
-    if (!best) return 0;
-    total += best;
-  }
-  return total;
-}
+export type HomePerson = { id: string; name: string; phone: string; place: string; due?: number; dueLabel?: string };
+/** A page that has no tile on Home but can be found by searching. */
+export type HomePage = { href: string; title: string; icon: NavIcon; keywords?: string };
 
 const HOLD_MS = 450;
 const MOVE_TOLERANCE = 10;
@@ -43,14 +26,24 @@ export function HomeTiles({
   tiles,
   defaultOrder,
   people = [],
+  pages = [],
   labels,
 }: {
   tiles: HomeTile[];
   defaultOrder: string[];
   people?: HomePerson[];
-  labels: { hint: string; arranging: string; done: string; reset: string; earlier: string; later: string; drag: string; search: string; tenants: string; noMatch: string; allTenants: string };
+  pages?: HomePage[];
+  labels: { hint: string; arranging: string; done: string; reset: string; earlier: string; later: string; drag: string; search: string; tenants: string; noMatch: string; allTenants: string; pages: string; owes: string; clear: string };
 }) {
   const [q, setQ] = useState("");
+  const searchBox = useRef<HTMLFormElement>(null);
+  // The box sits below the summary card: the first letter typed brings it to the top of the screen, so the answers are in view.
+  const hadQuery = useRef(false);
+  useEffect(() => {
+    const has = q.trim().length > 0;
+    if (has && !hadQuery.current) searchBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    hadQuery.current = has;
+  }, [q]);
   const byId = new Map(tiles.map((t) => [t.id, t]));
   const [order, setOrder] = useState<string[]>(tiles.map((t) => t.id));
   const [editing, setEditing] = useState(false);
@@ -167,64 +160,101 @@ export function HomeTiles({
   const shown = query
     ? grouped.map((id) => ({ id, s: score(byId.get(id)!, query) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.id)
     : grouped;
-  const qd = query.replace(/\s/g, "");
-  const ql = query.toLowerCase();
-  const found = query
-    ? people.filter((p) => p.name.toLowerCase().includes(ql) || (qd.length >= 3 && /^\d+$/.test(qd) && p.phone.includes(qd)) || p.place.toLowerCase().includes(ql)).slice(0, 5)
+  // Other pages that answer it (no tile of their own), tenants by name, room, bed or number, and, for "who owes", the tenants with dues.
+  const pageHits = query
+    ? pages.map((p) => ({ p, s: score(p, query) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 6).map((x) => x.p)
     : [];
+  // When a page answers better than any tile (for example "electricity"), it goes above the tiles.
+  const bestTile = query && shown.length ? Math.max(...shown.map((id) => score(byId.get(id)!, query))) : 0;
+  const bestPage = pageHits.length ? Math.max(...pageHits.map((x) => score(x, query))) : 0;
+  const pagesFirst = bestPage > bestTile;
+  const owes = query && wantsDues(query) ? owing(people) : [];
+  const found = query && !owes.length ? matchPeople(people, query) : [];
+  const nothing = !!query && shown.length === 0 && found.length === 0 && pageHits.length === 0 && owes.length === 0;
 
   return (
     <div className={editing ? "mb-3 pb-24" : "mb-3"}>
       {!editing && (
         <form
           role="search"
-          className="mb-3"
+          ref={searchBox}
+          className="mb-3 scroll-mt-20"
           data-testid="home-search"
           onSubmit={(e) => {
             e.preventDefault();
             // Enter opens the one clear answer: a single tile, else the first tenant, else the tenant list searched.
-            if (shown.length === 1) window.location.href = byId.get(shown[0])!.href;
+            if (shown.length === 1 && !pageHits.length) window.location.href = byId.get(shown[0])!.href;
+            else if (!shown.length && pageHits.length === 1 && !found.length) window.location.href = pageHits[0].href;
             else if (found.length) window.location.href = `/tenants/${found[0].id}`;
+            else if (owes.length) window.location.href = `/tenants/${owes[0].id}`;
+            else if (shown.length) window.location.href = byId.get(shown[0])!.href;
+            else if (pageHits.length) window.location.href = pageHits[0].href;
             else if (query) window.location.href = `/tenants?q=${encodeURIComponent(query)}`;
           }}
         >
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            className="input w-full"
-            placeholder={labels.search}
-            aria-label={labels.search}
-            enterKeyHint="search"
-            autoComplete="off"
-            data-testid="home-search-input"
-          />
+          <div className="relative">
+            <input
+              type="search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className="input w-full pr-11 [&::-webkit-search-cancel-button]:hidden"
+              placeholder={labels.search}
+              aria-label={labels.search}
+              enterKeyHint="search"
+              autoComplete="off"
+              data-testid="home-search-input"
+            />
+            {q && (
+              <button type="button" aria-label={labels.clear} data-testid="home-search-clear" className="absolute top-1/2 right-1 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-lg leading-none text-muted active:bg-canvas" onClick={() => setQ("")}>
+                ×
+              </button>
+            )}
+          </div>
         </form>
       )}
-      {query && found.length > 0 && (
-        <div className="card mb-3 p-2" data-testid="search-people">
-          <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{labels.tenants}</p>
+      {query && (owes.length > 0 || found.length > 0) && (
+        <div className="card mb-3 p-2" data-testid={owes.length ? "search-owes" : "search-people"}>
+          <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{owes.length ? labels.owes : labels.tenants}</p>
           <ul className="divide-y divide-line">
-            {found.map((p) => (
+            {(owes.length ? owes : found).map((p) => (
               <li key={p.id}>
                 <Link href={`/tenants/${p.id}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 active:bg-canvas">
                   <span className="min-w-0">
                     <span className="block truncate font-semibold text-brand-900">{p.name}</span>
                     <span className="block truncate text-xs text-muted">{p.place}</span>
                   </span>
-                  <span aria-hidden className="text-muted">›</span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    {p.dueLabel && <span className="rounded-full bg-marigold-100 px-2 py-0.5 text-xs font-bold text-marigold-700">{p.dueLabel}</span>}
+                    <span aria-hidden className="text-muted">›</span>
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
         </div>
       )}
-      {query && shown.length === 0 && found.length === 0 && (
+      {nothing && (
         <div className="card mb-3 p-4 text-sm" data-testid="search-none">
           <p className="text-muted">{labels.noMatch}</p>
           <Link href={`/tenants?q=${encodeURIComponent(query)}`} className="mt-2 inline-block font-semibold text-brand-700 underline">
             {labels.allTenants}
           </Link>
+        </div>
+      )}
+      {query && pagesFirst && pageHits.length > 0 && (
+        <div className="card mb-3 p-2" data-testid="search-pages">
+          <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{labels.pages}</p>
+          <ul className="divide-y divide-line">
+            {pageHits.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className="flex items-center gap-3 rounded-lg px-2 py-2.5 active:bg-canvas">
+                  <span className="shrink-0 text-brand-700"><Icon name={p.icon} className="h-6 w-6" /></span>
+                  <span className="min-w-0 flex-1 truncate font-semibold text-brand-900">{p.title}</span>
+                  <span aria-hidden className="text-muted">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       <div
@@ -293,6 +323,22 @@ export function HomeTiles({
           );
         })}
       </div>
+      {query && !pagesFirst && pageHits.length > 0 && (
+        <div className="card mt-3 p-2" data-testid="search-pages">
+          <p className="px-2 pt-1 pb-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{labels.pages}</p>
+          <ul className="divide-y divide-line">
+            {pageHits.map((p) => (
+              <li key={p.href}>
+                <Link href={p.href} className="flex items-center gap-3 rounded-lg px-2 py-2.5 active:bg-canvas">
+                  <span className="shrink-0 text-brand-700"><Icon name={p.icon} className="h-6 w-6" /></span>
+                  <span className="min-w-0 flex-1 truncate font-semibold text-brand-900">{p.title}</span>
+                  <span aria-hidden className="text-muted">›</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {!editing && !query && <p className="mt-2 text-center text-xs text-muted" data-testid="arrange-hint">{labels.hint}</p>}
       {editing && (
         // Always within reach, wherever the page is scrolled: one button finishes.
