@@ -21,6 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { owner, role, roles, staff } = await requireActor();
   const isOwner = role === "OWNER";
   const { t, lang } = await getT();
+  const pushKey = await vapidPublicKey();
   const notes = await buildNotifications({ ownerId: owner.id, isOwner, staffId: staff?.id, lang });
   const large = (await cookies()).get("neravu_text")?.value === "lg";
   return (
@@ -57,14 +58,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items={moreFor({ owner: isOwner, roles })}
         right={
           <>
-            <NotificationTray notes={notes} pushKey={vapidPublicKey()} />
+            <NotificationTray notes={notes} pushKey={pushKey} />
             <LanguageButton />
           </>
         }
       />
       <main className="mx-auto max-w-[100rem] px-4 pt-4 pb-24 sm:px-6 sm:pt-6 lg:px-8 lg:pt-10 lg:pb-12">
         <div className="no-print mb-4 hidden items-center justify-end gap-3 lg:flex">
-          <NotificationTray notes={notes} pushKey={vapidPublicKey()} />
+          <NotificationTray notes={notes} pushKey={pushKey} />
           <TextSizeToggle large={large} />
         </div>
         {isOwner && !owner.phoneKey && (

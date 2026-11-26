@@ -29,7 +29,7 @@ export async function sendBulkAnnouncement(input: {
   const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   const waOn = whatsappConfigured();
-  if (!waOn && !pushConfigured()) return { error: t("waErrNotConnected") };
+  if (!waOn && !(await pushConfigured())) return { error: t("waErrNotConnected") };
   if (isQuietHours()) return { error: t("waErrQuiet") };
   if (await tooMany(`wa-bulk:${owner.id}`, 3, 60 * 60 * 1000)) return { error: t("waErrTooMany") };
 

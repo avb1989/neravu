@@ -90,7 +90,7 @@ export type RunSummary = { planned: number; sent: number; failed: number; stoppe
 export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
   return inFlow("rent-reminder", async () => {
   const waOn = whatsappConfigured();
-  if (!waOn && !pushConfigured()) return { planned: 0, sent: 0, failed: 0, stopped: "WhatsApp is not connected" };
+  if (!waOn && !(await pushConfigured())) return { planned: 0, sent: 0, failed: 0, stopped: "WhatsApp is not connected" };
   // Never message people at night, whoever starts the run.
   if (isQuietHours()) return { planned: 0, sent: 0, failed: 0, stopped: "Quiet hours (9 pm - 8 am)" };
   const plan = (await buildPlan(owner)).slice(0, MAX_PER_OWNER);

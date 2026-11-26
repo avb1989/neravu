@@ -7,7 +7,7 @@ import { tooMany } from "@/lib/throttle";
 /** "Send a test": one alert to the phone that asks, so the person can see that it works. */
 export async function POST(req: Request) {
   if (await tooMany("push-test", 8, 60 * 60 * 1000)) return NextResponse.json({ error: "rate" }, { status: 429 });
-  if (!pushConfigured()) return NextResponse.json({ error: "off" }, { status: 503 });
+  if (!(await pushConfigured())) return NextResponse.json({ error: "off" }, { status: 503 });
   const body = (await req.json().catch(() => ({}))) as { endpoint?: unknown; lang?: unknown };
   if (typeof body.endpoint !== "string") return NextResponse.json({ error: "bad" }, { status: 400 });
   const sub = await db.pushSubscription.findUnique({ where: { endpoint: body.endpoint }, select: { id: true, endpoint: true, p256dh: true, auth: true } });

@@ -1,4 +1,5 @@
 import "server-only";
+import { generateKeyPairSync } from "node:crypto";
 import * as webpush from "web-push";
 import { db } from "./db";
 import { asLang, makeT, type Lang, type MsgKey, type TFn } from "./i18n";
@@ -10,14 +11,50 @@ import { payTokens } from "./paylink";
  * ("Messages" in My PG) and sent as a push alert to every phone that agreed to alerts. WhatsApp (and soon email) work alongside it. Nothing here
  * ever throws: an alert that cannot be sent must not break the payment, the receipt or the repair it is about.
  */
-export const pushConfigured = () => !!process.env.VAPID_PUBLIC_KEY && !!process.env.VAPID_PRIVATE_KEY;
-export const vapidPublicKey = () => process.env.VAPID_PUBLIC_KEY ?? "";
+type VapidKeys = { pub: string; priv: string };
+let keys: VapidKeys | null = null;
+
+const b64url = (b: Buffer) => b.toString("base64url");
+
+/**
+ * The keys that sign our alerts. Nobody has to make or paste them: the first time they are needed Neravu makes a pair and keeps it in the database,
+ * and every server uses that same pair. (Keys set as VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY win, for anyone who wants to bring their own.)
+ * Changing the keys later would stop every phone's alerts until the person turns them on again, so the saved pair is never replaced.
+ */
+export async function vapidKeys(): Promise<VapidKeys | null> {
+  if (keys) return keys;
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) return (keys = { pub: process.env.VAPID_PUBLIC_KEY, priv: process.env.VAPID_PRIVATE_KEY });
+  try {
+    const read = async () => {
+      const rows = await db.appKey.findMany({ where: { name: { in: ["vapid-public", "vapid-private"] } } });
+      const pub = rows.find((r) => r.name === "vapid-public")?.value;
+      const priv = rows.find((r) => r.name === "vapid-private")?.value;
+      return pub && priv ? { pub, priv } : null;
+    };
+    let found = await read();
+    if (!found) {
+      const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+      const pj = publicKey.export({ format: "jwk" });
+      const kj = privateKey.export({ format: "jwk" });
+      const pub = b64url(Buffer.concat([Buffer.from([4]), Buffer.from(pj.x!, "base64url"), Buffer.from(pj.y!, "base64url")]));
+      await db.appKey.createMany({ data: [{ name: "vapid-public", value: pub }, { name: "vapid-private", value: kj.d! }], skipDuplicates: true });
+      found = await read(); // if two servers raced, both read the pair that won
+    }
+    if (found) keys = found;
+    return found;
+  } catch {
+    return null;
+  }
+}
+export const pushConfigured = async () => !!(await vapidKeys());
+export const vapidPublicKey = async () => (await vapidKeys())?.pub ?? "";
 
 let ready = false;
-function setup(): boolean {
-  if (!pushConfigured()) return false;
+async function setup(): Promise<boolean> {
+  const k = await vapidKeys();
+  if (!k) return false;
   if (!ready) {
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "mailto:hello@neravupg.com", process.env.VAPID_PUBLIC_KEY!, process.env.VAPID_PRIVATE_KEY!);
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "mailto:hello@neravupg.com", k.pub, k.priv);
     ready = true;
   }
   return true;
@@ -44,7 +81,7 @@ type Payload = { title: string; body: string; url?: string; tag?: string };
 
 /** Send one payload to some phones. Phones that have gone (the person cleared the browser, or removed the app) are forgotten. */
 export async function pushTo(subs: Sub[], payload: Payload): Promise<{ tried: number; ok: number }> {
-  if (!subs.length || !setup()) return { tried: 0, ok: 0 };
+  if (!subs.length || !(await setup())) return { tried: 0, ok: 0 };
   const data = JSON.stringify({ ...payload, body: payload.body.slice(0, 400) });
   const results = await Promise.allSettled(
     subs.map(async (s) => {
@@ -105,7 +142,7 @@ export async function notifyTenant(o: { ownerId: string; tenantId: string; flow:
  */
 export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: TFn, origin: string) => string; path?: string }): Promise<{ pushed: number }> {
   try {
-    if (!pushConfigured()) return { pushed: 0 };
+    if (!(await pushConfigured())) return { pushed: 0 };
     const subs = await db.pushSubscription.findMany({ where: { ownerId: o.ownerId, audience: "TEAM" }, select: { id: true, endpoint: true, p256dh: true, auth: true, staffId: true } });
     if (!subs.length) return { pushed: 0 };
     const [owner, staff, origin] = await Promise.all([
