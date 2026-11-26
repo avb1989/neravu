@@ -25,6 +25,19 @@ async function sendVerification(owner: { id: string; name: string; email: string
   });
 }
 
+/** Settings, Email: send the owner a test email, so they can see that email works before real tenants depend on it. */
+export async function sendTestEmail(): Promise<FormState> {
+  const owner = await currentOwner();
+  if (!owner) return { error: "Not signed in" };
+  const { t } = await getT();
+  if (!emailEnabled()) return { error: t("emTileOff") };
+  if (!owner.email) return { error: t("emTestNoAddress") };
+  if (await tooMany(`test-mail:${owner.id}`, 5, 60 * 60 * 1000)) return { error: t("waErrTooMany") };
+  const ot = makeT(asLang(owner.language) as Lang);
+  const ok = await sendEmail({ to: owner.email, subject: ot("emTestSubject"), text: ot("emTestBody") });
+  return ok ? { ok: t("emTestSent", { email: owner.email }), at: Date.now() } : { error: t("emTestFail") };
+}
+
 /** Used by signup: fire and forget, never blocks account creation. */
 export async function sendVerificationEmail(owner: { id: string; name: string; email: string; language: string }) {
   if (!emailEnabled()) return;

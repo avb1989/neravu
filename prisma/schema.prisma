@@ -1214,6 +1214,8 @@ model Notification {
   // How many phones it was sent to, and how many accepted it
   pushTried  Int       @default(0)
   pushOk     Int       @default(0)
+  // Was it also sent as an email (the tenant has an email address and email is switched on)
+  emailOk    Boolean   @default(false)
 
   @@index([tenantId, createdAt])
   @@index([ownerId, createdAt])

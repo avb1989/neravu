@@ -5,6 +5,8 @@ import { db } from "./db";
 import { asLang, makeT, type Lang, type MsgKey, type TFn } from "./i18n";
 import { appOrigin } from "./url";
 import { payTokens } from "./paylink";
+import { emailEnabled, sendEmail } from "./email";
+import { tooManyKey } from "./throttle";
 
 /**
  * The notification core. Anything Neravu tells a tenant (or tells the team about something a tenant did) goes through here: it is written down
@@ -120,7 +122,7 @@ export async function tenantUrl(ownerId: string, tenantId: string, tile?: string
  */
 export async function notifyTenant(o: { ownerId: string; tenantId: string; flow: string; body: string; url?: string; lang?: Lang }): Promise<{ pushed: number }> {
   try {
-    const tn = await db.tenant.findFirst({ where: { id: o.tenantId, ownerId: o.ownerId }, select: { language: true, owner: { select: { language: true } } } });
+    const tn = await db.tenant.findFirst({ where: { id: o.tenantId, ownerId: o.ownerId }, select: { language: true, email: true, owner: { select: { language: true, name: true, businessName: true } } } });
     if (!tn) return { pushed: 0 };
     const lang = o.lang ?? asLang(tn.language ?? tn.owner.language);
     const title = flowTitle(o.flow, lang);
@@ -128,7 +130,15 @@ export async function notifyTenant(o: { ownerId: string; tenantId: string; flow:
     const note = await db.notification.create({ data: { ownerId: o.ownerId, tenantId: o.tenantId, flow: o.flow, title, body: o.body.slice(0, 600), url: url ?? null } });
     const subs = await db.pushSubscription.findMany({ where: { tenantId: o.tenantId, audience: "TENANT" }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
     const r = await pushTo(subs, { title, body: o.body, url, tag: o.flow });
-    if (r.tried) await db.notification.update({ where: { id: note.id }, data: { pushTried: r.tried, pushOk: r.ok } }).catch(() => undefined);
+    // The same message by email, for tenants who gave an email address.
+    let emailOk = false;
+    if (tn.email && emailEnabled()) {
+      const t = makeT(lang);
+      const pg = tn.owner.businessName ?? tn.owner.name;
+      const text = [o.body, url ? t("ntEmailOpen", { url }) : "", t("ntEmailFoot", { pg })].filter(Boolean).join("\n\n");
+      emailOk = await sendEmail({ to: tn.email, subject: `${title} · ${pg}`, text });
+    }
+    if (r.tried || emailOk) await db.notification.update({ where: { id: note.id }, data: { pushTried: r.tried, pushOk: r.ok, emailOk } }).catch(() => undefined);
     return { pushed: r.ok };
   } catch (e) {
     console.error("Notify tenant failed:", (e as Error).message);
@@ -142,14 +152,20 @@ export async function notifyTenant(o: { ownerId: string; tenantId: string; flow:
  */
 export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: TFn, origin: string) => string; path?: string }): Promise<{ pushed: number }> {
   try {
-    if (!(await pushConfigured())) return { pushed: 0 };
-    const subs = await db.pushSubscription.findMany({ where: { ownerId: o.ownerId, audience: "TEAM" }, select: { id: true, endpoint: true, p256dh: true, auth: true, staffId: true } });
-    if (!subs.length) return { pushed: 0 };
     const [owner, staff, origin] = await Promise.all([
-      db.owner.findUnique({ where: { id: o.ownerId }, select: { language: true } }),
+      db.owner.findUnique({ where: { id: o.ownerId }, select: { language: true, email: true } }),
       db.staff.findMany({ where: { ownerId: o.ownerId, active: true }, select: { id: true, language: true } }),
       appOrigin().catch(() => process.env.APP_URL ?? ""),
     ]);
+    // An email to the owner too (the team list has no email addresses yet). At most one per kind of alert every 15 minutes, so a busy day is not a flood.
+    if (owner?.email && emailEnabled() && !tooManyKey(`team-mail:${o.ownerId}:${o.flow}`, 1, 15 * 60 * 1000)) {
+      const ot = makeT(asLang(owner.language));
+      const link = o.path && origin ? `\n\n${origin}${o.path}` : "";
+      await sendEmail({ to: owner.email, subject: flowTitle(o.flow, asLang(owner.language)), text: o.text(ot, origin) + link });
+    }
+    if (!(await pushConfigured())) return { pushed: 0 };
+    const subs = await db.pushSubscription.findMany({ where: { ownerId: o.ownerId, audience: "TEAM" }, select: { id: true, endpoint: true, p256dh: true, auth: true, staffId: true } });
+    if (!subs.length) return { pushed: 0 };
     const langOf = new Map(staff.map((s) => [s.id, asLang(s.language ?? owner?.language)]));
     const active = new Set(staff.map((s) => s.id));
     let pushed = 0;

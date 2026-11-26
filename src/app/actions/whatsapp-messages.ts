@@ -10,6 +10,7 @@ import { getT } from "@/lib/i18n/server";
 import { isQuietHours } from "@/lib/dates";
 import { tooMany } from "@/lib/throttle";
 import { sendTemplate, templateNames, whatsappConfigured } from "@/lib/whatsapp";
+import { emailEnabled } from "@/lib/email";
 import { notifyTenant, pushConfigured, tenantUrl } from "@/lib/notify";
 import { inFlow } from "@/lib/wa-flow-context";
 
@@ -29,7 +30,7 @@ export async function sendBulkAnnouncement(input: {
   const owner = await requireCap("messaging.manage");
   const { t } = await getT();
   const waOn = whatsappConfigured();
-  if (!waOn && !(await pushConfigured())) return { error: t("waErrNotConnected") };
+  if (!waOn && !emailEnabled() && !(await pushConfigured())) return { error: t("waErrNotConnected") };
   if (isQuietHours()) return { error: t("waErrQuiet") };
   if (await tooMany(`wa-bulk:${owner.id}`, 3, 60 * 60 * 1000)) return { error: t("waErrTooMany") };
 
