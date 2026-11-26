@@ -2,14 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/client";
+import { enablePush, pushSupport } from "@/lib/push-client";
 
 type State = "checking" | "unsupported" | "needsHome" | "off" | "denied" | "on" | "busy";
-
-const b64 = (s: string) => {
-  const pad = "=".repeat((4 - (s.length % 4)) % 4);
-  const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-};
 
 /**
  * "Get alerts on this phone": asks the browser's permission, signs this phone up with the server, and lets the person send themselves a test or
@@ -22,35 +17,14 @@ export function PushPrompt({ publicKey, token, audience }: { publicKey: string; 
   const [msg, setMsg] = useState("");
 
   useEffect(() => {
-    (async () => {
-      if (!publicKey) return setState("unsupported");
-      const iphone = /iPad|iPhone|iPod/.test(navigator.userAgent);
-      const home = window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone;
-      if (iphone && !home) return setState("needsHome");
-      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setState("unsupported");
-      if (Notification.permission === "denied") return setState("denied");
-      try {
-        const reg = await navigator.serviceWorker.getRegistration("/");
-        const sub = await reg?.pushManager.getSubscription();
-        setState(sub && Notification.permission === "granted" ? "on" : "off");
-      } catch {
-        setState("off");
-      }
-    })();
+    pushSupport(publicKey).then(setState);
   }, [publicKey]);
 
   async function turnOn() {
     setMsg("");
     setState("busy");
     try {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") return setState(perm === "denied" ? "denied" : "off");
-      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-      await navigator.serviceWorker.ready;
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(publicKey) }));
-      const res = await fetch("/api/push/subscribe", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subscription: sub.toJSON(), token }) });
-      if (!res.ok) throw new Error("subscribe");
-      setState("on");
+      setState(await enablePush(publicKey, token));
     } catch {
       setState("off");
       setMsg(t("netError"));
