@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Field } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 import { login, logout } from "@/app/actions/auth";
 import { currentActor } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
@@ -51,7 +52,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <input className="input" name="name" autoComplete="name" autoCapitalize="words" required minLength={2} />
         </Field>
         <Field label={t("password")}>
-          <input className="input" name="password" type="password" autoComplete="current-password" required />
+          <PasswordInput name="password" autoComplete="current-password" required />
         </Field>
       </ActionForm>
       <p className="mt-4 rounded-lg bg-canvas px-3 py-2 text-sm text-muted">{t("loginStaffNote")}</p>

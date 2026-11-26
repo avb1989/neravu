@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { Card, Field } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 import { resetPassword } from "@/app/actions/account";
 import { peekToken } from "@/lib/auth-tokens";
 import { getT } from "@/lib/i18n/server";
@@ -25,10 +26,10 @@ export default async function ResetPasswordPage({ params }: { params: Promise<{ 
       <h1 className="mb-4 text-lg font-semibold text-brand-900">{t("resetTitle")}</h1>
       <ActionForm action={resetPassword.bind(null, token)} submitLabel={t("resetSave")} submitClassName="btn-primary w-full">
         <Field label={t("resetNewPw")} hint={t("passwordHint")}>
-          <input className="input" name="password" type="password" autoComplete="new-password" minLength={8} required />
+          <PasswordInput name="password" autoComplete="new-password" minLength={8} required />
         </Field>
         <Field label={t("resetConfirm")}>
-          <input className="input" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
+          <PasswordInput name="confirm" autoComplete="new-password" minLength={8} required />
         </Field>
       </ActionForm>
     </Card>

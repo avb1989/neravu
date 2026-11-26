@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PasswordInput } from "@/components/password-input";
 import { currentAdmin } from "@/lib/admin-auth";
 import { adminSignIn } from "@/app/actions/admin";
 import { ActionForm } from "@/components/action-form";
@@ -22,7 +23,7 @@ export default async function AdminLoginPage() {
           </label>
           <label className="block">
             <span className="label">Password</span>
-            <input name="password" type="password" className="input" autoComplete="current-password" required data-testid="admin-password" />
+            <PasswordInput name="password" autoComplete="current-password" required data-testid="admin-password" showLabel="Show password" hideLabel="Hide password" />
           </label>
         </ActionForm>
       </div>
