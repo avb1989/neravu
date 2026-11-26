@@ -91,20 +91,30 @@ export async function fillDemo(db: Db, ownerId: string) {
     }
   }
 
-  // A spare room in the first property: empty beds for the sample "already live here" forms below.
-  const extra = await db.room.create({
-    data: {
-      propertyId: beds[0].propertyId,
-      number: "301",
-      floor: "3",
-      sharing: 3,
-      rent: 8000,
-      beds: { create: bedLabels(3).map((label) => ({ label })) },
-    },
-    include: { beds: true },
-  });
-  for (const b of extra.beds)
-    beds.push({ id: b.id, propertyId: beds[0].propertyId, rent: 8000 });
+  // Spare rooms for the sample "already live here" forms below: 10 rooms of 3 beds in the men's PG and 7 in the women's hostel.
+  const spare: { propertyId: string; rent: number; bedIds: string[] }[] = [];
+  const sparePlan: [number, string, number[]][] = [
+    [0, "3", [301, 302, 303, 304, 305, 306, 307, 308, 309, 310]],
+    [1, "2", [1, 2, 3, 4, 5, 6, 7]],
+  ];
+  for (const [pi, floor, nums] of sparePlan) {
+    const propertyId = pi === 0 ? beds[0].propertyId : beds[8].propertyId;
+    for (const [k, n] of nums.entries()) {
+      const rent = [7500, 8000, 8500, 7000][k % 4];
+      const room = await db.room.create({
+        data: {
+          propertyId,
+          number: pi === 0 ? String(n) : `C${n}`,
+          floor,
+          sharing: 3,
+          rent,
+          beds: { create: bedLabels(3).map((label) => ({ label })) },
+        },
+        include: { beds: true },
+      });
+      spare.push({ propertyId, rent, bedIds: room.beds.map((x) => x.id) });
+    }
+  }
 
   const now = today();
   const people: [
@@ -499,136 +509,160 @@ export async function fillDemo(db: Db, ownerId: string) {
       emergencyPhone: "9811100000",
     },
   });
-  // Current tenants who filled the "already live here" form and wait for the manager: some clean, some that need a closer look.
-  const claimBase = {
-    ownerId,
-    existing: true,
-    agreementAt: addDays(now, -2),
-    agreementDays: 30,
-    language: "en",
-  } as const;
+  // 50 current tenants filed the "already live here" form today: half are clean, half need a closer look (a mix of anomalies).
   const hex = () =>
     Array.from(
       { length: 32 },
       () => "0123456789abcdef"[Math.floor(Math.random() * 16)],
     ).join("");
-  const samples: {
-    name: string;
-    phone: string;
-    gender: "MALE" | "FEMALE";
-    bed: number;
-    ago: number;
-    rent: number;
-    deposit: number;
-    id: string | null;
-    leaveIn?: number;
-  }[] = [
-    {
-      name: "Anil Menon",
-      phone: "9845011201",
-      gender: "MALE",
-      bed: 3,
-      ago: 330,
-      rent: 7500,
-      deposit: 15000,
-      id: "XXXX XXXX 5101",
-    },
-    {
-      name: "Bhaskar Rao",
-      phone: "9845011202",
-      gender: "MALE",
-      bed: 6,
-      ago: 210,
-      rent: 9000,
-      deposit: 18000,
-      id: "XXXX XXXX 5102",
-    },
-    {
-      name: "Farah Sheikh",
-      phone: "9822011203",
-      gender: "FEMALE",
-      bed: 11,
-      ago: 400,
-      rent: 8500,
-      deposit: 17000,
-      id: "XXXX XXXX 5103",
-      leaveIn: 45,
-    },
-    {
-      name: "Chetan Iyer",
-      phone: "9845011204",
-      gender: "MALE",
-      bed: 15,
-      ago: 160,
-      rent: 6500,
-      deposit: 13000,
-      id: "XXXX XXXX 5104",
-    },
-    {
-      name: "Deepak Nair",
-      phone: "9845011205",
-      gender: "MALE",
-      bed: 16,
-      ago: 95,
-      rent: 8000,
-      deposit: 0,
-      id: "XXXX XXXX 5105",
-    },
-    {
-      name: "Eshwar Pillai",
-      phone: "9845011206",
-      gender: "MALE",
-      bed: 17,
-      ago: 500,
-      rent: 8000,
-      deposit: 16000,
-      id: "XXXX XXXX 4000",
-    },
-    {
-      name: "Gauri Kulkarni",
-      phone: "9822011207",
-      gender: "FEMALE",
-      bed: 13,
-      ago: -20,
-      rent: 7000,
-      deposit: 14000,
-      id: null,
-    },
-    {
-      name: "Hema Reddy",
-      phone: "9845011122",
-      gender: "FEMALE",
-      bed: 14,
-      ago: 280,
-      rent: 7000,
-      deposit: 14000,
-      id: "XXXX XXXX 5108",
-    },
+  const men = [
+    "Anil Menon",
+    "Bhaskar Rao",
+    "Chetan Iyer",
+    "Deepak Nair",
+    "Eshwar Pillai",
+    "Girish Kamath",
+    "Harish Gowda",
+    "Imtiaz Ali",
+    "Jayant Shetty",
+    "Kiran Bhat",
+    "Lokesh Reddy",
+    "Mahesh Naik",
+    "Naveen Kumar",
+    "Omkar Patil",
+    "Pranav Joshi",
+    "Qasim Khan",
+    "Rakesh Hegde",
+    "Sandeep Rao",
+    "Tarun Nambiar",
+    "Umesh Gowda",
+    "Vinay Acharya",
+    "Wasim Sheikh",
+    "Yash Malhotra",
+    "Zubin Dsouza",
+    "Akash Shenoy",
+    "Basavaraj Hiremath",
+    "Chirag Mehta",
+    "Dev Kapoor",
+    "Ethan Fernandes",
+    "Faisal Ahmed",
   ];
-  for (const x of samples) {
-    const bed = beds[x.bed];
+  const women = [
+    "Farah Sheikh",
+    "Gauri Kulkarni",
+    "Hema Reddy",
+    "Ishita Rao",
+    "Jyoti Nair",
+    "Kavya Shetty",
+    "Lakshmi Iyer",
+    "Meera Patil",
+    "Nandini Bhat",
+    "Oviya Kumar",
+    "Pooja Hegde",
+    "Radhika Joshi",
+    "Sana Khan",
+    "Tanvi Desai",
+    "Uma Maheshwari",
+    "Vidya Naik",
+    "Wafa Siddiqui",
+    "Yamini Rao",
+    "Zoya Ansari",
+    "Aditi Kamath",
+  ];
+  // Anomaly kinds, dealt out to 25 of the 50 forms.
+  const kinds = [
+    "rent",
+    "rent",
+    "rent",
+    "rent",
+    "rent",
+    "deposit",
+    "deposit",
+    "deposit",
+    "deposit",
+    "deposit",
+    "dupId",
+    "dupId",
+    "dupId",
+    "dupId",
+    "dupPhone",
+    "dupPhone",
+    "dupPhone",
+    "dupPhone",
+    "idSince",
+    "idSince",
+    "idSince",
+    "idSince",
+    "old",
+    "old",
+    "old",
+  ] as const;
+  const bedPool = spare.flatMap((r) =>
+    r.bedIds.map((id) => ({ id, propertyId: r.propertyId, rent: r.rent })),
+  );
+  const menBeds = bedPool.filter((b) => b.propertyId === beds[0].propertyId);
+  const womenBeds = bedPool.filter((b) => b.propertyId !== beds[0].propertyId);
+  const existingPhones = [
+    "9845011122",
+    "9845011123",
+    "9845011124",
+    "9845011125",
+    "9822011128",
+    "9822011129",
+    "9822011130",
+    "9822011131",
+  ];
+  let m = 0;
+  let w = 0;
+  for (let n = 0; n < 50; n++) {
+    const man = n % 5 < 3; // 30 men, 20 women
+    const name = man ? men[m] : women[w];
+    const bed = man ? menBeds[m++] : womenBeds[w++];
+    const anomaly = n % 2 === 1 ? kinds[(n - 1) / 2] : null; // every second form (25 of 50)
+    let rent = bed.rent;
+    let deposit = bed.rent * 2;
+    let idNumber: string | null = `XXXX XXXX ${6000 + n}`;
+    let phone = `97000${String(10000 + n)}`;
+    let ago = 60 + ((n * 37) % 640);
+    if (anomaly === "rent")
+      rent = bed.rent - [1000, 1500, 500, 2000, 1000][(n >> 1) % 5];
+    if (anomaly === "deposit") deposit = (n >> 1) % 2 ? 0 : bed.rent * 9;
+    if (anomaly === "dupId")
+      idNumber = `XXXX XXXX ${4000 + (((n - 1) / 2) % 10) * 37}`;
+    if (anomaly === "dupPhone")
+      phone = existingPhones[((((n - 1) / 2) % 8) + 8) % 8];
+    if (anomaly === "idSince") {
+      idNumber = null;
+      ago = -15;
+    }
+    if (anomaly === "old") ago = 4200;
     await db.joinRequest.create({
       data: {
-        ...claimBase,
+        ownerId,
+        existing: true,
+        agreementAt: now,
+        agreementDays: 30,
+        language: "en",
         propertyId: bed.propertyId,
         bedId: bed.id,
-        name: x.name,
-        phone: x.phone,
-        gender: x.gender,
-        idType: x.id ? "Aadhaar" : null,
-        idNumber: x.id,
+        name,
+        phone,
+        gender: man ? "MALE" : "FEMALE",
+        idType: idNumber ? "Aadhaar" : null,
+        idNumber,
         occupation: "Working professional",
-        moveInDate: addDays(now, -x.ago),
-        claimedRent: x.rent,
-        claimedDeposit: x.deposit,
+        moveInDate: addDays(now, -ago),
+        claimedRent: rent,
+        claimedDeposit: deposit,
         payToken: hex(),
-        ...(x.leaveIn
+        // A few who plan to leave soon.
+        ...(n % 17 === 0
           ? {
-              leaveDate: addDays(now, x.leaveIn),
+              leaveDate: addDays(now, 40 + n),
               leaveNote: "Moving to my home town",
             }
           : {}),
-        createdAt: addDays(now, -1),
+        createdAt: new Date(Date.now() - (50 - n) * 7 * 60 * 1000),
       },
     });
   }
