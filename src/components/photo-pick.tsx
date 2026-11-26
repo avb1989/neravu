@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { DropZone } from "@/components/drop-zone";
 import { useT } from "@/lib/i18n/client";
 import { shrinkImage } from "@/lib/image";
 
@@ -12,17 +13,12 @@ export function PhotoPick({ name, label, testid, onPick }: { name: string; label
   const [busy, setBusy] = useState(false);
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => ref.current?.click()}
-        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-line bg-canvas p-2 text-sm font-semibold text-brand-900"
-      >
+      <DropZone kind="button" compact onClick={() => ref.current?.click()} title={busy ? t("clReading") : img ? t("mtPhotoChange") : label}>
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`data:image/jpeg;base64,${img}`} alt="" className="h-14 w-20 rounded-lg object-cover" />
+          <img src={`data:image/jpeg;base64,${img}`} alt="" className="mt-2 h-14 w-20 rounded-lg object-cover" />
         ) : null}
-        <span>{busy ? t("clReading") : img ? t("mtPhotoChange") : label}</span>
-      </button>
+      </DropZone>
       <input
         ref={ref}
         type="file"

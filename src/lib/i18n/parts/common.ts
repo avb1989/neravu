@@ -15,6 +15,7 @@ export const common = {
   mobile: { en: "Mobile", kn: "ಮೊಬೈಲ್", te: "మొబైల్", hi: "मोबाइल" },
   mobileOptional: { en: "Mobile (optional)", kn: "ಮೊಬೈಲ್ (ಐಚ್ಛಿಕ)", te: "మొబైల్ (ఐచ్ఛికం)", hi: "मोबाइल (ज़रूरी नहीं)" },
   email: { en: "Email", kn: "ಇಮೇಲ್", te: "ఇమెయిల్", hi: "ईमेल" },
+  fdChange: { en: "Change file", kn: "ಫೈಲ್ ಬದಲಿಸಿ", te: "ఫైల్ మార్చండి", hi: "फ़ाइल बदलें" },
   pwShow: { en: "Show password", kn: "ಪಾಸ್‌ವರ್ಡ್ ತೋರಿಸಿ", te: "పాస్‌వర్డ్ చూపించండి", hi: "पासवर्ड दिखाएँ" },
   pwHide: { en: "Hide password", kn: "ಪಾಸ್‌ವರ್ಡ್ ಮರೆಮಾಡಿ", te: "పాస్‌వర్డ్ దాచండి", hi: "पासवर्ड छिपाएँ" },
   password: { en: "Password", kn: "ಪಾಸ್‌ವರ್ಡ್", te: "పాస్‌వర్డ్", hi: "पासवर्ड" },
