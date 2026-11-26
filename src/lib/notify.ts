@@ -121,7 +121,7 @@ export async function tenantUrl(ownerId: string, tenantId: string, tile?: string
  * Tell a tenant something: kept as a message in My PG, and pushed to every phone of theirs that has alerts on. `body` is the text in the tenant's
  * language (the same words the WhatsApp message carries). Returns how many phones got it.
  */
-export async function notifyTenant(o: { ownerId: string; tenantId: string; flow: string; body: string; url?: string; lang?: Lang; facts?: EmailFact[]; emailLead?: string }): Promise<{ pushed: number }> {
+export async function notifyTenant(o: { ownerId: string; tenantId: string; flow: string; body: string; url?: string; lang?: Lang; facts?: EmailFact[]; emailLead?: string; attachments?: { filename: string; content: Buffer }[] }): Promise<{ pushed: number }> {
   try {
     const tn = await db.tenant.findFirst({ where: { id: o.tenantId, ownerId: o.ownerId }, select: { language: true, email: true, owner: { select: { language: true, name: true, businessName: true } } } });
     if (!tn) return { pushed: 0 };
@@ -138,7 +138,7 @@ export async function notifyTenant(o: { ownerId: string; tenantId: string; flow:
       const pg = tn.owner.businessName ?? tn.owner.name;
       // Everything they need is in the email (the message and the facts); My PG is a button for anyone who wants more.
       const mail = renderEmail({ pg, lead: o.emailLead ?? o.body, facts: o.facts, url, buttonLabel: t("ntEmailBtn"), openLine: url ? t("ntEmailOpen", { url }) : undefined, footer: t("ntEmailFoot", { pg }) });
-      emailOk = await sendEmail({ to: tn.email, subject: `${title} · ${pg}`, text: mail.text, html: mail.html });
+      emailOk = await sendEmail({ to: tn.email, subject: `${title} · ${pg}`, text: mail.text, html: mail.html, attachments: o.attachments });
     }
     if (r.tried || emailOk) await db.notification.update({ where: { id: note.id }, data: { pushTried: r.tried, pushOk: r.ok, emailOk } }).catch(() => undefined);
     return { pushed: r.ok };

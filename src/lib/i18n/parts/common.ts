@@ -61,6 +61,7 @@ export const common = {
   efManager: { en: "Call the manager", kn: "ಮ್ಯಾನೇಜರ್‌ಗೆ ಕರೆ ಮಾಡಿ", te: "మేనేజర్‌కు కాల్ చేయండి", hi: "मैनेजर को कॉल करें" },
   efPaidOn: { en: "Paid on", kn: "ಕೊಟ್ಟ ದಿನ", te: "చెల్లించిన తేదీ", hi: "दी गई तारीख" },
   efBalance: { en: "Balance", kn: "ಬಾಕಿ", te: "బ్యాలెన్స్", hi: "बैलेंस" },
+  ntEmailPdf: { en: "Your receipt is attached as a PDF.", kn: "ನಿಮ್ಮ Receipt ಅನ್ನು PDF ಆಗಿ ಲಗತ್ತಿಸಲಾಗಿದೆ.", te: "మీ Receipt PDF గా జత చేశాం.", hi: "आपकी Receipt PDF के रूप में जुड़ी है।" },
   ntNotNow: { en: "Not now", kn: "ಈಗ ಬೇಡ", te: "ఇప్పుడు వద్దు", hi: "अभी नहीं" },
   ntInboxTitle: { en: "Messages from your PG", kn: "ನಿಮ್ಮ PG ಯ ಸಂದೇಶಗಳು", te: "మీ PG సందేశాలు", hi: "आपके PG के संदेश" },
   ntInboxNone: { en: "Nothing yet.", kn: "ಇನ್ನೂ ಏನೂ ಇಲ್ಲ.", te: "ఇంకా ఏమీ లేవు.", hi: "अभी कुछ नहीं।" },
