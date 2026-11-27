@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { DropZone } from "@/components/drop-zone";
-import { useActionState, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 import { useT } from "@/lib/i18n/client";
 import { rupees } from "@/lib/format";
 import type { MsgKey } from "@/lib/i18n/messages";
@@ -95,11 +95,14 @@ export function BankCheckPanel({
         <div className="card space-y-5 p-4">
           <WaNote testid="bank-wa-note">{t("waNoteBank")}</WaNote>
           <form
-            action={dispatch}
             className="space-y-5"
             onSubmit={(e) => {
-              if (!window.confirm(t("waConfirmBank"))) e.preventDefault();
-              else setHidden(false);
+              // Sent from here, not as a form action: a form action empties the form afterwards, and the file (and password) must stay for a second try.
+              e.preventDefault();
+              if (!window.confirm(t("waConfirmBank"))) return;
+              setHidden(false);
+              const data = new FormData(e.currentTarget);
+              startTransition(() => dispatch(data));
             }}
           >
             <input type="hidden" name="from" value={from} />
@@ -135,6 +138,13 @@ export function BankCheckPanel({
                   />
                   {file ? <span className="mt-1.5 max-w-full truncate text-[15px] font-bold text-[#183b68]" data-testid="bank-file-name">📄 {file}</span> : null}
                 </DropZone>
+                {state?.needsPassword && (
+                  <label className="mt-3 block" data-testid="bank-password-box">
+                    <span className="label">{t("bkPassword")}</span>
+                    <input type="password" name="pdfPassword" className="input" autoComplete="off" autoCapitalize="off" spellCheck={false} data-testid="bank-password" />
+                    <span className="mt-1 block text-xs text-muted">{t("bkPasswordHint")}</span>
+                  </label>
+                )}
               </div>
             </div>
             <div className="flex gap-3">
