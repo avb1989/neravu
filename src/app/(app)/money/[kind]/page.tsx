@@ -38,12 +38,13 @@ const RELATED: Record<MoneyKind, (MoneyKind | `/${string}`)[]> = {
   profitability: ["profit", "occupancy", "vacancy"],
   unmatched: ["collected", "/dashboard"],
   depositin: ["collected", "deposits"],
+  bills: ["profit", "expenses", "/bills"],
 };
 const KIND_LABEL: Record<MoneyKind, MsgKey> = {
   cash: "mnCash", caretaker: "mnCaretaker", vacancy: "mnVacancy", occupancy: "occupancy", profit: "mnProfit", collected: "mnCollected", expenses: "expensesMonth",
-  food: "mnFood", deposits: "mnDeposits", dues: "pendingDues", leakage: "mnLeak", profitability: "mnProfitability", unmatched: "mnUnmatched", depositin: "mnDepIn",
+  food: "mnFood", deposits: "mnDeposits", dues: "pendingDues", leakage: "mnLeak", profitability: "mnProfitability", unmatched: "mnUnmatched", depositin: "mnDepIn", bills: "bdPageTitle",
 };
-const PAGE_LABEL: Record<string, MsgKey> = { "/cashbook": "cbTitle", "/staff": "navStaff", "/leads": "navLeads", "/properties": "navProperties", "/tenants": "navTenants", "/payments": "navPayments", "/expenses": "navExpenses", "/reminders": "qaRemind", "/dashboard": "navDashboard" };
+const PAGE_LABEL: Record<string, MsgKey> = { "/bills": "navBills", "/cashbook": "cbTitle", "/staff": "navStaff", "/leads": "navLeads", "/properties": "navProperties", "/tenants": "navTenants", "/payments": "navPayments", "/expenses": "navExpenses", "/reminders": "qaRemind", "/dashboard": "navDashboard" };
 
 /** Where to go next from a money page: the other money pages it relates to, and the pages where the work is done. */
 async function Related({ kind }: { kind: MoneyKind }) {
@@ -388,6 +389,50 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
           </Card>
           <AddsUp rows={rows} tile={o.profit} okText={ok(o.profit)} badText={bad(rows, o.profit)} />
           <p className="text-xs text-muted">{t("mnProfitNote")}</p>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Bills: what they cost every month, and what counts for this month ----
+  if (kind === "bills") {
+    const b = o.bills;
+    const rows = b.rows.filter((r) => r.every > 0 && r.amount > 0);
+    const rowsSum = sum(rows.map((r) => r.perMonth));
+    return (
+      <div className="mx-auto max-w-3xl">
+        {sourceLine}
+        <PageHeader title={t("bdPageTitle")} subtitle={t("bdPageSub")} />
+        <MHero value={rupees(b.running)} hint={t("bdEqRun", { monthly: rupees(b.monthly), spread: rupees(b.spread), total: rupees(b.running) })} />
+        <div className="space-y-4">
+          <Card title={t("bdRowsT")}>
+            {rows.length === 0 ? (
+              <p className="text-sm text-muted">{t("bdNone")}</p>
+            ) : (
+              <ul className="divide-y divide-line" data-testid="bill-rows">
+                {rows.map((r) => (
+                  <MRow key={r.id} label={r.name} sub={`${t(`billEvery${r.every}` as MsgKey)} · ${rupees(r.amount)}${r.property ? ` · ${r.property}` : ""}`} amount={t("bdPerMonth", { amt: rupees(r.perMonth) })} href="/bills" />
+                ))}
+                <MTotal label={t("mnTotal")} amount={t("bdPerMonth", { amt: rupees(rowsSum) })} />
+              </ul>
+            )}
+          </Card>
+          <AddsUp rows={rowsSum} tile={b.running} okText={ok(b.running)} badText={bad(rowsSum, b.running)} />
+          {b.unknown > 0 && <p className="text-xs text-amber-700">{b.unknown === 1 ? t("bdUnknown1") : t("bdUnknown", { n: b.unknown })}</p>}
+          <Card title={t("bdPaidT")}>
+            {o.cost.spreadRows.length === 0 ? (
+              <p className="text-sm text-muted">{t("bdPaidNone")}</p>
+            ) : (
+              <ul className="divide-y divide-line" data-testid="spread-rows">
+                {o.cost.spreadRows.map((r) => (
+                  <MRow key={r.id} label={r.vendor ?? categoryText(t, r.category)} sub={t("bdPaidSub", { amt: rupees(r.amount), date: d(r.spentOn), n: r.months })} amount={rupees(r.share)} tone="out" href={`/expenses/${r.id}`} />
+                ))}
+                <MTotal label={t("mnTotal")} amount={rupees(o.cost.spreadTotal)} />
+              </ul>
+            )}
+          </Card>
+          <AddsUp rows={o.cost.plain + o.cost.spreadTotal} tile={o.cost.counted} okText={ok(o.cost.counted)} badText={bad(o.cost.plain + o.cost.spreadTotal, o.cost.counted)} />
+          <p className="text-xs text-muted">{t("bdNote", { plain: rupees(o.cost.plain), spread: rupees(o.cost.spreadTotal), total: rupees(o.cost.counted) })}</p>
         </div>
       </div>
     );

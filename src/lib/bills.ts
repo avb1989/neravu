@@ -52,3 +52,19 @@ export function afterPayment(nextDue: Date, every: number): { coverFrom: Date; c
   const next = addMonths(nextDue, every);
   return { coverFrom: nextDue, coverTo: next, next };
 }
+
+/** Whole months a payment covers: 7 Dec 2026 to 7 Dec 2027 is 12. */
+export function coverMonths(from: Date, to: Date): number {
+  return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth());
+}
+
+const monthIndex = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+
+/**
+ * Does a payment that covers `months` months from `from` count in the month starting `monthStart`? Whole calendar months, starting with the one
+ * `from` falls in (a yearly bill paid for 7 Dec to 7 Dec counts in the twelve months December to November, never a thirteenth).
+ */
+export const coversMonth = (from: Date, months: number, monthStart: Date): boolean => months > 0 && monthIndex(monthStart) >= monthIndex(from) && monthIndex(monthStart) < monthIndex(from) + months;
+
+/** One month's share of a payment that covers several months. */
+export const shareOf = (amount: number, months: number): number => (months > 1 ? Math.round(amount / months) : amount);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterPayment, BILL_TEMPLATES, dueState, isBillEvery, monthlyEquivalent } from "./bills";
+import { afterPayment, BILL_TEMPLATES, coverMonths, coversMonth, dueState, isBillEvery, monthlyEquivalent, shareOf } from "./bills";
 import { EXPENSE_CATEGORIES } from "./format";
 
 const d = (s: string) => new Date(s + "T00:00:00Z");
@@ -37,3 +37,28 @@ describe("bills", () => {
     expect(new Set(BILL_TEMPLATES.map((t) => t.id)).size).toBe(BILL_TEMPLATES.length);
   });
 });
+
+describe("spreading a paid bill over its months", () => {
+  it("counts the months a payment covers", () => {
+    expect(coverMonths(d("2026-12-07"), d("2027-12-07"))).toBe(12);
+    expect(coverMonths(d("2027-01-31"), d("2027-04-30"))).toBe(3);
+  });
+  it("a yearly payment counts in exactly twelve months, never a thirteenth", () => {
+    const from = d("2026-12-07");
+    const counted = Array.from({ length: 16 }, (_, i) => new Date(Date.UTC(2026, 10 + i, 1))).filter((m) => coversMonth(from, 12, m));
+    expect(counted.length).toBe(12);
+    expect(counted[0].toISOString().slice(0, 7)).toBe("2026-12");
+    expect(counted[11].toISOString().slice(0, 7)).toBe("2027-11");
+  });
+  it("a month before the payment starts does not count", () => {
+    expect(coversMonth(d("2026-12-07"), 12, d("2026-11-01"))).toBe(false);
+    expect(coversMonth(d("2026-12-07"), 0, d("2026-12-01"))).toBe(false);
+  });
+  it("the shares add back to the amount, within a rupee a month", () => {
+    const share = shareOf(12500, 12);
+    expect(share).toBe(1042);
+    expect(Math.abs(share * 12 - 12500)).toBeLessThan(12);
+    expect(shareOf(900, 1)).toBe(900);
+  });
+});
+
