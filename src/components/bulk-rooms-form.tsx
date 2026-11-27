@@ -69,6 +69,8 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
   const totalBeds = rows.reduce((s, r) => s + (Number.isInteger(r.sharing) ? r.sharing : 0), 0);
   const setRow = (i: number, patch: Partial<RoomDraft>) => setDrafts((d) => d.map((r, k) => (k === i ? { ...r, ...patch } : r)));
   const set = (patch: Partial<PatternOpts>) => setOpts((o) => ({ ...o, ...patch }));
+  // The ready-made pattern that is in use right now: the one whose settings all match. Changing a setting by hand (the prefix, say) un-highlights it.
+  const activePreset = PRESET_KEYS.find((k) => Object.entries(PRESETS[k]).every(([key, v]) => opts[key as keyof PatternOpts] === v));
 
   const field = "input";
   return (
@@ -122,7 +124,15 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
             <p className="label">{t("bulkPresetTitle")}</p>
             <div className="flex flex-wrap gap-2">
               {PRESET_KEYS.map((k) => (
-                <button key={k} type="button" className="btn-secondary btn-sm" onClick={() => set({ ...PRESETS[k] })}>
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={activePreset === k}
+                  data-testid={`bulk-preset-${k}`}
+                  className={`btn-sm ${activePreset === k ? "btn-primary" : "btn-secondary"}`}
+                  onClick={() => set({ ...PRESETS[k] })}
+                >
+                  {activePreset === k && <span aria-hidden>✓ </span>}
                   {t(`bulkP_${k}` as MsgKey)}
                 </button>
               ))}
