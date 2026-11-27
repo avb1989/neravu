@@ -43,8 +43,32 @@ export type Statement = { rows: StatementRow[]; creditColumn: boolean };
 /** Read a CSV statement. */
 export const parseStatement = (csv: string): Statement => statementFromRows(parseCsv(csv));
 
-/** A PDF statement: only lines of text, no columns, so amounts are matched by the exact amount appearing on the line. */
-export const statementFromLines = (lines: string[]): Statement => statementFromRows(lines.filter((l) => l.trim()).map((l) => [l.trim()]));
+const STARTS_WITH_DATE = /^\s*(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/. -](\d{1,2}|[A-Za-z]{3,9})[/. ,-]+\d{2,4})(?!\d)/;
+
+/**
+ * A PDF statement shows one payment over several lines: the date and the amounts on the first, the rest of the narration (often with the UTR)
+ * on the next lines. Lines that do not start with a date belong to the payment above them. If fewer than two lines start with a date the
+ * statement is not laid out that way, and every line stays on its own.
+ */
+export function groupStatementLines(lines: string[]): string[] {
+  const clean = lines.map((l) => l.trim()).filter(Boolean);
+  if (clean.filter((l) => STARTS_WITH_DATE.test(l)).length < 2) return clean;
+  const out: string[] = [];
+  for (const l of clean) {
+    if (STARTS_WITH_DATE.test(l) || out.length === 0) out.push(l);
+    else out[out.length - 1] += " " + l;
+  }
+  return out;
+}
+
+/**
+ * A PDF statement: only lines of text, no columns, so amounts are matched by the exact amount appearing on the payment's lines. There is no header row to
+ * find (a line that merely starts with "Deposit" or "Credit" must never cut the statement short).
+ */
+export const statementFromLines = (lines: string[]): Statement => ({
+  creditColumn: false,
+  rows: groupStatementLines(lines).map((text) => ({ text, date: findDate(text), credit: null, numbers: text.split(/\s+/).map(toPaise).filter((n): n is number => n !== null) })),
+});
 
 /** Read a statement already split into cells (CSV or a spreadsheet): the text of every line (to find a UTR in), and its credit / deposit amount when there is such a column. */
 export function statementFromRows(all: string[][]): Statement {

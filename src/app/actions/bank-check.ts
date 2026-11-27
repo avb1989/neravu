@@ -7,7 +7,7 @@ import { today, parseDateInput } from "@/lib/dates";
 import { str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
 import { compareWithStatement, statementCoverage, statementCovers, type CheckStatus } from "@/lib/bank-statement";
-import { readStatementFile } from "@/lib/bank-file";
+import { readStatementFile, StatementReadError } from "@/lib/bank-file";
 import { fmtAmount } from "@/lib/payamount";
 import { fmtDate, rupees, rupeesExact } from "@/lib/format";
 import { tellTenant } from "@/lib/tell-tenant";
@@ -16,7 +16,7 @@ import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { inFlow } from "@/lib/wa-flow-context";
 
 export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
-export type BankCheckState = { error?: string; note?: string; told?: number; receipts?: number; at?: number; checked?: number; matched?: number; added?: number; outside?: number; rows?: BankRow[] } | undefined;
+export type BankCheckState = { error?: string; /** The PDF has a password: the page shows a box for it. */ needsPassword?: boolean; note?: string; told?: number; receipts?: number; at?: number; checked?: number; matched?: number; added?: number; outside?: number; rows?: BankRow[] } | undefined;
 
 const MAX_BYTES = 8_000_000;
 
@@ -31,13 +31,24 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   if (!(file instanceof File) || file.size === 0) return { error: t("bcErrFile") };
   if (file.size > MAX_BYTES) return { error: t("bcErrBig") };
   let st;
+  // The password is used once to open this file and is not kept anywhere.
+  const password = str(fd, "pdfPassword").slice(0, 100) || undefined;
   try {
-    st = (await readStatementFile(Buffer.from(await file.arrayBuffer()))).statement;
+    st = (await readStatementFile(Buffer.from(await file.arrayBuffer()), { password })).statement;
   } catch (e) {
+    if (e instanceof StatementReadError) {
+      if (e.code === "password") return { error: t("bcErrPassword"), needsPassword: true };
+      if (e.code === "wrong-password") return { error: t("bcErrPasswordWrong"), needsPassword: true };
+      if (e.code === "scanned") return { error: t("bcErrScanned") };
+      return { error: t("bcErrExcelPassword") };
+    }
     console.error("Bank statement could not be read:", (e as Error).message);
     return { error: t("bcErrFormat") };
   }
   if (st.rows.length === 0) return { error: t("bcErrEmpty") };
+  // A statement we opened but could find no payment reference in was not read properly (the columns came out in pieces, say). Judging payments
+  // against it would call every payment missing and tell every tenant, so stop here.
+  if (!st.rows.some((r) => /\d{10,}/.test(r.text.replace(/[\s\-]/g, "")))) return { error: t("bcErrNoRefs") };
 
   const from = parseDateInput(str(fd, "from")) ?? new Date(0);
   const to = parseDateInput(str(fd, "to")) ?? today();
