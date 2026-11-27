@@ -10,6 +10,7 @@ import { readCare, type CareContext } from "./care-ai";
 import { categoryChoices, chooseCategory } from "./expense-category";
 import { isQuickExpense } from "./wa-quick";
 import { scanEnabled } from "./receipt-ai";
+import { askProperty, propertyAt, propertyChoices } from "./wa-property";
 import { attachBill, billCandidates, saveCare, tickItems, type Actor, type PhotoIn, type Saved, type SaveInput } from "./care";
 import { amountIn, careOptions, clock, guessCare, jobsToMention, type CareGuess, type CareRead } from "./care-rules";
 import { careTemplates, sendButtons, sendImage, sendList, sendTemplate, sendText, uploadMedia, type SendResult } from "./whatsapp";
@@ -74,6 +75,10 @@ type Pending = {
   catOptions?: string[];
   sha256?: string;
   phash?: string;
+  /** Which PG an expense or problem is for: the choices offered, and the one picked (when the owner has more than one). */
+  propOptions?: string[];
+  propertyId?: string;
+  propertyName?: string;
 };
 
 async function newPending(m: Inbound, s: Sender, data: Pending, img: { data: Buffer; mime: string } | null) {
@@ -302,6 +307,7 @@ export async function careButton(m: Inbound, s: Sender, t: T): Promise<boolean> 
   if ((r = /^care_([ycns])_([a-z0-9]{10,40})$/.exec(id))) return onCareAnswer(m, s, t, r[1] as "y" | "c" | "n" | "s", r[2]);
   if ((r = /^care_p_([a-z0-9]{10,40})_(\d{1,2})$/.exec(id))) return onPick(m, s, t, r[1], Number(r[2]));
   if ((r = /^care_k_([a-z0-9]{10,40})_(\d{1,2}|x)$/.exec(id))) return onCategoryPick(m, s, t, r[1], r[2]);
+  if ((r = /^care_pp_([a-z0-9]{10,40})_(\d{1,2})$/.exec(id))) return onPropertyPick(m, s, t, r[1], Number(r[2]));
   if (id === "ckstart") return startChecklist(m.from, s, t);
   if ((r = /^ckpick_([a-z0-9]{10,40})$/.exec(id))) return sendChecklist(m.from, s, t, r[1]);
   if ((r = /^cknext_([a-z0-9]{10,40})$/.exec(id))) return sendChecklist(m.from, s, t, r[1]);
@@ -355,6 +361,19 @@ async function onCareAnswer(m: Inbound, s: Sender, t: T, a: "y" | "c" | "n" | "s
   return finish(m.from, s, t, id, d);
 }
 
+/** A PG row was tapped for an expense or problem that is waiting: remember it and save. */
+async function onPropertyPick(m: Inbound, s: Sender, t: T, id: string, i: number): Promise<boolean> {
+  const p = await claim(id, s, m.from);
+  if (!p || (p.status !== "ASK" && p.status !== "WAIT_TEXT")) {
+    await sendText(m.from, t("wcGone"));
+    return true;
+  }
+  const d = p.data as unknown as Pending;
+  const prop = await propertyAt(s.ownerId, d.propOptions, i);
+  if (!prop) return say(m.from, t("wcGone"));
+  return finish(m.from, s, t, id, { ...d, propertyId: prop.id, propertyName: prop.name });
+}
+
 async function onPick(m: Inbound, s: Sender, t: T, id: string, i: number): Promise<boolean> {
   const p = await claim(id, s, m.from);
   if (!p || p.status !== "ASK") {
@@ -389,6 +408,16 @@ async function finish(to: string, s: Sender, t: T, id: string, d: Pending): Prom
     await sendButtons(to, t("wcAskBroken"), [{ id: `care_s_${id}`, title: t("wcBtnSendAsIs") }]);
     return true;
   }
+  // An expense or a problem belongs to a PG. With more than one, ask which (the last one used comes first), then carry on.
+  if ((g?.kind === "EXPENSE" || g?.kind === "PROBLEM") && !d.propertyId && (await db.property.count({ where: { ownerId: s.ownerId } })) > 1) {
+    const { list, last } = await propertyChoices(s.ownerId, s.staffId);
+    const kept = await db.pendingCare.updateMany({ where: { id, status: { in: ["ASK", "WAIT_TEXT"] } }, data: { status: "ASK", data: { ...d, want: undefined, propOptions: list.map((x) => x.id) } as unknown as Prisma.InputJsonValue } });
+    if (kept.count) {
+      await stepLast(to, "asked which PG");
+      await askProperty(to, t, `care_pp_${id}`, list, last);
+    } else await sendText(to, t("wcGone"));
+    return true;
+  }
   const claimed = await db.pendingCare.updateMany({ where: { id, status: { in: ["ASK", "WAIT_TEXT"] } }, data: { status: "DONE" } });
   if (!claimed.count || !g) {
     await sendText(to, t("wcGone"));
@@ -411,6 +440,7 @@ async function finish(to: string, s: Sender, t: T, id: string, d: Pending): Prom
   if (g.kind === "HOUSEKEEPING") Object.assign(input, { checklistId: g.checklistId });
   if (g.kind === "EQUIPMENT") Object.assign(input, { assetId: g.assetId, assetField: g.field, assetDate: parseDateInput(g.date) });
   if (g.kind === "PROBLEM") Object.assign(input, { title: g.title });
+  if (d.propertyId) input.propertyId = d.propertyId;
   if (g.kind === "EXPENSE") Object.assign(input, { amount: g.amount, isBill: g.isBill, category: d.category ?? r?.category ?? null, title: d.read?.what ?? r?.vendor ?? null });
   let saved: Awaited<ReturnType<typeof saveCare>>;
   try {
@@ -430,11 +460,11 @@ async function finish(to: string, s: Sender, t: T, id: string, d: Pending): Prom
   }
   const exp = saved.expenseAdded ? (await db.careEntry.findUnique({ where: { id: saved.entryId }, select: { expenseId: true } }))?.expenseId : null;
   await stepLast(to, `care saved: ${saved.kind.toLowerCase()}${exp ? `, expense added ${saved.amount ?? ""}${await photoNote(exp)}` : ""}`);
-  await replySaved(to, s, t, saved);
+  await replySaved(to, s, t, saved, d.propertyName);
   return true;
 }
 
-async function replySaved(to: string, s: Sender, t: T, v: Saved) {
+async function replySaved(to: string, s: Sender, t: T, v: Saved, forProp?: string) {
   const lang = s.lang;
   const owner = await ownerFirst(s.ownerId);
   const parts: string[] = [];
@@ -444,12 +474,14 @@ async function replySaved(to: string, s: Sender, t: T, v: Saved) {
     if (v.billNeeded) parts.push(t("wcNoBill"));
   } else if (v.kind === "EXPENSE") {
     parts.push(t("wcSavedExpense", { amt: rupees(v.amount ?? 0), time: clock(v.at) }));
+    if (forProp) parts.push(t("wpFor", { prop: forProp }));
     if (v.billNeeded) parts.push(t("wcNoBill"));
   } else if (v.kind === "EQUIPMENT") {
     const e = await db.careEntry.findUnique({ where: { id: v.entryId }, select: { assetField: true } });
     parts.push(t("wcSavedEq", { title: v.title, what: t(e?.assetField === "warrantyUntil" ? "wcWarranty" : "wcAmc"), date: v.nextDue ? fmtDate(v.nextDue, lang) : "-" }));
   } else if (v.kind === "PROBLEM") {
     parts.push(t("wcProblemSent", { owner, time: clock(v.at) }));
+    if (forProp) parts.push(t("wpFor", { prop: forProp }));
   }
   if (v.reused) parts.push(t("wcReused", { owner }));
   if (v.kind === "HOUSEKEEPING") {
