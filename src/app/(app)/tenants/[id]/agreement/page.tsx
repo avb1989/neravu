@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -33,9 +34,7 @@ export default async function AgreementPage({
   return (
     <div className="mx-auto max-w-2xl">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link href={`/tenants/${t.id}`} className="text-sm text-brand-600 hover:underline">
-          ← {ui("backToTenant")}
-        </Link>
+        <BackLink fallback={`/tenants/${t.id}`} className="text-sm text-brand-600 hover:underline" />
         <div className="flex items-center gap-2">
           {LANGS.map((l) => (
             <Link

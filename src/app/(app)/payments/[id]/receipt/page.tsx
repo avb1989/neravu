@@ -46,9 +46,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   return (
     <div className="mx-auto max-w-lg">
       <div className="no-print mb-4 flex justify-between">
-        <BackLink fallback={`/tenants/${p.tenantId}`} className="tap text-sm text-brand-600 hover:underline">
-          ← {t("backToTenant")}
-        </BackLink>
+        <BackLink fallback={`/tenants/${p.tenantId}`} className="tap text-sm text-brand-600 hover:underline" />
         <span className="flex items-center gap-2">
           {!refund && (
             <a className="btn-wa btn-sm" target="_blank" rel="noreferrer" href={shareHref}>
