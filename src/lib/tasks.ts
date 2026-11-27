@@ -4,7 +4,7 @@ import { addDays, diffDays, today } from "./dates";
 import { syncRentCharges, tenantBalances } from "./ledger";
 import { caretakerCash } from "./money";
 import { periodFor } from "./upkeep";
-import { dueAtFor, sortOpen, summarize, visibleKind, type TaskKind, type TaskSummary } from "./tasks-rules";
+import { SCHEDULED_KINDS, dueAtFor, sortOpen, summarize, visibleKind, type TaskKind, type TaskSummary } from "./tasks-rules";
 
 /**
  * The daily task list. Neravu looks at what is really going on (dues, cleaning, services, bills, complaints,
@@ -25,7 +25,7 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
     tenantBalances(ownerId),
     db.tenant.findMany({ where: { ownerId, status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true, name: true, lastRemindedAt: true } }),
     db.checklist.findMany({
-      where: { ownerId, active: true, frequency: "DAILY" },
+      where: { ownerId, active: true },
       select: { id: true, title: true, items: true, frequency: true },
     }),
     db.recurringJob.findMany({ where: { ownerId, active: true, everyDays: { gt: 0 }, nextDue: { lte: asOf } }, select: { id: true, title: true, nextDue: true } }),
@@ -71,20 +71,24 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
   }
 
   // Cleaning: every item ticked AND a photo of it. Ticks alone are not enough.
-  if (checklists.length) {
-    const period = periodFor("DAILY", asOf);
+  // Cleaning lists: daily ones every day, weekly ones until they are finished that week. A list with nothing on it can never be finished, so it is not a job.
+  const lists = checklists.filter((c) => c.items.length > 0);
+  if (lists.length) {
+    const periodOf = (c: { frequency: string }) => periodFor(c.frequency, asOf);
     const [runs, entries] = await Promise.all([
-      db.checklistRun.findMany({ where: { checklistId: { in: checklists.map((c) => c.id) }, period }, select: { checklistId: true, doneItems: true, byName: true, updatedAt: true } }),
-      db.careEntry.findMany({ where: { ownerId, kind: "HOUSEKEEPING", checklistId: { in: checklists.map((c) => c.id) }, period }, select: { checklistId: true, at: true, byName: true, _count: { select: { photos: true } } } }),
+      db.checklistRun.findMany({ where: { OR: lists.map((c) => ({ checklistId: c.id, period: periodOf(c) })) }, select: { checklistId: true, doneItems: true, byName: true, updatedAt: true } }),
+      db.careEntry.findMany({ where: { ownerId, kind: "HOUSEKEEPING", OR: lists.map((c) => ({ checklistId: c.id, period: periodOf(c) })) }, select: { checklistId: true, at: true, byName: true, _count: { select: { photos: true } } } }),
     ]);
-    for (const c of checklists) {
+    for (const c of lists) {
       const run = runs.find((r) => r.checklistId === c.id);
       const ticked = c.items.filter((i) => run?.doneItems.includes(i)).length;
       const entry = entries.find((e) => e.checklistId === c.id);
       const photo = (entry?._count.photos ?? 0) > 0;
-      const all = c.items.length > 0 && ticked >= c.items.length;
+      const all = ticked >= c.items.length;
       const at = new Date(Math.max(run?.updatedAt.getTime() ?? 0, entry?.at.getTime() ?? 0));
-      out.push({ key: `clean:${c.id}`, kind: "CLEAN", ref: c.id, params: { title: c.title, ticked, total: c.items.length, photo }, priority: 1, done: all && photo ? { at, by: run?.byName ?? entry?.byName ?? null } : null });
+      // A weekly list finished on an earlier day this week is finished: it does not come back as a job for the rest of the week.
+      if (c.frequency === "WEEKLY" && all && photo && at < dayStart) continue;
+      out.push({ key: `clean:${c.id}`, kind: "CLEAN", ref: c.id, params: { title: c.title, ticked, total: c.items.length, photo, weekly: c.frequency === "WEEKLY" }, priority: c.frequency === "WEEKLY" ? 2 : 1, done: all && photo ? { at, by: run?.byName ?? entry?.byName ?? null } : null });
     }
   }
 
@@ -117,7 +121,10 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
 }
 
 /** A job that is no longer needed: find who did what to close it, if the books show it. */
-async function whoClosed(ownerId: string, task: { kind: string; ref: string | null; params: unknown }, dayStart: Date, asOf: Date): Promise<{ at: Date; by: string | null }> {
+/** Kinds of job that only count as done when the work shows. If one goes away without that (the list was switched off, the due date was moved), it was dropped, not done. */
+const NEEDS_EVIDENCE: readonly string[] = ["CLEAN", "SERVICE", "BILLDUE"];
+
+async function whoClosed(ownerId: string, task: { kind: string; ref: string | null; params: unknown }, dayStart: Date, asOf: Date): Promise<{ at: Date; by: string | null } | null> {
   const p = (task.params ?? {}) as Params;
   if (task.kind === "REMIND" && task.ref) {
     const pay = await db.payment.findFirst({ where: { tenantId: task.ref, amount: { gt: 0 }, paidOn: { gte: asOf }, createdAt: { gte: dayStart } }, orderBy: { createdAt: "asc" }, select: { createdAt: true, recordedByName: true } });
@@ -144,6 +151,8 @@ async function whoClosed(ownerId: string, task: { kind: string; ref: string | nu
     const e = await db.careEntry.findFirst({ where: { id: task.ref }, select: { byName: true } });
     return { at: new Date(), by: e?.byName ?? null };
   }
+  // The job is gone and nothing shows the work was done.
+  if (NEEDS_EVIDENCE.includes(task.kind)) return null;
   return { at: new Date(), by: null };
 }
 
@@ -157,13 +166,14 @@ export async function syncTasks(ownerId: string, asOf: Date = today(), now: Date
   const fresh = cands.filter((c) => !have.has(c.key));
   if (fresh.length) {
     // Anything left undone yesterday comes back, due first thing, and is marked as carried over.
-    const left = new Set((await db.dayTask.findMany({ where: { ownerId, day: addDays(asOf, -1), status: { not: "DONE" } }, select: { key: true } })).map((y) => y.key));
+    const left = new Set((await db.dayTask.findMany({ where: { ownerId, day: addDays(asOf, -1), status: { notIn: ["DONE", "DROPPED"] } }, select: { key: true } })).map((y) => y.key));
     await db.dayTask.createMany({
       data: fresh.map((c) => {
         const carried = left.has(c.key);
         const normal = dueAtFor(c.kind, asOf);
-        // Made after its time (a complaint at 5 PM): give two hours instead of being late from the start.
-        const dueAt = carried ? new Date(asOf.getTime() + 9 * 3600_000 - 5.5 * 3600_000) : normal < now ? new Date(now.getTime() + 2 * 3600_000) : normal;
+        // Made after its time: a job that comes up during the day (a complaint at 5 PM) gets two hours instead of being late from the start. A job that was
+        // known from the morning (the cleaning round) keeps its real time, so it shows as late when the list was only made at 6 PM.
+        const dueAt = carried ? new Date(asOf.getTime() + 9 * 3600_000 - 5.5 * 3600_000) : normal < now && !SCHEDULED_KINDS.includes(c.kind) ? new Date(now.getTime() + 2 * 3600_000) : normal;
         return { ownerId, day: asOf, key: c.key, kind: c.kind, ref: c.ref, params: c.params, priority: c.priority, dueAt, carried };
       }),
       skipDuplicates: true,
@@ -178,10 +188,11 @@ export async function syncTasks(ownerId: string, asOf: Date = today(), now: Date
       else if (JSON.stringify(r.params) !== JSON.stringify(c.params)) await db.dayTask.update({ where: { id: r.id }, data: { params: c.params } });
     } else {
       const w = await whoClosed(ownerId, r, dayStart, asOf);
-      await db.dayTask.update({ where: { id: r.id }, data: { status: "DONE", doneAt: w.at, doneBy: w.by } });
+      // No evidence: DROPPED means "no longer needed". It is not counted as done (and not as missed).
+      await db.dayTask.update({ where: { id: r.id }, data: w ? { status: "DONE", doneAt: w.at, doneBy: w.by } : { status: "DROPPED" } });
     }
   }
-  return db.dayTask.findMany({ where: { ownerId, day: asOf } });
+  return db.dayTask.findMany({ where: { ownerId, day: asOf, status: { not: "DROPPED" } } });
 }
 
 export type TaskRow = Awaited<ReturnType<typeof syncTasks>>[number];

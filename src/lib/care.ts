@@ -387,6 +387,22 @@ export async function changeCareType(ownerId: string, entryId: string, next: Omi
   return saved;
 }
 
+/**
+ * The photo of a finished cleaning round, from the checklist itself (no need to go through "Report a problem or bill"). It goes on today's (or this
+ * week's) housekeeping entry for that list, which is made if it does not exist yet. Returns null if the list is gone.
+ */
+export async function addChecklistPhoto(actor: Actor, checklistId: string, photo: PhotoIn, at = new Date()): Promise<{ title: string } | null> {
+  const c = await db.checklist.findFirst({ where: { id: checklistId, ownerId: actor.ownerId, active: true }, select: { id: true, title: true, propertyId: true, frequency: true } });
+  if (!c) return null;
+  const period = periodFor(c.frequency, today(at));
+  const entry = await ensureChecklistEntry(actor, c, period, "PORTAL", at);
+  await db.$transaction(async (tx) => {
+    await tx.carePhoto.create({ data: { entryId: entry.id, ownerId: actor.ownerId, mime: photo.mime, data: bytes(photo.data), sha256: photo.sha256, phash: photo.phash, isBill: false } });
+    await tx.careEntry.update({ where: { id: entry.id }, data: { proof: "PHOTO" } });
+  });
+  return { title: c.title };
+}
+
 /** A bill for an entry that was saved without one: keep it with the entry and its expense. */
 export async function attachBill(ownerId: string, entryId: string, photo: PhotoIn): Promise<{ title: string } | null> {
   const e = await db.careEntry.findFirst({ where: { id: entryId, ownerId } });

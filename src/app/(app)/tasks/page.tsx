@@ -1,3 +1,4 @@
+import { taskTitle } from "@/lib/task-title";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireOwner } from "@/lib/auth";
@@ -20,12 +21,9 @@ export default async function TaskHistoryPage() {
   const asOf = today();
   const now = new Date();
   await taskBoard(owner.id, asOf, now);
-  const rows = await db.dayTask.findMany({ where: { ownerId: owner.id, day: { gte: addDays(asOf, -13), lte: asOf } }, orderBy: [{ day: "desc" }, { dueAt: "asc" }] });
+  const rows = await db.dayTask.findMany({ where: { ownerId: owner.id, status: { not: "DROPPED" }, day: { gte: addDays(asOf, -13), lte: asOf } }, orderBy: [{ day: "desc" }, { dueAt: "asc" }] });
   const days = [...new Set(rows.map((r) => r.day.getTime()))];
-  const title = (r: (typeof rows)[number]) => {
-    const p = (r.params ?? {}) as P;
-    return t(`tk_${r.kind}` as Parameters<TFn>[0], { ...p, amt: `₹${Number(p.amt ?? 0).toLocaleString("en-IN")}`, days: Number(p.days ?? 0) } as Record<string, string | number>);
-  };
+  const title = (r: (typeof rows)[number]) => taskTitle(t, r.kind, r.params, { amt: (n) => `₹${n.toLocaleString("en-IN")}` });
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader back={{ href: "/dashboard", label: t("navDashboard") }} title={t("tkHistoryTitle")} subtitle={t("tkHistorySub")} />
