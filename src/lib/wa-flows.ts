@@ -232,10 +232,10 @@ export const WA_FLOWS: WaFlow[] = [
     scenario: "The owner or a caretaker sends a photo (a bill, or proof of a job), or types a short message like \"groceries 1500\", to the Neravu number.",
     trigger: "A photo or message from a known owner or caretaker number.",
     when: "Straight away.",
-    who: "The sender: asks what it is, the amount and the expense category (understood from the words, even with spelling mistakes, plurals or Kannada, Telugu and Hindi words), lets them change the category from a list, and confirms what was saved, with buttons.",
+    who: "The sender: asks what it is, the amount and the expense category (understood from the words, even with spelling mistakes, plurals or Kannada, Telugu and Hindi words), lets them change the category from a list, asks which PG it is for (a list, the one used last on top) when the owner has more than one, and confirms what was saved, with buttons.",
     off: "No.",
-    sample: "Add ₹1,500 to expenses? Category: Groceries [Yes] [Change category] [No] / ✓ ₹1,500 added to expenses.",
-    sources: ["src/lib/wa-bills.ts", "src/lib/wa-care.ts"],
+    sample: "Add ₹1,500 to expenses? Category: Groceries [Yes] [Change category] [No] / Which PG is this for? [list] / ✅ Added ₹1,500 (Groceries) to Sunrise PG.",
+    sources: ["src/lib/wa-bills.ts", "src/lib/wa-care.ts", "src/lib/wa-property.ts"],
   },
   {
     id: "reply-tenant", group: "replies", kind: "REPLY", title: "A tenant writes to the Neravu number",
@@ -264,6 +264,7 @@ export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/wa-staff.ts", "src/lib/
 
 /** Newest first. Add a line whenever a WhatsApp message is added, changed or removed. */
 export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"; text: string }[] = [
+  { date: "2026-11-27", change: "added", text: "Which PG? When an owner has more than one PG, a bill or an expense, or a problem, sent on WhatsApp now asks \"Which PG is this for?\" (a list; the PG that person used last is on top) after they tap Yes, and the reply says which PG it went to. With one PG nothing is asked. Before, these were saved with no PG." },
   { date: "2026-11-27", change: "removed", text: "Nothing is sent to tenants on WhatsApp any more: welcome, rent reminders, receipts, payment not found or not received, refund paid, move-out reminder, agreement changed, repair updates and announcements. Tenants get these as an alert on their phone (if they turned alerts on), by email (if they gave one) and in My PG. A tenant who writes to the Neravu number still gets the short reply that points to My PG. Owners and caretakers are unchanged." },
   { date: "2026-11-26", change: "changed", text: "Tenant messages (welcome, rent reminders, receipts, payment not found or not received, refund paid, move-out reminder, agreement changed, repair updates, announcements) and the team's \"something new to act on\" alert now also go as alerts on phones that turned alerts on, and are kept as Messages in My PG. Rent reminders and announcements no longer stop when WhatsApp is not connected: they still go as alerts. WhatsApp sends are unchanged where WhatsApp works." },
   { date: "2026-11-25", change: "changed", text: "Something new to act on: a current tenant who filled the form and holds a My PG link (not yet confirmed) can also report a problem from it; the caretakers or owner get the same message, which says who it is from." },

@@ -45,6 +45,8 @@ export type SaveInput = {
   noBill?: boolean;
   movePhotoIds?: string[];
   tickAll?: boolean;
+  /** The PG this belongs to (for an expense or a problem). Used only when it is one of the owner's; else the owner's only PG, if there is one. */
+  propertyId?: string | null;
 };
 
 export type Saved = {
@@ -79,6 +81,11 @@ export async function photoReused(ownerId: string, p: { sha256: string; phash: s
   if (care.some((c) => hamming(c.phash, p.phash) <= SIMILAR_BITS)) return true;
   const bills = await db.expenseReceipt.findMany({ where: { phash: { not: null }, expense: { ownerId }, createdAt: { gte: since } }, select: { phash: true } });
   return bills.some((b) => hamming(b.phash!, p.phash) <= SIMILAR_BITS);
+}
+
+async function pickProperty(ownerId: string, chosen?: string | null): Promise<string | null> {
+  if (chosen && (await db.property.findFirst({ where: { id: chosen, ownerId }, select: { id: true } }))) return chosen;
+  return onlyProperty(ownerId);
 }
 
 async function onlyProperty(ownerId: string): Promise<string | null> {
@@ -256,7 +263,7 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
   if (i.kind === "EXPENSE") {
     if (!amount) return { error: "amount" };
     const title = (i.title?.trim() || i.vendor?.trim() || "").slice(0, 120);
-    const propertyId = await onlyProperty(ownerId);
+    const propertyId = await pickProperty(ownerId, i.propertyId);
     // Only a caretaker's payment needs a bill chased; the owner knows what they paid.
     const billState = billFor(amount);
     const entry = await db.$transaction(async (tx) => {
@@ -287,7 +294,7 @@ export async function saveCare(i: SaveInput): Promise<Saved | SaveError> {
   if (i.kind === "PROBLEM") {
     const title = (i.title ?? "").trim().slice(0, 200);
     if (!title) return { error: "title" };
-    const propertyId = await onlyProperty(ownerId);
+    const propertyId = await pickProperty(ownerId, i.propertyId);
     const entry = await db.$transaction(async (tx) => {
       const c = await tx.complaint.create({
         data: {

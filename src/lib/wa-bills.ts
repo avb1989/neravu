@@ -16,6 +16,7 @@ import { handleTenantInbound, tenantsByPhone } from "./wa-tenant";
 import { findDuplicate } from "./duplicates";
 import { SIMILAR_BITS, hamming, normalizeBill } from "./image-hash";
 import { inFlow } from "./wa-flow-context";
+import { askProperty, propertyAt, propertyChoices } from "./wa-property";
 
 const KEEP_DAYS = 7;
 
@@ -92,6 +93,8 @@ async function handleOne(m: Inbound): Promise<void> {
   if (catAsk) return askBillCategory(m.from, sender, t, catAsk[1]);
   const catPick = /^expk_([a-z0-9]{10,40})_(\d{1,2})$/.exec(m.buttonId ?? "");
   if (catPick) return pickBillCategory(m.from, sender, t, catPick[1], Number(catPick[2]));
+  const propPick = /^expp_([a-z0-9]{10,40})_(\d{1,2})$/.exec(m.buttonId ?? "");
+  if (propPick) return pickBillProperty(m.from, sender, t, propPick[1], Number(propPick[2]));
   const button = parseButton(m.buttonId);
   if (button) return onAnswer(m.from, sender, t, button.answer, button.pendingId);
   if (m.kind === "button" && (await careButton(m, sender, t))) return;
@@ -220,6 +223,31 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
     return void (await sendText(from, t(done.count ? "waBillCancelled" : "waBillAlready")));
   }
 
+  // More than one PG: ask which one, then add. With one PG there is nothing to ask.
+  const props = await db.property.findMany({ where: { ownerId: sender.ownerId }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+  if (props.length <= 1) return addBill(from, sender, t, pending, props[0]?.id ?? null, null);
+  const chosen = (pending.data as unknown as { propertyId?: string }).propertyId;
+  const known = chosen ? props.find((p) => p.id === chosen) : undefined;
+  if (known) return addBill(from, sender, t, pending, known.id, known.name);
+  const { list, last } = await propertyChoices(sender.ownerId, sender.staffId);
+  await db.pendingExpense.update({ where: { id: pending.id }, data: { data: { ...(pending.data as object), propOptions: list.map((p) => p.id) } as unknown as Prisma.InputJsonValue } });
+  await stepLast(from, `asked which PG (${props.length} PGs)`);
+  await askProperty(from, t, `expp_${pending.id}`, list, last);
+}
+
+/** A PG row was tapped for a bill that is waiting: remember it and add the expense to that PG. */
+async function pickBillProperty(from: string, sender: Sender, t: ReturnType<typeof makeT>, pendingId: string, i: number) {
+  const pending = await db.pendingExpense.findFirst({ where: { id: pendingId, waFrom: from, ownerId: sender.ownerId } });
+  if (!pending) return void (await sendText(from, t("waBillNoPending")));
+  if (pending.status !== "PENDING") return void (await sendText(from, t("waBillAlready")));
+  const prop = await propertyAt(sender.ownerId, (pending.data as unknown as { propOptions?: string[] }).propOptions, i);
+  if (!prop) return void (await sendText(from, t("waBillNoPending")));
+  await db.pendingExpense.update({ where: { id: pending.id }, data: { data: { ...(pending.data as object), propertyId: prop.id } as unknown as Prisma.InputJsonValue } });
+  return addBill(from, sender, t, pending, prop.id, prop.name);
+}
+
+/** Save the expense for a bill the person said Yes to. `propertyId` is the PG it belongs to (null when the owner has no PG yet). */
+async function addBill(from: string, sender: Sender, t: ReturnType<typeof makeT>, pending: NonNullable<Awaited<ReturnType<typeof db.pendingExpense.findFirst>>>, propertyId: string | null, propertyName: string | null) {
   // Re-check what we stored, the same way as a fresh reading.
   const extra = pending.data as unknown as { sha256?: string; phash?: string; dup?: { expenseId: string } | null };
   const stored = pending.data as unknown as ReceiptData;
@@ -229,8 +257,6 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
     category: canonicalCategory(stored.category),
   };
   const amount = billAmount(r);
-  const properties = await db.property.findMany({ where: { ownerId: sender.ownerId }, select: { id: true }, take: 2 });
-
   const expenseId = await db.$transaction(async (tx) => {
     // Claim it first so a double tap cannot add the bill twice.
     const claimed = await tx.pendingExpense.updateMany({ where: { id: pending.id, status: "PENDING" }, data: { status: "ADDED" } });
@@ -238,7 +264,7 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
     const exp = await tx.expense.create({
       data: {
         ownerId: sender.ownerId,
-        propertyId: properties.length === 1 ? properties[0].id : null,
+        propertyId,
         category: canonicalCategory(r.category),
         amount,
         spentOn: (r.date && parseDateInput(r.date)) || today(),
@@ -272,5 +298,6 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
     at: pending.createdAt,
   });
   if (pending.staffId) await tellExpense(sender.ownerId, pending.senderName, amount, r.vendor ?? categoryText(t, r.category), "CASH");
-  await sendText(from, t("waBillAdded", { amt: rupees(amount), cat: categoryText(t, r.category), when: fmtDate((r.date && parseDateInput(r.date)) || today(), sender.lang) }));
+  const when = fmtDate((r.date && parseDateInput(r.date)) || today(), sender.lang);
+  await sendText(from, propertyName ? t("waBillAddedPg", { amt: rupees(amount), cat: categoryText(t, r.category), prop: propertyName, when }) : t("waBillAdded", { amt: rupees(amount), cat: categoryText(t, r.category), when }));
 }
