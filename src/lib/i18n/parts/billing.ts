@@ -43,7 +43,7 @@ export const billing = {
   refCopy: { en: "Copy link", kn: "Link ನಕಲಿಸಿ", te: "Link కాపీ చేయండి", hi: "Link कॉपी करें" },
   refCopied: { en: "Copied", kn: "ನಕಲಿಸಲಾಗಿದೆ", te: "కాపీ అయింది", hi: "कॉपी हो गया" },
   refMessage: { en: "I run my PG on Neravu: rent, repairs, staff and tenants, all from my phone. Try it free: {link}", kn: "ನಾನು ನನ್ನ PG ಯನ್ನು Neravu ನಲ್ಲಿ ನಡೆಸುತ್ತೇನೆ: Rent, repairs, staff, tenants, ಎಲ್ಲವೂ ಫೋನ್‌ನಲ್ಲೇ. ಉಚಿತವಾಗಿ ನೋಡಿ: {link}", te: "నేను నా PG ని Neravu లో నడుపుతున్నాను: Rent, repairs, staff, tenants, అన్నీ ఫోన్‌లోనే. ఉచితంగా చూడండి: {link}", hi: "मैं अपना PG Neravu पर चलाता हूँ: Rent, repairs, staff, tenants, सब फ़ोन से। मुफ़्त आज़माएँ: {link}" },
-  refEarned: { en: "Free months earned: {n} of {max}", kn: "ಸಿಕ್ಕ ಉಚಿತ ತಿಂಗಳು: {max} ರಲ್ಲಿ {n}", te: "వచ్చిన ఉచిత నెలలు: {max} లో {n}", hi: "मिले मुफ़्त महीने: {max} में से {n}" },
+  refEarned: { en: "Free months earned: {n}", kn: "ಸಿಕ್ಕ ಉಚಿತ ತಿಂಗಳು: {n}", te: "వచ్చిన ఉచిత నెలలు: {n}", hi: "मिले मुफ़्त महीने: {n}" },
   refFriendJoined: { en: "Joined", kn: "ಸೇರಿದ್ದಾರೆ", te: "చేరారు", hi: "जुड़े" },
   refFriendPaid: { en: "Paid · +{n} free", kn: "Pay ಮಾಡಿದ್ದಾರೆ · +{n} ಉಚಿತ", te: "Pay చేశారు · +{n} ఉచితం", hi: "Pay किया · +{n} मुफ़्त" },
   refFriendPaidNone: { en: "Paid", kn: "Pay ಮಾಡಿದ್ದಾರೆ", te: "Pay చేశారు", hi: "Pay किया" },

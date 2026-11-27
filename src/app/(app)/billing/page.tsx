@@ -6,7 +6,7 @@ import { BillingPay } from "@/components/billing-pay";
 import { billingOf, billingPayable, ensureReferralCode } from "@/lib/neravu-billing";
 import { ReferralShare } from "@/components/referral-share";
 import { appOrigin } from "@/lib/url";
-import { MONTH_CHOICES, coveredUntil, daysLeft, invoiceAmount, receiptRef, REFERRAL_CAP_MONTHS, REFERRAL_MONTHS } from "@/lib/billing-rules";
+import { MONTH_CHOICES, coveredUntil, daysLeft, invoiceAmount, receiptRef, REFERRAL_MONTHS } from "@/lib/billing-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Billing" };
@@ -66,7 +66,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               <li>{t("refStep3", { n: REFERRAL_MONTHS })}</li>
             </ol>
             <ReferralShare link={link} message={t("refMessage", { link })} />
-            <p className="text-sm font-semibold text-brand-900" data-testid="referral-earned">{t("refEarned", { n: earned, max: REFERRAL_CAP_MONTHS })}</p>
+            <p className="text-sm font-semibold text-brand-900" data-testid="referral-earned">{t("refEarned", { n: earned })}</p>
             {friends.length > 0 && (
               <ul className="divide-y divide-line text-sm" data-testid="referral-friends">
                 {friends.map((f) => (

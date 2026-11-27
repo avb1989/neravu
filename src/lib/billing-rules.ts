@@ -59,10 +59,10 @@ export function coverFor(o: O, months: number, now: Date): { from: Date; to: Dat
   return { from: end > now ? end : now, to: extendedUntil(o, months, now) };
 }
 
-// Referral: when a friend you brought makes their first payment to Neravu, you get 1 more free month. Up to 9 of them,
-// so with the 3 free months at the start an owner can reach a full year free.
+// Referral: when a friend you brought makes their first payment to Neravu, you get 1 more free month. Up to 10 of them.
+// The limit is not shown to owners (only in Admin).
 export const REFERRAL_MONTHS = 1;
-export const REFERRAL_CAP_MONTHS = 9;
+export const REFERRAL_CAP_MONTHS = 10;
 
 /** Free months to give for one more paying friend, given the months already earned this way (never past the cap). */
 export const referralReward = (alreadyGiven: number): number => Math.max(0, Math.min(REFERRAL_MONTHS, REFERRAL_CAP_MONTHS - alreadyGiven));

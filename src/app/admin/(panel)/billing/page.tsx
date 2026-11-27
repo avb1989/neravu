@@ -108,7 +108,7 @@ export default async function AdminBilling() {
       </Card>
       <Card title="Referrals">
         <p className="mb-2 text-sm text-muted" data-testid="referral-summary">
-          {referrals.length} joined through a friend's link · {referrals.filter((r) => r.status === "REWARDED").length} paid · {monthsGiven} free months given. A friend's first confirmed payment gives the owner who brought them 1 free month, up to {REFERRAL_CAP_MONTHS} (so 3 + {REFERRAL_CAP_MONTHS} = a full year free).
+          {referrals.length} joined through a friend's link · {referrals.filter((r) => r.status === "REWARDED").length} paid · {monthsGiven} free months given. A friend's first confirmed payment gives the owner who brought them 1 free month, up to {REFERRAL_CAP_MONTHS} per owner (owners are not told about this limit).
         </p>
         {referrals.length === 0 ? (
           <p className="text-sm text-muted">No referrals yet.</p>
