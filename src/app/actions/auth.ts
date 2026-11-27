@@ -47,7 +47,7 @@ export async function startSignup(_: FormState, fd: FormData): Promise<FormState
   if (emailEnabled() && !email) return { error: t("errEmail") };
   if (email && (await db.owner.findUnique({ where: { email } }))) return { error: t("errExists") };
   const jar = await cookies();
-  // A friend's link (/signup?ref=CODE) is remembered for 30 days, through the emailed code and the next step.
+  // A friend's link (/refer/CODE, or the older /signup?ref=CODE) is remembered for 30 days, through the emailed code and the next step.
   const ref = cleanReferralCode(fd.get("ref"));
   if (ref) jar.set(REF_COOKIE, ref, { ...COOKIE_OPTS, maxAge: 30 * 24 * 3600 });
   if (email && emailEnabled()) {
