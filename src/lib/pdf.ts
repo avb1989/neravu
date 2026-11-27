@@ -7,7 +7,7 @@ export type PdfPage = { jpeg: Buffer; width: number; height: number };
 const A4_W = 595.28;
 const A4_H = 841.89;
 
-export function jpegsToPdf(pages: PdfPage[], title = "Report"): Buffer {
+export function jpegsToPdf(pages: PdfPage[], title = "Report", page: { w: number; h: number } = { w: A4_W, h: A4_H }): Buffer {
   const parts: Buffer[] = [];
   const offsets: number[] = [];
   let size = 0;
@@ -32,12 +32,12 @@ export function jpegsToPdf(pages: PdfPage[], title = "Report"): Buffer {
   obj(3, [`<< /Title (${safeTitle}) /Producer (Neravu) >>`]);
   pages.forEach((p, i) => {
     const pageId = pageIds[i];
-    const scale = Math.min(A4_W / p.width, A4_H / p.height);
+    const scale = Math.min(page.w / p.width, page.h / p.height);
     const w = (p.width * scale).toFixed(2);
     const h = (p.height * scale).toFixed(2);
-    const y = (A4_H - p.height * scale).toFixed(2); // top of the page
+    const y = (page.h - p.height * scale).toFixed(2); // top of the page
     const content = `q ${w} 0 0 ${h} 0 ${y} cm /Im0 Do Q`;
-    obj(pageId, [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${A4_W} ${A4_H}] /Resources << /XObject << /Im0 ${pageId + 2} 0 R >> >> /Contents ${pageId + 1} 0 R >>`]);
+    obj(pageId, [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.w} ${page.h}] /Resources << /XObject << /Im0 ${pageId + 2} 0 R >> >> /Contents ${pageId + 1} 0 R >>`]);
     obj(pageId + 1, [`<< /Length ${content.length} >>\nstream\n${content}\nendstream`]);
     obj(pageId + 2, [
       `<< /Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpeg.length} >>\nstream\n`,
