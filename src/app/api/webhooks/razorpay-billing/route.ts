@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { emailBillingReceipt } from "@/lib/billing-receipt";
 import { markInvoicePaid } from "@/lib/neravu-billing";
 import { parseBillingPaid, verifySignature } from "@/lib/razorpay-utils";
 
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
   // The amount paid must be what the invoice asked for.
   const inv = await db.billingInvoice.findUnique({ where: { id: paid.invoiceId }, select: { amount: true } });
   if (!inv || inv.amount !== paid.amountRupees) return NextResponse.json({ ok: true, ignored: true });
-  await markInvoicePaid(paid.invoiceId, paid.paymentId, paid.method);
+  const r = await markInvoicePaid(paid.invoiceId, paid.paymentId, paid.method);
+  // The receipt goes by email once, right after the payment is confirmed (a replayed webhook does not send it again).
+  if (r === "paid") await emailBillingReceipt(paid.invoiceId);
   return NextResponse.json({ ok: true });
 }

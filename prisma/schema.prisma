@@ -1279,6 +1279,10 @@ model BillingInvoice {
   linkUrl     String?
   paymentId   String?   @unique
   method      String?
+  // Set when paid: the receipt number (1, 2, 3 ... shown as NR-0001), and the days this payment covers
+  receiptNo   Int?      @unique
+  coverFrom   DateTime?
+  coverTo     DateTime?
   createdAt   DateTime  @default(now())
   paidAt      DateTime?
 

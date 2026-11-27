@@ -21,7 +21,9 @@ function heightFor(d: Data): number {
   return 40 + 190 + (d.address ? 30 : 0) + 210 + rows + 130 + 90 + 40;
 }
 
-type Data = {
+export type Data = {
+  // The small heading at the top (default "RENT RECEIPT")
+  label?: string;
   no: string;
   pg: string;
   address: string | null;
@@ -85,7 +87,7 @@ export async function renderReceiptPng(d: Data): Promise<Buffer> {
       <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: "#f5f6f8", padding: 40, fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1, background: "white", borderRadius: 28, overflow: "hidden", border: `2px solid ${C.line}` }}>
           <div style={{ display: "flex", flexDirection: "column", background: C.brand, color: "white", padding: "36px 44px" }}>
-            <div style={{ display: "flex", fontSize: 22, letterSpacing: 4, color: "#bcd0ea" }}>RENT RECEIPT</div>
+            <div style={{ display: "flex", fontSize: 22, letterSpacing: 4, color: "#bcd0ea" }}>{d.label ?? "RENT RECEIPT"}</div>
             <div style={{ display: "flex", fontSize: 44, marginTop: 8 }}>{d.pg}</div>
             {d.address && <div style={{ display: "flex", fontSize: 22, marginTop: 6, color: "#d6e3f3" }}>{d.address}</div>}
           </div>

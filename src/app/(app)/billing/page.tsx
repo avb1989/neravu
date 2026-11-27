@@ -4,7 +4,7 @@ import { getT } from "@/lib/i18n/server";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { BillingPay } from "@/components/billing-pay";
 import { billingOf, billingPayable } from "@/lib/neravu-billing";
-import { MONTH_CHOICES, coveredUntil, daysLeft, invoiceAmount } from "@/lib/billing-rules";
+import { MONTH_CHOICES, coveredUntil, daysLeft, invoiceAmount, receiptRef } from "@/lib/billing-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Billing" };
@@ -62,7 +62,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <span className="font-semibold">₹{i.amount.toLocaleString("en-IN")}</span>
                     <span className="block text-xs text-muted">{t("billHistoryRow", { pgs: i.pgCount, months: i.months })}</span>
                   </span>
-                  <span className="text-xs text-muted">{i.paidAt ? day(i.paidAt) : ""}</span>
+                  <span className="text-right text-xs text-muted">
+                    {i.paidAt ? day(i.paidAt) : ""}
+                    {i.receiptNo !== null && (
+                      <a href={`/billing/${i.id}/receipt-pdf`} className="block font-semibold text-brand-700 underline" data-testid="bill-receipt">
+                        {t("billReceipt")} {receiptRef(i.receiptNo)}
+                      </a>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>

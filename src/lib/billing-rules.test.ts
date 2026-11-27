@@ -38,3 +38,17 @@ describe("billing rules", () => {
     expect(invoiceAmount(0, 499, 3)).toBe(0);
   });
 });
+
+import { coverFor, receiptRef } from "./billing-rules";
+describe("receipts", () => {
+  it("numbers read NR-0001", () => {
+    expect(receiptRef(1)).toBe("NR-0001");
+    expect(receiptRef(12345)).toBe("NR-12345");
+  });
+  it("a payment covers from where cover ends, or from today if late", () => {
+    const c = coverFor(joined, 1, d("2027-02-01"));
+    expect([c.from, c.to].map((x) => x.toISOString().slice(0, 10))).toEqual(["2027-04-30", "2027-05-30"]);
+    const late = coverFor(joined, 1, d("2027-08-10"));
+    expect([late.from, late.to].map((x) => x.toISOString().slice(0, 10))).toEqual(["2027-08-10", "2027-09-10"]);
+  });
+});

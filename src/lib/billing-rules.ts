@@ -49,3 +49,12 @@ export function extendedUntil(o: O, months: number, now: Date): Date {
 }
 
 export const isMonthChoice = (n: number): n is (typeof MONTH_CHOICES)[number] => (MONTH_CHOICES as readonly number[]).includes(n);
+
+/** The receipt number owners see: NR-0001. */
+export const receiptRef = (n: number): string => `NR-${String(n).padStart(4, "0")}`;
+
+/** The days a payment covers: from where cover ended (or today, if late) for the months paid. */
+export function coverFor(o: O, months: number, now: Date): { from: Date; to: Date } {
+  const end = coveredUntil(o);
+  return { from: end > now ? end : now, to: extendedUntil(o, months, now) };
+}

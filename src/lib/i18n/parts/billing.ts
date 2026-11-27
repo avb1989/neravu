@@ -26,4 +26,10 @@ export const billing = {
   billNotReady: { en: "Payment is not open yet. Please try again later.", kn: "Payment ಇನ್ನೂ ತೆರೆದಿಲ್ಲ. ನಂತರ ಪ್ರಯತ್ನಿಸಿ.", te: "Payment ఇంకా తెరవలేదు. తర్వాత ప్రయత్నించండి.", hi: "Payment अभी खुला नहीं है। बाद में कोशिश करें।" },
   billNoPg: { en: "Add your PG first.", kn: "ಮೊದಲು ನಿಮ್ಮ PG ಸೇರಿಸಿ.", te: "ముందు మీ PG ని చేర్చండి.", hi: "पहले अपना PG जोड़ें।" },
   billError: { en: "Could not open payment. Please try again.", kn: "Payment ತೆರೆಯಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", te: "Payment తెరవలేకపోయాం. మళ్లీ ప్రయత్నించండి.", hi: "Payment नहीं खुला। फिर कोशिश करें।" },
+  billReceipt: { en: "Receipt", kn: "Receipt", te: "Receipt", hi: "Receipt" },
+  billReceiptSubject: { en: "Your Neravu receipt {no}", kn: "ನಿಮ್ಮ Neravu Receipt {no}", te: "మీ Neravu Receipt {no}", hi: "आपकी Neravu Receipt {no}" },
+  billReceiptLead: { en: "Thank you. We received ₹{amt} for your PG on Neravu. Your receipt is attached.", kn: "ಧನ್ಯವಾದ. Neravu ನಲ್ಲಿ ನಿಮ್ಮ PG ಗಾಗಿ ₹{amt} ಬಂದಿದೆ. ನಿಮ್ಮ Receipt ಜೊತೆಗಿದೆ.", te: "ధన్యవాదాలు. Neravu లో మీ PG కోసం ₹{amt} అందింది. మీ Receipt జతచేశాం.", hi: "धन्यवाद। Neravu पर आपके PG के लिए ₹{amt} मिल गए। आपकी Receipt साथ में है।" },
+  billReceiptNo: { en: "Receipt number", kn: "Receipt ಸಂಖ್ಯೆ", te: "Receipt నంబర్", hi: "Receipt नंबर" },
+  billReceiptCovers: { en: "Covers", kn: "ಅವಧಿ", te: "కాలం", hi: "अवधि" },
+  billReceiptFoot: { en: "You can open this receipt any time in Neravu, under More, Billing.", kn: "ಈ Receipt ಅನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ Neravu ನಲ್ಲಿ More, Billing ನಲ್ಲಿ ತೆರೆಯಬಹುದು.", te: "ఈ Receipt ని ఎప్పుడైనా Neravu లో More, Billing లో తెరవవచ్చు.", hi: "यह Receipt आप कभी भी Neravu में More, Billing में खोल सकते हैं।" },
 } satisfies Part;

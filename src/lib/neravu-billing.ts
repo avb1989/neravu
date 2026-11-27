@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { billingState, extendedUntil, type BillingState } from "@/lib/billing-rules";
+import { billingState, coverFor, type BillingState } from "@/lib/billing-rules";
 import { neravuRazorpay } from "@/lib/razorpay";
 
 const PRICE_KEY = "billing-price-per-pg";
@@ -28,7 +28,7 @@ export async function billingOf(ownerId: string, now = new Date()): Promise<{ st
   return { state: billingState(owner, now, price !== null), price, pgCount, owner };
 }
 
-/** Razorpay said the invoice was paid. Moves the owner's paid-until forward exactly once, however many times the webhook is replayed. */
+/** Razorpay said the invoice was paid. Moves the owner's paid-until forward and numbers the receipt, exactly once, however many times the webhook is replayed. */
 export async function markInvoicePaid(invoiceId: string, paymentId: string, method: string, now = new Date()): Promise<"paid" | "already" | "unknown"> {
   return db.$transaction(async (tx) => {
     const inv = await tx.billingInvoice.findUnique({ where: { id: invoiceId } });
@@ -36,7 +36,10 @@ export async function markInvoicePaid(invoiceId: string, paymentId: string, meth
     const claimed = await tx.billingInvoice.updateMany({ where: { id: inv.id, status: "PENDING" }, data: { status: "PAID", paymentId, method, paidAt: now } });
     if (!claimed.count) return "already" as const;
     const owner = await tx.owner.findUniqueOrThrow({ where: { id: inv.ownerId }, select: { createdAt: true, freeUntil: true, paidUntil: true } });
-    await tx.owner.update({ where: { id: inv.ownerId }, data: { paidUntil: extendedUntil(owner, inv.months, now) } });
+    const cover = coverFor(owner, inv.months, now);
+    const [{ n }] = await tx.$queryRaw<{ n: bigint }[]>`SELECT nextval('"BillingReceiptNo"') AS n`;
+    await tx.billingInvoice.update({ where: { id: inv.id }, data: { receiptNo: Number(n), coverFrom: cover.from, coverTo: cover.to } });
+    await tx.owner.update({ where: { id: inv.ownerId }, data: { paidUntil: cover.to } });
     return "paid" as const;
   });
 }
