@@ -25,7 +25,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const code = await ensureReferralCode(owner.id);
   const friends = await db.referral.findMany({ where: { referrerId: owner.id }, orderBy: { createdAt: "desc" }, take: 50, include: { friend: { select: { name: true } } } });
   const earned = friends.reduce((n, f) => n + (f.status === "REWARDED" ? f.daysGiven : 0), 0);
-  const link = `${await appOrigin()}/signup?ref=${code}`;
+  const link = `${await appOrigin()}/refer/${code}`;
   const stateText =
     b.state === "OFF" ? t("billStateOff")
     : b.state === "FREE" ? t("billStateFree", { date: day(until) })
