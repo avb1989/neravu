@@ -18,7 +18,7 @@ export const carelog = {
   clKind_PROBLEM: { en: "Something is broken", kn: "ಏನೋ ಹಾಳಾಗಿದೆ", te: "ఏదో పాడైంది", hi: "कुछ टूटा है" },
   clKind_EQUIPMENT: { en: "Equipment date", kn: "ಉಪಕರಣದ ದಿನಾಂಕ", te: "పరికరం తేదీ", hi: "उपकरण की तारीख़" },
   clChecklist: { en: "Checklist", kn: "ಚೆಕ್‌ಲಿಸ್ಟ್", te: "చెక్‌లిస్ట్", hi: "चेकलिस्ट" },
-  clTickAll: { en: "Mark all jobs done", kn: "ಎಲ್ಲಾ ಕೆಲಸ ಆಯ್ತು ಎಂದು ಮಾರ್ಕ್ ಮಾಡಿ", te: "అన్ని పనులు అయ్యాయి అని మార్క్ చేయండి", hi: "सभी काम हो गए मार्क करें" },
+  clTickAll: { en: "Mark all items done", kn: "ಎಲ್ಲಾ ಐಟಂಗಳು ಆಯ್ತು ಎಂದು ಮಾರ್ಕ್ ಮಾಡಿ", te: "అన్ని ఐటమ్స్ అయ్యాయి అని మార్క్ చేయండి", hi: "सभी आइटम हो गए मार्क करें" },
   clService: { en: "Service", kn: "ಸರ್ವಿಸ್", te: "సర్వీస్", hi: "सर्विस" },
   clPaid: { en: "Paid (₹)", kn: "ಕೊಟ್ಟ ಮೊತ್ತ (₹)", te: "ఇచ్చిన మొత్తం (₹)", hi: "दिया अमाउंट (₹)" },
   clVendor: { en: "Paid to", kn: "ಯಾರಿಗೆ ಕೊಟ್ಟಿದ್ದು", te: "ఎవరికి ఇచ్చారు", hi: "किसे दिया" },

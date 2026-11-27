@@ -10,6 +10,7 @@ import { getT } from "@/lib/i18n/server";
 import { asLang, type Lang, type TFn } from "@/lib/i18n";
 import { taskBoard, type TaskRow } from "@/lib/tasks";
 import { hoursLate, taskState } from "@/lib/tasks-rules";
+import { taskTitle } from "@/lib/task-title";
 import { QuickCollect } from "@/components/quick-collect";
 import { Glyph } from "@/components/icons";
 import { RemindNow, SkipTask, TaskMore } from "@/components/task-actions";
@@ -36,10 +37,7 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
     appOrigin(),
   ]);
 
-  const title = (x: TaskRow) => {
-    const p = (x.params ?? {}) as P;
-    return t(`tk_${x.kind}` as Parameters<TFn>[0], { ...p, amt: rupees(Number(p.amt ?? 0)), days: Number(p.days ?? 0), date: p.date ? fmtDate(new Date(String(p.date)), lang) : "" } as Record<string, string | number>);
-  };
+  const title = (x: TaskRow) => taskTitle(t, x.kind, x.params, { amt: rupees, date: (iso) => fmtDate(new Date(iso), lang) });
   const href = (x: TaskRow): string | null => {
     const p = (x.params ?? {}) as P;
     switch (x.kind) {

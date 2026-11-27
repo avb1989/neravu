@@ -31,15 +31,21 @@ export async function maintenanceState(ownerId: string, asOf = today()) {
   const due = scheduled.filter((j) => j.nextDue <= asOf);
   const soon = scheduled.filter((j) => j.nextDue > asOf && j.nextDue <= addDays(asOf, 7));
   const renew = things.flatMap((j) => assetAlerts(j, asOf).map((a) => ({ thing: j, ...a })));
+  // Which lists already have their photo for today (or this week).
+  const roundEntries = checklists.length
+    ? await db.careEntry.findMany({ where: { ownerId, kind: "HOUSEKEEPING", OR: checklists.map((c) => ({ checklistId: c.id, period: periodFor(c.frequency, asOf) })) }, select: { checklistId: true, _count: { select: { photos: true } } } })
+    : [];
   const cleaning = checklists
+    .filter((c) => c.items.length > 0)
     .map((c) => {
       const period = periodFor(c.frequency, asOf);
       const run = c.runs.find((r) => r.period.getTime() === period.getTime());
       const done = (run?.doneItems ?? []).filter((i) => c.items.includes(i));
-      return { checklist: c, done, total: c.items.length };
+      const hasPhoto = (roundEntries.find((e) => e.checklistId === c.id)?._count.photos ?? 0) > 0;
+      return { checklist: c, done, total: c.items.length, hasPhoto };
     })
     // Daily lists always; weekly ones only while not finished this week.
-    .filter((x) => x.checklist.frequency === "DAILY" || x.done.length < x.total);
+    .filter((x) => x.checklist.frequency === "DAILY" || x.done.length < x.total || !x.hasPhoto);
   const ckDone = cleaning.reduce((n, x) => n + x.done.length, 0);
   const ckTotal = cleaning.reduce((n, x) => n + x.total, 0);
   return { things, checklists, problems, due, soon, renew, cleaning, ckDone, ckTotal };

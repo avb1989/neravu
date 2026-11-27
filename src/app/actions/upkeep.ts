@@ -5,7 +5,8 @@ import { db } from "@/lib/db";
 import { requireActor, requireCap } from "@/lib/auth";
 import { optStr, str } from "@/lib/forms";
 import { getT } from "@/lib/i18n/server";
-import { tickItems } from "@/lib/care";
+import { addChecklistPhoto as saveChecklistPhoto, tickItems } from "@/lib/care";
+import { normalizeBill } from "@/lib/image-hash";
 import type { FormState } from "@/components/action-form";
 
 const done = () => revalidatePath("/", "layout");
@@ -39,6 +40,21 @@ export async function tickChecklist(id: string, item: string, checked: boolean):
   if (!r) return { error: "gone" };
   done();
   return { ok: "ok" };
+}
+
+const MAX_PHOTO_BASE64 = 3_500_000;
+
+/** Owner or caretaker: the photo that finishes a cleaning round, added right on the checklist. */
+export async function addChecklistPhoto(id: string, base64: string): Promise<{ ok?: string; error?: string }> {
+  const { owner, staff } = await requireActor();
+  const { t } = await getT();
+  if (!base64 || base64.length > MAX_PHOTO_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(base64)) return { error: t("clErrPhoto") };
+  const img = await normalizeBill(Buffer.from(base64, "base64"));
+  if (!img) return { error: t("clErrPhoto") };
+  const r = await saveChecklistPhoto({ ownerId: owner.id, staffId: staff?.id ?? null, byName: staff?.name ?? owner.name }, id, img);
+  if (!r) return { error: "gone" };
+  done();
+  return { ok: t("ckPhotoDone") };
 }
 
 export async function deleteChecklist(id: string): Promise<{ ok?: string; error?: string }> {

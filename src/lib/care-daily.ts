@@ -12,6 +12,7 @@ import { cashPosition, caretakerCash, earnedIn } from "./money";
 import { syncTasks } from "./tasks";
 import { bankCheckNudge, cashBookNudge, electricityNudge, heldCashNudge, leadFollowUpNudge, monthSummaryNudge } from "./owner-nudges";
 import { visibleKind } from "./tasks-rules";
+import { taskTitle } from "./task-title";
 import { summarize, taskState } from "./tasks-rules";
 import { inFlow } from "./wa-flow-context";
 
@@ -306,7 +307,7 @@ export async function taskLines(owner: OwnerRow, asOf: Date, t: T, now = new Dat
   const rows = await syncTasks(owner.id, asOf, now);
   if (!rows.length) return [];
   const s = summarize(rows, now);
-  const name = (r: (typeof rows)[number]) => t(`tk_${r.kind}` as Parameters<T>[0], { ...(r.params as Record<string, string | number>), amt: rupees(Number((r.params as Record<string, number>)?.amt ?? 0)) });
+  const name = (r: (typeof rows)[number]) => taskTitle(t, r.kind, r.params, { amt: rupees });
   const lines = [t("tkWaHead", { done: s.done, total: s.total }), t("tkWaDetail", { late: s.late, skipped: s.skipped, missed: s.open })];
   for (const r of rows.filter((x) => taskState(x, now) === "late" || x.status === "OPEN").slice(0, 3)) lines.push(t("tkWaMissed", { title: name(r) }));
   for (const r of rows.filter((x) => x.status === "SKIPPED").slice(0, 3)) lines.push(t("tkWaSkipped", { title: name(r), reason: t(`tkReason_${r.skipReason}` as Parameters<T>[0]) }));

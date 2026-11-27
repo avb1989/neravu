@@ -12,6 +12,12 @@ export type TaskKind = (typeof TASK_KINDS)[number];
 export const visibleKind = (kind: string, who: { staff: boolean; finance: boolean }): boolean =>
   !who.staff || (!OWNER_ONLY_KINDS.includes(kind) && (!FINANCE_KINDS.includes(kind) || who.finance));
 
+/**
+ * Jobs that are known from the start of the day (the cleaning round, a service that is due, a rent reminder, a bill to pay). They keep their real time, so
+ * one found only at 6 PM shows as late. Jobs that come up during the day (a complaint at 5 PM) get two hours instead of being late from the start.
+ */
+export const SCHEDULED_KINDS: readonly string[] = ["CLEAN", "SERVICE", "REMIND", "MOVEOUT", "BILLDUE"];
+
 /** When each kind of job should be done by (hour of the day in India). Cleaning is a morning job; the rest follow. */
 export const DUE_HOUR: Record<TaskKind, number> = { CLEAN: 10, BILL: 12, REMIND: 13, LEAD: 14, DEPOSIT: 15, SERVICE: 17, MOVEOUT: 17, COMPLAINT: 18, CASH: 19, CONFIRM: 12, JOINER: 13, NOTICE: 16, BANK: 12, BILLDUE: 11 };
 

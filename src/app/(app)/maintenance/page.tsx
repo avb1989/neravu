@@ -148,10 +148,10 @@ export default async function MaintenancePage({ searchParams }: { searchParams: 
         )}
         {m.cleaning.length > 0 && (
           <Group title={t("mtCleaning")}>
-            {m.cleaning.map(({ checklist: c, done }) => (
+            {m.cleaning.map(({ checklist: c, done, hasPhoto }) => (
               <Card key={c.id}>
                 <p className="mb-2 font-semibold text-brand-900">{c.title}</p>
-                <ChecklistCard id={c.id} items={c.items} done={done} />
+                <ChecklistCard id={c.id} items={c.items} done={done} hasPhoto={hasPhoto} />
               </Card>
             ))}
           </Group>
