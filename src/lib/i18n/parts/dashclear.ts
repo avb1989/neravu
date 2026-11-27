@@ -64,8 +64,6 @@ export const dashclear = {
   dcRentLostH: { en: "Every month, if each empty bed were filled at its room's price.", kn: "ಪ್ರತಿ ತಿಂಗಳು, ಪ್ರತಿ ಖಾಲಿ ಬೆಡ್ ಅದರ Room ದರಕ್ಕೆ ತುಂಬಿದ್ದರೆ ಸಿಗುತ್ತಿದ್ದದ್ದು.", te: "ప్రతి నెల, ప్రతి ఖాళీ బెడ్ దాని Room ధరకు నిండి ఉంటే వచ్చేది.", hi: "हर महीने, अगर हर खाली बेड अपने Room के दाम पर भरा होता।" },
   dcDaysEmpty: { en: "Days a bed stays empty", kn: "ಬೆಡ್ ಖಾಲಿ ಇರುವ ದಿನಗಳು", te: "బెడ్ ఖాళీగా ఉన్న రోజులు", hi: "बेड कितने दिन खाली" },
   dcDaysEmptyH: { en: "Average, for the beds that are empty now.", kn: "ಈಗ ಖಾಲಿ ಇರುವ ಬೆಡ್‌ಗಳ ಸರಾಸರಿ.", te: "ఇప్పుడు ఖాళీగా ఉన్న బెడ్‌ల సగటు.", hi: "अभी खाली बेड का औसत।" },
-  dcDiscount: { en: "Rent given as discount", kn: "ರಿಯಾಯಿತಿಯಾಗಿ ಬಿಟ್ಟ Rent", te: "తగ్గింపుగా వదిలిన Rent", hi: "छूट में छोड़ा Rent" },
-  dcDiscountH: { en: "Every month: tenants who pay less than their room's price.", kn: "ಪ್ರತಿ ತಿಂಗಳು: Room ದರಕ್ಕಿಂತ ಕಡಿಮೆ ಕೊಡುವ Tenant ಗಳು.", te: "ప్రతి నెల: Room ధర కంటే తక్కువ ఇచ్చే Tenant లు.", hi: "हर महीने: Room के दाम से कम देने वाले Tenant।" },
   dcFood: { en: "Food cost per person", kn: "ಒಬ್ಬರ ಊಟದ ಖರ್ಚು", te: "ఒక్కరి భోజన ఖర్చు", hi: "एक व्यक्ति का खाने का खर्च" },
   dcFoodH: { en: "Per day. Food spending of the last 30 days divided by the days people stayed.", kn: "ದಿನಕ್ಕೆ. ಕಳೆದ 30 ದಿನಗಳ ಊಟದ ಖರ್ಚು ಭಾಗಿಸಿ ಜನರು ಇದ್ದ ದಿನಗಳು.", te: "రోజుకు. గత 30 రోజుల భోజన ఖర్చును ఉన్న రోజులతో భాగించినది.", hi: "रोज़ का। पिछले 30 दिन का खाने का खर्च, लोगों के रहे दिनों से भाग देकर।" },
   dcEqBeds: { en: "{occ} filled + {vac} empty = {total} beds", kn: "{occ} ತುಂಬಿದ + {vac} ಖಾಲಿ = {total} ಬೆಡ್‌ಗಳು", te: "{occ} నిండినవి + {vac} ఖాళీవి = {total} బెడ్‌లు", hi: "{occ} भरे + {vac} खाली = {total} बेड" },

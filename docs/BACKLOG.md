@@ -33,3 +33,7 @@ visitor log; room inventory.
 6. Super admin and subscriptions
 
 Decisions the owner has already made: owner-only product for now (no tenant app, no super admin).
+
+## Parked (decided to leave for later)
+- **Rent given as discount.** The owner dashboard had a tile "Rent given as discount" (every month, the gap for tenants who pay less than their room's price; `leakageView().discountTotal` in `src/lib/money.ts`). It was removed from the dashboard because it did not belong in the Beds section. Decide where it should live (for example on the Money owed / Profit pages, or a Rent page) and put it back. The list of those tenants is still on the Money you can lose page (`/money/leakage`, "Rent agreed below the room's price"), and the 4-language texts are in the git history of `src/lib/i18n/parts/dashclear.ts` (`dcDiscount`, `dcDiscountH`).
+
