@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
 import { Badge, Card } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
-import { saveBillingPrice, giveFreeMonths, resendBillingReceipt, rewardReferralNow } from "@/app/actions/admin";
+import { saveBillingPrice, giveFreeMonths, resendBillingReceipt, rewardReferralNow, revokeReferralNow } from "@/app/actions/admin";
 import { billingPayable, pricePerPg } from "@/lib/neravu-billing";
-import { billingState, coveredUntil, receiptRef, REFERRAL_CAP_MONTHS } from "@/lib/billing-rules";
+import { billingState, coveredUntil, receiptRef, REFERRAL_CAP_DAYS } from "@/lib/billing-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin billing" };
@@ -21,7 +21,7 @@ export default async function AdminBilling() {
   });
   const payments = await db.billingInvoice.findMany({ where: { status: "PAID" }, orderBy: { paidAt: "desc" }, take: 30, include: { owner: { select: { name: true, email: true } } } });
   const referrals = await db.referral.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { referrer: { select: { name: true } }, friend: { select: { name: true } } } });
-  const monthsGiven = referrals.reduce((n, r) => n + r.monthsGiven, 0);
+  const daysGiven = referrals.reduce((n, r) => n + (r.status === "REWARDED" ? r.daysGiven : 0), 0);
   const paid = await db.billingInvoice.aggregate({ where: { status: "PAID" }, _sum: { amount: true }, _count: true });
   const tone = { OFF: "gray", FREE: "green", PAID: "green", DUE: "amber", LOCKED: "red" } as const;
   return (
@@ -40,7 +40,7 @@ export default async function AdminBilling() {
         <Card title="Razorpay">
           <p className="text-sm">{billingPayable() ? <Badge tone="green">keys in place</Badge> : <Badge tone="red">keys missing</Badge>} <span className="text-muted">NERAVU_RZP_KEY_ID and NERAVU_RZP_KEY_SECRET in Vercel</span></p>
           <p className="mt-2 text-sm">{process.env.NERAVU_RZP_WEBHOOK_SECRET ? <Badge tone="green">webhook secret in place</Badge> : <Badge tone="red">webhook secret missing</Badge>} <span className="text-muted">NERAVU_RZP_WEBHOOK_SECRET in Vercel</span></p>
-          <p className="mt-2 text-xs text-muted">In the Razorpay dashboard add a webhook to <span className="font-mono">/api/webhooks/razorpay-billing</span> on this site, event &ldquo;payment_link.paid&rdquo;, with that same secret.</p>
+          <p className="mt-2 text-xs text-muted">In the Razorpay dashboard add a webhook to <span className="font-mono">/api/webhooks/razorpay-billing</span> on this site, events &ldquo;payment_link.paid&rdquo; and &ldquo;refund.processed&rdquo; (the second takes back paid time and referral days when you refund), with that same secret.</p>
           <p className="mt-2 text-sm text-muted">Received so far: ₹{(paid._sum.amount ?? 0).toLocaleString("en-IN")} in {paid._count} payments.</p>
         </Card>
       </div>
@@ -108,7 +108,7 @@ export default async function AdminBilling() {
       </Card>
       <Card title="Referrals">
         <p className="mb-2 text-sm text-muted" data-testid="referral-summary">
-          {referrals.length} joined through a friend's link · {referrals.filter((r) => r.status === "REWARDED").length} paid · {monthsGiven} free months given. A friend's first confirmed payment gives the owner who brought them 1 free month, up to {REFERRAL_CAP_MONTHS} (so 3 + {REFERRAL_CAP_MONTHS} = a full year free).
+          {referrals.length} joined through a friend's link · {referrals.filter((r) => r.status === "REWARDED").length} paid · {daysGiven} free days given. A friend's first confirmed payment gives the owner who brought them up to 30 free days, never worth more than what the friend paid, up to {REFERRAL_CAP_DAYS} days per owner (owners are not told about this limit). Paying with the referrer's own mobile, email or UPI ID is blocked, and a refund takes the days back.
         </p>
         {referrals.length === 0 ? (
           <p className="text-sm text-muted">No referrals yet.</p>
@@ -122,13 +122,26 @@ export default async function AdminBilling() {
                     <td className="py-2 pr-3 font-semibold">{r.referrer.name}</td>
                     <td className="pr-3">{r.friend.name}</td>
                     <td className="pr-3">{day(r.createdAt)}</td>
-                    <td className="pr-3">{r.status === "REWARDED" ? <Badge tone="green">paid</Badge> : <Badge tone="gray">waiting for first payment</Badge>}</td>
+                    <td className="pr-3">
+                      {r.status === "REWARDED" ? <Badge tone="green">paid</Badge>
+                        : r.status === "BLOCKED" ? <Badge tone="red">blocked</Badge>
+                        : r.status === "REVOKED" ? <Badge tone="amber">taken back</Badge>
+                        : <Badge tone="gray">waiting for first payment</Badge>}
+                      {r.blockedWhy && <span className="block text-xs text-red-700">{r.blockedWhy}</span>}
+                    </td>
                     <td>
                       {r.status === "REWARDED" ? (
-                        `+${r.monthsGiven}`
+                        <span className="flex items-center gap-2">
+                          +{r.daysGiven} days
+                          <form action={revokeReferralNow.bind(null, r.friendId)}>
+                            <button type="submit" className="btn-secondary btn-sm">Take back</button>
+                          </form>
+                        </span>
+                      ) : r.status === "REVOKED" ? (
+                        "—"
                       ) : (
                         <form action={rewardReferralNow.bind(null, r.friendId)}>
-                          <button type="submit" className="btn-secondary btn-sm">Give 1 month now</button>
+                          <button type="submit" className="btn-secondary btn-sm">Give 30 days now</button>
                         </form>
                       )}
                     </td>

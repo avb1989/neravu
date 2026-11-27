@@ -122,7 +122,16 @@ export async function resendBillingReceipt(invoiceId: string): Promise<void> {
 export async function rewardReferralNow(friendId: string): Promise<void> {
   await requireAdmin();
   const { rewardAndTell } = await import("@/lib/referral-notify");
-  await rewardAndTell(friendId);
+  await rewardAndTell(friendId, { manual: true });
   await adminLog("billing.referral.reward", friendId);
+  revalidatePath("/admin", "layout");
+}
+
+/** Take back the free days a referral gave (it was not an honest referral). */
+export async function revokeReferralNow(friendId: string): Promise<void> {
+  await requireAdmin();
+  const { revokeReferral } = await import("@/lib/neravu-billing");
+  const ok = await revokeReferral(friendId);
+  await adminLog("billing.referral.revoke", friendId, ok ? "taken back" : "nothing to take back");
   revalidatePath("/admin", "layout");
 }
