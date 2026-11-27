@@ -130,6 +130,10 @@ model Property {
   name         String
   address      String?
   city         String?
+  // Where it is on Google Maps: the link the owner pasted (or made from "use my current location"), and the point when it is known
+  mapUrl       String?
+  lat          Float?
+  lng          Float?
   createdAt    DateTime      @default(now())
   rooms        Room[]
   tenants      Tenant[]

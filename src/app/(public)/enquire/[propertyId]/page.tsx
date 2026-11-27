@@ -15,7 +15,7 @@ export default async function EnquirePage({ params }: { params: Promise<{ proper
   const { t, lang } = await getT();
   const property = await db.property.findUnique({
     where: { id: propertyId },
-    select: { name: true, address: true, city: true, owner: { select: { businessName: true } } },
+    select: { name: true, address: true, city: true, mapUrl: true, owner: { select: { businessName: true } } },
   });
   if (!property) notFound();
   const [avail, soon] = await Promise.all([availability(propertyId), freeingSoon(propertyId)]);
@@ -26,6 +26,13 @@ export default async function EnquirePage({ params }: { params: Promise<{ proper
       <p className="mb-4 text-sm text-muted">
         {[property.name !== title ? property.name : null, property.address, property.city].filter(Boolean).join(" · ")}
       </p>
+      {property.mapUrl && (
+        <p className="-mt-2 mb-4">
+          <a href={property.mapUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-brand-700 underline" data-testid="enquire-map">
+            📍 {t("mapDirections")}
+          </a>
+        </p>
+      )}
       <div className="mb-4 rounded-xl bg-brand-50 px-4 py-3">
         <p className="text-sm font-semibold text-brand-900">{t("availTitle")}</p>
         {avail.length === 0 && soon.length === 0 ? (

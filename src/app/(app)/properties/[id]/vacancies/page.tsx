@@ -36,7 +36,7 @@ export default async function VacanciesPage({ params, searchParams }: { params: 
     mt("vacSoonLine", { sharing: s.sharing === 1 ? mt("single") : mt("sharingN", { n: s.sharing }), n: s.n, date: fmtDate(s.date, msgLang), rent: rupees(s.rent) }),
   );
   const text = avail.length || soon.length
-    ? [mt("vacHead", { pg }), where, ...lines.map((l) => `• ${l}`), ...soonLines.map((l) => `• ${l}`), mt("vacEnquire", { url: link }), owner.phone ? mt("vacCall", { phone: owner.phone }) : ""].filter(Boolean).join("\n")
+    ? [mt("vacHead", { pg }), where, property.mapUrl ? mt("vacMap", { url: property.mapUrl }) : "", ...lines.map((l) => `• ${l}`), ...soonLines.map((l) => `• ${l}`), mt("vacEnquire", { url: link }), owner.phone ? mt("vacCall", { phone: owner.phone }) : ""].filter(Boolean).join("\n")
     : "";
   const chip = (on: boolean) => `rounded-lg px-3 py-2 text-sm font-semibold ${on ? "bg-brand-600 text-white" : "bg-white text-muted ring-1 ring-line"}`;
 

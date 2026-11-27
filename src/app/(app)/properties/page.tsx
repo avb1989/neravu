@@ -6,6 +6,8 @@ import { ActionForm } from "@/components/action-form";
 import { Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { createProperty } from "@/app/actions/properties";
+import { CityPicker } from "@/components/city-picker";
+import { MapLocationField } from "@/components/map-location-field";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Properties" };
@@ -36,7 +38,10 @@ export default async function PropertiesPage() {
               <input className="input" name="address" placeholder={t("phAddress")} />
             </Field>
             <Field label={t("city")}>
-              <input className="input" name="city" placeholder={t("phCity")} />
+              <CityPicker name="city" placeholder={t("phCity")} />
+            </Field>
+            <Field label={t("mapLabel")} hint={t("mapHint")}>
+              <MapLocationField />
             </Field>
           </ActionForm>
         </SheetButton>
