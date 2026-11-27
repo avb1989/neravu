@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -111,9 +112,7 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
   const go = onward[kind];
   const sourceLine = (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-      <Link href="/dashboard" className="text-sm font-semibold text-brand-600 underline">
-        ← {t("mnBack")}
-      </Link>
+      <BackLink fallback="/dashboard" className="text-sm font-semibold text-brand-600 underline" />
       {go && (
         <Link href={go[0]} className="btn-secondary btn-sm">
           {t(go[1] === "payments" ? "navPayments" : go[1] === "expenses" ? "navExpenses" : go[1] === "mnTenants" ? "navTenants" : "navProperties")} →

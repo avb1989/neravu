@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
@@ -34,9 +35,7 @@ export default async function ThingPage({ params }: { params: Promise<{ id: stri
     return (
       <>
         <PageHeader title={t("mtAddOther")} />
-        <Link href="/maintenance?tab=list" className="mb-4 inline-block text-sm font-semibold text-brand-600">
-          ← {t("mtTabList")}
-        </Link>
+        <BackLink fallback="/maintenance?tab=list" className="mb-4 inline-block text-sm font-semibold text-brand-600" />
         <Card>
           <ActionForm action={saveThing.bind(null, null)} submitLabel={t("save")} cols resetOnSuccess>
             <ThingFields properties={properties} defaultDate={toDateInput(asOf)} />
@@ -83,9 +82,7 @@ export default async function ThingPage({ params }: { params: Promise<{ id: stri
   return (
     <>
       <PageHeader title={`${thingIcon(j)} ${j.title}`} subtitle={j.location ?? undefined} />
-      <Link href={isOwner ? "/maintenance?tab=list" : "/maintenance"} className="mb-4 inline-block text-sm font-semibold text-brand-600">
-        ← {isOwner ? t("mtTabList") : t("mtTabTodo")}
-      </Link>
+      <BackLink fallback={isOwner ? "/maintenance?tab=list" : "/maintenance"} className="mb-4 inline-block text-sm font-semibold text-brand-600" />
       <div className="grid max-w-3xl gap-4">
         <Card>
           <dl className="grid grid-cols-[minmax(0,10rem)_1fr] gap-x-4 gap-y-2 text-sm" data-testid="thing-facts">

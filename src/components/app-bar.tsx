@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { NavItem } from "@/lib/nav-items";
 import { useT } from "@/lib/i18n/client";
 import { Logo } from "@/components/logo";
+import { hasPageBehind } from "@/lib/nav-history";
 
 /** The screens of the bottom bar: they show the logo (Home) or their own name, never a back arrow. */
 // Home is the only top screen now that the tiles replace the bottom tabs: every other screen has a back arrow.
@@ -32,7 +33,7 @@ export function AppBar({ items, right }: { items: NavItem[]; right: ReactNode })
       ) : (
         <button
           type="button"
-          onClick={() => (window.history.length > 1 ? router.back() : router.push(area?.href ?? "/dashboard"))}
+          onClick={() => (hasPageBehind(window.history.state) ? router.back() : router.push(area?.href ?? "/dashboard"))}
           className="-ml-1 flex min-w-0 items-center gap-1 rounded-lg px-1 py-1.5 text-brand-900 active:bg-brand-50"
           aria-label={t("tileBack")}
           data-testid="app-back"

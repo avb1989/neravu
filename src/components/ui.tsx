@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppIcon, Glyph } from "@/components/icons";
+import { BackLink } from "@/components/back-link";
 
 export function PageHeader({
   title,
@@ -17,9 +18,8 @@ export function PageHeader({
     <div className="mb-4 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
       <div>
         {back && (
-          <Link href={back.href} className="-mb-1 inline-flex min-h-11 items-center text-sm text-brand-600 hover:underline">
-            ← {back.label}
-          </Link>
+          // Goes to the page the person was just on; `back.href` is where it goes when they opened this page fresh.
+          <BackLink fallback={back.href} className="-mb-1 inline-flex min-h-11 items-center text-sm text-brand-600 hover:underline" />
         )}
         <h1 className="text-xl font-bold tracking-tight text-brand-900 sm:text-2xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}

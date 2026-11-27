@@ -6,7 +6,9 @@ import { LanguageButton, LanguageSwitcher } from "@/components/language-switcher
 import { TextSizeToggle } from "@/components/text-size-toggle";
 import { requireActor } from "@/lib/auth";
 import { moreFor, navFor } from "@/lib/nav-items";
+import { Suspense } from "react";
 import { AppBar } from "@/components/app-bar";
+import { NavTracker } from "@/components/nav-tracker";
 import { Toaster } from "@/components/toast";
 import { emailEnabled } from "@/lib/email";
 import { AlertsAsk } from "@/components/alerts-ask";
@@ -63,6 +65,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </aside>
+      <Suspense fallback={null}>
+        <NavTracker />
+      </Suspense>
       <AppBar
         items={moreFor({ owner: isOwner, roles })}
         right={

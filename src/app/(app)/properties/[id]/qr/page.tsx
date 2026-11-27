@@ -1,3 +1,4 @@
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
@@ -32,9 +33,7 @@ export default async function PropertyQrPage({
   return (
     <div className="mx-auto max-w-lg">
       <div className="no-print mb-4 flex justify-between">
-        <a href={`/properties/${property.id}`} className="text-sm text-brand-600 hover:underline">
-          ← {t("backToProperty")}
-        </a>
+        <BackLink fallback={`/properties/${property.id}`} className="text-sm text-brand-600 hover:underline" />
         <PrintButton />
       </div>
       {isJoin && !isStay && <p className="no-print mb-4 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-700">{t("joinQrHelp")}</p>}
