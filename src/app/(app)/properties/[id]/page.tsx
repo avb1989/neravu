@@ -74,6 +74,9 @@ export default async function PropertyPage({
             <Link href={`/properties/${property.id}/qr?for=join`} className="btn-secondary">
               {t("joinQrBtn")}
             </Link>
+            <Link href={`/properties/${property.id}/posters`} className="btn-secondary" data-testid="open-posters">
+              {t("postersBtn")}
+            </Link>
           </>
         }
       />
