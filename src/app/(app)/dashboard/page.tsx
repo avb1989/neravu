@@ -17,7 +17,7 @@ import { payLinksOn } from "@/lib/pay-mode";
 import { appOrigin } from "@/lib/url";
 import { getT } from "@/lib/i18n/server";
 import { asLang } from "@/lib/i18n";
-import { moneyOverview, bedsView } from "@/lib/money";
+import { moneyOverview, bedsView, depositParts } from "@/lib/money";
 import { QuickCollect } from "@/components/quick-collect";
 import { Icon } from "@/components/nav";
 import { navIcon } from "@/lib/nav-items";
@@ -38,6 +38,9 @@ export const metadata = { title: "Dashboard" };
 /** The areas on Home, in the order people reach for them. Electricity, reports, WhatsApp, caretakers, the cash book, reminders and settings stay on More. */
 /** The tiles on Home, in the order a pilot owner needs them. Each person can rearrange them (long press and drag). */
 const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads", "tips", "more"];
+
+/** A minus sign that does not let a line break between it and the amount. */
+const nb = (x: string) => x.replace(/-₹/g, "\u2011₹");
 
 export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ denied?: string; v?: string }> }) {
   const sp = await searchParams;
@@ -85,7 +88,11 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const totalBeds = beds.total;
   const occupied = beds.occupied;
   const occupancy = beds.occupancy;
-    const collected = monthPayments._sum.amount ?? 0;
+  // Everything paid in this month, deposits included (the Payments page lists all of it) ...
+  const collected = monthPayments._sum.amount ?? 0;
+  // ... and the part that is the owner's money: rent and other charges. Deposits are the tenant's to get back. This is the "Money received" on the dashboard.
+  const depInMonth = isOwner ? [...(await depositParts(owner.id, range.start, range.end, scope)).values()].reduce((a, v) => a + v, 0) : 0;
+  const received = collected - depInMonth;
   const expected = tenants.reduce((n, x) => n + x.monthlyRent, 0);
   const recent = isOwner
     ? await db.payment.findMany({
@@ -175,19 +182,19 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     return n ? { id, href, title: t(n.key), icon: n.icon as HomeTile["icon"], ...extra } : null;
   };
   const all: (HomeTile | null)[] = [
-    isOwner ? { id: "dash", href: "/dashboard?v=full", title: t("hsDash"), icon: "chart", status: t("hsDashS", { recv: rupees(collected), dues: rupees(totalDues) }) } : null,
+    isOwner ? { id: "dash", href: "/dashboard?v=full", title: t("hsDash"), icon: "chart", status: t("dcHomeDashS", { recv: rupees(received), dues: rupees(totalDues) }) } : null,
     { id: "today", href: "/dashboard?v=today", title: t("todayTitle"), icon: "checkcircle", status: board.open.length ? t("hsTaskS", { n: board.open.length }) : t("hsClear"), needs: board.open.length > 0 },
-    { id: "collect", href: "/dashboard?v=coming", title: t("hsCollect"), icon: "wallet", status: totalDues ? t("hsCollectS", { amt: rupees(totalDues) }) : t("hsHeroNoDues"), needs: totalDues > 0 },
-    nav.has("/reminders") ? { id: "remind", href: "/reminders", title: t("htRemind"), icon: "bell", status: dues.length ? t("hsRemindS", { n: dues.length }) : t("hsClear") } : null,
-    navTile("tenants", "/tenants", { status: dues.length ? t("hsTenants", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }) }),
-    navTile("payments", "/payments", { status: isOwner ? t("hsPay", { amt: rupees(collected) }) : undefined }),
-    navTile("expenses", "/expenses", { status: isOwner ? t("hsPay", { amt: rupees(spent) }) : undefined }),
-    isOwner ? { id: "bank", href: toConfirm ? "/payments?f=wait" : "/payments/bank-check", title: t("bcTitle"), icon: "bank", status: toConfirm ? t("hsPayWaitN", { n: toConfirm }) : t("hsClear"), needs: toConfirm > 0 } : null,
+    { id: "collect", href: "/dashboard?v=coming", title: t("dcDuesTitle"), icon: "wallet", status: totalDues ? t("dcDuesS", { amt: rupees(totalDues) }) : t("dcHeroNone"), needs: totalDues > 0 },
+    nav.has("/reminders") ? { id: "remind", href: "/reminders", title: t("htRemind"), icon: "bell", status: dues.length ? t("dcRemindS", { n: dues.length }) : t("hsClear") } : null,
+    navTile("tenants", "/tenants", { status: dues.length ? t("dcTenantsS", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }) }),
+    navTile("payments", "/payments", { status: isOwner ? t("dcPaidInS", { amt: rupees(collected) }) : undefined }),
+    navTile("expenses", "/expenses", { status: isOwner ? t("dcSpentS", { amt: rupees(spent) }) : undefined }),
+    isOwner ? { id: "bank", href: toConfirm ? "/payments?f=wait" : "/payments/bank-check", title: t("bcTitle"), icon: "bank", status: toConfirm ? t("dcBankS", { n: toConfirm }) : t("hsClear"), needs: toConfirm > 0 } : null,
     isOwner ? { id: "cash", href: "/money/caretaker", title: t("hsCash"), icon: "cash", status: heldTotal ? t("hsCashS", { amt: rupees(heldTotal) }) : t("hsCashNone"), needs: heldTotal > 0 } : null,
-    isOwner ? { id: "beds", href: "/money/vacancy", title: t("hsBeds"), icon: "bed", status: beds.vacant ? t("hsBedsS", { n: beds.vacant, amt: rupees(beds.vacantRent) }) : t("hsBedsNone"), needs: beds.vacant > 0 } : null,
+    isOwner ? { id: "beds", href: "/money/vacancy", title: t("hsBeds"), icon: "bed", status: beds.vacant ? t("dcBedsStat", { n: beds.vacant, amt: rupees(beds.vacantRent) }) : t("hsBedsNone"), needs: beds.vacant > 0 } : null,
     isOwner || allowed(who, "tenants.manage") ? { id: "joiners", href: "/tenants/joining", title: t("joiningTitle"), icon: "userplus", status: joiners ? t("hsJoinS", { n: joiners }) : t("hsJoinNone"), needs: joiners > 0 } : null,
     navTile("repairs", "/complaints", { status: openRepairs ? t("hsOpen", { n: openRepairs }) : t("hsClear"), needs: openRepairs > 0 }),
-    navTile("properties", "/properties", { status: t("hsProps", { n: properties.length, pct: occupancy }) }),
+    navTile("properties", "/properties", { status: t("dcPropsStat", { n: properties.length, pct: occupancy }) }),
     navTile("maintenance", "/maintenance"),
     navTile("leads", "/leads", { status: newLeads ? t("hsNew", { n: newLeads }) : t("hsClear"), needs: newLeads > 0 }),
     navTile("tips", "/tips", { status: t("tipsTile") }),
@@ -235,8 +242,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           </div>
         </div>
       )}
-      {view === "home" && isOwner && expected > 0 && collected > 0 && totalDues === 0 && (
-        <MomentOnce kind="collected" id={`collected-${asOf.toISOString().slice(0, 7)}`} title={t("mmCollected")} sub={t("mmCollectedSub", { month: fmtDate(asOf, lang).replace(/^\d+\s/, ""), amt: rupees(collected) })} />
+      {view === "home" && isOwner && expected > 0 && received > 0 && totalDues === 0 && (
+        <MomentOnce kind="collected" id={`collected-${asOf.toISOString().slice(0, 7)}`} title={t("mmCollected")} sub={t("mmCollectedSub", { month: fmtDate(asOf, lang).replace(/^\d+\s/, ""), amt: rupees(received) })} />
       )}
       {view === "home" && (
         <>
@@ -266,7 +273,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         }
       />}
       <HomeHero
-        money={isOwner && !setup ? { title: t("hsHeroTitle"), received: rupees(collected), of: t("hsHeroOf", { amt: rupees(expected) }), pct: expected ? Math.round((collected / expected) * 100) : 0, dues: totalDues ? t("hsHeroDues", { amt: rupees(totalDues) }) : t("hsHeroNoDues"), duesHref: "/dashboard?v=coming" } : undefined}
+        money={isOwner && !setup ? { title: t("dcHeroTitle"), received: rupees(received), of: t("dcHeroOf", { amt: rupees(expected) }), pct: expected ? Math.round((received / expected) * 100) : 0, dues: totalDues ? t("dcHeroOwed", { amt: rupees(totalDues) }) : t("dcHeroNone"), duesHref: "/dashboard?v=coming" } : undefined}
         actions={[
           { href: "/payments", label: t("qaCollect"), icon: navIcon("/payments"), primary: true },
           ...(isOwner ? [{ href: "/tenants/new", label: t("qaAddTenant"), icon: navIcon("/tenants") }, { href: "/expenses", label: t("qaExpense"), icon: navIcon("/expenses") }] : []),
@@ -300,10 +307,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           {m && (
             <div className="mb-3 border-b border-line pb-3">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="briefing-tiles">
-                <Tile dense tone={m.brief.overdue ? "warn" : "good"} href="/money/dues" label={t("mnBOverdue")} value={`${m.brief.overdue}`} />
-                <Tile dense tone={m.brief.newLeads ? "warn" : "plain"} href="/leads" label={t("mnBLeads")} value={`${m.brief.newLeads}`} />
-                <Tile dense tone={m.brief.moveOuts.length ? "warn" : "plain"} href="/tenants" label={t("mnBMoveOuts")} value={`${m.brief.moveOuts.length}`} />
-                <Tile dense tone={m.brief.stale.length ? "red" : "plain"} href="/complaints" label={t("mnBStale")} value={`${m.brief.stale.length}`} />
+                <Tile dense tone={m.brief.overdue ? "warn" : "good"} href="/money/dues" label={t("dcBOverdue")} hint={t("dcBOverdueH")} value={`${m.brief.overdue}`} />
+                <Tile dense tone={m.brief.newLeads ? "warn" : "plain"} href="/leads" label={t("dcBLeads")} hint={t("dcBLeadsH")} value={`${m.brief.newLeads}`} />
+                <Tile dense tone={m.brief.moveOuts.length ? "warn" : "plain"} href="/tenants" label={t("dcBMoveOuts")} hint={t("dcBMoveOutsH")} value={`${m.brief.moveOuts.length}`} />
+                <Tile dense tone={m.brief.stale.length ? "red" : "plain"} href="/complaints" label={t("dcBStale")} hint={t("dcBStaleH")} value={`${m.brief.stale.length}`} />
               </div>
             </div>
           )}
@@ -340,58 +347,63 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       {/* Every number is a link to the rows behind it; tiles carry numbers only, the unit is in the label. */}
       {m ? (
         <div className="mb-4 space-y-3 sm:mb-6" data-testid="kpis">
-          <div className="grid gap-3 lg:grid-cols-3">
-            <Section title={t("dsMonth")} className="lg:col-span-2">
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Section accent="blue" title={t("dcMonthT")} sub={t("dcMonthS")} testid="sec-month">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="collections-tiles">
-                <Tile dense tone="plain" href="/money/collected" label={t("dtExpected")} value={rupees(m.expected)} />
-                <Tile dense tone="brand" href="/money/collected" label={t("dtReceived")} value={rupees(m.collected)} progress={m.expected ? Math.round((m.collected / m.expected) * 100) : 0} />
-                <Tile dense tone={totalDues ? "warn" : "good"} href="/money/dues" label={t("dtPending")} value={rupees(totalDues)} />
-                <Tile dense tone="plain" href="/money/depositin" label={t("dtDepIn")} value={rupees(m.depositIn)} />
-                <Tile dense tone="plain" href="/money/expenses" label={t("dtSpent")} value={rupees(m.spent)} />
-                <Tile dense tone={m.profit < 0 ? "red" : "good"} href="/money/profit" label={t("dtProfit")} value={rupees(m.profit)} />
+                <Tile dense accent="blue" href="/money/collected" label={t("dcRecv")} hint={t("dcRecvH")} value={rupees(m.collected)} />
+                <Tile dense accent="blue" href="/money/expenses" label={t("dcSpent")} hint={t("dcSpentH")} value={rupees(m.spent)} />
+                <Tile dense accent="blue" total status={m.profit < 0 ? "bad" : undefined} href="/money/profit" label={t("dcLeft")} hint={t("dcLeftH")} value={rupees(m.profit)} />
+                <Tile dense accent="blue" href="/money/depositin" label={t("dcDepIn")} hint={t("dcDepInH")} value={rupees(m.depositIn)} />
+                <Tile dense accent="blue" href="/money/collected" label={t("dcRentDue")} hint={t("dcRentDueH")} value={rupees(m.expected)} />
               </div>
+              <p className="mt-2 text-xs font-semibold text-brand-700" data-testid="eq-month">{nb(t("dcEqMonth", { recv: rupees(m.collected), spent: rupees(m.spent), left: rupees(m.profit) }))}</p>
             </Section>
-            <Section title={t("mnSecCash")}>
+            <Section accent="orange" title={t("dcOweT")} sub={t("dcOweS")} testid="sec-owe">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="leak-tiles">
+                <Tile dense accent="orange" total href="/money/dues" label={t("dcOweTotal")} hint={t("dcOweTotalH")} value={rupees(m.leak.total)} />
+                <Tile dense accent="orange" status={m.leak.rent ? "warn" : "good"} href="/money/leakage" label={t("dcOweRent")} hint={t("dcOweRentH")} value={rupees(m.leak.rent)} />
+                <Tile dense accent="orange" status={m.leak.deposit ? "warn" : "good"} href="/money/leakage" label={t("dcOweDep")} hint={t("dcOweDepH")} value={rupees(m.leak.deposit)} />
+                <Tile dense accent="orange" status={m.leak.other ? "warn" : "good"} href="/money/leakage" label={t("dcOweOther")} hint={t("dcOweOtherH")} value={rupees(m.leak.other)} />
+                <Tile dense accent="orange" status={m.leak.left ? "bad" : "good"} href="/money/leakage" label={t("dcOweLeft")} hint={t("dcOweLeftH")} value={rupees(m.leak.left)} />
+              </div>
+              <p className="mt-2 text-xs font-semibold text-orange-800" data-testid="eq-owe">{nb(t("dcEqOwe", { rent: rupees(m.leak.rent), dep: rupees(m.leak.deposit), other: rupees(m.leak.other), total: rupees(m.leak.total) }))}</p>
+            </Section>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <Section accent="teal" title={t("dcCashT")} sub={t("dcCashS")} testid="sec-cash">
               <div className="grid grid-cols-2 gap-2" data-testid="money-tiles">
-                <Tile dense tone="good" href="/money/cash" label={t("dtInHand")} value={rupees(m.cash.expected)} />
-                <Tile dense tone={m.heldTotal && m.oldestHeldDays >= 7 ? "red" : m.heldTotal ? "warn" : "plain"} href="/money/caretaker" label={t("dtWithStaff")} value={rupees(m.heldTotal)} />
-                <Tile dense tone="plain" href="/money/deposits" label={t("dtHeldFor")} value={rupees(m.deposits.total)} />
-                <Link href="/cashbook" data-testid="close-strip" className={`flex flex-col justify-center rounded-xl border p-2.5 text-xs font-semibold sm:p-3 ${todayClose ? "border-brand-100 bg-brand-50 text-brand-700" : "border-marigold-400/50 bg-marigold-100/70 text-marigold-700"}`}>
+                <Tile dense accent="teal" total status={m.cash.expected < 0 ? "bad" : undefined} href="/money/cash" label={t("dcCashTotal")} hint={t("dcCashTotalH")} value={rupees(m.cash.expected)} />
+                <Tile dense accent="teal" status={m.cash.expected - m.heldTotal < 0 ? "bad" : "good"} href="/money/cash" label={t("dcCashYou")} hint={t("dcCashYouH")} value={rupees(m.cash.expected - m.heldTotal)} />
+                <Tile dense accent="teal" status={m.heldTotal && m.oldestHeldDays >= 7 ? "bad" : m.heldTotal ? "warn" : "good"} href="/money/caretaker" label={t("dcCashStaff")} hint={t("dcCashStaffH")} value={rupees(m.heldTotal)} />
+                <Tile dense accent="teal" href="/money/deposits" label={t("dcDepHeld")} hint={t("dcDepHeldH")} value={rupees(m.deposits.total)} />
+                <Link href="/cashbook" data-testid="close-strip" className={`col-span-2 flex flex-col justify-center rounded-xl border p-2.5 text-xs font-semibold sm:p-3 ${todayClose ? "border-teal-100 bg-teal-50 text-teal-800" : "border-amber-300 bg-amber-50 text-amber-800"}`}>
                   <span>{todayClose ? `✓ ${t("mnDayClosed")}` : t("mnDayNotClosed")}</span>
                   <span className="mt-1 underline">{todayClose ? t("cbTitle") : t("cbCloseBtn")}</span>
                 </Link>
               </div>
+              <p className="mt-2 text-xs font-semibold text-teal-800" data-testid="eq-cash">{nb(t("dcEqCash", { you: rupees(m.cash.expected - m.heldTotal), staff: rupees(m.heldTotal), total: rupees(m.cash.expected) }))}</p>
+            </Section>
+            <Section accent="violet" title={t("dcBedsT")} sub={t("dcBedsS")} testid="sec-beds">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <Tile dense accent="violet" total href="/money/occupancy" label={t("dcBedsTotal")} hint={t("dcBedsTotalH")} value={`${totalBeds}`} />
+                <Tile dense accent="violet" href="/money/occupancy" label={t("dcBedsFilled")} hint={t("dcBedsFilledH")} value={`${occupied}`} />
+                <Tile dense accent="violet" status={beds.vacant ? "warn" : "good"} href="/money/vacancy" label={t("dcBedsEmpty")} hint={t("dcBedsEmptyH")} value={`${beds.vacant}`} />
+                <Tile dense accent="violet" href="/money/occupancy" label={t("dcBedsPct")} hint={t("dcBedsPctH")} value={`${occupancy}`} progress={occupancy} />
+                <Tile dense accent="violet" status={beds.vacant ? "warn" : "good"} href="/money/vacancy" label={t("dcRentLost")} hint={t("dcRentLostH")} value={rupees(beds.vacantRent)} />
+                <Tile dense accent="violet" href="/money/vacancy" label={t("dcDaysEmpty")} hint={t("dcDaysEmptyH")} value={`${beds.avgVacantDays}`} />
+                <Tile dense accent="violet" href="/money/leakage" label={t("dcDiscount")} hint={t("dcDiscountH")} value={rupees(m.leak.discountTotal)} />
+                <Tile dense accent="violet" href="/money/food" label={t("dcFood")} hint={t("dcFoodH")} value={rupees(m.food.perHead)} />
+              </div>
+              <p className="mt-2 text-xs font-semibold text-violet-800" data-testid="eq-beds">{t("dcEqBeds", { occ: occupied, vac: beds.vacant, total: totalBeds })}</p>
             </Section>
           </div>
-          <div className="grid gap-3 lg:grid-cols-3">
-            <Section title={t("dsBeds")}>
-              <div className="grid grid-cols-3 gap-2">
-                <Tile dense tone="plain" href="/money/occupancy" label={t("dtFilledPct")} value={`${occupancy}`} progress={occupancy} />
-                <Tile dense tone="plain" href="/money/occupancy" label={t("dtFilled")} value={`${occupied}`} />
-                <Tile dense tone={beds.vacant ? "warn" : "good"} href="/money/vacancy" label={t("dtEmpty")} value={`${beds.vacant}`} />
-                <Tile dense tone={beds.vacant ? "warn" : "plain"} href="/money/vacancy" label={t("dtRentLost")} hint={t("dtPerMonth")} value={rupees(beds.vacantRent)} />
-                <Tile dense tone="plain" href="/money/vacancy" label={t("dtDaysEmpty")} value={`${beds.avgVacantDays}`} />
-                <Tile dense tone="plain" href="/money/food" label={t("dtFood")} hint={t("dtPerDay")} value={rupees(m.food.perHead)} />
-              </div>
-            </Section>
-            <Section title={t("mnTLeak")}>
-              <div className="grid grid-cols-2 gap-2" data-testid="leak-tiles">
-                <Tile dense tone={m.leak.total ? "warn" : "good"} href="/money/leakage" label={t("dtTotal")} value={rupees(m.leak.total)} />
-                <Tile dense tone="plain" href="/money/leakage" label={t("dtUnpaidRent")} value={rupees(m.leak.rent)} />
-                <Tile dense tone="plain" href="/money/leakage" label={t("dtUnpaidDep")} value={rupees(m.leak.deposit)} />
-                <Tile dense tone="plain" href="/money/leakage" label={t("dtUnpaidOther")} value={rupees(m.leak.other)} />
-                <Tile dense tone={m.leak.left ? "warn" : "plain"} href="/money/leakage" label={t("dtMovedOut")} value={rupees(m.leak.left)} />
-                <Tile dense tone="plain" href="/money/leakage" label={t("dtDiscounts")} hint={t("dtPerMonth")} value={rupees(m.leak.discountTotal)} />
-              </div>
-            </Section>
-            <Section title={t("dsProps")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
-              <div className="grid grid-cols-2 gap-2" data-testid="property-tiles">
-                {[...m.profits.properties].sort((a, b) => b.profit - a.profit).map((p) => (
-                  <Tile key={p.id} dense tone={p.profit < 0 ? "red" : "good"} href={`/money/profitability`} label={p.name} value={rupees(p.profit)} progress={p.beds ? Math.round((p.occupied / p.beds) * 100) : 0} />
-                ))}
-              </div>
-            </Section>
-          </div>
+          <Section accent="indigo" title={t("dcPropsT")} sub={t("dcPropsS")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="property-tiles">
+              {[...m.profits.properties].sort((a, b) => b.profit - a.profit).map((p) => (
+                <Tile key={p.id} dense accent="indigo" status={p.profit < 0 ? "bad" : "good"} href={`/money/profitability`} label={p.name} hint={t("dcPropFilled", { pct: p.beds ? Math.round((p.occupied / p.beds) * 100) : 0 })} value={rupees(p.profit)} progress={p.beds ? Math.round((p.occupied / p.beds) * 100) : 0} />
+              ))}
+            </div>
+          </Section>
         </div>
       ) : (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6" data-testid="kpis">
