@@ -18,6 +18,9 @@ const SETTINGS: [string, string, boolean][] = [
   ["EMAIL_FROM", "Email sender address", false],
   ["WHATSAPP_TOKEN", "WhatsApp messages", false],
   ["WHATSAPP_PHONE_NUMBER_ID", "WhatsApp number", false],
+  ["NERAVU_RZP_KEY_ID", "Razorpay: what owners pay Neravu (key id)", false],
+  ["NERAVU_RZP_KEY_SECRET", "Razorpay: what owners pay Neravu (key secret)", false],
+  ["NERAVU_RZP_WEBHOOK_SECRET", "Razorpay: confirms owner payments", false],
   ["ADMIN_PASSWORD_HASH", "Admin password set in Vercel (else the starting one is in use)", false],
 ];
 

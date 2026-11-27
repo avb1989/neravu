@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { addMonths, billingState, coveredUntil, daysLeft, extendedUntil, freeEnd, invoiceAmount } from "./billing-rules";
+
+const d = (s: string) => new Date(s + "T00:00:00Z");
+const joined = { createdAt: d("2027-01-31"), freeUntil: null, paidUntil: null };
+
+describe("billing rules", () => {
+  it("adds months without spilling into the next month", () => {
+    expect(addMonths(d("2027-01-31"), 1).toISOString().slice(0, 10)).toBe("2027-02-28");
+    expect(addMonths(d("2027-11-15"), 3).toISOString().slice(0, 10)).toBe("2028-02-15");
+  });
+  it("free for 3 months after joining unless Neravu sets another day", () => {
+    expect(freeEnd(joined).toISOString().slice(0, 10)).toBe("2027-04-30");
+    expect(freeEnd({ ...joined, freeUntil: d("2028-01-31") }).toISOString().slice(0, 10)).toBe("2028-01-31");
+  });
+  it("is off while no price is set", () => {
+    expect(billingState(joined, d("2030-01-01"), false)).toBe("OFF");
+  });
+  it("free, then due, then locked after 7 days", () => {
+    expect(billingState(joined, d("2027-03-01"), true)).toBe("FREE");
+    expect(billingState(joined, d("2027-05-03"), true)).toBe("DUE");
+    expect(billingState(joined, d("2027-05-07"), true)).toBe("DUE");
+    expect(billingState(joined, d("2027-05-08"), true)).toBe("LOCKED");
+  });
+  it("paid months start after the free months, so nothing free is lost", () => {
+    const until = extendedUntil(joined, 1, d("2027-02-01"));
+    expect(until.toISOString().slice(0, 10)).toBe("2027-05-30");
+    const o = { ...joined, paidUntil: until };
+    expect(billingState(o, d("2027-05-01"), true)).toBe("PAID");
+    expect(coveredUntil(o)).toEqual(until);
+    expect(daysLeft(o, d("2027-05-20"))).toBe(10);
+  });
+  it("an owner already late starts from today", () => {
+    expect(extendedUntil(joined, 3, d("2027-08-10")).toISOString().slice(0, 10)).toBe("2027-11-10");
+  });
+  it("amount is PGs x price x months", () => {
+    expect(invoiceAmount(2, 499, 3)).toBe(2994);
+    expect(invoiceAmount(0, 499, 3)).toBe(0);
+  });
+});

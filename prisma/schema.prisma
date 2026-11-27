@@ -55,6 +55,10 @@ model Owner {
   emailVerifiedAt          DateTime?
   // How tenants pay: NONE (collect yourself) | UPI (direct to your UPI ID) | QR (the owner's own QR code) | RAZORPAY (your own Razorpay account)
   paymentMode              String            @default("UPI")
+  // What the owner pays Neravu: free until this day (empty = 3 months after joining), then covered until paidUntil
+  freeUntil                DateTime?
+  paidUntil                DateTime?
+  billingInvoices          BillingInvoice[]
   // The properties the owner last chose to see on the Owner dashboard: a JSON list of property ids. Empty or missing means all.
   dashScope                String?
   // Not used any more. The "Pay in UPI app" button was removed; the column stays because its migration already ran in production.
@@ -1259,4 +1263,24 @@ model TipPush {
 
   @@unique([ownerId, tipId])
   @@index([ownerId])
+}
+
+// What an owner pays Neravu (flat price per PG, months paid in one go). One row per Razorpay payment link we make.
+// PENDING until Razorpay says it was paid, then PAID (and the owner's paidUntil moves forward, once).
+model BillingInvoice {
+  id          String    @id @default(cuid())
+  ownerId     String
+  owner       Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  months      Int
+  pgCount     Int
+  pricePerPg  Int
+  amount      Int
+  status      String    @default("PENDING")
+  linkUrl     String?
+  paymentId   String?   @unique
+  method      String?
+  createdAt   DateTime  @default(now())
+  paidAt      DateTime?
+
+  @@index([ownerId, createdAt])
 }
