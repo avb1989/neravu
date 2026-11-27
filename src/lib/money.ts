@@ -3,6 +3,7 @@ import { db } from "./db";
 import { addDays, diffDays, monthRange, periodKey, today } from "./dates";
 import { canonicalCategory } from "./format";
 import { tenantBalances } from "./ledger";
+import { coverMonths, coversMonth, dueState, monthlyEquivalent, shareOf, type DueState } from "./bills";
 import { depositPortions, ageDays, bedDays, costPerHead, expectedCash, FOOD_CATEGORIES, isCashRefund, perDay, splitByWeight, unpaidByCharge, vacancyCost } from "./money-calc";
 
 /**
@@ -321,11 +322,59 @@ export async function unmatchedView(ownerId: string): Promise<{ rows: UnmatchedR
   return { rows: mapped, total: mapped.reduce((s, r) => s + r.amount, 0) };
 }
 
+// ---------- Bills and renewals ----------
+
+export type BillRowView = { id: string; name: string; every: number; amount: number; perMonth: number; nextDue: Date; property: string | null; days: number; state: DueState };
+
+/**
+ * The bills the PG pays again and again, and what they cost every month: monthly bills as they are, and yearly / 6-monthly / 3-monthly bills
+ * spread over their months (a yearly 12,000 is 1,000 a month). Bills with no amount yet are left out and counted separately.
+ */
+export async function billsView(ownerId: string, asOf: Date, scope: Scope = null) {
+  const bills = await db.bill.findMany({
+    where: { ownerId, status: "ACTIVE", ...(scope ? { OR: [{ propertyId: null }, { propertyId: { in: scope } }] } : {}) },
+    orderBy: [{ nextDue: "asc" }, { name: "asc" }],
+    include: { property: { select: { name: true } } },
+  });
+  const rows = bills.map((b): BillRowView => ({ id: b.id, name: b.name, every: b.everyMonths, amount: b.amount, perMonth: monthlyEquivalent(b.amount, b.everyMonths), nextDue: b.nextDue, property: b.property?.name ?? null, ...(() => { const d = dueState(b.nextDue, asOf); return { days: d.days, state: d.state }; })() }));
+  const late = rows.filter((r) => r.state === "OVERDUE");
+  const due30 = rows.filter((r) => r.state === "TODAY" || r.state === "SOON");
+  const total = (xs: BillRowView[]) => xs.reduce((s, r) => s + r.amount, 0);
+  const recurring = rows.filter((r) => r.every > 0);
+  const monthly = recurring.filter((r) => r.every === 1).reduce((s, r) => s + r.perMonth, 0);
+  const spread = recurring.filter((r) => r.every > 1).reduce((s, r) => s + r.perMonth, 0);
+  return { rows, late: { n: late.length, amount: total(late) }, due30: { n: due30.length, amount: total(due30) }, monthly, spread, running: monthly + spread, unknown: recurring.filter((r) => r.amount === 0).length };
+}
+
+export type SpreadRow = { id: string; vendor: string | null; category: string; spentOn: Date; amount: number; months: number; share: number };
+
+/**
+ * What this month really costs: everything paid this month at its full amount, except bills that cover several months, which count one month's share
+ * in each month they cover (an insurance paid last October still counts a twelfth now, and one paid this month counts only a twelfth).
+ */
+export async function costCounted(ownerId: string, asOf: Date, scope: Scope = null): Promise<{ counted: number; plain: number; spreadRows: SpreadRow[]; spreadTotal: number }> {
+  const range = monthRange(periodKey(asOf))!;
+  const [plainAgg, covering] = await Promise.all([
+    db.expense.aggregate({ where: { ownerId, ...inProp(scope), spentOn: { gte: range.start, lt: range.end }, coverFrom: null }, _sum: { amount: true } }),
+    // A little wider than the month; the exact months are checked below.
+    db.expense.findMany({ where: { ownerId, ...inProp(scope), coverFrom: { not: null }, coverTo: { not: null }, AND: [{ coverFrom: { lt: range.end } }, { coverTo: { gte: addDays(range.start, -31) } }] }, orderBy: [{ spentOn: "desc" }, { id: "desc" }] }),
+  ]);
+  const spreadRows = covering
+    .map((e): SpreadRow => {
+      const months = coverMonths(e.coverFrom!, e.coverTo!);
+      return { id: e.id, vendor: e.vendor, category: canonicalCategory(e.category), spentOn: e.spentOn, amount: e.amount, months, share: coversMonth(e.coverFrom!, months, range.start) ? shareOf(e.amount, months) : 0 };
+    })
+    .filter((r) => r.share > 0);
+  const plain = plainAgg._sum.amount ?? 0;
+  const spreadTotal = spreadRows.reduce((s, r) => s + r.share, 0);
+  return { counted: plain + spreadTotal, plain, spreadRows, spreadTotal };
+}
+
 // ---------- Everything the dashboard tiles show ----------
 
 export async function moneyOverview(ownerId: string, asOf: Date, scope: Scope = null) {
   const range = monthRange(periodKey(asOf))!;
-  const [depParts, cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose, leak, profits, unmatched, brief] = await Promise.all([
+  const [depParts, cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose, leak, profits, unmatched, brief, billsInfo, cost] = await Promise.all([
     depositParts(ownerId, range.start, range.end, scope),
     cashPosition(ownerId, asOf, undefined, scope),
     caretakerCash(ownerId, asOf, scope),
@@ -340,6 +389,8 @@ export async function moneyOverview(ownerId: string, asOf: Date, scope: Scope = 
     profitView(ownerId, asOf, scope),
     unmatchedView(ownerId),
     briefingView(ownerId, asOf, scope),
+    billsView(ownerId, asOf, scope),
+    costCounted(ownerId, asOf, scope),
   ]);
   const depositIn = [...depParts.values()].reduce((s, v) => s + v, 0);
   const collected = (collectedAgg._sum.amount ?? 0) - depositIn;
@@ -352,6 +403,10 @@ export async function moneyOverview(ownerId: string, asOf: Date, scope: Scope = 
     expected: expectedAgg._sum.monthlyRent ?? 0,
     spent,
     profit: collected - spent,
+    // The same month with each big bill spread over the months it covers: what the PG earns in a normal month
+    bills: billsInfo,
+    cost,
+    normalProfit: collected - cost.counted,
     cash,
     lastClose,
     held,
@@ -367,5 +422,5 @@ export async function moneyOverview(ownerId: string, asOf: Date, scope: Scope = 
   };
 }
 
-export type MoneyKind = "leakage" | "depositin" | "profitability" | "unmatched" | "dues" | "cash" | "caretaker" | "vacancy" | "profit" | "food" | "deposits" | "collected" | "expenses" | "occupancy";
-export const MONEY_KINDS: MoneyKind[] = ["leakage", "depositin", "profitability", "unmatched", "dues", "cash", "caretaker", "vacancy", "profit", "food", "deposits", "collected", "expenses", "occupancy"];
+export type MoneyKind = "bills" | "leakage" | "depositin" | "profitability" | "unmatched" | "dues" | "cash" | "caretaker" | "vacancy" | "profit" | "food" | "deposits" | "collected" | "expenses" | "occupancy";
+export const MONEY_KINDS: MoneyKind[] = ["leakage", "depositin", "profitability", "unmatched", "dues", "cash", "caretaker", "vacancy", "profit", "food", "deposits", "collected", "expenses", "occupancy", "bills"];

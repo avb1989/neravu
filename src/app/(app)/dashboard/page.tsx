@@ -404,6 +404,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <p className="mt-2 text-xs font-semibold text-violet-800" data-testid="eq-beds">{t("dcEqBeds", { occ: occupied, vac: beds.vacant, total: totalBeds })}</p>
             </Section>
           </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+          <Section accent="rose" title={t("navBills")} sub={t("bdS")} action={<Link href="/bills" className="text-xs font-semibold text-rose-800 underline">{t("billsTitle")}</Link>} testid="sec-bills">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="bills-tiles">
+              <Tile dense accent="rose" status={m.bills.late.n ? "bad" : "good"} href="/bills" label={t("bdLate")} hint={t("bdLateH", { n: m.bills.late.n })} value={rupees(m.bills.late.amount)} />
+              <Tile dense accent="rose" status={m.bills.due30.n ? "warn" : undefined} href="/bills" label={t("bdDue30")} hint={t("bdDue30H", { n: m.bills.due30.n })} value={rupees(m.bills.due30.amount)} />
+              <Tile dense accent="rose" total href="/money/bills" label={t("bdRunning")} hint={t("bdRunningH")} value={rupees(m.bills.running)} />
+              <Tile dense accent="rose" href="/money/bills" label={t("bdSet")} hint={t("bdSetH")} value={rupees(m.bills.spread)} />
+              <Tile dense accent="rose" href="/money/bills" label={t("bdCounted")} hint={t("bdCountedH", { spent: rupees(m.spent) })} value={rupees(m.cost.counted)} />
+              <Tile dense accent="rose" status={m.normalProfit < 0 ? "bad" : "good"} href="/money/bills" label={t("bdNormal")} hint={t("bdNormalH")} value={rupees(m.normalProfit)} />
+              <Tile dense accent="rose" status={m.expected - m.bills.running < 0 ? "bad" : "good"} href="/money/bills" label={t("bdAfter")} hint={t("bdAfterH")} value={rupees(m.expected - m.bills.running)} />
+            </div>
+            <p className="mt-2 text-xs font-semibold text-rose-800" data-testid="eq-bills">{nb(t("bdEqRun", { monthly: rupees(m.bills.monthly), spread: rupees(m.bills.spread), total: rupees(m.bills.running) }))}</p>
+            <p className="mt-1 text-xs font-semibold text-rose-800" data-testid="eq-normal">{nb(t("bdEqNormal", { recv: rupees(m.collected), cost: rupees(m.cost.counted), profit: rupees(m.normalProfit) }))}</p>
+            {m.bills.unknown > 0 && <p className="mt-1 text-xs text-amber-700">{m.bills.unknown === 1 ? t("bdUnknown1") : t("bdUnknown", { n: m.bills.unknown })}</p>}
+            {m.bills.rows.length === 0 && (
+              <p className="mt-2 text-xs text-muted">
+                {t("bdNone")} <Link href="/bills" className="font-semibold text-rose-800 underline">{t("bdAddLink")}</Link>
+              </p>
+            )}
+          </Section>
           <Section accent="indigo" title={t("dcPropsT")} sub={t("dcPropsS")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="property-tiles">
               {[...m.profits.properties].sort((a, b) => b.profit - a.profit).map((p) => (
@@ -411,6 +431,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               ))}
             </div>
           </Section>
+          </div>
         </div>
       ) : (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6" data-testid="kpis">

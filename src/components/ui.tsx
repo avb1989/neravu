@@ -151,16 +151,17 @@ export function Field({
  * The building block of the dashboard and of tile menus.
  */
 /**
- * Colour coding on the owner dashboard. Each section has its own colour (blue, orange, teal, violet, indigo) so you can tell where you are at a glance.
+ * Colour coding on the owner dashboard. Each section has its own colour (blue, orange, teal, violet, indigo, rose) so you can tell where you are at a glance.
  * Inside a section: the total of that section is a solid block of the section's colour; every other tile is a pale tint of it; and the number's
  * own colour says how it is going: green fine, amber to watch, red a problem.
  */
-export type Accent = "blue" | "orange" | "teal" | "violet" | "indigo";
+export type Accent = "blue" | "orange" | "teal" | "violet" | "indigo" | "rose";
 const ACCENT = {
   blue: { tint: "bg-brand-50 border-brand-100", solid: "bg-brand-600 border-brand-600", bar: "border-l-brand-600", text: "text-brand-700" },
   orange: { tint: "bg-orange-50 border-orange-100", solid: "bg-orange-600 border-orange-600", bar: "border-l-orange-500", text: "text-orange-800" },
   teal: { tint: "bg-teal-50 border-teal-100", solid: "bg-teal-700 border-teal-700", bar: "border-l-teal-600", text: "text-teal-800" },
   indigo: { tint: "bg-indigo-50 border-indigo-100", solid: "bg-indigo-700 border-indigo-700", bar: "border-l-indigo-600", text: "text-indigo-800" },
+  rose: { tint: "bg-rose-50 border-rose-100", solid: "bg-rose-700 border-rose-700", bar: "border-l-rose-600", text: "text-rose-800" },
   violet: { tint: "bg-violet-50 border-violet-100", solid: "bg-violet-700 border-violet-700", bar: "border-l-violet-600", text: "text-violet-800" },
 } as const;
 export const accentText = (a: Accent) => ACCENT[a].text;
