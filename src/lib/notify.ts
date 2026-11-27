@@ -77,6 +77,7 @@ const TITLE: Record<string, MsgKey> = {
   announcement: "ntAnnounce",
   "staff-alerts": "ntTeamAlert",
   tip: "ntTip",
+  referral: "ntReferral",
 };
 export const flowTitle = (flow: string, lang: Lang): string => makeT(lang)(TITLE[flow] ?? "ntTeamAlert");
 

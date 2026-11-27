@@ -47,3 +47,15 @@ describe("mapMethod", () => {
     expect(mapMethod(undefined)).toBe("OTHER");
   });
 });
+
+import { parseBillingPaid } from "./razorpay-utils";
+describe("parseBillingPaid", () => {
+  const ev = (over: object = {}) => ({ event: "payment_link.paid", payload: { payment: { entity: { id: "pay_X1", amount: 299400, method: "upi" } }, payment_link: { entity: { notes: { invoiceId: "inv1" } } } }, ...over });
+  it("reads an owner's bill payment", () => {
+    expect(parseBillingPaid(ev())).toEqual({ paymentId: "pay_X1", invoiceId: "inv1", amountRupees: 2994, method: "UPI" });
+  });
+  it("ignores other events and tenant rent links", () => {
+    expect(parseBillingPaid(ev({ event: "payment.failed" }))).toBeNull();
+    expect(parseBillingPaid({ event: "payment_link.paid", payload: { payment: { entity: { id: "pay_X1", amount: 100 } }, payment_link: { entity: { notes: { tenantId: "t1" } } } } })).toBeNull();
+  });
+});

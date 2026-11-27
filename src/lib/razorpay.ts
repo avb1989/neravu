@@ -68,3 +68,39 @@ export async function createPaymentLink(
   if (typeof url !== "string" || !allowed) throw new RazorpayError("failed");
   return { url };
 }
+
+/** Neravu's OWN Razorpay account, for what owners pay Neravu. Keys come from Vercel settings, never from an owner. */
+export function neravuRazorpay(): { keyId: string; keySecret: string } | null {
+  const keyId = process.env.NERAVU_RZP_KEY_ID?.trim();
+  const keySecret = process.env.NERAVU_RZP_KEY_SECRET?.trim();
+  return keyId && keySecret ? { keyId, keySecret } : null;
+}
+
+/** One payment link for an owner's Neravu bill. `notes.invoiceId` comes back on the webhook. */
+export async function createBillingLink(o: { invoiceId: string; amountRupees: number; name: string; phone: string | null; description: string; callbackUrl: string }): Promise<{ url: string }> {
+  const creds = neravuRazorpay();
+  if (!creds) throw new RazorpayError("auth");
+  const digits = (o.phone ?? "").replace(/\D/g, "");
+  const res = await call("/v1/payment_links", creds, {
+    method: "POST",
+    body: JSON.stringify({
+      amount: o.amountRupees * 100,
+      currency: "INR",
+      accept_partial: false,
+      reference_id: `nvb_${o.invoiceId.slice(0, 24)}`,
+      description: o.description.slice(0, 250),
+      customer: { name: o.name.slice(0, 100), ...(digits.length >= 10 ? { contact: `+91${digits.slice(-10)}` } : {}) },
+      notify: { sms: false, email: false },
+      reminder_enable: false,
+      notes: { invoiceId: o.invoiceId },
+      callback_url: o.callbackUrl,
+      callback_method: "get",
+    }),
+  });
+  if (res.status === 401 || res.status === 403) throw new RazorpayError("auth");
+  if (!res.ok) throw new RazorpayError("failed");
+  const url = ((await res.json()) as { short_url?: unknown }).short_url;
+  const allowed = typeof url === "string" && (url.startsWith("https://") || (!!process.env.RAZORPAY_API_BASE && url.startsWith(process.env.RAZORPAY_API_BASE)));
+  if (typeof url !== "string" || !allowed) throw new RazorpayError("failed");
+  return { url };
+}

@@ -19,9 +19,11 @@ import { nameMatches, normName } from "@/lib/login";
 import { normPhone } from "@/lib/phone";
 import { phoneTaken } from "@/lib/phone-taken";
 import { endSession, startSession } from "@/lib/auth";
+import { cleanReferralCode } from "@/lib/billing-rules";
 import { alertAdminNewSignup } from "@/lib/admin-alert";
 import type { FormState } from "@/components/action-form";
 
+const REF_COOKIE = "nv_ref";
 const COOKIE_OPTS = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 60 };
 
 const startSchema = (t: Awaited<ReturnType<typeof getT>>["t"]) =>
@@ -45,6 +47,9 @@ export async function startSignup(_: FormState, fd: FormData): Promise<FormState
   if (emailEnabled() && !email) return { error: t("errEmail") };
   if (email && (await db.owner.findUnique({ where: { email } }))) return { error: t("errExists") };
   const jar = await cookies();
+  // A friend's link (/signup?ref=CODE) is remembered for 30 days, through the emailed code and the next step.
+  const ref = cleanReferralCode(fd.get("ref"));
+  if (ref) jar.set(REF_COOKIE, ref, { ...COOKIE_OPTS, maxAge: 30 * 24 * 3600 });
   if (email && emailEnabled()) {
     // The code goes to the email; the details wait in the code's row until it is typed back.
     if (await tooMany("signup-otp", 5, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
@@ -87,6 +92,13 @@ export async function finishSignup(_: FormState, fd: FormData): Promise<FormStat
       approvalStatus: "PENDING",
     },
   });
+  // Brought by a friend: written down now, rewarded when this owner's first payment to Neravu is confirmed.
+  const refCode = cleanReferralCode(jar.get(REF_COOKIE)?.value);
+  if (refCode) {
+    const referrer = await db.owner.findUnique({ where: { referralCode: refCode }, select: { id: true } });
+    if (referrer && referrer.id !== owner.id) await db.referral.create({ data: { referrerId: referrer.id, friendId: owner.id } }).catch(() => undefined);
+    jar.delete(REF_COOKIE);
+  }
   if (ticket.email && !ticket.verified) await sendVerificationEmail({ id: owner.id, name: owner.name, email: ticket.email, language: ticket.lang });
   await alertAdminNewSignup({ name: owner.name, phone: ticket.phone });
   jar.delete(SIGNUP_TICKET_COOKIE);

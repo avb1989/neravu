@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/approvals", label: "Approvals" },
   { href: "/admin/owners", label: "Owners" },
+  { href: "/admin/billing", label: "Billing" },
   { href: "/admin/health", label: "Health" },
   { href: "/admin/whatsapp", label: "WhatsApp" },
   { href: "/admin/log", label: "Log" },

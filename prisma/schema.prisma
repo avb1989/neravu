@@ -55,6 +55,14 @@ model Owner {
   emailVerifiedAt          DateTime?
   // How tenants pay: NONE (collect yourself) | UPI (direct to your UPI ID) | QR (the owner's own QR code) | RAZORPAY (your own Razorpay account)
   paymentMode              String            @default("UPI")
+  // What the owner pays Neravu: free until this day (empty = 3 months after joining), then covered until paidUntil
+  freeUntil                DateTime?
+  paidUntil                DateTime?
+  billingInvoices          BillingInvoice[]
+  // The code in this owner's referral link, made the first time they open Billing
+  referralCode             String?           @unique
+  referralsMade            Referral[]        @relation("ReferrerRel")
+  referredBy               Referral?         @relation("FriendRel")
   // The properties the owner last chose to see on the Owner dashboard: a JSON list of property ids. Empty or missing means all.
   dashScope                String?
   // Not used any more. The "Pay in UPI app" button was removed; the column stays because its migration already ran in production.
@@ -1259,4 +1267,43 @@ model TipPush {
 
   @@unique([ownerId, tipId])
   @@index([ownerId])
+}
+
+// What an owner pays Neravu (flat price per PG, months paid in one go). One row per Razorpay payment link we make.
+// PENDING until Razorpay says it was paid, then PAID (and the owner's paidUntil moves forward, once).
+model BillingInvoice {
+  id          String    @id @default(cuid())
+  ownerId     String
+  owner       Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  months      Int
+  pgCount     Int
+  pricePerPg  Int
+  amount      Int
+  status      String    @default("PENDING")
+  linkUrl     String?
+  paymentId   String?   @unique
+  method      String?
+  // Set when paid: the receipt number (1, 2, 3 ... shown as NR-0001), and the days this payment covers
+  receiptNo   Int?      @unique
+  coverFrom   DateTime?
+  coverTo     DateTime?
+  createdAt   DateTime  @default(now())
+  paidAt      DateTime?
+
+  @@index([ownerId, createdAt])
+}
+
+// One owner brought another. PENDING until the friend's first payment to Neravu is confirmed, then REWARDED (the referrer got free months).
+model Referral {
+  id          String    @id @default(cuid())
+  referrerId  String
+  referrer    Owner     @relation("ReferrerRel", fields: [referrerId], references: [id], onDelete: Cascade)
+  friendId    String    @unique
+  friend      Owner     @relation("FriendRel", fields: [friendId], references: [id], onDelete: Cascade)
+  status      String    @default("PENDING")
+  monthsGiven Int       @default(0)
+  createdAt   DateTime  @default(now())
+  rewardedAt  DateTime?
+
+  @@index([referrerId])
 }

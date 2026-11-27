@@ -43,3 +43,20 @@ export function parsePaidEvent(body: unknown): PaidEvent | null {
   if (!Number.isFinite(paise) || paise <= 0 || paise > 10_000_000_00) return null;
   return { paymentId, tenantId, chargeId, amountRupees: Math.round(paise / 100), method: mapMethod(pay?.method) };
 }
+
+export type BillingPaidEvent = { paymentId: string; invoiceId: string; amountRupees: number; method: "UPI" | "CARD" | "BANK" | "OTHER" };
+
+/** Same as parsePaidEvent, for what an owner pays Neravu (the link carries `notes.invoiceId`). */
+export function parseBillingPaid(body: unknown): BillingPaidEvent | null {
+  const b = body as { event?: unknown; payload?: { payment?: { entity?: Record<string, unknown> }; payment_link?: { entity?: Record<string, unknown> } } };
+  if (!b || b.event !== "payment_link.paid") return null;
+  const pay = b.payload?.payment?.entity;
+  const link = b.payload?.payment_link?.entity;
+  const paymentId = typeof pay?.id === "string" ? pay.id : null;
+  const paise = typeof pay?.amount === "number" ? pay.amount : null;
+  const notes = (link?.notes ?? pay?.notes) as Record<string, unknown> | undefined;
+  const invoiceId = typeof notes?.invoiceId === "string" && /^[A-Za-z0-9]{1,40}$/.test(notes.invoiceId) ? notes.invoiceId : null;
+  if (!paymentId || !/^pay_[A-Za-z0-9]+$/.test(paymentId) || paise === null || !invoiceId) return null;
+  if (!Number.isFinite(paise) || paise <= 0 || paise > 10_000_000_00) return null;
+  return { paymentId, invoiceId, amountRupees: Math.round(paise / 100), method: mapMethod(pay?.method) };
+}

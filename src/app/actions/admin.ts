@@ -84,3 +84,45 @@ export async function resetOwnerPassword(id: string): Promise<FormState> {
   await adminLog("owner.password_reset", id);
   return { ok: `Temporary password: ${temp}  (shown once; ask them to change it in Settings)`, at: Date.now() };
 }
+
+/** The flat price (rupees per PG per month) owners pay Neravu. Until it is set, nobody is charged. */
+export async function saveBillingPrice(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const n = Number(clean(fd.get("price"), 6));
+  if (!Number.isInteger(n) || n < 1 || n > 100000) return { error: "Enter a whole number of rupees, like 499." };
+  const { setPricePerPg } = await import("@/lib/neravu-billing");
+  await setPricePerPg(n);
+  await adminLog("billing.price", undefined, `rs=${n}`);
+  revalidatePath("/admin", "layout");
+  return { ok: `Saved: ₹${n} per PG per month.`, at: Date.now() };
+}
+
+/** Free months on top of what an owner already has (the 3 free months, or what was given before). */
+export async function giveFreeMonths(ownerId: string, months: number): Promise<void> {
+  await requireAdmin();
+  if (!Number.isInteger(months) || months < 1 || months > 12) return;
+  const { freeEnd, addMonths } = await import("@/lib/billing-rules");
+  const o = await db.owner.findUnique({ where: { id: ownerId }, select: { createdAt: true, freeUntil: true, paidUntil: true } });
+  if (!o) return;
+  await db.owner.update({ where: { id: ownerId }, data: { freeUntil: addMonths(freeEnd(o), months) } });
+  await adminLog("billing.free", ownerId, `+${months} months`);
+  revalidatePath("/admin", "layout");
+}
+
+/** Email an owner their Neravu receipt again (they lost it, or the first email did not go). */
+export async function resendBillingReceipt(invoiceId: string): Promise<void> {
+  await requireAdmin();
+  const { emailBillingReceipt } = await import("@/lib/billing-receipt");
+  const ok = await emailBillingReceipt(invoiceId);
+  await adminLog("billing.receipt.resend", invoiceId, ok ? "sent" : "not sent");
+  revalidatePath("/admin/billing");
+}
+
+/** Give a friend's referrer the free month now, e.g. when the friend paid outside Razorpay. Only works once per referral. */
+export async function rewardReferralNow(friendId: string): Promise<void> {
+  await requireAdmin();
+  const { rewardAndTell } = await import("@/lib/referral-notify");
+  await rewardAndTell(friendId);
+  await adminLog("billing.referral.reward", friendId);
+  revalidatePath("/admin", "layout");
+}

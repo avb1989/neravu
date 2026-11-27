@@ -65,6 +65,7 @@ export const MORE: NavItem[] = [
   { href: "/reminders", key: "navReminders", icon: I.bell },
   { href: "/auto-reminders", key: "navAuto", icon: I.auto },
   { href: "/export", key: "navExport", icon: I.download },
+  { href: "/billing", key: "navBilling", icon: I.card },
   { href: "/settings", key: "navSettings", icon: I.sliders },
   { href: "/help", key: "navHelp", icon: I.help },
 ];

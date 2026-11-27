@@ -30,6 +30,7 @@ import { tenantforms } from "./parts/tenantforms";
 import { tenants } from "./parts/tenants";
 import { pitch } from "./parts/pitch";
 import { tips } from "./parts/tips";
+import { billing } from "./parts/billing";
 import { filters } from "./parts/filters";
 import { upkeep } from "./parts/upkeep";
 import { care } from "./parts/care";
@@ -53,6 +54,7 @@ export const messages = {
   ...common,
   ...pitch,
   ...tips,
+  ...billing,
   ...filters,
   ...upkeep,
   ...care,
