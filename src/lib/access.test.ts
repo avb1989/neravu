@@ -66,7 +66,7 @@ const ACTOR_ACTIONS = new Set(["recordPayment", "collectFull", "markReminded", "
 
 /** Actions anyone may call without signing in (they protect themselves another way). */
 const PUBLIC_ACTIONS = new Set([
-  "signup", "login", "logout", "claimPayment", "startOnlinePayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave", "requestDeposit",
+  "signup", "startSignup", "finishSignup", "login", "logout", "claimPayment", "startOnlinePayment", "submitEnquiry", "submitJoin", "submitTenantComplaint", "requestLeave", "requestDeposit",
   "requestPasswordReset", "resetPassword", "resendVerification", "verifyEmailToken", "sendVerificationEmail",
   // Sign-up step two: the waiting sign-up is found by a cookie and the emailed code; wrong tries and new-code requests are limited.
   "verifySignupCode", "resendSignupCode", "cancelSignup",
