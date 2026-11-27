@@ -1247,3 +1247,16 @@ model EmailOtp {
   @@index([purpose, subject, createdAt])
   @@index([email, createdAt])
 }
+
+// When a PG tip was last sent as a phone alert to an owner's team (owner and managers), and how many times, so a tip comes back every 3 days at most and
+// its wording rotates.
+model TipPush {
+  id      String   @id @default(cuid())
+  ownerId String
+  tipId   String
+  lastAt  DateTime
+  sends   Int      @default(1)
+
+  @@unique([ownerId, tipId])
+  @@index([ownerId])
+}

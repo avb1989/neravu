@@ -76,6 +76,7 @@ const TITLE: Record<string, MsgKey> = {
   "repair-updates": "ntRepair",
   announcement: "ntAnnounce",
   "staff-alerts": "ntTeamAlert",
+  tip: "ntTip",
 };
 export const flowTitle = (flow: string, lang: Lang): string => makeT(lang)(TITLE[flow] ?? "ntTeamAlert");
 
@@ -152,15 +153,15 @@ export async function notifyTenant(o: { ownerId: string; tenantId: string; flow:
  * Tell the team (the owner and everyone on the staff list who turned alerts on) that something needs them, each in their own language.
  * `text` builds the message for a language, like the WhatsApp alert does.
  */
-export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: TFn, origin: string) => string; path?: string }): Promise<{ pushed: number }> {
+export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: TFn, origin: string) => string; path?: string; /** Only the owner and the managers, not the caretakers or the accountant (PG tips). */ ownerAndManagers?: boolean; /** Also email the owner (default yes). */ email?: boolean }): Promise<{ pushed: number }> {
   try {
     const [owner, staff, origin] = await Promise.all([
       db.owner.findUnique({ where: { id: o.ownerId }, select: { language: true, email: true } }),
-      db.staff.findMany({ where: { ownerId: o.ownerId, active: true }, select: { id: true, language: true } }),
+      db.staff.findMany({ where: { ownerId: o.ownerId, active: true }, select: { id: true, language: true, roles: true } }),
       appOrigin().catch(() => process.env.APP_URL ?? ""),
     ]);
     // An email to the owner too (the team list has no email addresses yet). At most one per kind of alert every 15 minutes, so a busy day is not a flood.
-    if (owner?.email && emailEnabled() && !tooManyKey(`team-mail:${o.ownerId}:${o.flow}`, 1, 15 * 60 * 1000)) {
+    if (o.email !== false && owner?.email && emailEnabled() && !tooManyKey(`team-mail:${o.ownerId}:${o.flow}`, 1, 15 * 60 * 1000)) {
       const ot = makeT(asLang(owner.language));
       const link = o.path && origin ? `\n\n${origin}${o.path}` : "";
       await sendEmail({ to: owner.email, subject: flowTitle(o.flow, asLang(owner.language)), text: o.text(ot, origin) + link });
@@ -169,7 +170,7 @@ export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: T
     const subs = await db.pushSubscription.findMany({ where: { ownerId: o.ownerId, audience: "TEAM" }, select: { id: true, endpoint: true, p256dh: true, auth: true, staffId: true } });
     if (!subs.length) return { pushed: 0 };
     const langOf = new Map(staff.map((s) => [s.id, asLang(s.language ?? owner?.language)]));
-    const active = new Set(staff.map((s) => s.id));
+    const active = new Set(staff.filter((s) => !o.ownerAndManagers || s.roles.split(",").map((r) => r.trim()).includes("MANAGER")).map((s) => s.id));
     let pushed = 0;
     const groups = new Map<Lang, Sub[]>();
     for (const s of subs) {
