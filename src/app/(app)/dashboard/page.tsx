@@ -391,7 +391,6 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 <Tile dense accent="violet" href="/money/occupancy" label={t("dcBedsPct")} hint={t("dcBedsPctH")} value={`${occupancy}`} progress={occupancy} />
                 <Tile dense accent="violet" status={beds.vacant ? "warn" : "good"} href="/money/vacancy" label={t("dcRentLost")} hint={t("dcRentLostH")} value={rupees(beds.vacantRent)} />
                 <Tile dense accent="violet" href="/money/vacancy" label={t("dcDaysEmpty")} hint={t("dcDaysEmptyH")} value={`${beds.avgVacantDays}`} />
-                <Tile dense accent="violet" href="/money/leakage" label={t("dcDiscount")} hint={t("dcDiscountH")} value={rupees(m.leak.discountTotal)} />
                 <Tile dense accent="violet" href="/money/food" label={t("dcFood")} hint={t("dcFoodH")} value={rupees(m.food.perHead)} />
               </div>
               <p className="mt-2 text-xs font-semibold text-violet-800" data-testid="eq-beds">{t("dcEqBeds", { occ: occupied, vac: beds.vacant, total: totalBeds })}</p>
