@@ -10,6 +10,7 @@ import { z } from "zod";
 import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
 import { MAX_BULK, validateDrafts } from "@/lib/room-gen";
+import { parseMapInput, placeFromCoords } from "@/lib/map-link";
 import type { FormState } from "@/components/action-form";
 
 const OCCUPYING = { in: ["ACTIVE", "NOTICE"] };
@@ -26,13 +27,26 @@ async function ownedRoom(ownerId: string, id: string) {
   return r;
 }
 
+/** The place from the form: "use my current location" wins if it was tapped, else the pasted link or numbers. Nothing filled means no place. */
+function placeFrom(fd: FormData, tr: TFn): { mapUrl: string | null; lat: number | null; lng: number | null } | { error: string } {
+  const fromButton = placeFromCoords(fd.get("lat"), fd.get("lng"));
+  if (fromButton) return { mapUrl: fromButton.url, lat: fromButton.lat, lng: fromButton.lng };
+  const pasted = str(fd, "mapInput");
+  if (!pasted) return { mapUrl: null, lat: null, lng: null };
+  const place = parseMapInput(pasted);
+  if (!place) return { error: tr("mapBad") };
+  return { mapUrl: place.url, lat: place.lat, lng: place.lng };
+}
+
 export async function createProperty(_: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
   const owner = await requireCap("rooms.manage");
   const name = str(fd, "name");
   if (name.length < 2) return { error: tr("errPropertyName") };
+  const place = placeFrom(fd, tr);
+  if ("error" in place) return { error: place.error };
   const p = await db.property.create({
-    data: { ownerId: owner.id, name, address: optStr(fd, "address"), city: optStr(fd, "city") },
+    data: { ownerId: owner.id, name, address: optStr(fd, "address"), city: optStr(fd, "city"), ...place },
   });
   redirect(`/properties/${p.id}`);
 }
@@ -43,9 +57,11 @@ export async function updateProperty(id: string, _: FormState, fd: FormData): Pr
   await ownedProperty(owner.id, id);
   const name = str(fd, "name");
   if (name.length < 2) return { error: tr("errPropertyName") };
+  const place = placeFrom(fd, tr);
+  if ("error" in place) return { error: place.error };
   await db.property.update({
     where: { id },
-    data: { name, address: optStr(fd, "address"), city: optStr(fd, "city") },
+    data: { name, address: optStr(fd, "address"), city: optStr(fd, "city"), ...place },
   });
   revalidatePath(`/properties/${id}`);
   return { ok: tr("propertyUpdated"), at: Date.now() };

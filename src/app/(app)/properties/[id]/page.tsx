@@ -12,6 +12,8 @@ import { BulkRoomsForm } from "@/components/bulk-rooms-form";
 import { Field, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { RoomCard } from "@/components/room-card";
+import { CityPicker } from "@/components/city-picker";
+import { MapLocationField } from "@/components/map-location-field";
 import { roomBoard } from "@/lib/rooms";
 import { roomFill } from "@/lib/room-status";
 import {
@@ -74,6 +76,11 @@ export default async function PropertyPage({
             <Link href={`/properties/${property.id}/qr?for=join`} className="btn-secondary">
               {t("joinQrBtn")}
             </Link>
+            {property.mapUrl && (
+              <a href={property.mapUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary" data-testid="open-map">
+                📍 {t("mapOpen")}
+              </a>
+            )}
             <Link href={`/properties/${property.id}/posters`} className="btn-secondary" data-testid="open-posters">
               {t("postersBtn")}
             </Link>
@@ -183,7 +190,10 @@ export default async function PropertyPage({
               <input className="input" name="address" defaultValue={property.address ?? ""} />
             </Field>
             <Field label={t("city")}>
-              <input className="input" name="city" defaultValue={property.city ?? ""} />
+              <CityPicker name="city" defaultValue={property.city ?? ""} />
+            </Field>
+            <Field label={t("mapLabel")} hint={t("mapHint")}>
+              <MapLocationField defaultUrl={property.mapUrl ?? ""} />
             </Field>
           </ActionForm>
           <div className="mt-4 border-t border-line pt-4">
