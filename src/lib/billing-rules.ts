@@ -59,13 +59,32 @@ export function coverFor(o: O, months: number, now: Date): { from: Date; to: Dat
   return { from: end > now ? end : now, to: extendedUntil(o, months, now) };
 }
 
-// Referral: when a friend you brought makes their first payment to Neravu, you get 1 more free month. Up to 10 of them.
-// The limit is not shown to owners (only in Admin).
-export const REFERRAL_MONTHS = 1;
-export const REFERRAL_CAP_MONTHS = 10;
+// Referral: when a friend you brought makes their first payment to Neravu, you get free days: up to 30 (a month), never more than the friend
+// actually paid for, and up to 300 in all (10 months; the limit is not shown to owners). So a referral can never give away more than it brings in.
+export const REFERRAL_FULL_DAYS = 30;
+export const REFERRAL_CAP_DAYS = 300;
 
-/** Free months to give for one more paying friend, given the months already earned this way (never past the cap). */
-export const referralReward = (alreadyGiven: number): number => Math.max(0, Math.min(REFERRAL_MONTHS, REFERRAL_CAP_MONTHS - alreadyGiven));
+/**
+ * Free days for one paying friend. Worth at most what the friend paid: if the owner who referred runs a bigger bill (say 5 PGs) than
+ * the friend's first payment, the reward shrinks in the same proportion, so making a second account and paying for it never earns a profit.
+ */
+export function referralDays(o: { friendPaid: number; referrerMonthly: number; alreadyDays: number }): number {
+  const left = Math.max(0, REFERRAL_CAP_DAYS - o.alreadyDays);
+  if (o.friendPaid <= 0) return 0;
+  const share = o.referrerMonthly > 0 ? Math.floor((REFERRAL_FULL_DAYS * o.friendPaid) / o.referrerMonthly) : REFERRAL_FULL_DAYS;
+  return Math.max(0, Math.min(REFERRAL_FULL_DAYS, share, left));
+}
+
+export type PayerId = { contact?: string | null; email?: string | null; vpa?: string | null };
+const last10 = (v?: string | null) => (v ?? "").replace(/\D/g, "").slice(-10);
+
+/** Are these the same person's money? Same mobile, email or UPI ID. Only what is set on both sides can match. */
+export function samePayer(a: PayerId, b: PayerId): boolean {
+  const c = last10(a.contact);
+  const e = (a.email ?? "").trim().toLowerCase();
+  const v = (a.vpa ?? "").trim().toLowerCase();
+  return (c.length === 10 && c === last10(b.contact)) || (!!e && e === (b.email ?? "").trim().toLowerCase()) || (!!v && v === (b.vpa ?? "").trim().toLowerCase());
+}
 
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 /** A short code with no look-alike letters (no 0/O, 1/I/L). */

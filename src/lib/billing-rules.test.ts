@@ -53,13 +53,35 @@ describe("receipts", () => {
   });
 });
 
-import { cleanReferralCode, newReferralCode, referralReward } from "./billing-rules";
+import { cleanReferralCode, newReferralCode, referralDays, samePayer } from "./billing-rules";
 describe("referral rules", () => {
-  it("1 free month per paying friend, never past 10", () => {
-    expect(referralReward(0)).toBe(1);
-    expect(referralReward(9)).toBe(1);
-    expect(referralReward(10)).toBe(0);
-    expect(referralReward(12)).toBe(0);
+  it("up to 30 free days, never more than the friend paid for", () => {
+    expect(referralDays({ friendPaid: 499, referrerMonthly: 499, alreadyDays: 0 })).toBe(30);
+    expect(referralDays({ friendPaid: 2994, referrerMonthly: 499, alreadyDays: 0 })).toBe(30);
+    // a referrer on 5 PGs (2495 a month) brought a friend who paid 499: worth 6 days, not 30
+    expect(referralDays({ friendPaid: 499, referrerMonthly: 2495, alreadyDays: 0 })).toBe(6);
+    expect(referralDays({ friendPaid: 0, referrerMonthly: 499, alreadyDays: 0 })).toBe(0);
+  });
+  it("stops at 300 days in all", () => {
+    expect(referralDays({ friendPaid: 499, referrerMonthly: 499, alreadyDays: 280 })).toBe(20);
+    expect(referralDays({ friendPaid: 499, referrerMonthly: 499, alreadyDays: 300 })).toBe(0);
+  });
+  it("making a second account and paying for it never earns a profit", () => {
+    for (const [pgs, friendPgs, months] of [[5, 1, 1], [10, 1, 3], [3, 3, 1], [1, 2, 12]]) {
+      const price = 499;
+      const paid = friendPgs * price * months;
+      const days = referralDays({ friendPaid: paid, referrerMonthly: pgs * price, alreadyDays: 0 });
+      const valueGiven = (days / 30) * pgs * price; // what the referrer saves
+      expect(valueGiven).toBeLessThanOrEqual(paid + 1);
+    }
+  });
+  it("matches the same payer by mobile, email or UPI ID", () => {
+    expect(samePayer({ contact: "+919876543210" }, { contact: "9876543210" })).toBe(true);
+    expect(samePayer({ email: "A@x.com" }, { email: "a@x.com " })).toBe(true);
+    expect(samePayer({ vpa: "ravi@upi" }, { vpa: "RAVI@upi" })).toBe(true);
+    expect(samePayer({ contact: "9876543210", email: "a@x.com" }, { contact: "9000000000", email: "b@x.com" })).toBe(false);
+    expect(samePayer({}, {})).toBe(false);
+    expect(samePayer({ contact: "123" }, { contact: "123" })).toBe(false);
   });
   it("codes are 6 characters without look-alikes", () => {
     for (let i = 0; i < 50; i++) expect(newReferralCode()).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);

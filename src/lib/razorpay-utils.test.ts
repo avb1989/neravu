@@ -52,10 +52,23 @@ import { parseBillingPaid } from "./razorpay-utils";
 describe("parseBillingPaid", () => {
   const ev = (over: object = {}) => ({ event: "payment_link.paid", payload: { payment: { entity: { id: "pay_X1", amount: 299400, method: "upi" } }, payment_link: { entity: { notes: { invoiceId: "inv1" } } } }, ...over });
   it("reads an owner's bill payment", () => {
-    expect(parseBillingPaid(ev())).toEqual({ paymentId: "pay_X1", invoiceId: "inv1", amountRupees: 2994, method: "UPI" });
+    expect(parseBillingPaid(ev())).toEqual({ paymentId: "pay_X1", invoiceId: "inv1", amountRupees: 2994, method: "UPI", payer: { contact: null, email: null, vpa: null } });
   });
   it("ignores other events and tenant rent links", () => {
     expect(parseBillingPaid(ev({ event: "payment.failed" }))).toBeNull();
     expect(parseBillingPaid({ event: "payment_link.paid", payload: { payment: { entity: { id: "pay_X1", amount: 100 } }, payment_link: { entity: { notes: { tenantId: "t1" } } } } })).toBeNull();
+  });
+});
+
+import { parseBillingRefund } from "./razorpay-utils";
+describe("billing payer and refunds", () => {
+  it("reads who paid", () => {
+    const e = parseBillingPaid({ event: "payment_link.paid", payload: { payment: { entity: { id: "pay_X1", amount: 100, method: "upi", contact: "+919876543210", email: "A@x.com", vpa: "a@upi" } }, payment_link: { entity: { notes: { invoiceId: "inv1" } } } } });
+    expect(e?.payer).toEqual({ contact: "+919876543210", email: "A@x.com", vpa: "a@upi" });
+  });
+  it("reads a refund and ignores other events", () => {
+    expect(parseBillingRefund({ event: "refund.processed", payload: { refund: { entity: { payment_id: "pay_X1", amount: 299400 } } } })).toEqual({ paymentId: "pay_X1", amountRupees: 2994 });
+    expect(parseBillingRefund({ event: "payment.failed", payload: {} })).toBeNull();
+    expect(parseBillingRefund({ event: "refund.processed", payload: { refund: { entity: { payment_id: "bad", amount: 1 } } } })).toBeNull();
   });
 });

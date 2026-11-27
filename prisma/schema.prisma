@@ -1284,6 +1284,10 @@ model BillingInvoice {
   paymentId   String?   @unique
   method      String?
   // Set when paid: the receipt number (1, 2, 3 ... shown as NR-0001), and the days this payment covers
+  // Who paid, as Razorpay reports it (used to stop an owner earning rewards by paying for their own second account)
+  payerContact String?
+  payerEmail   String?
+  payerVpa     String?
   receiptNo   Int?      @unique
   coverFrom   DateTime?
   coverTo     DateTime?
@@ -1301,9 +1305,15 @@ model Referral {
   friendId    String    @unique
   friend      Owner     @relation("FriendRel", fields: [friendId], references: [id], onDelete: Cascade)
   status      String    @default("PENDING")
-  monthsGiven Int       @default(0)
+  // Free days given to the referrer (up to 30 for each friend)
+  daysGiven   Int       @default(0)
+  // The friend's payment that earned it; if that payment is refunded the days are taken back (status REVOKED)
+  rewardInvoiceId String?
+  // Why no reward was given (BLOCKED): the friend paid with the referrer's own mobile, email or UPI ID
+  blockedWhy  String?
   createdAt   DateTime  @default(now())
   rewardedAt  DateTime?
+  revokedAt   DateTime?
 
   @@index([referrerId])
 }

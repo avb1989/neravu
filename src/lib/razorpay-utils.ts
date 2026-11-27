@@ -44,7 +44,7 @@ export function parsePaidEvent(body: unknown): PaidEvent | null {
   return { paymentId, tenantId, chargeId, amountRupees: Math.round(paise / 100), method: mapMethod(pay?.method) };
 }
 
-export type BillingPaidEvent = { paymentId: string; invoiceId: string; amountRupees: number; method: "UPI" | "CARD" | "BANK" | "OTHER" };
+export type BillingPaidEvent = { paymentId: string; invoiceId: string; amountRupees: number; method: "UPI" | "CARD" | "BANK" | "OTHER"; payer: { contact: string | null; email: string | null; vpa: string | null } };
 
 /** Same as parsePaidEvent, for what an owner pays Neravu (the link carries `notes.invoiceId`). */
 export function parseBillingPaid(body: unknown): BillingPaidEvent | null {
@@ -58,5 +58,19 @@ export function parseBillingPaid(body: unknown): BillingPaidEvent | null {
   const invoiceId = typeof notes?.invoiceId === "string" && /^[A-Za-z0-9]{1,40}$/.test(notes.invoiceId) ? notes.invoiceId : null;
   if (!paymentId || !/^pay_[A-Za-z0-9]+$/.test(paymentId) || paise === null || !invoiceId) return null;
   if (!Number.isFinite(paise) || paise <= 0 || paise > 10_000_000_00) return null;
-  return { paymentId, invoiceId, amountRupees: Math.round(paise / 100), method: mapMethod(pay?.method) };
+  const str = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
+  return { paymentId, invoiceId, amountRupees: Math.round(paise / 100), method: mapMethod(pay?.method), payer: { contact: str(pay?.contact, 20), email: str(pay?.email, 120), vpa: str(pay?.vpa, 80) } };
+}
+
+export type BillingRefundEvent = { paymentId: string; amountRupees: number };
+
+/** A refund of an owner's Neravu payment (`refund.processed` / `refund.created`). null for anything else. */
+export function parseBillingRefund(body: unknown): BillingRefundEvent | null {
+  const b = body as { event?: unknown; payload?: { refund?: { entity?: Record<string, unknown> } } };
+  if (!b || (b.event !== "refund.processed" && b.event !== "refund.created")) return null;
+  const r = b.payload?.refund?.entity;
+  const paymentId = typeof r?.payment_id === "string" ? r.payment_id : null;
+  const paise = typeof r?.amount === "number" ? r.amount : null;
+  if (!paymentId || !/^pay_[A-Za-z0-9]+$/.test(paymentId) || paise === null || !Number.isFinite(paise) || paise <= 0) return null;
+  return { paymentId, amountRupees: Math.round(paise / 100) };
 }
