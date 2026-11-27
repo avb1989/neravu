@@ -3,8 +3,10 @@ import { db } from "@/lib/db";
 import { getT } from "@/lib/i18n/server";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { BillingPay } from "@/components/billing-pay";
-import { billingOf, billingPayable } from "@/lib/neravu-billing";
-import { MONTH_CHOICES, coveredUntil, daysLeft, invoiceAmount, receiptRef } from "@/lib/billing-rules";
+import { billingOf, billingPayable, ensureReferralCode } from "@/lib/neravu-billing";
+import { ReferralShare } from "@/components/referral-share";
+import { appOrigin } from "@/lib/url";
+import { MONTH_CHOICES, coveredUntil, daysLeft, invoiceAmount, receiptRef, REFERRAL_CAP_MONTHS, REFERRAL_MONTHS } from "@/lib/billing-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Billing" };
@@ -20,6 +22,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const b = await billingOf(owner.id, now);
   const until = coveredUntil(b.owner);
   const invoices = await db.billingInvoice.findMany({ where: { ownerId: owner.id, status: "PAID" }, orderBy: { paidAt: "desc" }, take: 12 });
+  const code = await ensureReferralCode(owner.id);
+  const friends = await db.referral.findMany({ where: { referrerId: owner.id }, orderBy: { createdAt: "desc" }, take: 50, include: { friend: { select: { name: true } } } });
+  const earned = friends.reduce((n, f) => n + f.monthsGiven, 0);
+  const link = `${await appOrigin()}/signup?ref=${code}`;
   const stateText =
     b.state === "OFF" ? t("billStateOff")
     : b.state === "FREE" ? t("billStateFree", { date: day(until) })
@@ -51,6 +57,28 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <BillingPay options={options} />
           </Card>
         )}
+        <Card title={t("refTitle")}>
+          <div className="space-y-3" data-testid="referral-card">
+            <p className="text-sm text-brand-900">{t("refPitch", { n: REFERRAL_MONTHS })}</p>
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
+              <li>{t("refStep1")}</li>
+              <li>{t("refStep2")}</li>
+              <li>{t("refStep3", { n: REFERRAL_MONTHS })}</li>
+            </ol>
+            <ReferralShare link={link} message={t("refMessage", { link })} />
+            <p className="text-sm font-semibold text-brand-900" data-testid="referral-earned">{t("refEarned", { n: earned, max: REFERRAL_CAP_MONTHS })}</p>
+            {friends.length > 0 && (
+              <ul className="divide-y divide-line text-sm" data-testid="referral-friends">
+                {friends.map((f) => (
+                  <li key={f.id} className="flex items-center justify-between py-2">
+                    <span>{f.friend.name.split(" ")[0]}</span>
+                    {f.status === "REWARDED" ? <Badge tone="green">{f.monthsGiven > 0 ? t("refFriendPaid", { n: f.monthsGiven }) : t("refFriendPaidNone")}</Badge> : <Badge tone="gray">{t("refFriendJoined")}</Badge>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Card>
         <Card title={t("billHistory")}>
           {invoices.length === 0 ? (
             <p className="text-sm text-muted">{t("billHistoryEmpty")}</p>

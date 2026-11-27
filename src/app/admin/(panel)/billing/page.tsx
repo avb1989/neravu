@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
 import { Badge, Card } from "@/components/ui";
 import { ActionForm } from "@/components/action-form";
-import { saveBillingPrice, giveFreeMonths } from "@/app/actions/admin";
+import { saveBillingPrice, giveFreeMonths, resendBillingReceipt, rewardReferralNow } from "@/app/actions/admin";
 import { billingPayable, pricePerPg } from "@/lib/neravu-billing";
-import { billingState, coveredUntil } from "@/lib/billing-rules";
+import { billingState, coveredUntil, receiptRef, REFERRAL_CAP_MONTHS } from "@/lib/billing-rules";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin billing" };
@@ -17,8 +17,11 @@ export default async function AdminBilling() {
   const owners = await db.owner.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,
-    select: { id: true, ownerNo: true, name: true, createdAt: true, freeUntil: true, paidUntil: true, _count: { select: { properties: true } } },
+    select: { id: true, ownerNo: true, name: true, createdAt: true, freeUntil: true, paidUntil: true, referredBy: { select: { referrer: { select: { name: true } } } }, _count: { select: { properties: true } } },
   });
+  const payments = await db.billingInvoice.findMany({ where: { status: "PAID" }, orderBy: { paidAt: "desc" }, take: 30, include: { owner: { select: { name: true, email: true } } } });
+  const referrals = await db.referral.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { referrer: { select: { name: true } }, friend: { select: { name: true } } } });
+  const monthsGiven = referrals.reduce((n, r) => n + r.monthsGiven, 0);
   const paid = await db.billingInvoice.aggregate({ where: { status: "PAID" }, _sum: { amount: true }, _count: true });
   const tone = { OFF: "gray", FREE: "green", PAID: "green", DUE: "amber", LOCKED: "red" } as const;
   return (
@@ -44,7 +47,7 @@ export default async function AdminBilling() {
       <Card title="Owners">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm" data-testid="billing-owners">
-            <thead className="text-xs text-muted"><tr><th className="py-1 pr-3">Owner</th><th className="pr-3">PGs</th><th className="pr-3">Status</th><th className="pr-3">Covered until</th><th>Free months</th></tr></thead>
+            <thead className="text-xs text-muted"><tr><th className="py-1 pr-3">Owner</th><th className="pr-3">PGs</th><th className="pr-3">Status</th><th className="pr-3">Covered until</th><th className="pr-3">Referred by</th><th>Free months</th></tr></thead>
             <tbody>
               {owners.map((o) => {
                 const s = billingState(o, now, price !== null);
@@ -54,6 +57,7 @@ export default async function AdminBilling() {
                     <td className="pr-3">{o._count.properties}</td>
                     <td className="pr-3"><Badge tone={tone[s]}>{s === "OFF" ? "not charged" : s.toLowerCase()}</Badge></td>
                     <td className="pr-3">{day(coveredUntil(o))}</td>
+                    <td className="pr-3 text-muted">{o.referredBy?.referrer.name ?? "—"}</td>
                     <td>
                       <span className="flex gap-1">
                         {[1, 3, 12].map((m) => (
@@ -69,6 +73,71 @@ export default async function AdminBilling() {
             </tbody>
           </table>
         </div>
+      </Card>
+      <Card title="Payments and receipts">
+        {payments.length === 0 ? (
+          <p className="text-sm text-muted">No payments yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm" data-testid="billing-payments">
+              <thead className="text-xs text-muted"><tr><th className="py-1 pr-3">Receipt</th><th className="pr-3">Owner</th><th className="pr-3">Amount</th><th className="pr-3">Paid</th><th className="pr-3">Covers</th><th>Receipt</th></tr></thead>
+              <tbody>
+                {payments.map((p) => (
+                  <tr key={p.id} className="border-t border-line">
+                    <td className="py-2 pr-3 font-mono">{p.receiptNo !== null ? receiptRef(p.receiptNo) : "—"}</td>
+                    <td className="pr-3 font-semibold">{p.owner.name}</td>
+                    <td className="pr-3">₹{p.amount.toLocaleString("en-IN")} <span className="text-xs text-muted">({p.pgCount} PG × {p.months} mo)</span></td>
+                    <td className="pr-3">{p.paidAt ? day(p.paidAt) : "—"}</td>
+                    <td className="pr-3">{p.coverFrom && p.coverTo ? `${day(p.coverFrom)} to ${day(p.coverTo)}` : "—"}</td>
+                    <td>
+                      <span className="flex items-center gap-2">
+                        {p.receiptNo !== null && <a href={`/admin/billing/${p.id}/receipt-pdf`} className="font-semibold text-brand-700 underline">PDF</a>}
+                        {p.receiptNo !== null && p.owner.email && (
+                          <form action={resendBillingReceipt.bind(null, p.id)}>
+                            <button type="submit" className="btn-secondary btn-sm">Email again</button>
+                          </form>
+                        )}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      <Card title="Referrals">
+        <p className="mb-2 text-sm text-muted" data-testid="referral-summary">
+          {referrals.length} joined through a friend's link · {referrals.filter((r) => r.status === "REWARDED").length} paid · {monthsGiven} free months given. A friend's first confirmed payment gives the owner who brought them 1 free month, up to {REFERRAL_CAP_MONTHS} (so 3 + {REFERRAL_CAP_MONTHS} = a full year free).
+        </p>
+        {referrals.length === 0 ? (
+          <p className="text-sm text-muted">No referrals yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm" data-testid="billing-referrals">
+              <thead className="text-xs text-muted"><tr><th className="py-1 pr-3">Brought by</th><th className="pr-3">New owner</th><th className="pr-3">Joined</th><th className="pr-3">Status</th><th>Free months</th></tr></thead>
+              <tbody>
+                {referrals.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <td className="py-2 pr-3 font-semibold">{r.referrer.name}</td>
+                    <td className="pr-3">{r.friend.name}</td>
+                    <td className="pr-3">{day(r.createdAt)}</td>
+                    <td className="pr-3">{r.status === "REWARDED" ? <Badge tone="green">paid</Badge> : <Badge tone="gray">waiting for first payment</Badge>}</td>
+                    <td>
+                      {r.status === "REWARDED" ? (
+                        `+${r.monthsGiven}`
+                      ) : (
+                        <form action={rewardReferralNow.bind(null, r.friendId)}>
+                          <button type="submit" className="btn-secondary btn-sm">Give 1 month now</button>
+                        </form>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
     </div>
   );

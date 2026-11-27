@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { emailBillingReceipt } from "@/lib/billing-receipt";
 import { markInvoicePaid } from "@/lib/neravu-billing";
+import { rewardAndTell } from "@/lib/referral-notify";
 import { parseBillingPaid, verifySignature } from "@/lib/razorpay-utils";
 
 /**
@@ -23,10 +24,14 @@ export async function POST(req: Request) {
   const paid = parseBillingPaid(body);
   if (!paid) return NextResponse.json({ ok: true, ignored: true });
   // The amount paid must be what the invoice asked for.
-  const inv = await db.billingInvoice.findUnique({ where: { id: paid.invoiceId }, select: { amount: true } });
+  const inv = await db.billingInvoice.findUnique({ where: { id: paid.invoiceId }, select: { amount: true, ownerId: true } });
   if (!inv || inv.amount !== paid.amountRupees) return NextResponse.json({ ok: true, ignored: true });
   const r = await markInvoicePaid(paid.invoiceId, paid.paymentId, paid.method);
   // The receipt goes by email once, right after the payment is confirmed (a replayed webhook does not send it again).
-  if (r === "paid") await emailBillingReceipt(paid.invoiceId);
+  if (r === "paid") {
+    await emailBillingReceipt(paid.invoiceId);
+    // The first payment of someone who was brought by a friend gives that friend free months.
+    await rewardAndTell(inv.ownerId);
+  }
   return NextResponse.json({ ok: true });
 }

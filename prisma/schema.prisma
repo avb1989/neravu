@@ -59,6 +59,10 @@ model Owner {
   freeUntil                DateTime?
   paidUntil                DateTime?
   billingInvoices          BillingInvoice[]
+  // The code in this owner's referral link, made the first time they open Billing
+  referralCode             String?           @unique
+  referralsMade            Referral[]        @relation("ReferrerRel")
+  referredBy               Referral?         @relation("FriendRel")
   // The properties the owner last chose to see on the Owner dashboard: a JSON list of property ids. Empty or missing means all.
   dashScope                String?
   // Not used any more. The "Pay in UPI app" button was removed; the column stays because its migration already ran in production.
@@ -1287,4 +1291,19 @@ model BillingInvoice {
   paidAt      DateTime?
 
   @@index([ownerId, createdAt])
+}
+
+// One owner brought another. PENDING until the friend's first payment to Neravu is confirmed, then REWARDED (the referrer got free months).
+model Referral {
+  id          String    @id @default(cuid())
+  referrerId  String
+  referrer    Owner     @relation("ReferrerRel", fields: [referrerId], references: [id], onDelete: Cascade)
+  friendId    String    @unique
+  friend      Owner     @relation("FriendRel", fields: [friendId], references: [id], onDelete: Cascade)
+  status      String    @default("PENDING")
+  monthsGiven Int       @default(0)
+  createdAt   DateTime  @default(now())
+  rewardedAt  DateTime?
+
+  @@index([referrerId])
 }

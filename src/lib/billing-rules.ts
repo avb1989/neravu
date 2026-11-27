@@ -58,3 +58,21 @@ export function coverFor(o: O, months: number, now: Date): { from: Date; to: Dat
   const end = coveredUntil(o);
   return { from: end > now ? end : now, to: extendedUntil(o, months, now) };
 }
+
+// Referral: when a friend you brought makes their first payment to Neravu, you get 1 more free month. Up to 9 of them,
+// so with the 3 free months at the start an owner can reach a full year free.
+export const REFERRAL_MONTHS = 1;
+export const REFERRAL_CAP_MONTHS = 9;
+
+/** Free months to give for one more paying friend, given the months already earned this way (never past the cap). */
+export const referralReward = (alreadyGiven: number): number => Math.max(0, Math.min(REFERRAL_MONTHS, REFERRAL_CAP_MONTHS - alreadyGiven));
+
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+/** A short code with no look-alike letters (no 0/O, 1/I/L). */
+export function newReferralCode(rand: () => number = Math.random): string {
+  return Array.from({ length: 6 }, () => CODE_CHARS[Math.floor(rand() * CODE_CHARS.length)]).join("");
+}
+export const cleanReferralCode = (raw: unknown): string | null => {
+  const s = typeof raw === "string" ? raw.trim().toUpperCase() : "";
+  return /^[A-Z0-9]{4,12}$/.test(s) ? s : null;
+};

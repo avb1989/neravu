@@ -108,3 +108,21 @@ export async function giveFreeMonths(ownerId: string, months: number): Promise<v
   await adminLog("billing.free", ownerId, `+${months} months`);
   revalidatePath("/admin", "layout");
 }
+
+/** Email an owner their Neravu receipt again (they lost it, or the first email did not go). */
+export async function resendBillingReceipt(invoiceId: string): Promise<void> {
+  await requireAdmin();
+  const { emailBillingReceipt } = await import("@/lib/billing-receipt");
+  const ok = await emailBillingReceipt(invoiceId);
+  await adminLog("billing.receipt.resend", invoiceId, ok ? "sent" : "not sent");
+  revalidatePath("/admin/billing");
+}
+
+/** Give a friend's referrer the free month now, e.g. when the friend paid outside Razorpay. Only works once per referral. */
+export async function rewardReferralNow(friendId: string): Promise<void> {
+  await requireAdmin();
+  const { rewardAndTell } = await import("@/lib/referral-notify");
+  await rewardAndTell(friendId);
+  await adminLog("billing.referral.reward", friendId);
+  revalidatePath("/admin", "layout");
+}

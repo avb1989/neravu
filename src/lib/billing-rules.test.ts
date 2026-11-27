@@ -52,3 +52,22 @@ describe("receipts", () => {
     expect([late.from, late.to].map((x) => x.toISOString().slice(0, 10))).toEqual(["2027-08-10", "2027-09-10"]);
   });
 });
+
+import { cleanReferralCode, newReferralCode, referralReward } from "./billing-rules";
+describe("referral rules", () => {
+  it("1 free month per paying friend, never past 9 (3 + 9 = a year)", () => {
+    expect(referralReward(0)).toBe(1);
+    expect(referralReward(8)).toBe(1);
+    expect(referralReward(9)).toBe(0);
+    expect(referralReward(12)).toBe(0);
+  });
+  it("codes are 6 characters without look-alikes", () => {
+    for (let i = 0; i < 50; i++) expect(newReferralCode()).toMatch(/^[A-HJKMNP-Z2-9]{6}$/);
+  });
+  it("cleans a code from a link", () => {
+    expect(cleanReferralCode(" ab3k9z ")).toBe("AB3K9Z");
+    expect(cleanReferralCode("a b")).toBeNull();
+    expect(cleanReferralCode("<script>")).toBeNull();
+    expect(cleanReferralCode(undefined)).toBeNull();
+  });
+});

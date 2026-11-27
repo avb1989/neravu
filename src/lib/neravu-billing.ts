@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { billingState, coverFor, type BillingState } from "@/lib/billing-rules";
+import { addMonths, billingState, coverFor, freeEnd, newReferralCode, referralReward, type BillingState } from "@/lib/billing-rules";
 import { neravuRazorpay } from "@/lib/razorpay";
 
 const PRICE_KEY = "billing-price-per-pg";
@@ -41,5 +41,42 @@ export async function markInvoicePaid(invoiceId: string, paymentId: string, meth
     await tx.billingInvoice.update({ where: { id: inv.id }, data: { receiptNo: Number(n), coverFrom: cover.from, coverTo: cover.to } });
     await tx.owner.update({ where: { id: inv.ownerId }, data: { paidUntil: cover.to } });
     return "paid" as const;
+  });
+}
+
+/** The owner's own referral code; made the first time it is asked for. */
+export async function ensureReferralCode(ownerId: string): Promise<string> {
+  const o = await db.owner.findUniqueOrThrow({ where: { id: ownerId }, select: { referralCode: true } });
+  if (o.referralCode) return o.referralCode;
+  for (let i = 0; i < 8; i++) {
+    const code = newReferralCode();
+    try {
+      const r = await db.owner.updateMany({ where: { id: ownerId, referralCode: null }, data: { referralCode: code } });
+      if (!r.count) return (await db.owner.findUniqueOrThrow({ where: { id: ownerId }, select: { referralCode: true } })).referralCode!;
+      return code;
+    } catch (e) {
+      if ((e as { code?: string }).code !== "P2002") throw e; // that code is taken: try another
+    }
+  }
+  throw new Error("Could not make a referral code");
+}
+
+/**
+ * A friend's first payment is confirmed: give whoever brought them free months (once, up to the cap). Returns who was rewarded and how many months,
+ * or null if there was nobody to reward. Safe to call again: only a PENDING referral can be rewarded.
+ */
+export async function rewardReferral(friendId: string, now = new Date()): Promise<{ referrerId: string; months: number } | null> {
+  return db.$transaction(async (tx) => {
+    const ref = await tx.referral.findUnique({ where: { friendId } });
+    if (!ref || ref.status !== "PENDING") return null;
+    const given = (await tx.referral.aggregate({ where: { referrerId: ref.referrerId, status: "REWARDED" }, _sum: { monthsGiven: true } }))._sum.monthsGiven ?? 0;
+    const months = referralReward(given);
+    const claimed = await tx.referral.updateMany({ where: { id: ref.id, status: "PENDING" }, data: { status: "REWARDED", monthsGiven: months, rewardedAt: now } });
+    if (!claimed.count) return null;
+    if (months > 0) {
+      const o = await tx.owner.findUniqueOrThrow({ where: { id: ref.referrerId }, select: { createdAt: true, freeUntil: true, paidUntil: true } });
+      await tx.owner.update({ where: { id: ref.referrerId }, data: { freeUntil: addMonths(freeEnd(o), months) } });
+    }
+    return { referrerId: ref.referrerId, months };
   });
 }
