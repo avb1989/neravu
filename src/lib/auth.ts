@@ -1,9 +1,10 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SignJWT, jwtVerify } from "jose";
 import { cache } from "react";
 import { db } from "./db";
+import { isLocked } from "./neravu-billing";
 import { allowed, parseRoles, type Cap, type StaffRole } from "./permissions";
 
 const COOKIE = "neravu_session";
@@ -58,6 +59,9 @@ const OWNER_FIELDS = {
   id: true,
   name: true,
   maintenanceApprovalLimit: true,
+  createdAt: true,
+  freeUntil: true,
+  paidUntil: true,
   email: true,
   phone: true,
   phoneKey: true,
@@ -110,6 +114,17 @@ export const currentActor = cache(async () => {
 });
 
 /**
+ * A PG whose Neravu payment is more than 7 days late is view-only: pages open, but anything that saves is turned back. Every save goes through a
+ * server action, and every server action starts with one of the require functions below, so the check lives there. `ignoreLock` is for the few
+ * things a late owner must still do (pay).
+ */
+async function refuseIfLocked(a: { owner: { createdAt: Date; freeUntil: Date | null; paidUntil: Date | null }; role: Role }, ignoreLock?: boolean) {
+  if (ignoreLock) return;
+  if (!(await headers()).has("next-action")) return; // only saving is blocked, not looking
+  if (await isLocked(a.owner)) redirect(a.role === "OWNER" ? "/billing?locked=1" : "/dashboard?locked=1");
+}
+
+/**
  * The signed-in OWNER, or null. A caretaker session returns null here on purpose: everything that was
  * written for the owner stays owner-only unless it is deliberately opened up with requireActor().
  */
@@ -119,10 +134,11 @@ export const currentOwner = cache(async () => {
 });
 
 /** The signed-in owner. Signed out goes to /login; a caretaker is sent back to the dashboard. */
-export async function requireOwner() {
+export async function requireOwner(opts: { ignoreLock?: boolean } = {}) {
   const a = await currentActor();
   if (!a) redirect("/login");
   if (a.role !== "OWNER") redirect("/dashboard?denied=1");
+  await refuseIfLocked(a, opts.ignoreLock);
   return a.owner;
 }
 
@@ -130,6 +146,7 @@ export async function requireOwner() {
 export async function requireActor() {
   const a = await currentActor();
   if (!a) redirect("/login");
+  await refuseIfLocked(a);
   return a;
 }
 
@@ -141,6 +158,7 @@ export async function requireCap(cap: Cap) {
   const a = await currentActor();
   if (!a) redirect("/login");
   if (!allowed({ owner: a.role === "OWNER", roles: a.roles }, cap)) redirect("/dashboard?denied=1");
+  await refuseIfLocked(a);
   return a.owner;
 }
 
@@ -149,6 +167,7 @@ export async function requireCapActor(cap: Cap) {
   const a = await currentActor();
   if (!a) redirect("/login");
   if (!allowed({ owner: a.role === "OWNER", roles: a.roles }, cap)) redirect("/dashboard?denied=1");
+  await refuseIfLocked(a);
   return a;
 }
 

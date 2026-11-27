@@ -14,7 +14,7 @@ export const metadata = { title: "Billing" };
 const day = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
 /** What the owner pays Neravu: where they stand, and a Pay button (Neravu's own Razorpay). Only the owner opens this. */
-export default async function BillingPage({ searchParams }: { searchParams: Promise<{ paid?: string }> }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ paid?: string; locked?: string }> }) {
   const owner = await requireOwner();
   const { t } = await getT();
   const sp = await searchParams;
@@ -50,6 +50,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               {t("billNoCharge")}
             </p>
           )}
+          {(b.state === "LOCKED" || sp.locked) && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-900" data-testid="bill-locked">{t("billLockedNote")}</p>}
           {sp.paid && <p className="mt-3 rounded-xl bg-green-50 p-3 text-sm text-green-900" data-testid="bill-thanks">{t("billThanks")}</p>}
         </Card>
         {b.state !== "OFF" && options.length > 0 && billingPayable() && (
