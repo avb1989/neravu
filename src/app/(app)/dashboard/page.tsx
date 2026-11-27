@@ -37,7 +37,7 @@ export const metadata = { title: "Dashboard" };
 
 /** The areas on Home, in the order people reach for them. Electricity, reports, WhatsApp, caretakers, the cash book, reminders and settings stay on More. */
 /** The tiles on Home, in the order a pilot owner needs them. Each person can rearrange them (long press and drag). */
-const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads", "tips", "more"];
+const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bills", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads", "tips", "more"];
 
 /** A minus sign that does not let a line break between it and the amount. */
 const nb = (x: string) => x.replace(/-₹/g, "\u2011₹");
@@ -169,6 +169,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     />
   ) : null;
   const nav = new Set(moreFor(who).map((n) => n.href));
+  // Bills coming up (or late), for the Bills tile.
+  const billsSoon = view === "home" && nav.has("/bills")
+    ? await db.bill.findMany({ where: { ownerId: owner.id, status: "ACTIVE", nextDue: { lte: addDays(asOf, 30) }, ...(scope ? { OR: [{ propertyId: null }, { propertyId: { in: scope } }] } : {}) }, select: { amount: true, nextDue: true } })
+    : [];
+  const billsLate = billsSoon.filter((b) => b.nextDue < asOf).length;
+  const billsUpcoming = billsSoon.filter((b) => b.nextDue >= asOf);
+  const billsAny = view === "home" && nav.has("/bills") ? await db.bill.count({ where: { ownerId: owner.id } }) : 0;
   const [held, joiners, savedRow] = view === "home"
     ? await Promise.all([
         isOwner ? cashWithStaff(owner.id, undefined, scope) : Promise.resolve([]),
@@ -189,6 +196,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     navTile("tenants", "/tenants", { status: dues.length ? t("dcTenantsS", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }) }),
     navTile("payments", "/payments", { status: isOwner ? t("dcPaidInS", { amt: rupees(collected) }) : undefined }),
     navTile("expenses", "/expenses", { status: isOwner ? t("dcSpentS", { amt: rupees(spent) }) : undefined }),
+    navTile("bills", "/bills", { status: !billsAny ? t("billsTileSet") : billsSoon.length ? [billsUpcoming.length ? t("billsTileS", { n: billsUpcoming.length, amt: rupees(billsUpcoming.reduce((a, b) => a + b.amount, 0)) }) : "", billsLate ? t("billsTileLate", { n: billsLate }) : ""].filter(Boolean).join(" · ") : t("billsTileNone"), needs: billsLate > 0 }),
     isOwner ? { id: "bank", href: toConfirm ? "/payments?f=wait" : "/payments/bank-check", title: t("bcTitle"), icon: "bank", status: toConfirm ? t("dcBankS", { n: toConfirm }) : t("hsClear"), needs: toConfirm > 0 } : null,
     isOwner ? { id: "cash", href: "/money/caretaker", title: t("hsCash"), icon: "cash", status: heldTotal ? t("hsCashS", { amt: rupees(heldTotal) }) : t("hsCashNone"), needs: heldTotal > 0 } : null,
     isOwner ? { id: "beds", href: "/money/vacancy", title: t("hsBeds"), icon: "bed", status: beds.vacant ? t("dcBedsStat", { n: beds.vacant, amt: rupees(beds.vacantRent) }) : t("hsBedsNone"), needs: beds.vacant > 0 } : null,
@@ -396,6 +404,26 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <p className="mt-2 text-xs font-semibold text-violet-800" data-testid="eq-beds">{t("dcEqBeds", { occ: occupied, vac: beds.vacant, total: totalBeds })}</p>
             </Section>
           </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+          <Section accent="rose" title={t("navBills")} sub={t("bdS")} action={<Link href="/bills" className="text-xs font-semibold text-rose-800 underline">{t("billsTitle")}</Link>} testid="sec-bills">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="bills-tiles">
+              <Tile dense accent="rose" status={m.bills.late.n ? "bad" : "good"} href="/bills" label={t("bdLate")} hint={t("bdLateH", { n: m.bills.late.n })} value={rupees(m.bills.late.amount)} />
+              <Tile dense accent="rose" status={m.bills.due30.n ? "warn" : undefined} href="/bills" label={t("bdDue30")} hint={t("bdDue30H", { n: m.bills.due30.n })} value={rupees(m.bills.due30.amount)} />
+              <Tile dense accent="rose" total href="/money/bills" label={t("bdRunning")} hint={t("bdRunningH")} value={rupees(m.bills.running)} />
+              <Tile dense accent="rose" href="/money/bills" label={t("bdSet")} hint={t("bdSetH")} value={rupees(m.bills.spread)} />
+              <Tile dense accent="rose" href="/money/bills" label={t("bdCounted")} hint={t("bdCountedH", { spent: rupees(m.spent) })} value={rupees(m.cost.counted)} />
+              <Tile dense accent="rose" status={m.normalProfit < 0 ? "bad" : "good"} href="/money/bills" label={t("bdNormal")} hint={t("bdNormalH")} value={rupees(m.normalProfit)} />
+              <Tile dense accent="rose" status={m.expected - m.bills.running < 0 ? "bad" : "good"} href="/money/bills" label={t("bdAfter")} hint={t("bdAfterH")} value={rupees(m.expected - m.bills.running)} />
+            </div>
+            <p className="mt-2 text-xs font-semibold text-rose-800" data-testid="eq-bills">{nb(t("bdEqRun", { monthly: rupees(m.bills.monthly), spread: rupees(m.bills.spread), total: rupees(m.bills.running) }))}</p>
+            <p className="mt-1 text-xs font-semibold text-rose-800" data-testid="eq-normal">{nb(t("bdEqNormal", { recv: rupees(m.collected), cost: rupees(m.cost.counted), profit: rupees(m.normalProfit) }))}</p>
+            {m.bills.unknown > 0 && <p className="mt-1 text-xs text-amber-700">{m.bills.unknown === 1 ? t("bdUnknown1") : t("bdUnknown", { n: m.bills.unknown })}</p>}
+            {m.bills.rows.length === 0 && (
+              <p className="mt-2 text-xs text-muted">
+                {t("bdNone")} <Link href="/bills" className="font-semibold text-rose-800 underline">{t("bdAddLink")}</Link>
+              </p>
+            )}
+          </Section>
           <Section accent="indigo" title={t("dcPropsT")} sub={t("dcPropsS")} action={<Link href="/money/profitability" className="text-xs font-semibold text-brand-600 underline">{t("mnSeeAll")}</Link>}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="property-tiles">
               {[...m.profits.properties].sort((a, b) => b.profit - a.profit).map((p) => (
@@ -403,6 +431,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               ))}
             </div>
           </Section>
+          </div>
         </div>
       ) : (
         <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6" data-testid="kpis">

@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { afterPayment, BILL_TEMPLATES, coverMonths, coversMonth, dueState, isBillEvery, monthlyEquivalent, shareOf } from "./bills";
+import { EXPENSE_CATEGORIES } from "./format";
+
+const d = (s: string) => new Date(s + "T00:00:00Z");
+
+describe("bills", () => {
+  it("says where a due date stands", () => {
+    expect(dueState(d("2027-03-01"), d("2027-03-05"))).toEqual({ days: -4, state: "OVERDUE" });
+    expect(dueState(d("2027-03-05"), d("2027-03-05")).state).toBe("TODAY");
+    expect(dueState(d("2027-03-20"), d("2027-03-05")).state).toBe("SOON");
+    expect(dueState(d("2027-04-04"), d("2027-03-05")).state).toBe("SOON"); // 30 days
+    expect(dueState(d("2027-04-05"), d("2027-03-05")).state).toBe("LATER");
+  });
+  it("spreads a bill over the months it covers", () => {
+    expect(monthlyEquivalent(12000, 12)).toBe(1000);
+    expect(monthlyEquivalent(1500, 3)).toBe(500);
+    expect(monthlyEquivalent(2000, 1)).toBe(2000);
+    expect(monthlyEquivalent(5000, 0)).toBe(0);
+  });
+  it("paying a yearly bill covers 12 months and moves the due date on a year", () => {
+    const r = afterPayment(d("2027-04-01"), 12);
+    expect([r.coverFrom, r.coverTo, r.next].map((x) => x?.toISOString().slice(0, 10))).toEqual(["2027-04-01", "2028-04-01", "2028-04-01"]);
+  });
+  it("a monthly bill on the 31st stays at the end of the shorter month", () => {
+    expect(afterPayment(d("2027-01-31"), 1).next?.toISOString().slice(0, 10)).toBe("2027-02-28");
+  });
+  it("a one-time bill has no next date", () => {
+    expect(afterPayment(d("2027-04-01"), 0).next).toBeNull();
+  });
+  it("only accepts the how-often values", () => {
+    expect([0, 1, 3, 6, 12].every(isBillEvery)).toBe(true);
+    expect([2, 4, 24, -1].some(isBillEvery)).toBe(false);
+  });
+  it("every template is booked under a real expense cost", () => {
+    for (const t of BILL_TEMPLATES) expect((EXPENSE_CATEGORIES as readonly string[]).includes(t.category), t.id).toBe(true);
+    expect(new Set(BILL_TEMPLATES.map((t) => t.id)).size).toBe(BILL_TEMPLATES.length);
+  });
+});
+
+describe("spreading a paid bill over its months", () => {
+  it("counts the months a payment covers", () => {
+    expect(coverMonths(d("2026-12-07"), d("2027-12-07"))).toBe(12);
+    expect(coverMonths(d("2027-01-31"), d("2027-04-30"))).toBe(3);
+  });
+  it("a yearly payment counts in exactly twelve months, never a thirteenth", () => {
+    const from = d("2026-12-07");
+    const counted = Array.from({ length: 16 }, (_, i) => new Date(Date.UTC(2026, 10 + i, 1))).filter((m) => coversMonth(from, 12, m));
+    expect(counted.length).toBe(12);
+    expect(counted[0].toISOString().slice(0, 7)).toBe("2026-12");
+    expect(counted[11].toISOString().slice(0, 7)).toBe("2027-11");
+  });
+  it("a month before the payment starts does not count", () => {
+    expect(coversMonth(d("2026-12-07"), 12, d("2026-11-01"))).toBe(false);
+    expect(coversMonth(d("2026-12-07"), 0, d("2026-12-01"))).toBe(false);
+  });
+  it("the shares add back to the amount, within a rupee a month", () => {
+    const share = shareOf(12500, 12);
+    expect(share).toBe(1042);
+    expect(Math.abs(share * 12 - 12500)).toBeLessThan(12);
+    expect(shareOf(900, 1)).toBe(900);
+  });
+});
+

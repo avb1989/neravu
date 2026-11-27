@@ -1,0 +1,70 @@
+import { addMonths } from "./billing-rules";
+import { diffDays } from "./dates";
+
+// Bills and renewals: what the PG pays again and again. Pure helpers (no database).
+
+/** How often, in months. 0 is a bill that is paid once. */
+export const BILL_EVERY = [1, 3, 6, 12, 0] as const;
+export type BillEvery = (typeof BILL_EVERY)[number];
+export const isBillEvery = (n: number): n is BillEvery => (BILL_EVERY as readonly number[]).includes(n);
+
+export type BillTemplate = { id: string; category: string; every: BillEvery };
+
+/**
+ * Ready-made bills, so an owner picks one instead of typing: the usual how-often and the cost it is booked under come with it.
+ * The name shown comes from the language file (`billTpl_<id>`).
+ */
+export const BILL_TEMPLATES: BillTemplate[] = [
+  { id: "electricity", category: "Electricity", every: 1 },
+  { id: "water", category: "Water", every: 1 },
+  { id: "internet", category: "Internet & TV", every: 1 },
+  { id: "rent", category: "Rent / lease", every: 1 },
+  { id: "gas", category: "Cooking gas", every: 1 },
+  { id: "salary", category: "Staff salary", every: 1 },
+  { id: "lift", category: "Repairs & maintenance", every: 3 },
+  { id: "pest", category: "Cleaning & housekeeping", every: 3 },
+  { id: "ro", category: "Repairs & maintenance", every: 6 },
+  { id: "tank", category: "Cleaning & housekeeping", every: 6 },
+  { id: "tax", category: "Other", every: 12 },
+  { id: "insurance", category: "Other", every: 12 },
+  { id: "fire", category: "Other", every: 12 },
+  { id: "trade", category: "Other", every: 12 },
+  { id: "other", category: "Other", every: 1 },
+];
+
+export type DueState = "OVERDUE" | "TODAY" | "SOON" | "LATER";
+
+/** Where a due date stands today: late, due today, in the next 30 days, or further off. */
+export function dueState(nextDue: Date, asOf: Date): { days: number; state: DueState } {
+  const days = diffDays(nextDue, asOf); // negative = late
+  return { days, state: days < 0 ? "OVERDUE" : days === 0 ? "TODAY" : days <= 30 ? "SOON" : "LATER" };
+}
+
+/** What a bill costs per month on average: a yearly 12,000 is 1,000 a month. One-time bills are not spread. */
+export const monthlyEquivalent = (amount: number, every: number): number => (every > 0 ? Math.round(amount / every) : 0);
+
+/**
+ * Paying a bill: the months that payment covers (a yearly bill due on 1 Apr covers 1 Apr to 31 Mar), and when it falls due next.
+ * A one-time bill has no next due date (it is finished).
+ */
+export function afterPayment(nextDue: Date, every: number): { coverFrom: Date; coverTo: Date; next: Date | null } {
+  if (every <= 0) return { coverFrom: nextDue, coverTo: nextDue, next: null };
+  const next = addMonths(nextDue, every);
+  return { coverFrom: nextDue, coverTo: next, next };
+}
+
+/** Whole months a payment covers: 7 Dec 2026 to 7 Dec 2027 is 12. */
+export function coverMonths(from: Date, to: Date): number {
+  return (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth());
+}
+
+const monthIndex = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
+
+/**
+ * Does a payment that covers `months` months from `from` count in the month starting `monthStart`? Whole calendar months, starting with the one
+ * `from` falls in (a yearly bill paid for 7 Dec to 7 Dec counts in the twelve months December to November, never a thirteenth).
+ */
+export const coversMonth = (from: Date, months: number, monthStart: Date): boolean => months > 0 && monthIndex(monthStart) >= monthIndex(from) && monthIndex(monthStart) < monthIndex(from) + months;
+
+/** One month's share of a payment that covers several months. */
+export const shareOf = (amount: number, months: number): number => (months > 1 ? Math.round(amount / months) : amount);

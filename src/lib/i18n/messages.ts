@@ -32,6 +32,7 @@ import { pitch } from "./parts/pitch";
 import { tips } from "./parts/tips";
 import { billing } from "./parts/billing";
 import { dashclear } from "./parts/dashclear";
+import { bills } from "./parts/bills";
 import { filters } from "./parts/filters";
 import { upkeep } from "./parts/upkeep";
 import { care } from "./parts/care";
@@ -57,6 +58,7 @@ export const messages = {
   ...tips,
   ...billing,
   ...dashclear,
+  ...bills,
   ...filters,
   ...upkeep,
   ...care,

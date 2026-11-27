@@ -11,6 +11,7 @@ export const TILE_KEYWORDS: Record<string, string> = {
   tenants: "tenants tenant people person residents resident guests guest room bed directory list phone kirayedar kiraydar bādigedar members किरायेदार ಬಾಡಿಗೆದಾರ అద్దెదారు",
   payments: "payments payment received receive paid pay upi cash receipt receipts rent history transaction transactions utr paisa hana dabbu पैसा भुगतान रसीद ಹಣ ರಸೀದಿ డబ్బు రసీదు",
   expenses: "expenses expense bill bills spend spent spending cost costs grocery groceries vegetables sabzi salary diesel gas electricity kharcha kharch kharchu kharchulu खर्चा खर्च बिल ಖರ್ಚು ಬಿಲ್ ఖర్చు బిల్",
+  bills: "bills bill renewals renewal due annual yearly monthly licence license insurance tax electricity water internet rent lift amc subscription recurring reminder utilities kharcha bijli bil naveekarana ಬಿಲ್ ನವೀಕರಣ బిల్లు రెన్యూవల్ बिल रिन्यूअल",
   bank: "bank check statement reconcile reconciliation verify verification utr match matching fake real proof screenshot confirm bank khata बैंक स्टेटमेंट ಬ್ಯಾಂಕ್ బ్యాంక్",
   cash: "caretaker cash handover hand over held holding staff collected money warden manager nagadu nakad नकद कैश ನಗದು నగదు",
   beds: "empty beds bed vacancy vacancies vacant rooms room available free loss occupancy khali khaali bhartee ಖಾಲಿ ఖాళీ खाली",
