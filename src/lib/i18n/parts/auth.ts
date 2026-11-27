@@ -16,6 +16,8 @@ export const auth = {
   errMobileTaken: { en: "Another account already uses this mobile number.", kn: "ಈ ಮೊಬೈಲ್ ನಂಬರ್ ಅನ್ನು ಬೇರೆ ಅಕೌಂಟ್ ಈಗಾಗಲೇ ಬಳಸುತ್ತಿದೆ.", te: "ఈ మొబైల్ నంబర్‌ని మరో అకౌంట్ ఇప్పటికే వాడుతోంది.", hi: "इस मोबाइल नंबर का इस्तेमाल दूसरा अकाउंट पहले से कर रहा है।" },
   errLoginName: { en: "Enter your name", kn: "ನಿಮ್ಮ ಹೆಸರು ಬರೆಯಿರಿ", te: "మీ పేరు రాయండి", hi: "अपना नाम लिखें" },
   errLoginPassword: { en: "Enter your password", kn: "ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಬರೆಯಿರಿ", te: "మీ పాస్‌వర్డ్ రాయండి", hi: "अपना पासवर्ड लिखें" },
+  loginWelcomeBack: { en: "Welcome back, {name}.", kn: "ಮತ್ತೆ ಸ್ವಾಗತ, {name}.", te: "మళ్లీ స్వాగతం, {name}.", hi: "फिर से स्वागत है, {name}।" },
+  loginNotYou: { en: "Not you?", kn: "ನೀವಲ್ಲವೇ?", te: "మీరు కాదా?", hi: "आप नहीं हैं?" },
   suStep: { en: "Step {n} of 3", kn: "ಹಂತ {n} / 3", te: "స్టెప్ {n} / 3", hi: "कदम {n} / 3" },
   suContinue: { en: "Continue", kn: "ಮುಂದುವರಿಸಿ", te: "కొనసాగించండి", hi: "आगे बढ़ें" },
   suMobilePh: { en: "10-digit mobile number", kn: "10 ಅಂಕಿಯ ಮೊಬೈಲ್ ನಂಬರ್", te: "10 అంకెల మొబైల్ నంబర్", hi: "10 अंकों का मोबाइल नंबर" },

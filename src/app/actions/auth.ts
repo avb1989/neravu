@@ -10,6 +10,7 @@ import { sendVerificationEmail } from "./account";
 import { emailEnabled } from "@/lib/email";
 import { startOtp } from "@/lib/email-otp";
 import { SIGNUP_COOKIE } from "@/lib/signup-cookie";
+import { rememberLogin } from "@/lib/last-login";
 import { SIGNUP_TICKET_COOKIE, readTicket, signTicket } from "@/lib/signup-ticket";
 import { LANG_COOKIE, asLang } from "@/lib/i18n";
 import { db } from "@/lib/db";
@@ -90,6 +91,8 @@ export async function finishSignup(_: FormState, fd: FormData): Promise<FormStat
   await alertAdminNewSignup({ name: owner.name, phone: ticket.phone });
   jar.delete(SIGNUP_TICKET_COOKIE);
   jar.delete(SIGNUP_COOKIE);
+  // So the sign-in page is ready (mobile and name filled in) when the account is approved.
+  await rememberLogin(ticket.phoneKey, owner.name);
   redirect("/signup/pending");
 }
 
@@ -128,6 +131,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
     await db.owner.update({ where: { id: owner.id }, data: { lastLoginAt: new Date() } });
     // Open in the language the owner last chose, on any device.
     await setLang(owner.language);
+    await rememberLogin(phone, owner.name);
     await startSession(owner.id);
     redirect("/dashboard");
   }
@@ -136,6 +140,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
     if (staff.owner.approvalStatus !== "APPROVED") return { error: t("errPending") };
     await db.staff.update({ where: { id: staff.id }, data: { lastLoginAt: new Date() } });
     await setLang(staff.owner.language);
+    await rememberLogin(phone, staff.name);
     await startSession(staff.ownerId, staff.id);
     redirect("/dashboard");
   }
