@@ -37,7 +37,7 @@ export const metadata = { title: "Dashboard" };
 
 /** The areas on Home, in the order people reach for them. Electricity, reports, WhatsApp, caretakers, the cash book, reminders and settings stay on More. */
 /** The tiles on Home, in the order a pilot owner needs them. Each person can rearrange them (long press and drag). */
-const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads", "tips", "more"];
+const DEFAULT_TILES = ["dash", "today", "collect", "remind", "tenants", "payments", "expenses", "bills", "bank", "cash", "beds", "joiners", "repairs", "properties", "maintenance", "leads", "tips", "more"];
 
 /** A minus sign that does not let a line break between it and the amount. */
 const nb = (x: string) => x.replace(/-₹/g, "\u2011₹");
@@ -169,6 +169,13 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     />
   ) : null;
   const nav = new Set(moreFor(who).map((n) => n.href));
+  // Bills coming up (or late), for the Bills tile.
+  const billsSoon = view === "home" && nav.has("/bills")
+    ? await db.bill.findMany({ where: { ownerId: owner.id, status: "ACTIVE", nextDue: { lte: addDays(asOf, 30) }, ...(scope ? { OR: [{ propertyId: null }, { propertyId: { in: scope } }] } : {}) }, select: { amount: true, nextDue: true } })
+    : [];
+  const billsLate = billsSoon.filter((b) => b.nextDue < asOf).length;
+  const billsUpcoming = billsSoon.filter((b) => b.nextDue >= asOf);
+  const billsAny = view === "home" && nav.has("/bills") ? await db.bill.count({ where: { ownerId: owner.id } }) : 0;
   const [held, joiners, savedRow] = view === "home"
     ? await Promise.all([
         isOwner ? cashWithStaff(owner.id, undefined, scope) : Promise.resolve([]),
@@ -189,6 +196,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
     navTile("tenants", "/tenants", { status: dues.length ? t("dcTenantsS", { n: tenants.length, d: dues.length }) : t("hsTenantsN", { n: tenants.length }) }),
     navTile("payments", "/payments", { status: isOwner ? t("dcPaidInS", { amt: rupees(collected) }) : undefined }),
     navTile("expenses", "/expenses", { status: isOwner ? t("dcSpentS", { amt: rupees(spent) }) : undefined }),
+    navTile("bills", "/bills", { status: !billsAny ? t("billsTileSet") : billsSoon.length ? [billsUpcoming.length ? t("billsTileS", { n: billsUpcoming.length, amt: rupees(billsUpcoming.reduce((a, b) => a + b.amount, 0)) }) : "", billsLate ? t("billsTileLate", { n: billsLate }) : ""].filter(Boolean).join(" · ") : t("billsTileNone"), needs: billsLate > 0 }),
     isOwner ? { id: "bank", href: toConfirm ? "/payments?f=wait" : "/payments/bank-check", title: t("bcTitle"), icon: "bank", status: toConfirm ? t("dcBankS", { n: toConfirm }) : t("hsClear"), needs: toConfirm > 0 } : null,
     isOwner ? { id: "cash", href: "/money/caretaker", title: t("hsCash"), icon: "cash", status: heldTotal ? t("hsCashS", { amt: rupees(heldTotal) }) : t("hsCashNone"), needs: heldTotal > 0 } : null,
     isOwner ? { id: "beds", href: "/money/vacancy", title: t("hsBeds"), icon: "bed", status: beds.vacant ? t("dcBedsStat", { n: beds.vacant, amt: rupees(beds.vacantRent) }) : t("hsBedsNone"), needs: beds.vacant > 0 } : null,

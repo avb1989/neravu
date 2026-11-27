@@ -39,6 +39,7 @@ export const NAV: NavItem[] = [
   { href: "/announce", key: "navWhatsApp", icon: I.message },
   { href: "/payments", key: "navPayments", icon: I.card },
   { href: "/expenses", key: "navExpenses", icon: I.rupee },
+  { href: "/bills", key: "navBills", icon: I.auto },
   { href: "/electricity", key: "navElectricity", icon: I.bolt },
   { href: "/leads", key: "navLeads", icon: I.phone },
   { href: "/complaints", key: "navComplaints", icon: I.wrench },
@@ -82,6 +83,7 @@ export const STAFF_MORE: NavItem[] = pick(["/dashboard", "/tenants", "/payments"
 const CAP_FOR: Record<string, Cap> = {
   "/properties": "rooms.manage",
   "/announce": "messaging.manage",
+  "/bills": "expenses.manage",
   "/electricity": "finance.edit",
   "/reports": "reports.view",
   "/tips": "reports.view",

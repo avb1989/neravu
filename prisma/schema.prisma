@@ -59,6 +59,7 @@ model Owner {
   freeUntil                DateTime?
   paidUntil                DateTime?
   billingInvoices          BillingInvoice[]
+  bills                    Bill[]
   // The code in this owner's referral link, made the first time they open Billing
   referralCode             String?           @unique
   referralsMade            Referral[]        @relation("ReferrerRel")
@@ -131,6 +132,7 @@ model Property {
   address      String?
   city         String?
   // Where it is on Google Maps: the link the owner pasted (or made from "use my current location"), and the point when it is known
+  bills        Bill[]
   mapUrl       String?
   lat          Float?
   lng          Float?
@@ -350,10 +352,16 @@ model Expense {
   createdAt      DateTime        @default(now())
   items          ExpenseItem[]
   receipt        ExpenseReceipt?
+  // The bill (a thing paid again and again) this expense paid, and the months that payment covers (a yearly bill covers 12)
+  billId         String?
+  bill           Bill?           @relation(fields: [billId], references: [id], onDelete: SetNull)
+  coverFrom      DateTime?
+  coverTo        DateTime?
   // The repair this expense was made for, if any
   repair         Complaint?
 
   @@index([ownerId, spentOn])
+  @@index([billId])
 }
 
 model Lead {
@@ -1331,4 +1339,32 @@ model BillingReminder {
   sentAt   DateTime @default(now())
 
   @@unique([ownerId, stage, coverEnd])
+}
+
+// Something the PG pays again and again: electricity every month, a licence every year. It creates an expense each time it is marked paid.
+model Bill {
+  id          String    @id @default(cuid())
+  ownerId     String
+  owner       Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  // null = shared by every property
+  propertyId  String?
+  property    Property? @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  name        String
+  // An expense category (the cost it is booked under)
+  category    String
+  // The usual amount in rupees (the last one paid); 0 = not known yet
+  amount      Int       @default(0)
+  // 1, 3, 6, 12 months; 0 = one time
+  everyMonths Int       @default(1)
+  nextDue     DateTime
+  // Remind this many days before it is due
+  remindDays  Int       @default(7)
+  // ACTIVE | PAUSED | DONE (a one-time bill that was paid)
+  status      String    @default("ACTIVE")
+  note        String?
+  lastPaidOn  DateTime?
+  createdAt   DateTime  @default(now())
+  expenses    Expense[]
+
+  @@index([ownerId, status, nextDue])
 }
