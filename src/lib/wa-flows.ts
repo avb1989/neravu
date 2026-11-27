@@ -33,107 +33,6 @@ export type WaFlow = {
 
 
 export const WA_FLOWS: WaFlow[] = [
-  // ---------------------------------------------------------------- tenants
-  {
-    id: "welcome", group: "tenants", kind: "EVENT", title: "Welcome",
-    scenario: "A new tenant has been added.",
-    trigger: "The owner or staff adds a tenant (one by one, from a Join form, or many current tenants at once on Tenants, Onboard current tenants). Not for tenants added from a pasted list.",
-    when: "At once, before any receipt for money paid at move-in.",
-    who: "The new tenant.",
-    off: "No. If it fails, the tenant page has a manual button.",
-    sample: "Welcome to {PG}. Your My PG link: … Manager: {phone}.",
-    sources: ["src/lib/welcome.ts", "src/app/actions/onboard.ts"],
-  },
-  {
-    id: "rent-reminder", group: "tenants", kind: "AUTO", title: "Rent reminders",
-    scenario: "Rent is due soon, or is overdue.",
-    trigger: "Tenants with dues. Not for tenants whose reminders are paused. The owner sets how many days before the due date (default 2) and how often when overdue (default every 3 days).",
-    when: "Every day at 9:00 AM.",
-    who: "The tenant.",
-    off: "Yes: Automatic reminders (Settings or the Reminders page). On by default.",
-    sample: "Rent of ₹7,000 is due on 5 Dec. Pay in My PG: …",
-    sources: ["src/lib/auto-reminders.ts", "src/app/actions/auto-reminders.ts"],
-  },
-  {
-    id: "receipt", group: "tenants", kind: "EVENT", title: "Receipt",
-    scenario: "A payment has been confirmed.",
-    trigger: "The owner confirms it (a tap, the bank check, a bank email), or cash is recorded by the owner. Also the Send receipts button after a bank check.",
-    when: "At once. After a bank statement check, right after the check.",
-    who: "The tenant who paid.",
-    off: "Yes: automatic receipts (Settings). On by default; the manual Send receipts button stays.",
-    sample: "Receipt for ₹7,000, rent for November. Thank you.",
-    sources: ["src/lib/payment-receipt.ts"],
-  },
-  {
-    id: "not-found", group: "tenants", kind: "EVENT", title: "Payment not found, or short, in the bank statement",
-    scenario: "A statement was checked, covers the day the tenant paid, and the money is not there (or less arrived).",
-    trigger: "The bank check. Payments the statement does not cover are not judged and nobody is told.",
-    when: "As the check runs.",
-    who: "The tenant whose payment was not found or was short.",
-    off: "No.",
-    sample: "Your payment of ₹7,000 (UTR …) was not found in the PG's bank account, so ₹7,000 is due again. Send your bank SMS or statement to the manager. You can also talk to the manager: {phone}.",
-    sources: ["src/app/actions/bank-check.ts"],
-  },
-  {
-    id: "not-received", group: "tenants", kind: "EVENT", title: "Not received",
-    scenario: "The owner checked and did not find the money.",
-    trigger: "The owner taps ✗ Not received on a waiting payment.",
-    when: "At once.",
-    who: "The tenant whose payment it was.",
-    off: "No.",
-    sample: "Your payment of ₹7,000 was not found in the PG's bank account, so it is back on your dues. … You can also talk to the manager: {phone}.",
-    sources: ["src/app/actions/payments.ts"],
-  },
-  {
-    id: "refund-paid", group: "tenants", kind: "EVENT", title: "Deposit refund paid",
-    scenario: "The deposit refund has been paid.",
-    trigger: "The owner records the refund with proof.",
-    when: "At once.",
-    who: "The tenant who is leaving.",
-    off: "No.",
-    sample: "Your deposit refund of ₹5,000 was paid on 12 Dec. You can see it on My PG.",
-    sources: ["src/app/actions/settlement.ts", "src/lib/tell-tenant.ts"],
-  },
-  {
-    id: "moveout-reminder", group: "tenants", kind: "AUTO", title: "Move-out reminder",
-    scenario: "A tenant on notice is about to leave.",
-    trigger: "The move-out date is 2 days away. Each tenant gets it once.",
-    when: "At 9:00 AM, two days before.",
-    who: "The tenant who is leaving.",
-    off: "No.",
-    sample: "Your move-out date is 20 Dec. Hand over the keys to the manager. Your deposit refund will be about ₹5,000.",
-    sources: ["src/lib/moveout-reminders.ts"],
-  },
-  {
-    id: "agreement-changed", group: "tenants", kind: "EVENT", title: "Rent agreement changed",
-    scenario: "The owner changed the notice period, so the rent agreement changed.",
-    trigger: "The owner saves a different notice period in Settings.",
-    when: "At once.",
-    who: "Every tenant who is staying. Nothing is asked of them.",
-    off: "No.",
-    sample: "The notice period in your rent agreement is now 15 days (it was 30). The latest agreement is always in your My PG, under Rent agreement.",
-    sources: ["src/lib/agreement.ts"],
-  },
-  {
-    id: "repair-updates", group: "tenants", kind: "EVENT", title: "Repair updates",
-    scenario: "A repair the tenant reported has moved on.",
-    trigger: "The owner or staff forwards it to a fixer, or closes it.",
-    when: "At once: when it is assigned, and when it is closed.",
-    who: "The tenant who reported it.",
-    off: "No.",
-    sample: "Someone has been asked to look at: leaking tap. / Your repair is closed: leaking tap. If it is still not fixed, tap Still not fixed in My PG.",
-    sources: ["src/app/actions/repairs.ts"],
-  },
-  {
-    id: "announcement", group: "tenants", kind: "EVENT", title: "Announcements",
-    scenario: "A message to tenants: water cut, power cut, a rule change.",
-    trigger: "The owner (or staff with the messaging role) sends one from the Announcements page.",
-    when: "At once, 5 at a time.",
-    who: "Tenants the sender picks (a PG, or chosen people) who are staying or on notice.",
-    off: "Only sent when someone sends it.",
-    sample: "Water supply will be off on 12 Dec from 10 AM to 2 PM.",
-    sources: ["src/app/actions/whatsapp-messages.ts"],
-  },
   // ---------------------------------------------------------------- leads
   {
     id: "lead-beds", group: "leads", kind: "AUTO", title: "A bed is coming free",
@@ -293,8 +192,8 @@ export const WA_FLOWS: WaFlow[] = [
     when: "At once.",
     who: "The owner.",
     off: "Only when tapped.",
-    sample: "✅ Neravu test: WhatsApp can message you.",
-    sources: ["src/app/actions/wa-check.ts"],
+    sample: "Neravu test message: WhatsApp is working.",
+    sources: ["src/app/actions/wa-check.ts", "src/app/actions/auto-reminders.ts"],
   },
   // ---------------------------------------------------------------- caretakers and staff
   {
@@ -361,10 +260,11 @@ export const WA_FLOWS: WaFlow[] = [
 ];
 
 /** Source files that only carry messages for the flows above or define how they are sent. Each must still exist. */
-export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/tell-tenant.ts", "src/lib/wa-staff.ts", "src/lib/wa-care.ts"];
+export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/wa-staff.ts", "src/lib/wa-care.ts"];
 
 /** Newest first. Add a line whenever a WhatsApp message is added, changed or removed. */
 export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"; text: string }[] = [
+  { date: "2026-11-27", change: "removed", text: "Nothing is sent to tenants on WhatsApp any more: welcome, rent reminders, receipts, payment not found or not received, refund paid, move-out reminder, agreement changed, repair updates and announcements. Tenants get these as an alert on their phone (if they turned alerts on), by email (if they gave one) and in My PG. A tenant who writes to the Neravu number still gets the short reply that points to My PG. Owners and caretakers are unchanged." },
   { date: "2026-11-26", change: "changed", text: "Tenant messages (welcome, rent reminders, receipts, payment not found or not received, refund paid, move-out reminder, agreement changed, repair updates, announcements) and the team's \"something new to act on\" alert now also go as alerts on phones that turned alerts on, and are kept as Messages in My PG. Rent reminders and announcements no longer stop when WhatsApp is not connected: they still go as alerts. WhatsApp sends are unchanged where WhatsApp works." },
   { date: "2026-11-25", change: "changed", text: "Something new to act on: a current tenant who filled the form and holds a My PG link (not yet confirmed) can also report a problem from it; the caretakers or owner get the same message, which says who it is from." },
   { date: "2026-11-25", change: "changed", text: "Welcome: when the manager adds current tenants in bulk or from an Excel register match (Tenants, Onboard current tenants), each of them gets the Welcome message with their My PG link. The screen says so before adding." },
@@ -383,4 +283,4 @@ export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"
   { date: "2026-11-18", change: "added", text: "Move-out reminder 2 days before, and a bed coming free (to open leads)." },
 ];
 
-export const WA_GROUPS: WaGroup[] = ["tenants", "leads", "owner", "staff", "replies"];
+export const WA_GROUPS: WaGroup[] = ["leads", "owner", "staff", "replies"];

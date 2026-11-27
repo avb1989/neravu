@@ -26,7 +26,6 @@ import { AgreementView } from "@/components/agreement-view";
 import { DraftKeeper } from "@/components/draft-keeper";
 import { TabPanels } from "@/components/tab-panels";
 import { SheetButton } from "@/components/sheet";
-import { WaNote } from "@/components/wa-note";
 import { AgreementTerms } from "@/components/agreement-doc";
 import { appOrigin } from "@/lib/url";
 import { propertyReady } from "@/lib/property-ready";
@@ -478,7 +477,6 @@ export default async function NewTenantPage({
                     <Field label={t("notes")}>
                       <textarea className="input" name="notes" rows={2} />
                     </Field>
-                    <WaNote>{t("waNoteWelcome")}</WaNote>
                     {/* Shown to the new tenant by the staff member. Nothing is asked or signed in the app. */}
                     <div className="space-y-1">
                       <p className="text-sm text-muted">{t("agrStaffNote")}</p>

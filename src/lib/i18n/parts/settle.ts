@@ -28,7 +28,7 @@ export const settleMsgs = {
   ded_OTHER: { en: "Other", kn: "ಇತರೆ", te: "ఇతర", hi: "दूसरा" },
   charge_DEDUCTION: { en: "Deduction", kn: "ಕಡಿತ", te: "తగ్గింపు", hi: "कटौती" },
   setPayRefund: { en: "I gave the refund of {amt}", kn: "ನಾನು {amt} ರಿಫಂಡ್ ಕೊಟ್ಟಿದ್ದೇನೆ", te: "నేను {amt} రిఫండ్ ఇచ్చాను", hi: "मैंने {amt} का रिफ़ंड दे दिया" },
-  setPayRefundConfirm: { en: "Save that you gave {name} {amt}? {name} gets a WhatsApp message.", kn: "{name} ಅವರಿಗೆ {amt} ಕೊಟ್ಟಿದ್ದೀರಿ ಎಂದು ಸೇವ್ ಮಾಡಬೇಕೇ? {name} ಅವರಿಗೆ ವಾಟ್ಸಾಪ್ ಮೆಸೇಜ್ ಹೋಗುತ್ತದೆ.", te: "{name} కి {amt} ఇచ్చారని సేవ్ చేయాలా? {name} కి వాట్సాప్ మెసేజ్ వెళ్తుంది.", hi: "सेव करें कि आपने {name} को {amt} दिया? {name} को व्हाट्सऐप मैसेज जाएगा।" },
+  setPayRefundConfirm: { en: "Save that you gave {name} {amt}? {name} is told (alert, email and My PG).", kn: "{name} ಅವರಿಗೆ {amt} ಕೊಟ್ಟಿದ್ದೀರಿ ಎಂದು ಸೇವ್ ಮಾಡಬೇಕೇ? {name} ಅವರಿಗೆ ತಿಳಿಸಲಾಗುತ್ತದೆ (ಅಲರ್ಟ್, ಇಮೇಲ್, ಮೈ ಪಿಜಿ).", te: "{name} కి {amt} ఇచ్చినట్లు సేవ్ చేయాలా? {name} కి తెలియజేస్తాం (అలర్ట్, ఇమెయిల్, మై పిజి).", hi: "क्या सेव करें कि आपने {name} को {amt} दिए? {name} को बताया जाएगा (अलर्ट, ईमेल, माई पीजी)।" },
   setRefundDone: { en: "Refund of {amt} saved", kn: "{amt} ರಿಫಂಡ್ ಸೇವ್ ಆಗಿದೆ", te: "{amt} రిఫండ్ సేవ్ అయింది", hi: "{amt} का रिफ़ंड सेव हुआ" },
   setRefundHow: { en: "Given by", kn: "ಹೇಗೆ ಕೊಟ್ಟಿದ್ದು", te: "ఎలా ఇచ్చారు", hi: "कैसे दिया" },
   setSendWa: { en: "Send to the tenant on WhatsApp", kn: "ಟೆನೆಂಟ್‌ಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ", te: "టెనెంట్‌కి వాట్సాప్‌లో పంపండి", hi: "टेनेंट को व्हाट्सऐप पर भेजें" },

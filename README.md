@@ -113,11 +113,10 @@ or create your own owner account.
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Optional. Alerts on phones (web push) work without any setup: Neravu makes its own pair of keys the first time and keeps it in the database (table `AppKey`). Set these only to bring your own pair (they win over the saved one). `VAPID_SUBJECT` is a contact like `mailto:hello@yourdomain.com`. |
 | `ANTHROPIC_API_KEY` | Optional. Turns on **bill scanning** in Expenses (Claude reads the photo). Get a key at console.anthropic.com. Each scan has a small cost on your Anthropic account. Without it, the Scan button is disabled and manual entry works as before. `ANTHROPIC_MODEL` can override the default model. |
 | `ENCRYPTION_KEY` | Optional. Encrypts saved third-party keys (Razorpay). Defaults to `AUTH_SECRET`. **If you change it, saved Razorpay keys stop working and must be entered again.** |
-| `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | Optional. Connects a WhatsApp Business account so Neravu can send automatic reminders (see *Automatic WhatsApp reminders* below). `WHATSAPP_TEMPLATE_DUE` and `WHATSAPP_TEMPLATE_OVERDUE` override the template names (default `rent_due_soon` and `rent_overdue`). |
+| `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID` | Optional. Connects the WhatsApp Business number so owners and caretakers can send bills to Neravu and get alerts and daily care messages on WhatsApp (see *WhatsApp* below). Nothing is sent to tenants on WhatsApp. |
 | `WHATSAPP_APP_SECRET` / `WHATSAPP_VERIFY_TOKEN` | Needed for **bills over WhatsApp** (incoming messages). The app secret is in Meta → your app → Settings → Basic; the verify token is any random string you also type into Meta's webhook form. Without the app secret, incoming messages are refused. |
 | `WHATSAPP_WABA_ID` | Optional. Your WhatsApp Business Account ID (Meta → WhatsApp → API Setup). Lets the WhatsApp check see, and fix, whether the account is linked to the app so incoming messages are delivered. Needed when the token does not name the account itself. |
-| `WHATSAPP_DISPLAY_NUMBER` | Optional. The business number shown in the app ("send bills to +91 63634 62003"), e.g. `916363462003`. |
-| `WHATSAPP_TEMPLATE_RECEIPT` | Optional. Template name for payment receipts (default `payment_receipt`). |
+| `WHATSAPP_DISPLAY_NUMBER` | Optional. The business number shown in the app ("send bills to +91 81510 01948"), e.g. `918151001948`. |
 | `DEMO_OWNER_EMAILS` | Optional. Comma-separated emails of demo accounts that may wipe and refill themselves with sample data from Settings (default `demo@neravu.app`). Never put a real owner here. |
 | `INBOUND_EMAIL_DOMAIN` / `INBOUND_EMAIL_SECRET` | Optional. Turn on **automatic payment confirmation from bank alert emails** (see *Confirming rent payments* below). The domain is the one whose email you route to Neravu (e.g. `in.yourdomain.com`); the secret is any long random string shared with the email worker. |
 | `BANK_EMAIL_DOMAINS` | Optional. Extra bank email domains to accept, comma-separated, if an owner's bank is not in the built-in list. |
@@ -125,20 +124,9 @@ or create your own owner account.
 | `APP_URL` | Optional. Public address used in links sent to tenants, e.g. `https://neravu.example.com`. Detected from the request when unset. |
 | `APP_TIMEZONE` | Optional. Timezone used for "today" when billing rent. Defaults to `Asia/Kolkata`. |
 
-### Sending bulk WhatsApp announcements
+### Announcements to tenants
 
-Owners can open **WhatsApp** in the portal, choose a ready announcement (water, power, pest control, tank cleaning, general notice or custom message), select all properties or one property, preview it and send to up to 200 active tenants in one action. Messages go through the existing Meta WhatsApp Cloud API; the owner does not need to open WhatsApp. Each attempt is recorded in the WhatsApp message history.
-
-Before enabling this feature, create and get a message template approved in Meta WhatsApp Manager. Suggested template name: `pg_announcement`; category should follow Meta's classification for the actual content (operational notices may qualify as utility, promotional content must not be disguised as utility). Suggested body:
-
-```
-Hello {{1}}, please note this update:
-{{2}}
-
-Thank you for your cooperation.
-```
-
-The two variables are tenant first name and the complete update text, including the property name. Neravu combines the property name and announcement into the second variable. Create the template in every language you want to support. If a tenant's language version is not approved or unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Template messages are subject to Meta's template and pricing rules; a successful API response means Meta accepted the send request, not that the message was delivered.
+Owners open **Announcements** in the portal, choose a ready announcement (water, power, pest control, tank cleaning, general notice or custom message), select all properties or one property, preview it and send to up to 200 active tenants in one action. It goes out as an alert on the tenant's phone (if they turned alerts on), by email (if they gave one) and as a Notice in My PG. **Nothing goes to tenants on WhatsApp.**
 
 ### Scripts
 
@@ -153,45 +141,13 @@ The two variables are tenant first name and the complete update text, including 
 | `npm run db:seed` | Load demo data (replaces the demo owner only) |
 | `npm run db:reset` | Wipe the database and reseed |
 
-## Automatic WhatsApp reminders (one-time setup by whoever runs Neravu)
+## Automatic reminders and tenant messages
 
-Owners switch the feature on in the app. Sending uses **one WhatsApp Business account** that you connect once, through Meta's WhatsApp Cloud API. Neravu does not work around Meta's rules: business messages must use **pre-approved templates**.
+Everything Neravu tells a tenant (welcome, rent reminders, receipts, payment not found or not received, refund paid, move-out reminder, agreement changed, repair updates, announcements) goes as an **alert on their phone** (if they turned alerts on), **by email** (if they gave one) and is kept in **My PG**. **Nothing is sent to tenants on WhatsApp**, so no tenant message templates are needed in Meta. Owners switch rent reminders on in **Auto reminders**. The daily job (`vercel.json`, 09:00 IST) needs `CRON_SECRET`.
 
-1. Create a WhatsApp Business account and a phone number in [Meta for Developers](https://developers.facebook.com) (WhatsApp → API setup). Create a permanent access token (a System User token).
-2. In WhatsApp Manager create **two templates**, category *Utility*, each in **English, Kannada, Telugu and Hindi**, with exactly **4 variables** in this order: `{{1}}` tenant first name, `{{2}}` PG name, `{{3}}` amount, `{{4}}` pay link (or the owner's phone when online payment is off). Suggested texts:
+## WhatsApp (owners, caretakers and staff)
 
-   `rent_due_soon`
-   - en: `Hi {{1}}, a friendly reminder from {{2}}: your rent of {{3}} is due soon. Pay or contact: {{4}}. Thank you!`
-   - kn: `ನಮಸ್ಕಾರ {{1}}, {{2}} ಕಡೆಯಿಂದ ನೆನಪೋಲೆ: ನಿಮ್ಮ {{3}} ಬಾಡಿಗೆ ಶೀಘ್ರದಲ್ಲೇ ಬಾಕಿ ಆಗಲಿದೆ. ಪಾವತಿ ಅಥವಾ ಸಂಪರ್ಕ: {{4}}. ಧನ್ಯವಾದಗಳು!`
-   - te: `నమస్కారం {{1}}, {{2}} నుండి రిమైండర్: మీ {{3}} అద్దె త్వరలో గడువు కానుంది. చెల్లింపు లేదా సంప్రదింపు: {{4}}. ధన్యవాదాలు!`
-
-   `rent_overdue`
-   - en: `Hi {{1}}, this is a gentle reminder from {{2}}: your pending rent of {{3}} is overdue. Pay or contact: {{4}}. Thank you!`
-   - kn: `ನಮಸ್ಕಾರ {{1}}, {{2}} ಕಡೆಯಿಂದ ನೆನಪೋಲೆ: ನಿಮ್ಮ ಬಾಕಿ ಬಾಡಿಗೆ {{3}} ತಡವಾಗಿದೆ. ಪಾವತಿ ಅಥವಾ ಸಂಪರ್ಕ: {{4}}. ಧನ್ಯವಾದಗಳು!`
-   - te: `నమస్కారం {{1}}, {{2}} నుండి రిమైండర్: మీ బకాయి అద్దె {{3}} ఆలస్యమైంది. చెల్లింపు లేదా సంప్రదింపు: {{4}}. ధన్యవాదాలు!`
-
-   Meta reviews every template (usually minutes to a day) and may ask for small wording changes. Keep the 4 variables and their order.
-3. In Vercel add `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and `CRON_SECRET`, then redeploy. `vercel.json` already schedules the daily job (09:00 IST).
-4. In the app open **Auto reminders**: it says "WhatsApp is connected". Use *Send a test message to my phone* before turning it on for real.
-
-5. **Payment receipts**: create a third Utility template `payment_receipt` (en, kn, te, hi) with **5 variables**: `{{1}}` first name, `{{2}}` amount, `{{3}}` PG name, `{{4}}` date · method · receipt no., `{{5}}` what is still pending. Suggested text:
-   - en: `Hi {{1}}, {{3}} received {{2}} from you ({{4}}). {{5}}. Thank you!`
-   - kn: `ನಮಸ್ಕಾರ {{1}}, {{3}} ನಿಮ್ಮಿಂದ {{2}} ಸ್ವೀಕರಿಸಿದೆ ({{4}}). {{5}}. ಧನ್ಯವಾದಗಳು!`
-   - te: `నమస్కారం {{1}}, {{3}} మీ నుండి {{2}} అందుకుంది ({{4}}). {{5}}. ధన్యవాదాలు!`
-
-   If a template is missing in a tenant's language, Neravu sends the English one instead, so messages still go out.
-
-6. **Welcome message**: when a tenant is added (directly, or from New joiners), Neravu sends them a welcome with their My PG link. Create a Utility template `tenant_welcome` (en, kn, te, hi; or set `WHATSAPP_TEMPLATE_WELCOME`) with **4 variables**: `{{1}}` first name, `{{2}}` PG name, `{{3}}` My PG link, `{{4}}` manager's number. Suggested text:
-   - en: `Welcome to {{2}}, {{1}}! Your page for rent, receipts and complaints: {{3}} For any help, call the manager: {{4}}.`
-   - kn: `{{2}} ಗೆ ಸ್ವಾಗತ, {{1}}! Rent, Receipt ಮತ್ತು ದೂರುಗಳಿಗೆ ನಿಮ್ಮ ಪುಟ: {{3}} ಸಹಾಯಕ್ಕಾಗಿ ಮ್ಯಾನೇಜರ್‌ಗೆ ಕರೆ ಮಾಡಿ: {{4}}.`
-   - te: `{{2}} కు స్వాగతం, {{1}}! Rent, Receipts, ఫిర్యాదుల కోసం మీ పేజీ: {{3}} సహాయం కోసం మేనేజర్‌కు కాల్ చేయండి: {{4}}.`
-   - hi: `{{2}} में स्वागत है, {{1}}! Rent, Receipt और शिकायत के लिए आपका पेज: {{3}} किसी भी मदद के लिए मैनेजर को फ़ोन करें: {{4}}।`
-
-   Until Meta approves it, the same welcome goes out through the `pg_announcement` template. If neither works, the tenant's page says so and keeps the "Send welcome on WhatsApp" button.
-
-   Receipts go out after every payment (cash, UPI, Razorpay) while the owner keeps "Send a WhatsApp receipt" ticked on the Auto reminders page.
-
-Meta charges per conversation after a free monthly allowance; check their current pricing.
+WhatsApp is used by owners and caretakers only: sending bills and expenses to the Neravu number, daily care messages, and alerts to the owner. Connect one WhatsApp Business account once in Meta's WhatsApp Cloud API, then set `WHATSAPP_TOKEN` (a permanent System User token), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WABA_ID`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN` in Vercel and redeploy. Point the Meta webhook at `/api/webhooks/whatsapp` and subscribe to `messages`. Replies inside 24 hours need no template. Daily care messages to caretakers use the care templates described under *Maintenance and the care log*. **Admin → WhatsApp** lists every WhatsApp message Neravu sends.
 
 ## Confirming rent payments
 
@@ -209,21 +165,6 @@ Setting up C (once, by whoever runs Neravu):
 2. Create an **Email Worker** from `docs/bank-email-worker.js`, set its variables `NERAVU_URL` and `INBOUND_EMAIL_SECRET`, and route `pay-*@<domain>` (or catch-all) to it.
 3. In Vercel set `INBOUND_EMAIL_DOMAIN=<domain>` and the same `INBOUND_EMAIL_SECRET`, then redeploy.
 4. Each owner then sees their own `pay-<code>@<domain>` address and the Gmail steps in Settings. Gmail's forwarding confirmation link shows up on that page automatically.
-
-## Bulk WhatsApp messages
-
-Owners can open **WhatsApp** in the portal, choose a ready announcement (water, power, pest control, tank cleaning, general notice or custom message), select all properties or one property, preview it and send to up to 200 active tenants in one action. Messages go through the existing Meta WhatsApp Cloud API; the owner does not need to open WhatsApp. Each attempt is recorded in the recent message history on **Automatic reminders**.
-
-Before enabling this feature, create and get a message template approved in Meta WhatsApp Manager. Suggested template name: `pg_announcement`; create it with two body variables in this order:
-
-```
-Hello {{1}}, please note this update:
-{{2}}
-
-Thank you for your cooperation.
-```
-
-The variables are tenant first name and the complete update text, including the property name. Neravu combines the property name and announcement into the second variable. Create the template in each language you want to support. If a tenant's language version is unavailable, Neravu falls back to English. Set `WHATSAPP_TEMPLATE_ANNOUNCEMENT` if you use a different approved template name. Use Meta's correct template category for the actual message; do not classify promotional content as utility. A successful API response means Meta accepted the send request, not that the message was delivered.
 
 ## Bills over WhatsApp
 
@@ -281,15 +222,3 @@ Ideas for the next iterations:
 - Electricity meter readings split per room
 - Staff accounts with roles, complaints and maintenance tickets
 - Food menu and attendance
-
-
-## Maintenance ticket WhatsApp template
-
-For automatic tenant updates, create and get Meta approval for a WhatsApp Utility template named `maintenance_update` (or set `WHATSAPP_TEMPLATE_MAINTENANCE_UPDATE` to the approved name). It must have exactly two body variables:
-
-    Hello {{1}}, maintenance update for your PG:
-    {{2}}
-
-The app sends the tenant's first name as variable 1 and the update text as variable 2. Create the template in each tenant language you want to support; if Meta does not have that language version, the existing WhatsApp sender falls back to English.
-
-If the template is not approved/configured, the ticket workflow still records every update and displays it in My PG; the WhatsApp send result is not treated as successful.

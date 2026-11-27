@@ -5,7 +5,7 @@ import { sendRemindersNow, sendTestMessage } from "@/app/actions/auto-reminders"
 import { useT } from "@/lib/i18n/client";
 import { WhatsAppIcon } from "@/components/icons";
 
-export function AutoReminderButtons({ planned, connected }: { planned: number; connected: boolean }) {
+export function AutoReminderButtons({ planned, connected, waConnected }: { planned: number; connected: boolean; waConnected: boolean }) {
   const t = useT();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<{ ok?: string; error?: string }>();
@@ -14,13 +14,13 @@ export function AutoReminderButtons({ planned, connected }: { planned: number; c
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="btn-wa"
+          className="btn-primary"
           disabled={pending || !connected || planned === 0}
           onClick={() => window.confirm(t("autoSendNowConfirm", { n: planned })) && start(async () => setMsg(await sendRemindersNow()))}
         >
-          <WhatsAppIcon className="h-4 w-4" /> {t("autoSendNow")}
+          {t("autoSendNow")}
         </button>
-        <button type="button" className="btn-wa" disabled={pending || !connected} onClick={() => start(async () => setMsg(await sendTestMessage()))}>
+        <button type="button" className="btn-wa" disabled={pending || !waConnected} onClick={() => start(async () => setMsg(await sendTestMessage()))}>
           <WhatsAppIcon className="h-4 w-4" /> {t("autoTest")}
         </button>
       </div>

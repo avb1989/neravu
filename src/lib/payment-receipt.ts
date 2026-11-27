@@ -5,15 +5,12 @@ import { summarizeLedger } from "./billing";
 import { fmtDate, methodText, rupees } from "./format";
 import { asLang, makeT, type Lang } from "./i18n";
 import { today } from "./dates";
-import { receiptImageData, renderReceiptPdf, renderReceiptPng } from "./receipt-image";
+import { receiptImageData, renderReceiptPdf } from "./receipt-image";
 import { emailEnabled } from "./email";
-import { sendTemplate, templateHasImageHeader, uploadMedia, whatsappConfigured, type SendResult } from "./whatsapp";
 import { inFlow } from "./wa-flow-context";
 import { notifyTenant, tenantUrl } from "./notify";
 
-export const receiptTemplate = () => process.env.WHATSAPP_TEMPLATE_RECEIPT ?? "payment_receipt";
-
-/** The 5 template values: first name, amount, PG, "date · method · receipt no.", what is still pending. */
+/** The receipt values: first name, amount, PG, "date · method · receipt no.", what is still pending. */
 export async function receiptParams(paymentId: number, langOverride?: Lang) {
   const p = await db.payment.findUnique({
     where: { id: paymentId },
@@ -50,22 +47,6 @@ export async function receiptParams(paymentId: number, langOverride?: Lang) {
   };
 }
 
-/** Turn Meta's error into words an owner can act on. Unknown errors are passed through as they are. */
-export function explainSendError(detail: string): string {
-  if (/#132001\b/.test(detail)) return `The "${receiptTemplate()}" message template is not set up or not approved in Meta yet (for this language).`;
-  if (/#131030\b/.test(detail)) return "This tenant's number is not on the test number's allowed list (Meta → WhatsApp → API Setup → To).";
-  if (/#131026\b/.test(detail)) return "This number does not seem to be on WhatsApp.";
-  if (/#132000\b/.test(detail)) return `The "${receiptTemplate()}" template in Meta needs exactly 5 blanks ({{1}} to {{5}}) in the text.`;
-  if (/#132012\b/.test(detail)) return `The "${receiptTemplate()}" template in Meta does not match what Neravu sends (check the picture header and the 5 blanks).`;
-  if (/#190\b/.test(detail)) return "Meta says our WhatsApp token has expired. Make a new one and put it in Vercel.";
-  return detail;
-}
-
-/**
- * Send the tenant a WhatsApp receipt, if WhatsApp is connected and the owner keeps receipts on. The
- * outcome is saved on the payment, so the owner can see it (and send the receipt by hand if it failed).
- * Awaited by every caller: background work after the response is not reliable on Vercel.
- */
 /** The receipt as a PDF file to attach, or null if it cannot be made (never throws). */
 async function receiptPdfFile(paymentId: number): Promise<{ filename: string; content: Buffer } | null> {
   try {
@@ -78,12 +59,16 @@ async function receiptPdfFile(paymentId: number): Promise<{ filename: string; co
   }
 }
 
+/**
+ * Give the tenant their receipt, if the owner keeps receipts on: an alert on their phone (if on), in My PG, and by email with the PDF.
+ * Nothing goes on WhatsApp to tenants. The outcome is saved on the payment. Awaited by every caller: background work after the response is not reliable on Vercel.
+ */
 export async function sendPaymentReceipt(paymentId: number, opts: { force?: boolean } = {}): Promise<{ ok: boolean; status: string } | null> {
   return inFlow("receipt", async () => {
   // No receipt before the payment is reconciled (confirmed): the tenant is not told "received" for money nobody has checked.
   const gate = await db.payment.findUnique({ where: { id: paymentId }, select: { reconciledAt: true, tenantId: true, tenant: { select: { ownerId: true } } } });
   if (!gate?.reconciledAt) return null;
-  // The alert on the tenant's phone and in My PG goes whether or not WhatsApp is working.
+  let status = "SENT";
   try {
     const r0 = await receiptParams(paymentId);
     if (r0 && (r0.auto || opts.force)) {
@@ -96,44 +81,9 @@ export async function sendPaymentReceipt(paymentId: number, opts: { force?: bool
         ...(pdf ? { attachments: [pdf], emailLead: `${rt("rcptWaText", { pg, amt, name, when, balance })}\n${rt("ntEmailPdf")}` } : {}), url: await tenantUrl(gate.tenant.ownerId, gate.tenantId, "receipts"),
         facts: [[makeT(r0.lang)("efAmount"), amt], [makeT(r0.lang)("efPaidOn"), when], [makeT(r0.lang)("efBalance"), balance]] });
     }
+    else return null;
   } catch (e) {
     console.error(`Receipt alert #${paymentId} failed:`, (e as Error).message);
-  }
-  if (!whatsappConfigured()) return null;
-  let status: string;
-  try {
-    let r = await receiptParams(paymentId);
-    if (!r || (!r.auto && !opts.force)) return null;
-    const tpl = receiptTemplate();
-    // If the template has a picture on top, the receipt goes as a picture with the text as its caption.
-    const picture = async (): Promise<{ id?: string; error?: string }> => {
-      const d = await receiptImageData(paymentId);
-      if (!d) return { error: "Receipt not found" };
-      const up = await uploadMedia(await renderReceiptPng(d), "image/png", `receipt-${d.no}.png`);
-      return up.ok ? { id: up.id } : { error: up.detail };
-    };
-    let hasImage = await templateHasImageHeader(tpl, r.lang);
-    // No template in the tenant's language yet: send the English one (with English blanks) instead.
-    if (hasImage === null && r.lang !== "en") {
-      const en = await templateHasImageHeader(tpl, "en");
-      if (en !== null) {
-        hasImage = en;
-        r = (await receiptParams(paymentId, "en")) ?? r;
-      }
-    }
-    let img = hasImage ? await picture() : {};
-    let res: SendResult = img.error
-      ? { ok: false, reason: "rejected", detail: img.error }
-      : await sendTemplate({ phone: r.phone, template: tpl, language: r.lang, params: r.params, headerImageId: img.id });
-    // Meta could not tell us the template's shape: if it wants a picture, send again with one.
-    if (!res.ok && hasImage === null && /#132012\b|#132000\b/.test(res.detail)) {
-      img = await picture();
-      if (img.id) res = await sendTemplate({ phone: r.phone, template: tpl, language: r.lang, params: r.params, headerImageId: img.id });
-    }
-    status = res.ok ? "SENT" : explainSendError(res.detail);
-    if (!res.ok) console.error(`Receipt #${paymentId}: ${res.detail}`);
-  } catch (e) {
-    console.error(`Receipt #${paymentId} failed:`, (e as Error).message);
     status = "Could not send (unexpected error)";
   }
   await db.payment.update({ where: { id: paymentId }, data: { receiptStatus: status.slice(0, 300), receiptAt: new Date() } }).catch(() => {});

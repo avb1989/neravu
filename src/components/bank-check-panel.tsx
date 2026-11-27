@@ -7,8 +7,6 @@ import { useT } from "@/lib/i18n/client";
 import { rupees } from "@/lib/format";
 import type { MsgKey } from "@/lib/i18n/messages";
 import { runBankCheck, sendCheckedReceipts, type BankCheckState } from "@/app/actions/bank-check";
-import { WhatsAppIcon } from "@/components/icons";
-import { WaNote } from "@/components/wa-note";
 
 const OK = new Set(["MATCHED", "MORE"]);
 const BAD = new Set(["MISSING", "SHORT"]);
@@ -93,7 +91,6 @@ export function BankCheckPanel({
         </div>
       ) : (
         <div className="card space-y-5 p-4">
-          <WaNote testid="bank-wa-note">{t("waNoteBank")}</WaNote>
           <form
             className="space-y-5"
             onSubmit={(e) => {
@@ -168,8 +165,8 @@ export function BankCheckPanel({
             <p className="font-bold text-brand-900">{t("bkReceiptsTitle")}</p>
             <p className="text-xs text-muted">{t("bcSendReceiptsNote")}</p>
           </div>
-          <button className="btn-wa" disabled={sending} data-testid="send-receipts" onClick={() => start(async () => setMsg(await sendCheckedReceipts()))}>
-            <WhatsAppIcon className="h-4 w-4" /> {t("bcSendReceipts", { n: String(pending) })}
+          <button className="btn-primary" disabled={sending} data-testid="send-receipts" onClick={() => start(async () => setMsg(await sendCheckedReceipts()))}>
+            {t("bcSendReceipts", { n: String(pending) })}
           </button>
         </div>
       )}

@@ -10,7 +10,6 @@ import { canonicalCategory } from "@/lib/format";
 import { findDuplicate } from "@/lib/duplicates";
 import { normalizeBill } from "@/lib/image-hash";
 import { REPAIR_CATEGORY } from "@/lib/repairs";
-import { sendTemplate, templateNames } from "@/lib/whatsapp";
 import { notifyTenant, tenantUrl } from "@/lib/notify";
 import { alertOwner } from "@/lib/wa-care";
 import { tellCaretakers } from "@/lib/wa-staff";
@@ -25,21 +24,13 @@ async function log(complaintId: string, who: string, role: string, message: stri
   await db.maintenanceUpdate.create({ data: { complaintId, authorName: who, authorRole: role, message, status, tenantVisible } });
 }
 
-/** A short WhatsApp message to the tenant, in their own language. Best effort: the repair never waits for it. */
+/** A short update for the tenant, in their own language: an alert on their phone, in My PG, and by email. Nothing goes on WhatsApp to tenants. Best effort: the repair never waits for it. */
 async function tellTenant(complaintId: string, key: "rpTenantAssigned" | "rpTenantClosed") {
   return inFlow("repair-updates", async () => {
-  const c = await db.complaint.findUnique({ where: { id: complaintId }, select: { title: true, ownerId: true, tenantId: true, tenant: { select: { name: true, phone: true, language: true } }, owner: { select: { language: true } } } });
+  const c = await db.complaint.findUnique({ where: { id: complaintId }, select: { title: true, ownerId: true, tenantId: true, tenant: { select: { language: true } }, owner: { select: { language: true } } } });
   if (!c?.tenant || !c.tenantId) return;
   const t = makeT(asLang(c.tenant.language ?? c.owner.language));
-  // The alert on the tenant's phone and in My PG, whether or not WhatsApp is working.
   await notifyTenant({ ownerId: c.ownerId, tenantId: c.tenantId, flow: "repair-updates", body: t(key, { what: c.title }).slice(0, 400), url: await tenantUrl(c.ownerId, c.tenantId, "problem") });
-  if (!c.tenant.phone) return;
-  await sendTemplate({
-    phone: c.tenant.phone,
-    template: templateNames().maintenanceUpdate,
-    language: c.tenant.language ?? c.owner.language,
-    params: [c.tenant.name.split(" ")[0], t(key, { what: c.title }).slice(0, 900)],
-  }).catch(() => undefined);
   });
 }
 

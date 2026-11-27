@@ -3,7 +3,6 @@ import { ScreenshotLink } from "@/components/screenshot-link";
 import { tenantCodeText } from "@/lib/ids";
 import Link from "next/link";
 import { NoticeDate } from "@/components/notice-date";
-import { WaNote } from "@/components/wa-note";
 import { earliestMoveOut } from "@/lib/notice";
 import { settlementDraft } from "@/lib/refund";
 import { notFound } from "next/navigation";
@@ -105,8 +104,6 @@ export default async function TenantPage({
     payUrl,
     lang: asLang(t.language ?? lang),
   });
-  // Was the automatic welcome sent when they were added?
-  const welcome = justAdded ? await db.reminderLog.findFirst({ where: { ownerId: owner.id, tenantId: t.id, kind: "WELCOME" }, orderBy: { sentAt: "desc" }, select: { status: true } }) : null;
   const rcpt = (r: { id: string | number; amount: number; date: Date; method?: string }) =>
     receiptLink({
       phone: t.phone,
@@ -172,13 +169,11 @@ export default async function TenantPage({
       {justAdded && t.status !== "MOVED_OUT" && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-50 px-4 py-3" data-testid="welcome-banner">
           <p className="text-base font-semibold text-brand-900">
-            {tr(welcome?.status === "SENT" ? "welSentAuto" : welcome ? "welSendFailed" : "welcomeAdded", { name: t.name.split(" ")[0] })}
+            {tr("welcomeAdded", { name: t.name.split(" ")[0] })}
           </p>
-          {welcome?.status !== "SENT" && (
-            <a className="btn-wa" target="_blank" rel="noreferrer" href={welcomeUrl}>
-              <WhatsAppIcon className="h-4 w-4" /> {tr("welcomeBtn")}
-            </a>
-          )}
+          <a className="btn-wa" target="_blank" rel="noreferrer" href={welcomeUrl}>
+            <WhatsAppIcon className="h-4 w-4" /> {tr("welcomeBtn")}
+          </a>
         </div>
       )}
       <PageHeader
@@ -580,7 +575,6 @@ export default async function TenantPage({
           {isOwner && t.status !== "MOVED_OUT" && (
             <SheetButton label={tr("noticeMoveOut")} title={tr("noticeMoveOut")} className="card flex min-h-14 items-center justify-center px-3 py-2 text-center text-base font-semibold text-brand-900 hover:bg-brand-50">
               <div className="space-y-5">
-                <WaNote testid="moveout-wa">{tr("waNoteMoveOut")}</WaNote>
                 <Link href={`/tenants/${t.id}/settlement`} className="btn-secondary w-full sm:w-auto">
                   {tr("setBtn")}
                 </Link>

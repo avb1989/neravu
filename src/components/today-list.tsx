@@ -5,7 +5,8 @@ import { taggedRupees } from "@/lib/paycode";
 import { cashWithStaff } from "@/lib/cash";
 import { ladder, ownerSelect } from "@/lib/auto-reminders";
 import { billCandidates } from "@/lib/monthly-bill";
-import { whatsappConfigured } from "@/lib/whatsapp";
+import { emailEnabled } from "@/lib/email";
+import { pushConfigured } from "@/lib/notify";
 import { maintenanceState } from "@/lib/maintenance";
 import { getT } from "@/lib/i18n/server";
 import { confirmClaim, rejectClaim } from "@/app/actions/claims";
@@ -59,8 +60,8 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
     m.ckTotal && m.ckDone < m.ckTotal ? t("tdCleaning", { done: m.ckDone, total: m.ckTotal }) : null,
     isOwner && m.renew.length ? t("tdRenew", { n: m.renew.length }) : null,
   ].filter((x): x is string => !!x);
-  // With automatic WhatsApp on, reminders go out by themselves; otherwise they wait here for a tap.
-  const autoOn = autoReminders && whatsappConfigured();
+  // With automatic reminders on (email or phone alerts), they go out by themselves; otherwise they wait here for a tap.
+  const autoOn = autoReminders && (emailEnabled() || (await pushConfigured()));
   const remind = autoOn ? [] : lad.items.filter((i) => i.kind === "OVERDUE");
   const cashTotal = cash.reduce((n, c) => n + c.amount, 0);
   const billIds = new Set(bills.map((b) => b.id));
