@@ -157,3 +157,8 @@ export async function revokeReferral(friendId: string, now = new Date()): Promis
     return true;
   });
 }
+
+/** Is this owner's PG view-only (more than 7 days past the end of what is paid or free, and a price is set)? */
+export async function isLocked(owner: { createdAt: Date; freeUntil: Date | null; paidUntil: Date | null }, now = new Date()): Promise<boolean> {
+  return billingState(owner, now, (await pricePerPg()) !== null) === "LOCKED";
+}

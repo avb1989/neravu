@@ -12,7 +12,7 @@ import { invoiceAmount, isMonthChoice } from "@/lib/billing-rules";
 
 /** The owner taps Pay: makes a payment link on Neravu's Razorpay for the chosen months and returns it to open. */
 export async function startBillingPayment(months: number): Promise<{ url?: string; error?: string }> {
-  const owner = await requireOwner();
+  const owner = await requireOwner({ ignoreLock: true }); // a late owner must still be able to pay
   const { t } = await getT();
   if (!isMonthChoice(months)) return { error: t("billError") };
   if (await tooMany(`bill-pay:${owner.id}`, 8, 15 * 60 * 1000)) return { error: t("tryAgainLater") };

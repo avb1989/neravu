@@ -17,6 +17,8 @@ import { logout } from "@/app/actions/auth";
 import { NotificationTray } from "@/components/notification-tray";
 import { vapidPublicKey } from "@/lib/notify";
 import { buildNotifications } from "@/lib/notifications";
+import { pricePerPg } from "@/lib/neravu-billing";
+import { billingState, coveredUntil, daysLeft, GRACE_DAYS } from "@/lib/billing-rules";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { owner, role, roles, staff } = await requireActor();
@@ -25,6 +27,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const pushKey = await vapidPublicKey();
   const notes = await buildNotifications({ ownerId: owner.id, isOwner, staffId: staff?.id, lang });
   const large = (await cookies()).get("neravu_text")?.value === "lg";
+  // The Neravu bill: a banner when the time is nearly up, due, or over (then the PG is view-only).
+  const now = new Date();
+  const bState = billingState(owner, now, (await pricePerPg()) !== null);
+  const bLeft = daysLeft(owner, now);
+  const bShow = bState === "DUE" || bState === "LOCKED" || ((bState === "FREE" || bState === "PAID") && bLeft <= 7);
+  const bDay = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
   return (
     <div className="min-h-screen lg:pl-60">
       {/* Start downloading this language's texts together with the page (React moves this into the head), not after the app code has run. */}
@@ -69,6 +77,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <NotificationTray notes={notes} pushKey={pushKey} />
           <TextSizeToggle large={large} />
         </div>
+        {bShow && (isOwner || bState === "LOCKED") && (
+          <div role="alert" data-testid="billing-banner" className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${bState === "LOCKED" ? "border-red-300 bg-red-50 text-red-900" : "border-marigold-400 bg-marigold-100 text-brand-900"}`}>
+            <span>
+              {bState === "LOCKED" ? t(isOwner ? "billBannerLocked" : "billBannerStaff")
+                : bState === "DUE" ? t("billBannerDue", { date: bDay(new Date(coveredUntil(owner).getTime() + GRACE_DAYS * 86_400_000)) })
+                : t("billBannerSoon", { n: bLeft })}
+            </span>
+            {isOwner && (
+              <Link href="/billing" className="btn-primary">
+                {t("billBannerBtn")}
+              </Link>
+            )}
+          </div>
+        )}
         {isOwner && !owner.phoneKey && (
           <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-marigold-400 bg-marigold-100 px-4 py-3 text-sm text-brand-900">
             <span>{t("needMobileBanner")}</span>

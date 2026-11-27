@@ -93,3 +93,22 @@ describe("referral rules", () => {
     expect(cleanReferralCode(undefined)).toBeNull();
   });
 });
+
+import { reminderStage } from "./billing-rules";
+describe("reminder ladder", () => {
+  const end = d("2027-05-01");
+  const at = (days: number) => new Date(end.getTime() + days * 24 * 3600_000);
+  it("is quiet until a week before the end", () => {
+    expect(reminderStage(end, at(-8))).toBeNull();
+    expect(reminderStage(end, at(-7))).toBe("T-7");
+    expect(reminderStage(end, at(-4))).toBe("T-7");
+  });
+  it("steps through the week before, the day, and the week after", () => {
+    expect([-3, -2, -1, -0.5, 0, 1, 2.9, 3, 5, 6, 7].map((n) => reminderStage(end, at(n)))).toEqual(["T-3", "T-3", "T-1", "T-1", "T0", "T0", "T0", "T+3", "T+3", "T+6", "T+6"]);
+  });
+  it("locks after 7 days, in step with the lock rule", () => {
+    expect(reminderStage(end, at(7.01))).toBe("LOCK");
+    expect(billingState({ createdAt: d("2027-01-01"), freeUntil: end, paidUntil: null }, at(7), true)).toBe("DUE");
+    expect(billingState({ createdAt: d("2027-01-01"), freeUntil: end, paidUntil: null }, at(7.01), true)).toBe("LOCKED");
+  });
+});

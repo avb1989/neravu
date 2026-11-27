@@ -95,3 +95,17 @@ export const cleanReferralCode = (raw: unknown): string | null => {
   const s = typeof raw === "string" ? raw.trim().toUpperCase() : "";
   return /^[A-Z0-9]{4,12}$/.test(s) ? s : null;
 };
+
+export type ReminderStage = "T-7" | "T-3" | "T-1" | "T0" | "T+3" | "T+6" | "LOCK";
+
+// Days from the end of cover (negative = before it ends) at which each reminder goes. The last one is the day the PG turns view-only.
+const LADDER: [number, ReminderStage][] = [[-7, "T-7"], [-3, "T-3"], [-1, "T-1"], [0, "T0"], [3, "T+3"], [6, "T+6"]];
+
+/** The one reminder an owner is due right now: the latest step reached. null if cover ends in more than 7 days. Only this one is sent, so a missed day never causes a pile of messages. */
+export function reminderStage(end: Date, now: Date): ReminderStage | null {
+  const d = (now.getTime() - end.getTime()) / DAY;
+  if (d > GRACE_DAYS) return "LOCK";
+  let stage: ReminderStage | null = null;
+  for (const [at, s] of LADDER) if (d >= at) stage = s;
+  return stage;
+}

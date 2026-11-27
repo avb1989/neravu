@@ -78,6 +78,7 @@ const TITLE: Record<string, MsgKey> = {
   "staff-alerts": "ntTeamAlert",
   tip: "ntTip",
   referral: "ntReferral",
+  "billing-due": "ntBillDue",
 };
 export const flowTitle = (flow: string, lang: Lang): string => makeT(lang)(TITLE[flow] ?? "ntTeamAlert");
 
@@ -154,7 +155,7 @@ export async function notifyTenant(o: { ownerId: string; tenantId: string; flow:
  * Tell the team (the owner and everyone on the staff list who turned alerts on) that something needs them, each in their own language.
  * `text` builds the message for a language, like the WhatsApp alert does.
  */
-export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: TFn, origin: string) => string; path?: string; /** Only the owner and the managers, not the caretakers or the accountant (PG tips). */ ownerAndManagers?: boolean; /** Also email the owner (default yes). */ email?: boolean }): Promise<{ pushed: number }> {
+export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: TFn, origin: string) => string; path?: string; /** Only the owner and the managers, not the caretakers or the accountant (PG tips). */ ownerAndManagers?: boolean; /** Also email the owner (default yes). */ email?: boolean; /** Only the owner's own phones, nobody on the staff list (what the owner pays Neravu). */ ownerOnly?: boolean }): Promise<{ pushed: number }> {
   try {
     const [owner, staff, origin] = await Promise.all([
       db.owner.findUnique({ where: { id: o.ownerId }, select: { language: true, email: true } }),
@@ -171,7 +172,7 @@ export async function notifyTeam(o: { ownerId: string; flow: string; text: (t: T
     const subs = await db.pushSubscription.findMany({ where: { ownerId: o.ownerId, audience: "TEAM" }, select: { id: true, endpoint: true, p256dh: true, auth: true, staffId: true } });
     if (!subs.length) return { pushed: 0 };
     const langOf = new Map(staff.map((s) => [s.id, asLang(s.language ?? owner?.language)]));
-    const active = new Set(staff.filter((s) => !o.ownerAndManagers || s.roles.split(",").map((r) => r.trim()).includes("MANAGER")).map((s) => s.id));
+    const active = new Set(staff.filter((s) => !o.ownerOnly && (!o.ownerAndManagers || s.roles.split(",").map((r) => r.trim()).includes("MANAGER"))).map((s) => s.id));
     let pushed = 0;
     const groups = new Map<Lang, Sub[]>();
     for (const s of subs) {

@@ -1317,3 +1317,14 @@ model Referral {
 
   @@index([referrerId])
 }
+
+// Which payment reminder an owner has already had for the cover that ends on `coverEnd` (each stage goes once).
+model BillingReminder {
+  id       String   @id @default(cuid())
+  ownerId  String
+  stage    String
+  coverEnd DateTime
+  sentAt   DateTime @default(now())
+
+  @@unique([ownerId, stage, coverEnd])
+}
