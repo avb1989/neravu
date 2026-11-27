@@ -5,6 +5,7 @@ import { db } from "./db";
 export const JOBS = [
   { name: "care/morning", when: "7:30 AM", what: "Caretakers' jobs, owner money nudges" },
   { name: "reminders", when: "9:00 AM", what: "Rent reminders, move-out reminders" },
+  { name: "tips", when: "10:00 AM", what: "PG tip alerts for owners and managers" },
   { name: "care/evening", when: "5:30 PM", what: "What is left today" },
   { name: "care/report", when: "7:30 PM", what: "Owner's daily report" },
   { name: "care/night", when: "9:00 PM", what: "Cash book reminder" },
