@@ -105,6 +105,13 @@ async function candidates(ownerId: string, asOf: Date, dayStart: Date): Promise<
     out.push({ key: "bank", kind: "BANK", ref: null, params: { n: bankWaiting.length, date: oldest.toISOString().slice(0, 10) }, priority: oldDays >= 3 ? 1 : 2, done: null });
   }
   for (const j of joiners) out.push({ key: `joiner:${j.id}`, kind: "JOINER", ref: j.id, params: { name: j.name }, priority: 2, done: null });
+  // A bill the PG pays again and again that is due soon (within its own reminder days) or late. It closes when the bill is marked paid.
+  const dueBills = await db.bill.findMany({ where: { ownerId, status: "ACTIVE", nextDue: { lte: addDays(asOf, 60) } }, select: { id: true, name: true, amount: true, nextDue: true, remindDays: true } });
+  for (const b of dueBills) {
+    const days = diffDays(b.nextDue, asOf);
+    if (days > b.remindDays) continue;
+    out.push({ key: `billdue:${b.id}:${b.nextDue.toISOString().slice(0, 10)}`, kind: "BILLDUE", ref: b.id, params: { name: b.name, amt: b.amount, days, date: b.nextDue.toISOString().slice(0, 10) }, priority: days < 0 ? 1 : 2, done: null });
+  }
   for (const n of notices) out.push({ key: `notice:${n.id}`, kind: "NOTICE", ref: n.id, params: { name: n.tenant.name, date: n.date ? n.date.toISOString().slice(0, 10) : "" }, priority: 2, done: null });
   return out;
 }
@@ -128,6 +135,10 @@ async function whoClosed(ownerId: string, task: { kind: string; ref: string | nu
     const pay = await db.payment.findUnique({ where: { id: Number(task.ref) }, select: { reconciledAt: true, reconciledBy: true } });
     // Confirmed: when and how (owner, bank check, bank email). Gone: the owner tapped "Not received".
     if (pay?.reconciledAt) return { at: pay.reconciledAt, by: pay.reconciledBy };
+  }
+  if (task.kind === "BILLDUE" && task.ref) {
+    const e = await db.expense.findFirst({ where: { ownerId, billId: task.ref, createdAt: { gte: dayStart } }, orderBy: { createdAt: "desc" }, select: { createdAt: true, addedByName: true } });
+    if (e) return { at: e.createdAt, by: e.addedByName };
   }
   if (task.kind === "BILL" && task.ref) {
     const e = await db.careEntry.findFirst({ where: { id: task.ref }, select: { byName: true } });

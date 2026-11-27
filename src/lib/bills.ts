@@ -68,3 +68,19 @@ export const coversMonth = (from: Date, months: number, monthStart: Date): boole
 
 /** One month's share of a payment that covers several months. */
 export const shareOf = (amount: number, months: number): number => (months > 1 ? Math.round(amount / months) : amount);
+
+export type BillStage = "SOON" | "T1" | "T0" | "L1" | "L3" | "L7" | "L14" | "L30";
+
+/**
+ * The one reminder a bill is due right now, from how many days are left (negative = late) and how many days before it the owner wants to be told.
+ * Before the due date: once when it comes within the reminder days, once the day before, once on the day. After it: once at 1, 3, 7, 14 and 30
+ * days late. Only the latest step reached is returned, so a day the job did not run never makes a pile of messages. null = nothing to say.
+ */
+export function billStage(days: number, remindDays: number): BillStage | null {
+  if (days > remindDays) return null;
+  if (days > 1) return "SOON";
+  if (days === 1) return "T1";
+  if (days === 0) return "T0";
+  const late = -days;
+  return late >= 30 ? "L30" : late >= 14 ? "L14" : late >= 7 ? "L7" : late >= 3 ? "L3" : "L1";
+}

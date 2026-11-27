@@ -1365,6 +1365,19 @@ model Bill {
   lastPaidOn  DateTime?
   createdAt   DateTime  @default(now())
   expenses    Expense[]
+  reminders   BillReminder[]
 
   @@index([ownerId, status, nextDue])
+}
+
+// Which reminder a bill has already had for one due date: each stage goes once (SOON, T1, T0, then L1, L3, L7, L14, L30 once late).
+model BillReminder {
+  id     String   @id @default(cuid())
+  billId String
+  bill   Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  due    DateTime
+  stage  String
+  sentAt DateTime @default(now())
+
+  @@unique([billId, due, stage])
 }

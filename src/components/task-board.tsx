@@ -54,6 +54,7 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
       case "MOVEOUT": return `/tenants/${x.ref}/settlement`;
       case "CONFIRM": return "/payments?f=wait";
       case "BANK": return "/payments/bank-check";
+      case "BILLDUE": return "/bills";
       case "JOINER": return "/tenants/joining";
       case "NOTICE": return "/dashboard?v=today";
       default: return null;

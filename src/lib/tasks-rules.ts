@@ -1,11 +1,11 @@
 // The rules of the daily task list. No database here, so they are easy to test.
 
-export const TASK_KINDS = ["REMIND", "CLEAN", "SERVICE", "BILL", "DEPOSIT", "COMPLAINT", "LEAD", "CASH", "MOVEOUT", "CONFIRM", "JOINER", "NOTICE", "BANK"] as const;
+export const TASK_KINDS = ["REMIND", "CLEAN", "SERVICE", "BILL", "DEPOSIT", "COMPLAINT", "LEAD", "CASH", "MOVEOUT", "CONFIRM", "JOINER", "NOTICE", "BANK", "BILLDUE"] as const;
 
 /** Jobs only the owner can do (confirm money, add a joiner, accept a notice): not shown to or counted for caretakers. */
 export const OWNER_ONLY_KINDS: readonly string[] = ["CONFIRM", "JOINER", "NOTICE"];
 /** The bank check job: for the owner and for staff whose role can do the bank check (accountant, co-owner), not for caretakers. */
-export const FINANCE_KINDS: readonly string[] = ["BANK"];
+export const FINANCE_KINDS: readonly string[] = ["BANK", "BILLDUE"];
 export type TaskKind = (typeof TASK_KINDS)[number];
 
 /** Can this person see this kind of job? Caretakers (staff without the finance role) never see owner-only or bank check jobs. */
@@ -13,7 +13,7 @@ export const visibleKind = (kind: string, who: { staff: boolean; finance: boolea
   !who.staff || (!OWNER_ONLY_KINDS.includes(kind) && (!FINANCE_KINDS.includes(kind) || who.finance));
 
 /** When each kind of job should be done by (hour of the day in India). Cleaning is a morning job; the rest follow. */
-export const DUE_HOUR: Record<TaskKind, number> = { CLEAN: 10, BILL: 12, REMIND: 13, LEAD: 14, DEPOSIT: 15, SERVICE: 17, MOVEOUT: 17, COMPLAINT: 18, CASH: 19, CONFIRM: 12, JOINER: 13, NOTICE: 16, BANK: 12 };
+export const DUE_HOUR: Record<TaskKind, number> = { CLEAN: 10, BILL: 12, REMIND: 13, LEAD: 14, DEPOSIT: 15, SERVICE: 17, MOVEOUT: 17, COMPLAINT: 18, CASH: 19, CONFIRM: 12, JOINER: 13, NOTICE: 16, BANK: 12, BILLDUE: 11 };
 
 /** The instant a task is due: `hour` IST on the calendar `day` (UTC midnight of the IST date). */
 export const dueAtFor = (kind: TaskKind, day: Date): Date => new Date(day.getTime() + DUE_HOUR[kind] * 3600_000 - 5.5 * 3600_000);

@@ -39,7 +39,6 @@ export const maint = {
   mtBrokenHint: { en: "A leak, no hot water, a fan that does not work…", kn: "ಸೋರಿಕೆ, ಬಿಸಿ ನೀರು ಇಲ್ಲ, ಫ್ಯಾನ್ ಕೆಲಸ ಮಾಡುತ್ತಿಲ್ಲ…", te: "లీక్, వేడి నీళ్ళు లేవు, ఫ్యాన్ పనిచేయడం లేదు…", hi: "लीकेज, गर्म पानी नहीं, पंखा नहीं चल रहा…" },
   mtBrokenPh: { en: "Room 3 geyser is not heating", kn: "ರೂಮ್ 3 ರ ಗೀಸರ್ ಬಿಸಿ ಆಗುತ್ತಿಲ್ಲ", te: "రూమ్ 3 గీజర్ వేడి చేయడం లేదు", hi: "रूम 3 का गीज़र गर्म नहीं हो रहा" },
   mtSendReport: { en: "Send", kn: "ಕಳುಹಿಸಿ", te: "పంపండి", hi: "भेजें" },
-  mtReported: { en: "Reported on {date}", kn: "{date} ರಂದು ತಿಳಿಸಿದ್ದು", te: "{date} న తెలిపారు", hi: "{date} को बताया" },
   mtBillOrPhoto: { en: "A bill or a photo of the work", kn: "ಬಿಲ್ ಅಥವಾ ಕೆಲಸದ ಫೋಟೋ", te: "బిల్లు లేదా పని ఫోటో", hi: "बिल या काम की फ़ोटो" },
   mtBillOrPhotoHint: { en: "Neravu reads it and fills in the rest.", kn: "ನೆರವು ಅದನ್ನು ಓದಿ ಉಳಿದದ್ದನ್ನು ತುಂಬುತ್ತದೆ.", te: "నెరవు దాన్ని చదివి మిగతాది నింపుతుంది.", hi: "नेरवु उसे पढ़कर बाकी भर देता है।" },
   // Our list
@@ -127,7 +126,6 @@ export const maint = {
   ofExpected: { en: "of {amt} expected", kn: "{amt} ನಿರೀಕ್ಷೆಯಲ್ಲಿ", te: "{amt} అంచనాలో", hi: "{amt} की उम्मीद में से" },
   recentPayments: { en: "Recent payments", kn: "ಇತ್ತೀಚಿನ ಪೇಮೆಂಟ್‌ಗಳು", te: "ఇటీవలి పేమెంట్‌లు", hi: "हाल के पेमेंट" },
   noPaymentsYet: { en: "No payments yet.", kn: "ಇನ್ನೂ ಪೇಮೆಂಟ್ ಇಲ್ಲ.", te: "ఇంకా పేమెంట్‌లు లేవు.", hi: "अभी कोई पेमेंट नहीं।" },
-  vacantN: { en: "{n} beds empty", kn: "{n} ಬೆಡ್ ಖಾಲಿ", te: "{n} బెడ్‌లు ఖాళీ", hi: "{n} बेड खाली" },
   settingsDetails: { en: "Your details", kn: "ನಿಮ್ಮ ವಿವರ", te: "మీ వివరాలు", hi: "आपकी जानकारी" },
   textSizeHint: { en: "Language and text size", kn: "ಭಾಷೆ ಮತ್ತು ಅಕ್ಷರದ ಗಾತ್ರ", te: "భాష, అక్షరాల సైజు", hi: "भाषा और टेक्स्ट साइज़" },
   tdClaims: { en: "Payments to confirm", kn: "ಕನ್ಫರ್ಮ್ ಮಾಡಬೇಕಾದ ಪೇಮೆಂಟ್‌ಗಳು", te: "కన్ఫర్మ్ చేయాల్సిన పేమెంట్‌లు", hi: "कन्फ़र्म करने वाले पेमेंट" },
