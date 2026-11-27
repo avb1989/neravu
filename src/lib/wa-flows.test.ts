@@ -6,7 +6,7 @@ import { WA_CHANGES, WA_FLOWS, WA_GROUPS, WA_INFRA } from "./wa-flows";
 // The WhatsApp page lists every WhatsApp message Neravu sends. This test keeps that list honest: a file that sends WhatsApp
 // messages must be listed in src/lib/wa-flows.ts, and a listed file must still exist. Added, changed or removed a message?
 // Update wa-flows.ts (and add a line to WA_CHANGES).
-const SEND = /\b(tellTenant|alertOwner|alertStaff|alertFinanceStaff|tellCaretakers|sendTemplate|sendText|sendButtons|sendImage|sendList|sendRaw)\(/;
+const SEND = /\b(alertOwner|alertStaff|alertFinanceStaff|tellCaretakers|sendTemplate|sendText|sendButtons|sendImage|sendList|sendRaw)\(/;
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {

@@ -2,7 +2,6 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ownerSelect, runForOwner } from "@/lib/auto-reminders";
-import { whatsappConfigured } from "@/lib/whatsapp";
 import { recordRun } from "@/lib/job-run";
 import { moveOutReminders } from "@/lib/moveout-reminders";
 import { tellLeadsAboutBeds } from "@/lib/lead-beds";
@@ -24,10 +23,6 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "CRON_SECRET is not set" }, { status: 503 });
   }
   if (!authorised(req)) return NextResponse.json({ error: "unauthorised" }, { status: 401 });
-  if (!whatsappConfigured()) {
-    await recordRun("reminders", true, "Skipped: WhatsApp is not connected");
-    return NextResponse.json({ ok: true, skipped: "WhatsApp is not connected" });
-  }
   // Tenants leaving in two days: a reminder, whatever the owner's rent-reminder setting.
   const moveOuts = await moveOutReminders().catch((e) => {
     console.error("Move-out reminders failed:", (e as Error).message);

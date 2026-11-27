@@ -4,6 +4,8 @@ import { buildPlan, ownerSelect } from "@/lib/auto-reminders";
 import { fmtDate, rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { whatsappConfigured } from "@/lib/whatsapp";
+import { emailEnabled } from "@/lib/email";
+import { pushConfigured } from "@/lib/notify";
 import { saveAutoReminders } from "@/app/actions/auto-reminders";
 import { ActionForm } from "@/components/action-form";
 import { AutoReminderButtons } from "@/components/auto-reminder-buttons";
@@ -17,7 +19,8 @@ export const metadata = { title: "Automatic reminders" };
 export default async function AutoRemindersPage() {
   const owner = await requireCap("messaging.manage");
   const { t, lang } = await getT();
-  const connected = whatsappConfigured();
+  const waConnected = whatsappConfigured();
+  const connected = emailEnabled() || (await pushConfigured());
   const row = await db.owner.findUnique({ where: { id: owner.id }, select: ownerSelect });
   const [plan, logs] = await Promise.all([
     row ? buildPlan(row) : [],
@@ -40,7 +43,7 @@ export default async function AutoRemindersPage() {
       <Card title={t("waAutoTitle")} className="mb-6">
         <p className="mb-3 text-sm text-muted">{t("waAutoSub")}</p>
         <ul className="space-y-2 text-sm" data-testid="wa-auto-list">
-          {WA_FLOWS.filter((f) => f.group === "tenants" || f.group === "leads").map((f) => (
+          {WA_FLOWS.filter((f) => f.group === "leads").map((f) => (
             <li key={f.id} className="flex items-start gap-2">
               <WhatsAppIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#128c7e]" />
               <span><b>{f.title}</b>: {f.when} {f.who}</span>
@@ -100,7 +103,7 @@ export default async function AutoRemindersPage() {
               </ul>
             )}
             <div className="mt-4">
-              <AutoReminderButtons planned={plan.length} connected={connected} />
+              <AutoReminderButtons planned={plan.length} connected={connected} waConnected={waConnected} />
             </div>
           </Card>
         </div>

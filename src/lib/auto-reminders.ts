@@ -11,7 +11,6 @@ import { payLinksOn } from "./pay-mode";
 import { payTokens } from "./paylink";
 import { needsCall, planReminders, type PlanItem, type PlanLog, type PlanTenant, type ReminderKind } from "./reminder-plan";
 import { appOrigin } from "./url";
-import { sendTemplate, templateNames, whatsappConfigured } from "./whatsapp";
 import { inFlow } from "./wa-flow-context";
 
 const MAX_PER_OWNER = 200;
@@ -87,49 +86,34 @@ export async function ladder(owner: OwnerRow, asOf = today()) {
 
 export type RunSummary = { planned: number; sent: number; failed: number; stopped?: string };
 
-/** Send today's reminders for one owner and log every attempt. */
+/** Send today's reminders for one owner and log every attempt: an alert on the tenant's phone, in My PG, and by email. Nothing goes on WhatsApp to tenants. */
 export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
   return inFlow("rent-reminder", async () => {
-  const waOn = whatsappConfigured();
-  if (!waOn && !emailEnabled() && !(await pushConfigured())) return { planned: 0, sent: 0, failed: 0, stopped: "WhatsApp is not connected" };
+  if (!emailEnabled() && !(await pushConfigured())) return { planned: 0, sent: 0, failed: 0, stopped: "Email and phone alerts are not set up" };
   // Never message people at night, whoever starts the run.
   if (isQuietHours()) return { planned: 0, sent: 0, failed: 0, stopped: "Quiet hours (9 pm - 8 am)" };
   const plan = (await buildPlan(owner)).slice(0, MAX_PER_OWNER);
   const tokens = payLinksOn(owner) ? await payTokens(owner.id, plan.map((p) => p.tenantId)) : new Map<string, string>();
   const origin = tokens.size ? await appOrigin() : "";
-  const names = templateNames();
   const pg = owner.businessName ?? owner.name;
   let sent = 0;
   let failed = 0;
   for (const item of plan) {
     const t = item.tenant;
     const token = tokens.get(t.id);
-    // {{4}} is the pay link, or the owner's phone when online payment is not set up.
-    const contact = token ? `${origin}/pay/${token}` : (owner.phone ?? "-");
     const lang = asLang(t.language ?? owner.language);
-    // The alert on the tenant's phone and in My PG, whether or not WhatsApp is working.
     const alert = await notifyTenant({ ownerId: owner.id, tenantId: t.id, flow: "rent-reminder", lang, body: makeT(lang)(item.kind === "DUE_SOON" ? "ntRentSoon" : "ntRentLate", { amt: rupees(item.amount), pg }), url: token ? `${origin}/pay/${token}#pay` : undefined,
       emailLead: makeT(lang)(item.kind === "DUE_SOON" ? "ntRentSoonMail" : "ntRentLateMail", { amt: rupees(item.amount), pg }),
       facts: [[makeT(lang)("efAmount"), rupees(item.amount)], ...(item.kind === "OVERDUE" ? ([[makeT(lang)("efDaysLate"), String(item.daysLate)]] as [string, string][]) : []), [makeT(lang)("efPayTo"), owner.paymentMode === "UPI" ? (owner.upiId ?? "") : ""], [makeT(lang)("efManager"), owner.phone ?? ""]] });
-    const res: Awaited<ReturnType<typeof sendTemplate>> = waOn
-      ? await sendTemplate({
-          phone: t.phone,
-          template: item.kind === "DUE_SOON" ? names.dueSoon : names.overdue,
-          language: lang,
-          params: [t.name.split(" ")[0], pg, rupees(item.amount), contact],
-        })
-      : { ok: false, reason: "off", detail: "WhatsApp is not connected" };
-    const reached = res.ok || alert.pushed > 0;
+    const reached = alert.pushed > 0 || alert.mailed;
     await db.reminderLog.create({
-      data: { ownerId: owner.id, tenantId: t.id, kind: item.kind, status: reached ? "SENT" : "FAILED", amount: item.amount, detail: res.ok ? null : alert.pushed > 0 ? "Alert on the tenant's phone" : res.detail.slice(0, 200) },
+      data: { ownerId: owner.id, tenantId: t.id, kind: item.kind, status: reached ? "SENT" : "FAILED", amount: item.amount, detail: reached ? null : "Not reached: no email on file and alerts are off (it is in My PG)" },
     });
     if (reached) {
       sent += 1;
       await db.tenant.update({ where: { id: t.id }, data: { lastRemindedAt: new Date() } });
     } else {
       failed += 1;
-      // If WhatsApp refuses our access, every other message would fail too: stop for this run.
-      if (res.ok === false && res.reason === "auth") return { planned: plan.length, sent, failed, stopped: res.detail };
     }
   }
   return { planned: plan.length, sent, failed };

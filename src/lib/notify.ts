@@ -123,12 +123,12 @@ export async function tenantUrl(ownerId: string, tenantId: string, tile?: string
 
 /**
  * Tell a tenant something: kept as a message in My PG, and pushed to every phone of theirs that has alerts on. `body` is the text in the tenant's
- * language (the same words the WhatsApp message carries). Returns how many phones got it.
+ * language, and emailed to tenants who gave an email address. Nothing goes on WhatsApp to tenants. Returns how many phones got it, and whether the email went.
  */
-export async function notifyTenant(o: { ownerId: string; tenantId: string; flow: string; body: string; url?: string; lang?: Lang; facts?: EmailFact[]; emailLead?: string; attachments?: { filename: string; content: Buffer }[] }): Promise<{ pushed: number }> {
+export async function notifyTenant(o: { ownerId: string; tenantId: string; flow: string; body: string; url?: string; lang?: Lang; facts?: EmailFact[]; emailLead?: string; attachments?: { filename: string; content: Buffer }[] }): Promise<{ pushed: number; mailed: boolean }> {
   try {
     const tn = await db.tenant.findFirst({ where: { id: o.tenantId, ownerId: o.ownerId }, select: { language: true, email: true, owner: { select: { language: true, name: true, businessName: true } } } });
-    if (!tn) return { pushed: 0 };
+    if (!tn) return { pushed: 0, mailed: false };
     const lang = o.lang ?? asLang(tn.language ?? tn.owner.language);
     const title = flowTitle(o.flow, lang);
     const url = o.url ?? (await tenantUrl(o.ownerId, o.tenantId));
@@ -145,10 +145,10 @@ export async function notifyTenant(o: { ownerId: string; tenantId: string; flow:
       emailOk = await sendEmail({ to: tn.email, subject: `${title} · ${pg}`, text: mail.text, html: mail.html, attachments: o.attachments });
     }
     if (r.tried || emailOk) await db.notification.update({ where: { id: note.id }, data: { pushTried: r.tried, pushOk: r.ok, emailOk } }).catch(() => undefined);
-    return { pushed: r.ok };
+    return { pushed: r.ok, mailed: emailOk };
   } catch (e) {
     console.error("Notify tenant failed:", (e as Error).message);
-    return { pushed: 0 };
+    return { pushed: 0, mailed: false };
   }
 }
 

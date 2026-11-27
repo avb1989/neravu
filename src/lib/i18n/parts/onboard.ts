@@ -43,7 +43,6 @@ export const onboard = {
   obConfirmTotals: { en: "{n} tenants · {rent} monthly rent · {deposit} deposits", kn: "{n} ಟೆನೆಂಟ್‌ಗಳು · ತಿಂಗಳ ರೆಂಟ್ {rent} · ಡೆಪಾಸಿಟ್ {deposit}", te: "{n} టెనెంట్లు · నెలవారీ రెంట్ {rent} · డిపాజిట్లు {deposit}", hi: "{n} टेनेंट · महीने का रेंट {rent} · डिपॉज़िट {deposit}" },
   obConfirmAsk: { en: "Does this match your register?", kn: "ಇದು ನಿಮ್ಮ ರಿಜಿಸ್ಟರ್‌ಗೆ ಹೊಂದುತ್ತದೆಯೇ?", te: "ఇది మీ రిజిస్టర్‌కు సరిపోతుందా?", hi: "क्या यह आपके रजिस्टर से मिलता है?" },
   obConfirmYes: { en: "Yes, add them", kn: "ಹೌದು, ಸೇರಿಸಿ", te: "అవును, చేర్చండి", hi: "हाँ, जोड़ें" },
-  obWaNote: { en: "Each tenant gets a Welcome message on WhatsApp with their My PG link.", kn: "ಪ್ರತಿ ಟೆನೆಂಟ್‌ಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಅವರ My PG ಲಿಂಕ್‌ನೊಂದಿಗೆ ಸ್ವಾಗತ ಸಂದೇಶ ಹೋಗುತ್ತದೆ.", te: "ప్రతి టెనెంట్‌కు వాట్సాప్‌లో వారి My PG లింక్‌తో స్వాగత సందేశం వెళ్తుంది.", hi: "हर टेनेंट को व्हाट्सऐप पर उनके My PG लिंक के साथ स्वागत संदेश जाता है।" },
   obDone: { en: "{n} added · {rent} monthly rent", kn: "{n} ಸೇರಿಸಲಾಗಿದೆ · ತಿಂಗಳ ರೆಂಟ್ {rent}", te: "{n} చేర్చాం · నెలవారీ రెంట్ {rent}", hi: "{n} जोड़े गए · महीने का रेंट {rent}" },
   obUndo: { en: "Undo (10 minutes)", kn: "ರದ್ದು ಮಾಡಿ (10 ನಿಮಿಷ)", te: "రద్దు చేయండి (10 నిమిషాలు)", hi: "वापस लें (10 मिनट)" },
   obUndone: { en: "{n} taken back.", kn: "{n} ಹಿಂತೆಗೆದುಕೊಳ್ಳಲಾಗಿದೆ.", te: "{n} వెనక్కి తీసుకున్నాం.", hi: "{n} वापस लिए गए।" },

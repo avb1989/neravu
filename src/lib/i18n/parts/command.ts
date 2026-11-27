@@ -57,7 +57,7 @@ export const command = {
   mnRcFailed: { en: "Receipts not sent", kn: "ಹೋಗದ ರಿಸೀಟ್‌ಗಳು", te: "వెళ్ళని రిసీట్‌లు", hi: "न गई रिसीट" },
   mnPartial: { en: "Paid part, still owe", kn: "ಸ್ವಲ್ಪ ಕೊಟ್ಟಿದ್ದಾರೆ, ಇನ್ನೂ ಬಾಕಿ", te: "కొంత ఇచ్చారు, ఇంకా బాకీ", hi: "कुछ दिया, बाकी अभी भी" },
   mnPartialSub: { en: "paid {paid} this month", kn: "ಈ ತಿಂಗಳು {paid} ಕೊಟ್ಟಿದ್ದಾರೆ", te: "ఈ నెల {paid} ఇచ్చారు", hi: "इस महीने {paid} दिया" },
-  mnAutopilotNote: { en: "A receipt marked not sent usually means the WhatsApp template is not approved yet.", kn: "ರಿಸೀಟ್ ‘ಹೋಗಿಲ್ಲ’ ಎಂದಿದ್ದರೆ ಸಾಮಾನ್ಯವಾಗಿ ವಾಟ್ಸಾಪ್ ಟೆಂಪ್ಲೇಟ್ ಇನ್ನೂ ಅನುಮೋದನೆ ಆಗಿಲ್ಲ ಎಂದರ್ಥ.", te: "రిసీట్ ‘వెళ్ళలేదు’ అని ఉంటే సాధారణంగా వాట్సాప్ టెంప్లేట్ ఇంకా ఆమోదం పొందలేదని అర్థం.", hi: "रिसीट ‘नहीं गई’ दिखे तो आमतौर पर व्हाट्सऐप टेम्पलेट अभी मंज़ूर नहीं हुआ है।" },
+  mnAutopilotNote: { en: "A receipt marked not sent usually means the tenant has no email and alerts are off. It is still in their My PG.", kn: "ರಿಸೀಟ್ ಕಳುಹಿಸಿಲ್ಲ ಎಂದಿದ್ದರೆ ಸಾಮಾನ್ಯವಾಗಿ ಟೆನೆಂಟ್‌ಗೆ ಇಮೇಲ್ ಇಲ್ಲ ಮತ್ತು ಅಲರ್ಟ್ ಆಫ್ ಆಗಿದೆ. ಅದು ಇನ್ನೂ ಅವರ ಮೈ ಪಿಜಿಯಲ್ಲಿ ಇದೆ.", te: "రిసీట్ పంపలేదని ఉంటే సాధారణంగా టెనెంట్‌కి ఇమెయిల్ లేదు, అలర్ట్‌లు ఆఫ్‌లో ఉన్నాయి. అది ఇంకా వారి మై పిజిలో ఉంది.", hi: "रिसीट ‘नहीं भेजी’ दिखे तो आम तौर पर टेनेंट का ईमेल नहीं है और अलर्ट बंद हैं। वह फिर भी उनके माई पीजी में है।" },
   mnPerBed: { en: "per bed: {rev} in, {cost} cost", kn: "ಪ್ರತಿ ಬೆಡ್‌ಗೆ: {rev} ಬಂದಿದೆ, {cost} ಖರ್ಚು", te: "ప్రతి బెడ్‌కి: {rev} వచ్చింది, {cost} ఖర్చు", hi: "हर बेड पर: {rev} आया, {cost} खर्च" },
   mnLowestRooms: { en: "Rooms that earn the least", kn: "ಕಡಿಮೆ ಗಳಿಸುವ ರೂಮ್‌ಗಳು", te: "తక్కువ సంపాదించే రూమ్‌లు", hi: "सबसे कम कमाने वाले रूम" },
   mnBriefTitle: { en: "Today’s briefing", kn: "ಇಂದಿನ ಬ್ರೀಫಿಂಗ್", te: "ఈ రోజు బ్రీఫింగ్", hi: "आज की ब्रीफ़िंग" },

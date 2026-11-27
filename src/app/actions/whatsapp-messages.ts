@@ -9,7 +9,6 @@ import { asLang } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { isQuietHours } from "@/lib/dates";
 import { tooMany } from "@/lib/throttle";
-import { sendTemplate, templateNames, whatsappConfigured } from "@/lib/whatsapp";
 import { emailEnabled } from "@/lib/email";
 import { notifyTenant, pushConfigured, tenantUrl } from "@/lib/notify";
 import { inFlow } from "@/lib/wa-flow-context";
@@ -19,7 +18,7 @@ const MAX_RECIPIENTS = 200;
 
 export type BulkAnnouncementResult = { ok?: string; error?: string; sent?: number; failed?: number };
 
-/** Sends one approved WhatsApp template to the selected owner's active tenants. */
+/** Sends the announcement to the selected owner's active tenants: an alert on their phone, in My PG (Notices), and by email. Nothing goes on WhatsApp to tenants. */
 export async function sendBulkAnnouncement(input: {
   kind: string;
   propertyId: string;
@@ -29,8 +28,7 @@ export async function sendBulkAnnouncement(input: {
   return inFlow("announcement", async () => {
   const owner = await requireCap("messaging.manage");
   const { t } = await getT();
-  const waOn = whatsappConfigured();
-  if (!waOn && !emailEnabled() && !(await pushConfigured())) return { error: t("waErrNotConnected") };
+  if (!emailEnabled() && !(await pushConfigured())) return { error: t("waErrNotConnected") };
   if (isQuietHours()) return { error: t("waErrQuiet") };
   if (await tooMany(`wa-bulk:${owner.id}`, 3, 60 * 60 * 1000)) return { error: t("waErrTooMany") };
 
@@ -56,14 +54,11 @@ export async function sendBulkAnnouncement(input: {
   if (!tenants.length) return { error: t("waErrNone") };
   if (tenants.length > MAX_RECIPIENTS) return { error: t("waErrTooBig", { max: String(MAX_RECIPIENTS) }) };
 
-  const template = templateNames().announcement;
   let next = 0;
   let sent = 0;
-  let pushedTo = 0;
   let failed = 0;
-  let stopped: string | undefined;
   const workers = Array.from({ length: Math.min(5, tenants.length) }, async () => {
-    while (next < tenants.length && !stopped) {
+    while (next < tenants.length) {
       const index = next++;
       const tenant = tenants[index];
       const lang = asLang(tenant.language ?? owner.language);
@@ -72,31 +67,19 @@ export async function sendBulkAnnouncement(input: {
         when,
         note,
       });
-      // The alert on the tenant's phone and in My PG, whether or not WhatsApp is working.
       const alert = await notifyTenant({ ownerId: owner.id, tenantId: tenant.id, flow: "announcement", lang, body: message, url: await tenantUrl(owner.id, tenant.id, "notices") });
-      if (alert.pushed > 0) pushedTo++;
-      const result: Awaited<ReturnType<typeof sendTemplate>> = waOn
-        ? await sendTemplate({
-            phone: tenant.phone,
-            template,
-            language: lang,
-            params: [tenant.name.split(" ")[0], `${tenant.property.name || owner.businessName || owner.name}: ${message}`],
-          })
-        : { ok: false, reason: "off", detail: "WhatsApp is not connected" };
-      if (waOn || alert.pushed > 0) await db.reminderLog.create({
+      const reached = alert.pushed > 0 || alert.mailed;
+      await db.reminderLog.create({
         data: {
           ownerId: owner.id,
           tenantId: tenant.id,
           kind: "ANNOUNCEMENT",
-          status: result.ok ? "SENT" : "FAILED",
-          detail: result.ok ? `${kind}: ${message.slice(0, 160)}` : result.detail.slice(0, 200),
+          status: reached ? "SENT" : "FAILED",
+          detail: reached ? `${kind}: ${message.slice(0, 160)}` : "Not reached: no email on file and alerts are off (it is in My PG)",
         },
       });
-      if (result.ok || alert.pushed > 0) sent++;
-      else {
-        failed++;
-        if (result.reason === "auth") stopped = result.detail;
-      }
+      if (reached) sent++;
+      else failed++;
     }
   });
   await Promise.all(workers);
@@ -105,10 +88,9 @@ export async function sendBulkAnnouncement(input: {
   revalidatePath("/announce");
   revalidatePath("/auto-reminders");
   return {
-    ok: `${t("waSendDone", { sent: String(sent), failed: String(failed) })}${stopped ? ` ${t("waSendStopped", { why: stopped })}` : ""}`,
+    ok: `${t("waSendDone", { sent: String(sent), failed: String(failed) })}`,
     sent,
     failed,
-    ...(stopped ? { error: stopped } : {}),
   };
   });
 }

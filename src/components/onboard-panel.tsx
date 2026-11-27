@@ -5,7 +5,6 @@ import { FileDrop } from "@/components/drop-zone";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import { Sheet } from "@/components/sheet";
-import { WaNote } from "@/components/wa-note";
 import { PhotoThumb } from "@/components/photo-lightbox";
 import {
   addStayTenants,
@@ -603,7 +602,6 @@ export function OnboardPanel({ claims }: { claims: OnboardClaim[] }) {
                 <p className="text-sm font-semibold text-brand-900">
                   {t("obConfirmAsk")}
                 </p>
-                <WaNote testid="onboard-wa-note">{t("obWaNote")}</WaNote>
                 <button
                   type="button"
                   className="btn-primary w-full justify-center"

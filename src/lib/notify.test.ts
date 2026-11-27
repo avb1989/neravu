@@ -15,8 +15,8 @@ vi.mock("./url", () => ({ appOrigin: async () => "https://neravupg.com" }));
 vi.mock("./paylink", () => ({ payTokens: async () => new Map() }));
 import { flowTitle } from "./notify";
 import { LANGS } from "./i18n";
-import { WA_FLOWS } from "./wa-flows";
 
+/** The names tenant messages carry (their titles). Nothing goes on WhatsApp to tenants. */
 const TENANT_FLOWS = ["welcome", "rent-reminder", "receipt", "not-found", "not-received", "refund-paid", "moveout-reminder", "agreement-changed", "repair-updates", "announcement", "staff-alerts"];
 
 describe("notification titles", () => {
@@ -26,10 +26,6 @@ describe("notification titles", () => {
       expect(titles.every((x) => x && !/^nt[A-Z]/.test(x)), flow).toBe(true);
       expect(new Set(titles).size, flow + " is translated").toBeGreaterThan(1);
     }
-  });
-  it("only messages that exist in the WhatsApp list are used", () => {
-    const ids = new Set(WA_FLOWS.map((f) => f.id));
-    for (const flow of TENANT_FLOWS) expect(ids.has(flow), flow).toBe(true);
   });
   it("makes its own keys once, keeps them, and web-push accepts them", async () => {
     const before = { a: process.env.VAPID_PUBLIC_KEY, b: process.env.VAPID_PRIVATE_KEY };
