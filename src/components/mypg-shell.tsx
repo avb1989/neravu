@@ -59,7 +59,11 @@ export function MyPgShell({
     };
     read();
     addEventListener("hashchange", read);
-    return () => removeEventListener("hashchange", read);
+    addEventListener("popstate", read);
+    return () => {
+      removeEventListener("hashchange", read);
+      removeEventListener("popstate", read);
+    };
   }, []);
 
   // When the page is refreshed in place after a payment, the open screen stays open: the address is put back if the refresh dropped it,
@@ -96,14 +100,23 @@ export function MyPgShell({
     [key],
   );
 
+  // Opening a tile adds one history entry, marked as ours (`nvTile`). Back from the screen goes to the page before that entry, the tile list, as long as
+  // the screen was opened from the tiles. If it was opened straight from a link (WhatsApp, a bookmark: .../pay/abc#pay) there is no tile list behind it,
+  // and the browser's Back would leave My PG, so the screen is just closed in place instead.
   const show = (id: string) => {
     markSeen(id);
-    location.hash = id;
+    history.pushState({ ...(history.state ?? {}), nvTile: id }, "", `#${encodeURIComponent(id)}`);
+    setOpen(id);
     scrollTo(0, 0);
   };
   const close = () => {
-    if (location.hash) history.back();
-    else setOpen(null);
+    if ((history.state as { nvTile?: unknown } | null)?.nvTile) {
+      history.back();
+    } else {
+      history.replaceState(history.state, "", location.pathname + location.search);
+      setOpen(null);
+      scrollTo(0, 0);
+    }
   };
   const dot = (s: MyPgSection) =>
     !!s.needs || (!!s.stamp && s.stamp > (seen[s.id] ?? Date.now() - WEEK));
