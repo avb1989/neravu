@@ -77,4 +77,12 @@ export const bills = {
   billTpl_trade: { en: "Trade licence", kn: "ಟ್ರೇಡ್ ಲೈಸೆನ್ಸ್", te: "ట్రేడ్ లైసెన్స్", hi: "ट्रेड लाइसेंस" },
   billTpl_other: { en: "Other bill", kn: "ಇತರ ಬಿಲ್", te: "ఇతర బిల్లు", hi: "दूसरा बिल" },
   billCount1: { en: "1 bill", kn: "1 ಬಿಲ್", te: "1 బిల్లు", hi: "1 बिल" },
+  ntBillRem: { en: "Bill reminder", kn: "ಬಿಲ್ ನೆನಪು", te: "బిల్లు గుర్తు", hi: "बिल की याद" },
+  bbRemSoon: { en: "{name} is due in {n} days{amt}. After you pay it, tap Mark paid in Bills.", kn: "{name} {n} ದಿನಗಳಲ್ಲಿ ಕಟ್ಟಬೇಕು{amt}. ಕಟ್ಟಿದ ಮೇಲೆ ಬಿಲ್‌ಗಳಲ್ಲಿ ‘ಕಟ್ಟಲಾಗಿದೆ’ ಒತ್ತಿ.", te: "{name} {n} రోజుల్లో కట్టాలి{amt}. కట్టాక బిల్లుల్లో ‘కట్టినట్టు గుర్తించండి’ నొక్కండి.", hi: "{name} {n} दिन में भरना है{amt}. भरने के बाद बिल में ‘भरा हुआ मानें’ दबाएँ।" },
+  bbRemT1: { en: "{name} is due tomorrow{amt}.", kn: "{name} ನಾಳೆ ಕಟ್ಟಬೇಕು{amt}.", te: "{name} రేపు కట్టాలి{amt}.", hi: "{name} कल भरना है{amt}।" },
+  bbRemT0: { en: "{name} is due today{amt}.", kn: "{name} ಇಂದೇ ಕಟ್ಟಬೇಕು{amt}.", te: "{name} ఈ రోజే కట్టాలి{amt}.", hi: "{name} आज ही भरना है{amt}।" },
+  bbRemLate: { en: "{name} is {n} days late{amt}. Pay it and tap Mark paid in Bills.", kn: "{name} {n} ದಿನ ತಡವಾಗಿದೆ{amt}. ಕಟ್ಟಿ, ಬಿಲ್‌ಗಳಲ್ಲಿ ‘ಕಟ್ಟಲಾಗಿದೆ’ ಒತ್ತಿ.", te: "{name} {n} రోజులు ఆలస్యం{amt}. కట్టి, బిల్లుల్లో ‘కట్టినట్టు గుర్తించండి’ నొక్కండి.", hi: "{name} {n} दिन देर से है{amt}। भरकर बिल में ‘भरा हुआ मानें’ दबाएँ।" },
+  bbRemMany: { en: "{n} bills need attention: {names}.", kn: "{n} ಬಿಲ್‌ಗಳಿಗೆ ಗಮನ ಬೇಕು: {names}.", te: "{n} బిల్లులకు శ్రద్ధ కావాలి: {names}.", hi: "{n} बिलों पर ध्यान चाहिए: {names}।" },
+  tk_BILLDUE: { en: "Pay {name} ({amt}), due {date}", kn: "{name} ಕಟ್ಟಿ ({amt}), ಕೊನೆಯ ದಿನ {date}", te: "{name} కట్టండి ({amt}), గడువు {date}", hi: "{name} भरें ({amt}), आख़िरी तारीख़ {date}" },
+  tkGo_BILLDUE: { en: "Open bills", kn: "ಬಿಲ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ", te: "బిల్లులు తెరవండి", hi: "बिल खोलें" },
 } satisfies Part;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterPayment, BILL_TEMPLATES, coverMonths, coversMonth, dueState, isBillEvery, monthlyEquivalent, shareOf } from "./bills";
+import { afterPayment, BILL_TEMPLATES, billStage, coverMonths, coversMonth, dueState, isBillEvery, monthlyEquivalent, shareOf } from "./bills";
 import { EXPENSE_CATEGORIES } from "./format";
 
 const d = (s: string) => new Date(s + "T00:00:00Z");
@@ -59,6 +59,27 @@ describe("spreading a paid bill over its months", () => {
     expect(share).toBe(1042);
     expect(Math.abs(share * 12 - 12500)).toBeLessThan(12);
     expect(shareOf(900, 1)).toBe(900);
+  });
+});
+
+describe("bill reminder steps", () => {
+  it("is quiet until the bill is within the reminder days", () => {
+    expect(billStage(8, 7)).toBeNull();
+    expect(billStage(7, 7)).toBe("SOON");
+    expect(billStage(3, 7)).toBe("SOON");
+  });
+  it("tells you the day before and on the day", () => {
+    expect(billStage(1, 7)).toBe("T1");
+    expect(billStage(0, 7)).toBe("T0");
+  });
+  it("keeps telling you, less and less often, once it is late", () => {
+    expect([-1, -2, -3, -6, -7, -13, -14, -29, -30, -90].map((d) => billStage(d, 7))).toEqual(["L1", "L1", "L3", "L3", "L7", "L7", "L14", "L14", "L30", "L30"]);
+  });
+  it("a bill with no reminder days is only mentioned on the day and after", () => {
+    expect(billStage(2, 0)).toBeNull();
+    expect(billStage(1, 0)).toBeNull();
+    expect(billStage(0, 0)).toBe("T0");
+    expect(billStage(-1, 0)).toBe("L1");
   });
 });
 
