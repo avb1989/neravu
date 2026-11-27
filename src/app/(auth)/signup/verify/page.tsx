@@ -18,6 +18,7 @@ export default async function SignupVerifyPage() {
   const { t } = await getT();
   return (
     <div data-testid="signup-verify">
+      <p className="text-sm font-semibold text-muted" data-testid="signup-step">{t("suStep", { n: "2" })}</p>
       <h1 className="text-2xl font-bold text-brand-900">{t("otpTitle")}</h1>
       <p className="mt-1 mb-6 text-sm text-muted">{t("otpSent", { email: maskEmail(row.email) })}</p>
       <ActionForm action={verifySignupCode} submitLabel={t("otpVerify")} submitClassName="btn-primary w-full">

@@ -10,6 +10,7 @@ import { sendVerificationEmail } from "./account";
 import { emailEnabled } from "@/lib/email";
 import { startOtp } from "@/lib/email-otp";
 import { SIGNUP_COOKIE } from "@/lib/signup-cookie";
+import { SIGNUP_TICKET_COOKIE, readTicket, signTicket } from "@/lib/signup-ticket";
 import { LANG_COOKIE, asLang } from "@/lib/i18n";
 import { db } from "@/lib/db";
 import { str } from "@/lib/forms";
@@ -20,39 +21,75 @@ import { endSession, startSession } from "@/lib/auth";
 import { alertAdminNewSignup } from "@/lib/admin-alert";
 import type { FormState } from "@/components/action-form";
 
-const signupSchema = (t: Awaited<ReturnType<typeof getT>>["t"]) =>
+const COOKIE_OPTS = { httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 60 };
+
+const startSchema = (t: Awaited<ReturnType<typeof getT>>["t"]) =>
   z.object({
-    name: z.string().trim().min(2, t("errName")).max(80),
     phone: z.string().trim(),
     email: z.union([z.literal(""), z.email(t("errEmail")).trim().toLowerCase()]).optional(),
-    password: z.string().min(8, t("errPassword")),
   });
 
-export async function signup(_: FormState, fd: FormData): Promise<FormState> {
+/**
+ * Sign-up, step 1 of 3: mobile and email. With email on, a 6-digit code goes to the email (step 2). Either way nothing is saved yet: the person
+ * carries on to name and password (step 3) and the account is made only there.
+ */
+export async function startSignup(_: FormState, fd: FormData): Promise<FormState> {
   const { t, lang } = await getT();
-  const parsed = signupSchema(t).safeParse(Object.fromEntries(fd));
+  const parsed = startSchema(t).safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { name, password } = parsed.data;
   const phoneKey = normPhone(parsed.data.phone);
   if (!phoneKey) return { error: t("errMobile") };
   if (await phoneTaken(phoneKey)) return { error: t("errMobileTaken") };
   const email = parsed.data.email || null;
   if (emailEnabled() && !email) return { error: t("errEmail") };
   if (email && (await db.owner.findUnique({ where: { email } }))) return { error: t("errExists") };
-  // With email on, nothing is saved until the person types the 6-digit code we email: no account is made for an address that is not theirs.
+  const jar = await cookies();
   if (email && emailEnabled()) {
+    // The code goes to the email; the details wait in the code's row until it is typed back.
     if (await tooMany("signup-otp", 5, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
-    const id = await startOtp({ purpose: "SIGNUP", email, subject: email, payload: { name, phone: parsed.data.phone, phoneKey, passwordHash: await bcrypt.hash(password, 10), lang }, lang });
+    const id = await startOtp({ purpose: "SIGNUP", email, subject: email, payload: { phone: parsed.data.phone, phoneKey, lang }, lang });
     if (!id) return { error: t("otpNotSent") };
-    (await cookies()).set(SIGNUP_COOKIE, id, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 30 * 60 });
+    jar.set(SIGNUP_COOKIE, id, COOKIE_OPTS);
     redirect("/signup/verify");
   }
-  // A new account waits for approval from the person who runs Neravu: nobody is signed in, and the sign-up is told to the admin by WhatsApp.
-  const owner = await db.owner.create({
-    data: { name, email, phone: parsed.data.phone, phoneKey, passwordHash: await bcrypt.hash(password, 10), language: lang, approvalStatus: "PENDING" },
+  // Email is not switched on (testing): nothing to prove, go straight to name and password.
+  jar.set(SIGNUP_TICKET_COOKIE, signTicket({ phone: parsed.data.phone, phoneKey, email, verified: false, lang }), COOKIE_OPTS);
+  redirect("/signup/details");
+}
+
+const finishSchema = (t: Awaited<ReturnType<typeof getT>>["t"]) =>
+  z.object({
+    name: z.string().trim().min(2, t("errName")).max(80),
+    password: z.string().min(8, t("errPassword")),
   });
-  if (email) await sendVerificationEmail({ id: owner.id, name: owner.name, email, language: lang });
-  await alertAdminNewSignup({ name: owner.name, phone: parsed.data.phone });
+
+/** Sign-up, step 3 of 3: name and password. Now the account is made; it waits for approval from the person who runs Neravu. */
+export async function finishSignup(_: FormState, fd: FormData): Promise<FormState> {
+  const { t } = await getT();
+  const jar = await cookies();
+  const ticket = readTicket(jar.get(SIGNUP_TICKET_COOKIE)?.value);
+  if (!ticket) redirect("/signup");
+  const parsed = finishSchema(t).safeParse(Object.fromEntries(fd));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  if (await tooMany("signup-finish", 10, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
+  // Someone may have taken the mobile or email while this was going on.
+  if ((await phoneTaken(ticket.phoneKey)) || (ticket.email && (await db.owner.findUnique({ where: { email: ticket.email } })))) return { error: t("errExists") };
+  const owner = await db.owner.create({
+    data: {
+      name: parsed.data.name,
+      email: ticket.email,
+      emailVerifiedAt: ticket.verified ? new Date() : null,
+      phone: ticket.phone,
+      phoneKey: ticket.phoneKey,
+      passwordHash: await bcrypt.hash(parsed.data.password, 10),
+      language: asLang(ticket.lang),
+      approvalStatus: "PENDING",
+    },
+  });
+  if (ticket.email && !ticket.verified) await sendVerificationEmail({ id: owner.id, name: owner.name, email: ticket.email, language: ticket.lang });
+  await alertAdminNewSignup({ name: owner.name, phone: ticket.phone });
+  jar.delete(SIGNUP_TICKET_COOKIE);
+  jar.delete(SIGNUP_COOKIE);
   redirect("/signup/pending");
 }
 
