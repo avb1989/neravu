@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterPayment, BILL_TEMPLATES, billStage, coverMonths, coversMonth, dueState, isBillEvery, monthlyEquivalent, shareOf } from "./bills";
+import { afterPayment, BILL_TEMPLATES, billStage, coverMonths, coversMonth, dueState, isBillEvery, monthlyEquivalent, shareOf, monthShares, shareAt } from "./bills";
 import { EXPENSE_CATEGORIES } from "./format";
 
 const d = (s: string) => new Date(s + "T00:00:00Z");
@@ -83,3 +83,33 @@ describe("bill reminder steps", () => {
   });
 });
 
+
+describe("spreading a payment over the months it covers", () => {
+  it("the monthly shares always add up to the payment, to the rupee", () => {
+    for (const [amount, months] of [[12000, 12], [10000, 3], [10001, 3], [10000, 12], [999, 6], [1, 12], [100, 1]] as const) {
+      const sum = Array.from({ length: months }, (_, k) => shareAt(amount, months, k)).reduce((a, b) => a + b, 0);
+      expect(sum, `${amount} over ${months}`).toBe(amount);
+    }
+  });
+  it("hands the leftover rupees to the first months", () => {
+    expect([0, 1, 2].map((k) => shareAt(10000, 3, k))).toEqual([3334, 3333, 3333]);
+    expect([0, 1, 2].map((k) => shareAt(10001, 3, k))).toEqual([3334, 3334, 3333]);
+    expect(shareAt(10000, 3, 3)).toBe(0);
+    expect(shareAt(500, 1, 0)).toBe(500);
+  });
+  it("a payment with no cover counts in full in the month it was paid", () => {
+    expect(monthShares({ amount: 700, spentOn: new Date("2026-11-20T00:00:00Z"), coverFrom: null, coverTo: null })).toEqual([{ month: new Date("2026-11-01T00:00:00Z"), share: 700 }]);
+  });
+  it("a yearly bill counts a twelfth in each of the 12 months from the month its cover starts, however late it was paid", () => {
+    // Insurance due 7 Dec 2026, paid on 20 Jan 2027: covers December 2026 to November 2027.
+    const s = monthShares({ amount: 12000, spentOn: new Date("2027-01-20T00:00:00Z"), coverFrom: new Date("2026-12-07T00:00:00Z"), coverTo: new Date("2027-12-07T00:00:00Z") });
+    expect(s).toHaveLength(12);
+    expect(s[0].month).toEqual(new Date("2026-12-01T00:00:00Z"));
+    expect(s[11].month).toEqual(new Date("2027-11-01T00:00:00Z"));
+    expect(s.every((x) => x.share === 1000)).toBe(true);
+  });
+  it("a cover of one month, or of none, still counts the whole payment once", () => {
+    expect(monthShares({ amount: 500, spentOn: new Date("2026-11-20T00:00:00Z"), coverFrom: new Date("2026-11-05T00:00:00Z"), coverTo: new Date("2026-12-05T00:00:00Z") })).toEqual([{ month: new Date("2026-11-01T00:00:00Z"), share: 500 }]);
+    expect(monthShares({ amount: 500, spentOn: new Date("2026-11-20T00:00:00Z"), coverFrom: new Date("2026-11-05T00:00:00Z"), coverTo: new Date("2026-11-05T00:00:00Z") })).toEqual([{ month: new Date("2026-11-01T00:00:00Z"), share: 500 }]);
+  });
+});

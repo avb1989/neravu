@@ -66,8 +66,33 @@ const monthIndex = (d: Date) => d.getUTCFullYear() * 12 + d.getUTCMonth();
  */
 export const coversMonth = (from: Date, months: number, monthStart: Date): boolean => months > 0 && monthIndex(monthStart) >= monthIndex(from) && monthIndex(monthStart) < monthIndex(from) + months;
 
-/** One month's share of a payment that covers several months. */
+/** One month's share of a payment that covers several months (rounded, so only for showing; the months themselves add up exactly: see shareAt). */
 export const shareOf = (amount: number, months: number): number => (months > 1 ? Math.round(amount / months) : amount);
+
+/**
+ * What month number `k` (0 = the first) of a payment that covers `months` months counts. The shares always add up to the payment: any rupees left
+ * over from the division go one each to the first months (10,000 over 3 months is 3,334 + 3,333 + 3,333, never 9,999).
+ */
+export function shareAt(amount: number, months: number, k: number): number {
+  if (months <= 1) return k === 0 ? amount : 0;
+  if (k < 0 || k >= months) return 0;
+  const base = Math.floor(amount / months);
+  return base + (k < amount - base * months ? 1 : 0);
+}
+
+const firstOfMonth = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+
+/**
+ * Which months a payment counts in, and how much in each. A payment that covers several months (a yearly bill paid through Bills) is spread over
+ * the calendar months it covers, starting with the month its cover starts in. Anything else counts in full in the month it was paid.
+ */
+export function monthShares(e: { amount: number; spentOn: Date; coverFrom: Date | null; coverTo: Date | null }): { month: Date; share: number }[] {
+  if (!e.coverFrom || !e.coverTo) return [{ month: firstOfMonth(e.spentOn), share: e.amount }];
+  const months = coverMonths(e.coverFrom, e.coverTo);
+  if (months <= 1) return [{ month: firstOfMonth(months === 1 ? e.coverFrom : e.spentOn), share: e.amount }];
+  const start = firstOfMonth(e.coverFrom);
+  return Array.from({ length: months }, (_, k) => ({ month: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + k, 1)), share: shareAt(e.amount, months, k) }));
+}
 
 export type BillStage = "SOON" | "T1" | "T0" | "L1" | "L3" | "L7" | "L14" | "L30";
 
