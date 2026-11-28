@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState, startTransition } from "react";
-import { createRoomsBulk } from "@/app/actions/properties";
+import { createRoomsBulk, readRoomsFile } from "@/app/actions/properties";
 import { useI18n } from "@/lib/i18n/client";
 import type { MsgKey } from "@/lib/i18n";
 import {
@@ -30,7 +30,10 @@ function perFloorFrom(text: string, floors: number): number[] {
 export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; existing: string[] }) {
   const { t } = useI18n();
   const [state, dispatch, pending] = useActionState(createRoomsBulk.bind(null, propertyId), undefined);
-  const [mode, setMode] = useState<"pattern" | "list">("pattern");
+  const [mode, setMode] = useState<"pattern" | "list" | "file">("pattern");
+  const [fileRows, setFileRows] = useState<RoomDraft[]>([]);
+  const [fileNote, setFileNote] = useState<{ ok?: string; error?: string }>({});
+  const [reading, setReading] = useState(false);
   const [beds, setBeds] = useState(2);
   const [rent, setRent] = useState("");
   const [gender, setGender] = useState("");
@@ -50,12 +53,15 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
     if (mode === "pattern") {
       setDrafts(generatePattern(patternOpts).map((r) => ({ number: r.number, floor: r.floor, sharing: beds, rent: rentNum })));
       setProblems([]);
+    } else if (mode === "file") {
+      setDrafts(fileRows);
+      setProblems([]);
     } else {
       const parsed = parseRoomList(list);
       setDrafts(toDrafts(parsed.rows, { sharing: beds, rent: rentNum }));
       setProblems(parsed.problems);
     }
-  }, [mode, patternOpts, list, beds, rentNum]);
+  }, [mode, patternOpts, list, beds, rentNum, fileRows]);
 
   useEffect(() => {
     if (state?.ok) {
@@ -111,14 +117,48 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
       </label>
 
       <div className="inline-flex rounded-xl bg-white p-1 ring-1 ring-line" role="tablist">
-        {(["pattern", "list"] as const).map((m) => (
+        {(["pattern", "list", "file"] as const).map((m) => (
           <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${mode === m ? "bg-brand-600 text-white" : "text-muted"}`}>
-            {t(m === "pattern" ? "bulkModePattern" : "bulkModeList")}
+            {t(m === "pattern" ? "bulkModePattern" : m === "list" ? "bulkModeList" : "bulkModeFile")}
           </button>
         ))}
       </div>
 
-      {mode === "pattern" ? (
+      {mode === "file" ? (
+        <div className="space-y-2">
+          <label className="block">
+            <span className="label">{t("rxPick")}</span>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+              className="input"
+              data-testid="rooms-file"
+              disabled={reading}
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                setReading(true);
+                setFileNote({});
+                const body = new FormData();
+                body.set("file", f);
+                const got = await readRoomsFile(propertyId, body);
+                setReading(false);
+                if (got.error || !got.rows) {
+                  setFileRows([]);
+                  setFileNote({ error: got.error });
+                  return;
+                }
+                setFileRows(got.rows);
+                if (got.gender) setGender(got.gender);
+                setFileNote({ ok: t("rxRead", { n: got.rows.length, file: f.name }) });
+              }}
+            />
+          </label>
+          <p className="text-xs text-muted">{t("rxHint")}</p>
+          {fileNote.ok && <p role="status" className="text-sm font-semibold text-brand-700" data-testid="rooms-file-ok">{fileNote.ok}</p>}
+          {fileNote.error && <p role="alert" className="text-sm font-semibold text-red-700">{fileNote.error}</p>}
+        </div>
+      ) : mode === "pattern" ? (
         <div className="space-y-3">
           <div>
             <p className="label">{t("bulkPresetTitle")}</p>

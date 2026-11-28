@@ -1,0 +1,72 @@
+import * as XLSX from "xlsx";
+import { MAX_BULK, type RoomDraft } from "./room-gen";
+
+/** Rooms read from an Excel (or CSV) file: Room, Floor, Beds, Rent per bed, and optionally Gender. */
+export type RoomsExcel = { rows: RoomDraft[]; gender: "MALE" | "FEMALE" | null; sheet: string };
+export type RoomsExcelError = "unreadable" | "noHeader" | "empty" | "tooMany";
+
+const ROOM = /^(room|rooms|room\s*(no|no\.|number|name)|number|flat|unit)$/i;
+const BEDS = /(beds?|sharing)/i;
+const RENT = /rent/i;
+const FLOOR = /floor/i;
+const GENDER = /(gender|who may stay)/i;
+
+const clean = (v: unknown) => (typeof v === "number" ? (Number.isInteger(v) ? String(v) : String(v)) : String(v ?? "").trim());
+const toInt = (s: string) => {
+  const v = Number(s.replace(/[,₹\s]|rs\.?/gi, ""));
+  return s.trim() !== "" && Number.isFinite(v) ? Math.trunc(v) : undefined;
+};
+const genderOf = (s: string): "MALE" | "FEMALE" | null => {
+  const g = s.trim().toLowerCase();
+  if (/^(m|male|men|gents?|boys?)\b/.test(g)) return "MALE";
+  if (/^(f|female|women|ladies|lady|girls?)\b/.test(g)) return "FEMALE";
+  return null;
+};
+
+/**
+ * Read the rooms from a spreadsheet. The first row that has a Room, a Beds and a Rent heading starts the table; the rows under it are the rooms.
+ * A "Total" row and empty rows are skipped. A value that cannot be read becomes 0, so the preview shows it as a problem to fix.
+ */
+export function readRoomsExcel(buf: Buffer): RoomsExcel | { error: RoomsExcelError } {
+  let wb: XLSX.WorkBook;
+  try {
+    wb = XLSX.read(buf, { type: "buffer" });
+  } catch {
+    return { error: "unreadable" };
+  }
+  let found = false;
+  for (const name of wb.SheetNames.slice(0, 8)) {
+    const raw = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, raw: true, defval: "" });
+    for (let h = 0; h < Math.min(raw.length, 15); h++) {
+      const head = raw[h].map(clean);
+      const room = head.findIndex((c) => ROOM.test(c));
+      const beds = head.findIndex((c) => BEDS.test(c));
+      const rent = head.findIndex((c) => RENT.test(c));
+      if (room < 0 || beds < 0 || rent < 0) continue;
+      found = true;
+      const floor = head.findIndex((c) => FLOOR.test(c));
+      const gcol = head.findIndex((c) => GENDER.test(c));
+      const rows: RoomDraft[] = [];
+      const genders = new Set<string>();
+      for (const r of raw.slice(h + 1)) {
+        const number = clean(r[room]);
+        if (!number || /^total/i.test(number)) continue;
+        if (rows.length >= MAX_BULK) return { error: "tooMany" };
+        const f = floor >= 0 ? clean(r[floor]) : "";
+        rows.push({
+          number,
+          floor: f || null,
+          sharing: toInt(clean(r[beds])) ?? 0,
+          rent: toInt(clean(r[rent])) ?? 0,
+        });
+        if (gcol >= 0) {
+          const g = genderOf(clean(r[gcol]));
+          if (g) genders.add(g);
+        }
+      }
+      if (!rows.length) continue;
+      return { rows, gender: genders.size === 1 ? ([...genders][0] as "MALE" | "FEMALE") : null, sheet: name };
+    }
+  }
+  return { error: found ? "empty" : "noHeader" };
+}
