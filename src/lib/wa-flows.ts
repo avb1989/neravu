@@ -232,7 +232,7 @@ export const WA_FLOWS: WaFlow[] = [
     scenario: "The owner or a caretaker sends a photo (a bill, or proof of a job), or types a short message like \"groceries 1500\", to the Neravu number.",
     trigger: "A photo or message from a known owner or caretaker number.",
     when: "Straight away.",
-    who: "The sender: asks what it is, the amount and the expense category (understood from the words, even with spelling mistakes, plurals or Kannada, Telugu and Hindi words), lets them change the category from a list, asks which PG it is for (a list, the one used last on top, and "All properties" as the last row for a shared expense) when the owner has more than one (for a photo, before anything else; for a typed expense, after Yes), and confirms what was saved, with buttons.",
+    who: "The sender: asks what it is, the amount and the expense category (understood from the words, even with spelling mistakes, plurals or Kannada, Telugu and Hindi words), lets them change the category from a list, asks which PG it is for (a list, the one used last on top, and \"All properties\" as the last row for a shared expense) when the owner has more than one (for a photo, before anything else; for a typed expense, after Yes), and confirms what was saved, with buttons.",
     off: "No.",
     sample: "Add ₹1,500 to expenses? Category: Groceries [Yes] [Change category] [No] / Which PG is this for? [list] / ✅ Added ₹1,500 (Groceries) to Sunrise PG.",
     sources: ["src/lib/wa-bills.ts", "src/lib/wa-care.ts", "src/lib/wa-property.ts"],
