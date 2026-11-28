@@ -3,7 +3,7 @@ import { db } from "./db";
 import { addDays, diffDays, monthRange, periodKey, today } from "./dates";
 import { canonicalCategory } from "./format";
 import { tenantBalances } from "./ledger";
-import { coverMonths, coversMonth, dueState, monthlyEquivalent, shareOf, type DueState } from "./bills";
+import { coverMonths, dueState, monthShares, monthlyEquivalent, type DueState } from "./bills";
 import { depositPortions, ageDays, bedDays, costPerHead, expectedCash, FOOD_CATEGORIES, isCashRefund, perDay, splitByWeight, unpaidByCharge, vacancyCost } from "./money-calc";
 
 /**
@@ -271,7 +271,8 @@ export async function profitView(ownerId: string, asOf: Date, scope: Scope = nul
       select: { id: true, name: true, rooms: { orderBy: { number: "asc" }, select: { id: true, number: true, beds: { select: { id: true, tenants: { where: { status: { in: LIVE } }, select: { id: true }, take: 1 } } } } } },
     }),
     db.payment.findMany({ where: { tenant: { ownerId, ...inProp(scope) }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } }, select: { id: true, amount: true, tenant: { select: { propertyId: true, bedId: true } } } }),
-    db.expense.findMany({ where: { ownerId, ...inProp(scope), spentOn: { gte: range.start, lt: range.end } }, select: { amount: true, propertyId: true } }),
+    // What this month really costs (a big bill counts a share in each month it covers), so the profit of a property is the same in every report.
+    monthlyCostRows(ownerId, range.start, range.end, scope),
   ]);
   // Deposits are the tenant's money to give back: only rent and other charges count as collected.
   const earned = pays.map((x) => ({ ...x, amount: x.amount - (parts.get(x.id) ?? 0) }));
@@ -362,12 +363,37 @@ export async function costCounted(ownerId: string, asOf: Date, scope: Scope = nu
   const spreadRows = covering
     .map((e): SpreadRow => {
       const months = coverMonths(e.coverFrom!, e.coverTo!);
-      return { id: e.id, vendor: e.vendor, category: canonicalCategory(e.category), spentOn: e.spentOn, amount: e.amount, months, share: coversMonth(e.coverFrom!, months, range.start) ? shareOf(e.amount, months) : 0 };
+      // This month's part of the payment (the parts add up to the whole payment, to the rupee).
+      const here = monthShares(e).find((x) => x.month.getTime() === range.start.getTime());
+      return { id: e.id, vendor: e.vendor, category: canonicalCategory(e.category), spentOn: e.spentOn, amount: e.amount, months, share: here?.share ?? 0 };
     })
     .filter((r) => r.share > 0);
   const plain = plainAgg._sum.amount ?? 0;
   const spreadTotal = spreadRows.reduce((s, r) => s + r.share, 0);
   return { counted: plain + spreadTotal, plain, spreadRows, spreadTotal };
+}
+
+/** One month's cost of one payment: what the month really costs, with a big bill spread over the months it covers. */
+export type CostRow = { monthStart: Date; propertyId: string | null; amount: number };
+
+/**
+ * What each month in [from, to) really costs, row by row (so a caller can add them up per month, per property or all together). A payment that
+ * covers several months counts its share in each month it covers (an insurance paid last October still counts a twelfth now); everything else
+ * counts in full in the month it was paid. `from` and `to` are the first days of months.
+ */
+export async function monthlyCostRows(ownerId: string, from: Date, to: Date, scope: Scope = null): Promise<CostRow[]> {
+  const [plain, covering] = await Promise.all([
+    db.expense.findMany({ where: { ownerId, ...inProp(scope), spentOn: { gte: from, lt: to }, coverFrom: null }, select: { amount: true, spentOn: true, propertyId: true } }),
+    // A little wider than the window; the exact months are picked below.
+    db.expense.findMany({
+      where: { ownerId, ...inProp(scope), coverFrom: { not: null }, coverTo: { not: null }, AND: [{ coverFrom: { lt: to } }, { coverTo: { gte: addDays(from, -31) } }] },
+      select: { amount: true, spentOn: true, coverFrom: true, coverTo: true, propertyId: true },
+    }),
+  ]);
+  const rows: CostRow[] = [];
+  for (const e of plain) for (const s of monthShares({ ...e, coverFrom: null, coverTo: null })) rows.push({ monthStart: s.month, propertyId: e.propertyId, amount: s.share });
+  for (const e of covering) for (const s of monthShares(e)) if (s.month >= from && s.month < to && s.share > 0) rows.push({ monthStart: s.month, propertyId: e.propertyId, amount: s.share });
+  return rows;
 }
 
 // ---------- Everything the dashboard tiles show ----------

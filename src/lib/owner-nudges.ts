@@ -1,3 +1,4 @@
+import { monthlyCostRows } from "./money";
 import "server-only";
 import { db } from "./db";
 import { fmtDate, rupees } from "./format";
@@ -59,10 +60,11 @@ export async function monthSummaryNudge(o: Owner, asOf: Date): Promise<number> {
   if (!(await once(`monthsum:${o.id}:${day(from).slice(0, 7)}`))) return 0;
   const [inc, out, balances] = await Promise.all([
     earnedIn(o.id, from, asOf),
-    db.expense.aggregate({ where: { ownerId: o.id, spentOn: { gte: from, lt: asOf } }, _sum: { amount: true } }),
+    // The month's real cost: a big bill counts a share in each month it covers.
+    monthlyCostRows(o.id, from, new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1))),
     tenantBalances(o.id),
   ]);
-  const spent = out._sum.amount ?? 0;
+  const spent = out.reduce((s, r) => s + r.amount, 0);
   const dues = [...balances.values()].reduce((s, b) => s + Math.max(0, b.outstanding), 0);
   const lang = asLang(o.language);
   const t = makeT(lang);

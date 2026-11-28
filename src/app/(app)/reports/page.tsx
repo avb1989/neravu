@@ -4,6 +4,7 @@ import { monthRange, periodKey, shiftPeriod, today } from "@/lib/dates";
 import { fmtPeriod, rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { syncRentCharges } from "@/lib/ledger";
+import { monthlyCostRows } from "@/lib/money";
 import { MonthPicker } from "@/components/month-picker";
 import { Card, PageHeader } from "@/components/ui";
 
@@ -39,10 +40,8 @@ export default async function ReportsPage({
       where: { tenant: { ownerId: owner.id }, paidOn: { gte: trendStart, lt: range.end } },
       select: { amount: true, paidOn: true, tenant: { select: { propertyId: true } } },
     }),
-    db.expense.findMany({
-      where: { ownerId: owner.id, spentOn: { gte: trendStart, lt: range.end } },
-      select: { amount: true, spentOn: true, propertyId: true },
-    }),
+    // What each month really costs: a big bill (a yearly insurance paid through Bills) counts a share in each month it covers, not all in the month it was paid.
+    monthlyCostRows(owner.id, trendStart, range.end).then((rows) => rows.map((r) => ({ amount: r.amount, spentOn: r.monthStart, propertyId: r.propertyId }))),
   ]);
 
   const inMonth = (d: Date) => d >= range.start && d < range.end;
@@ -147,6 +146,7 @@ export default async function ReportsPage({
           {tr("reportNote")}
         </p>
       </Card>
+      <p className="-mt-3 mb-6 px-1 text-xs text-muted" data-testid="spread-note">{tr("repSpreadNote")}</p>
 
       <Card title={tr("last6")}>
         <div className="mb-4 flex gap-4 text-xs text-muted">
