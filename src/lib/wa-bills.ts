@@ -93,6 +93,8 @@ async function handleOne(m: Inbound): Promise<void> {
   if (catAsk) return askBillCategory(m.from, sender, t, catAsk[1]);
   const catPick = /^expk_([a-z0-9]{10,40})_(\d{1,2})$/.exec(m.buttonId ?? "");
   if (catPick) return pickBillCategory(m.from, sender, t, catPick[1], Number(catPick[2]));
+  const photoPick = /^phg_([a-z0-9]{10,40})_(\d{1,2})$/.exec(m.buttonId ?? "");
+  if (photoPick) return pickPhotoProperty(m, sender, t, photoPick[1], Number(photoPick[2]));
   const propPick = /^expp_([a-z0-9]{10,40})_(\d{1,2})$/.exec(m.buttonId ?? "");
   if (propPick) return pickBillProperty(m.from, sender, t, propPick[1], Number(propPick[2]));
   const button = parseButton(m.buttonId);
@@ -160,8 +162,50 @@ async function onPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>) 
   const bytes = img ? new Uint8Array(img.data) : null;
   if (!img) return void (await sendText(m.from, t("waBillFailed")));
 
+  // More than one PG: ask which one first, before anything is read, then carry on with this same photo.
+  const { list, last } = await propertyChoices(sender.ownerId, sender.staffId);
+  const props = await db.property.count({ where: { ownerId: sender.ownerId } });
+  if (props > 1) {
+    const waiting = await db.pendingCare.create({
+      data: {
+        ownerId: sender.ownerId,
+        staffId: sender.staffId,
+        senderName: sender.name,
+        waFrom: m.from,
+        status: "PROP",
+        mime: img.mime,
+        image: bytes!,
+        at: m.ts && Math.abs(Date.now() - m.ts * 1000) < 2 * 86400_000 ? new Date(m.ts * 1000) : new Date(),
+        data: { kind: "photo-prop", caption: m.caption ?? null, sha256: img.sha256, phash: img.phash, propOptions: list.map((p) => p.id) } as unknown as Prisma.InputJsonValue,
+      },
+    });
+    await step(m.id, `asked which PG first (${props} PGs)`);
+    await askProperty(m.from, t, `phg_${waiting.id}`, list, last);
+    return;
+  }
+  return processPhoto(m, sender, t, img, null);
+}
+
+/** A PG row was tapped for a photo that was waiting: carry on with that photo, for that PG. */
+async function pickPhotoProperty(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>, id: string, i: number) {
+  const p = await db.pendingCare.findFirst({ where: { id, ownerId: sender.ownerId, waFrom: m.from }, select: { id: true, status: true, data: true, mime: true, image: true, at: true } });
+  if (!p || p.status !== "PROP" || !p.image || !p.mime) return void (await sendText(m.from, t("wcGone")));
+  const d = p.data as unknown as { caption?: string | null; sha256?: string; phash?: string; propOptions?: string[] };
+  const prop = await propertyAt(sender.ownerId, d.propOptions, i);
+  if (!prop) return void (await sendText(m.from, t("wcGone")));
+  // Claim it first so a double tap cannot read the same photo twice.
+  const claimed = await db.pendingCare.updateMany({ where: { id, status: "PROP" }, data: { status: "DONE", image: null } });
+  if (!claimed.count) return void (await sendText(m.from, t("wcGone")));
+  await step(m.id, `PG picked: ${prop.name}`);
+  const img = { data: Buffer.from(p.image), mime: p.mime, sha256: d.sha256 ?? "", phash: d.phash ?? "" };
+  return processPhoto({ ...m, kind: "image", caption: d.caption ?? undefined, ts: Math.floor(p.at.getTime() / 1000) }, sender, t, img, prop);
+}
+
+/** Read the photo and ask what it is. `prop` is the PG the person chose (null when the owner has one PG, or when it is not known). */
+async function processPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>, img: { data: Buffer; mime: string; sha256: string; phash: string }, prop: { id: string; name: string } | null) {
+  const bytes = new Uint8Array(img.data);
   // Upkeep first: a photo of work, a service bill, a tag or something broken goes to the care log.
-  const care = await carePhoto(m, sender, t, img);
+  const care = await carePhoto(m, sender, t, img, prop);
   if (care === "failed") {
     console.error("WhatsApp photo: reading failed");
     return void (await sendText(m.from, t("waBillFailed")));
@@ -191,18 +235,20 @@ async function onPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>) 
       staffId: sender.staffId,
       senderName: sender.name,
       waFrom: m.from,
-      data: { ...data, sha256: img.sha256, phash: img.phash, dup: dup ? { expenseId: dup.expenseId, reason: dup.reason } : null } as unknown as Prisma.InputJsonValue,
+      data: { ...data, sha256: img.sha256, phash: img.phash, ...(prop ? { propertyId: prop.id, propertyName: prop.name } : {}), dup: dup ? { expenseId: dup.expenseId, reason: dup.reason } : null } as unknown as Prisma.InputJsonValue,
       mime: img.mime,
-      image: bytes!,
+      image: bytes,
     },
   });
+  const forPg = prop ? `\n${t("wpFor", { prop: prop.name })}` : "";
   const ask = dup
-    ? `${summary(t, data, sender.lang)}\n\n${t("waDupAsk", { date: fmtDate(dup.spentOn, sender.lang), amt: rupees(dup.amount), vendor: dup.vendor ? ` · ${dup.vendor}` : "", why: t(`dup_${dup.reason}`) })}`
-    : summary(t, data, sender.lang);
+    ? `${summary(t, data, sender.lang)}${forPg}\n\n${t("waDupAsk", { date: fmtDate(dup.spentOn, sender.lang), amt: rupees(dup.amount), vendor: dup.vendor ? ` · ${dup.vendor}` : "", why: t(`dup_${dup.reason}`) })}`
+    : `${summary(t, data, sender.lang)}${forPg}`;
   const res = await sendButtons(m.from, ask, billButtons(t, pending.id, !!dup));
   await step(m.id, res.ok ? "asked OK" : `ASK FAILED (${res.detail.slice(0, 160)})`);
   if (!res.ok) console.error("WhatsApp bill: could not ask", res.detail);
 }
+
 
 async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT>, answer: "yes" | "no", pendingId?: string) {
   const pending = pendingId
