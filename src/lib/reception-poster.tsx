@@ -38,35 +38,47 @@ const TEXT: Record<PosterKind, { tag: string; line1: string; line2: string; sub:
 let fonts: Promise<{ bold: Buffer; black: Buffer }> | null = null;
 const loadFonts = () => (fonts ??= Promise.all([readFile(join(process.cwd(), "src/assets/fonts/Inter-Bold.otf")), readFile(join(process.cwd(), "src/assets/fonts/Inter-ExtraBold.otf"))]).then(([bold, black]) => ({ bold, black })));
 
-/** The poster as a PNG, 1200 x 1800. `link` is where the QR code goes. */
-export async function renderPosterPng(kind: PosterKind, link: string): Promise<Buffer> {
+/** The PG's name next to "neravu", sized so a long name still fits on one or two lines. */
+const nameSize = (name: string) => (name.length <= 14 ? 60 : name.length <= 20 ? 50 : name.length <= 28 ? 42 : 36);
+
+/** The poster as a PNG, 1200 x 1800. `link` is where the QR code goes; `pgName` is shown after "neravu" as "neravu × PG name", like a partnership. */
+export async function renderPosterPng(kind: PosterKind, link: string, pgName: string): Promise<Buffer> {
+  const pg = pgName.trim().slice(0, 60);
   const t = TEXT[kind];
   const [{ bold, black }, qr] = await Promise.all([loadFonts(), QRCode.toDataURL(link, { margin: 0, scale: 20, errorCorrectionLevel: "M", color: { dark: C.ink, light: "#ffffff" } })]);
   const img = new ImageResponse(
     (
       <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: C.green, color: "#fff", fontFamily: "Inter" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "50px 62px 0" }}>
+        <div style={{ display: "flex", flexDirection: "column", padding: "46px 62px 0" }}>
           <div style={{ display: "flex", alignItems: "center" }}>
-            <svg width="88" height="88" viewBox="0 0 32 32">
+            <svg width="88" height="88" viewBox="0 0 32 32" style={{ flexShrink: 0 }}>
               <rect width="32" height="32" rx="9" fill="#ffffff" />
               <path d="M7 15.5 16 8l9 7.5" fill="none" stroke={C.amber} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
               <rect x="8.5" y="18.5" width="4" height="6" rx="1.4" fill={C.green} />
               <rect x="14" y="18.5" width="4" height="6" rx="1.4" fill={C.green} />
               <rect x="19.5" y="18.5" width="4" height="6" rx="1.4" fill={C.green} opacity="0.55" />
             </svg>
-            <div style={{ display: "flex", marginLeft: 24, fontSize: 60, fontWeight: 800 }}>neravu</div>
+            <div style={{ display: "flex", marginLeft: 24, fontSize: 60, fontWeight: 800, flexShrink: 0 }}>neravu</div>
+            {pg && (
+              <div style={{ display: "flex", alignItems: "center", marginLeft: 22, maxWidth: 700 }}>
+                <div style={{ display: "flex", fontSize: 50, fontWeight: 800, color: C.gold, flexShrink: 0 }}>×</div>
+                <div style={{ display: "flex", marginLeft: 22, fontSize: nameSize(pg), fontWeight: 800, lineHeight: 1.1, maxWidth: 620 }}>{pg}</div>
+              </div>
+            )}
           </div>
-          <div style={{ display: "flex", fontSize: 33, fontWeight: 800, letterSpacing: 3.5, padding: "15px 31px", borderRadius: 999, background: kind === "new" ? C.gold : "#ffffff", color: kind === "new" ? C.ink : C.green }}>{t.tag}</div>
+          <div style={{ display: "flex", marginTop: 26 }}>
+            <div style={{ display: "flex", fontSize: 31, fontWeight: 800, letterSpacing: 3.5, padding: "13px 29px", borderRadius: 999, background: kind === "new" ? C.gold : "#ffffff", color: kind === "new" ? C.ink : C.green }}>{t.tag}</div>
+          </div>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", padding: "38px 62px 0", fontSize: 94, fontWeight: 800, lineHeight: 1.08, letterSpacing: -2 }}>
+        <div style={{ display: "flex", flexDirection: "column", padding: "30px 62px 0", fontSize: 94, fontWeight: 800, lineHeight: 1.08, letterSpacing: -2 }}>
           <div style={{ display: "flex" }}>{t.line1}</div>
           <div style={{ display: "flex", color: C.gold }}>{t.line2}</div>
         </div>
         <div style={{ display: "flex", padding: "22px 62px 0", fontSize: 39, lineHeight: 1.35, fontWeight: 700, color: C.soft }}>{t.sub}</div>
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 38 }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 612, background: "#ffffff", borderRadius: 50, padding: "31px 31px 25px", boxShadow: `0 16px 0 ${C.amber}` }}>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: 32 }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 572, background: "#ffffff", borderRadius: 50, padding: "28px 28px 22px", boxShadow: `0 16px 0 ${C.amber}` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} width={550} height={550} alt="" />
+            <img src={qr} width={510} height={510} alt="" />
             <div style={{ display: "flex", marginTop: 19, fontSize: 33, fontWeight: 800, letterSpacing: 2, color: C.ink }}>SCAN WITH YOUR PHONE</div>
           </div>
         </div>
@@ -96,8 +108,8 @@ export async function renderPosterPng(kind: PosterKind, link: string): Promise<B
 }
 
 /** The poster as a PDF whose page is exactly 4 x 6 inches (288 x 432 points). */
-export async function renderPosterPdf(kind: PosterKind, link: string): Promise<Buffer> {
-  const png = await renderPosterPng(kind, link);
+export async function renderPosterPdf(kind: PosterKind, link: string, pgName: string): Promise<Buffer> {
+  const png = await renderPosterPng(kind, link, pgName);
   const jpeg = await sharp(png).flatten({ background: C.green }).jpeg({ quality: 93 }).toBuffer();
   return jpegsToPdf([{ jpeg, width: W, height: H }], kind === "new" ? "Reception poster: new tenant" : "Reception poster: existing tenant", { w: 288, h: 432 });
 }
