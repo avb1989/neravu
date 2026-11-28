@@ -39,7 +39,7 @@ export const tenants = {
   tenantLanguage: { en: "Tenant’s language", kn: "ಟೆನೆಂಟ್‌ನ ಭಾಷೆ", te: "టెనెంట్ భాష", hi: "टेनेंट की भाषा" },
   tenantLanguageHint: { en: "Reminders and the pay page use this language.", kn: "ರಿಮೈಂಡರ್ ಮತ್ತು ಪೇ ಪೇಜ್ ಈ ಭಾಷೆಯಲ್ಲಿ ಬರುತ್ತವೆ.", te: "రిమైండర్‌లు, పే పేజీ ఈ భాషలో వస్తాయి.", hi: "रिमाइंडर और पे पेज इसी भाषा में आते हैं।" },
   rentAgreement: { en: "Rent agreement", kn: "ರೆಂಟ್ ಅಗ್ರಿಮೆಂಟ್", te: "రెంట్ అగ్రిమెంట్", hi: "रेंट एग्रीमेंट" },
-  sendReminder: { en: "Send WhatsApp reminder", kn: "ವಾಟ್ಸಾಪ್ ರಿಮೈಂಡರ್ ಕಳುಹಿಸಿ", te: "వాట్సాప్ రిమైండర్ పంపండి", hi: "व्हाट्सऐप रिमाइंडर भेजें" },
+  sendReminder: { en: "Send reminder", kn: "ರಿಮೈಂಡರ್ ಕಳುಹಿಸಿ", te: "రిమైండర్ పంపండి", hi: "रिमाइंडर भेजें" },
   sinceDays: { en: "Since {date} · {n} days", kn: "{date} ರಿಂದ · {n} ದಿನ", te: "{date} నుంచి · {n} రోజులు", hi: "{date} से · {n} दिन" },
   balanceLabel: { en: "Balance", kn: "ಬಾಕಿ", te: "బాకీ", hi: "बाकी" },
   advanceVal: { en: "{amt} advance", kn: "{amt} ಅಡ್ವಾನ್ಸ್", te: "{amt} అడ్వాన్స్", hi: "{amt} एडवांस" },

@@ -11,7 +11,7 @@ import { ViewerLink } from "@/components/photo-lightbox";
 import { BackLink } from "@/components/back-link";
 import { ReceiptDownload } from "@/components/receipt-download";
 import { ReceiptStatus } from "@/components/receipt-status";
-import { WhatsAppIcon } from "@/components/icons";
+import { SendReceiptButton } from "@/components/send-to-tenant";
 
 export const metadata = { title: "Receipt" };
 
@@ -26,9 +26,6 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
   if (!p) notFound();
   const refund = p.amount < 0;
   const tl = makeT(asLang(p.tenant.language ?? lang));
-  const shareHref = `https://wa.me/${whatsappNumber(p.tenant.phone)}?text=${encodeURIComponent(
-    tl("receiptMsg", { name: p.tenant.name.split(" ")[0], amt: rupees(p.amount), date: fmtDate(p.paidOn, asLang(p.tenant.language ?? lang)), mode: methodText(tl, p.method), no: paymentRef(p.id), pg: owner.businessName ?? p.tenant.property.name }),
-  )}`;
   const rows: [string, string][] = [
     [t("receivedFrom"), p.tenant.name],
     [t("mobile"), p.tenant.phone],
@@ -49,9 +46,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         <BackLink fallback={`/tenants/${p.tenantId}`} className="tap text-sm text-brand-600 hover:underline" />
         <span className="flex items-center gap-2">
           {!refund && (
-            <a className="btn-wa btn-sm" target="_blank" rel="noreferrer" href={shareHref}>
-              <WhatsAppIcon className="h-4 w-4" /> {t("shareReceipt")}
-            </a>
+            <SendReceiptButton paymentId={p.id} />
           )}
           {!refund && (
             <ViewerLink src={`/payments/${p.id}/receipt-image`} alt={t("receiptPicture")} label={t("receiptPicture")} className="btn-secondary btn-sm" />

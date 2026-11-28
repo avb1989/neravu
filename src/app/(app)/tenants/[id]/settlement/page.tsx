@@ -16,7 +16,7 @@ import { ActionForm } from "@/components/action-form";
 import { PrintButton } from "@/components/print-button";
 import { Card, Field, PageHeader } from "@/components/ui";
 import Link from "next/link";
-import { WhatsAppIcon } from "@/components/icons";
+import { SendSettlementButton } from "@/components/send-to-tenant";
 
 export const metadata = { title: "Move-out settlement" };
 
@@ -43,15 +43,6 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
   const label = (c: { type: string; period: string | null; description: string }) =>
     c.type === "RENT" && c.period ? t("rentForMonth", { month: fmtPeriod(c.period, lang) }) : c.type === "DEPOSIT" ? t("charge_DEPOSIT") : c.description;
 
-  const tl = asLang(tn.language ?? lang);
-  const tt = makeT(tl);
-  const waText = tt("setWaText", {
-    pg,
-    name: tn.name.split(" ")[0],
-    dep: rupees(s.deposit),
-    dues: rupees(s.dues),
-    result: s.refund > 0 ? tt("setWaRefund", { amt: rupees(s.refund) }) : s.owes > 0 ? tt("setWaOwes", { amt: rupees(s.owes) }) : tt("setWaSettled"),
-  });
   const leftOn = tn.moveOutDate ?? asOf;
 
   return (
@@ -172,9 +163,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
 
         <div className="flex flex-wrap items-start gap-3">
           {s.refund > 0 && <RefundForm tenantId={tn.id} name={tn.name.split(" ")[0]} amount={rupees(s.refund)} />}
-          <a className="btn-wa" target="_blank" rel="noreferrer" href={`https://wa.me/${whatsappNumber(tn.phone)}?text=${encodeURIComponent(waText)}`}>
-            <WhatsAppIcon className="h-4 w-4" /> {t("setSendWa")}
-          </a>
+          <SendSettlementButton tenantId={tn.id} />
         </div>
       </div>
     </div>

@@ -16,7 +16,7 @@ export const tips = {
   tipsSmall: { en: "SMALL", kn: "ಚಿಕ್ಕದು", te: "చిన్నది", hi: "छोटा" },
   tipsSure: { en: "How sure", kn: "ಎಷ್ಟು ಖಚಿತ", te: "ఎంత ఖచ్చితం", hi: "कितना पक्का" },
   tipsNotNow: { en: "Not now", kn: "ಈಗ ಬೇಡ", te: "ఇప్పుడు వద్దు", hi: "अभी नहीं" },
-  tipsShare: { en: "Send on WhatsApp", kn: "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ", te: "వాట్సాప్‌లో పంపండి", hi: "वॉट्सऐप पर भेजें" },
+  tipsShare: { en: "Share", kn: "ಶೇರ್ ಮಾಡಿ", te: "షేర్ చేయండి", hi: "शेयर करें" },
   tipsSwipe: { en: "Swipe for the next tip", kn: "ಮುಂದಿನ ಟಿಪ್‌ಗಾಗಿ ಸ್ವೈಪ್ ಮಾಡಿ", te: "తర్వాతి టిప్ కోసం స్వైప్ చేయండి", hi: "अगली टिप के लिए स्वाइप करें" },
   tipsCount: { en: "{n} of {total}", kn: "{total} ರಲ್ಲಿ {n}", te: "{total} లో {n}", hi: "{total} में से {n}" },
   tipsShareTail: { en: "Found with neravu, an app for PG owners.", kn: "ಪಿಜಿ ಮಾಲೀಕರಿಗಾಗಿ ನೆರವು ಆ್ಯಪ್‌ನಲ್ಲಿ ಸಿಕ್ಕಿದ್ದು.", te: "పిజి యజమానుల కోసం నెరవు యాప్‌లో దొరికింది.", hi: "पीजी मालिकों के ऐप नेरवु में मिला।" },

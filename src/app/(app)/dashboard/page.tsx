@@ -10,7 +10,6 @@ import { requireActor } from "@/lib/auth";
 import { nextDueDate } from "@/lib/billing";
 import { addDays, diffDays, monthRange, periodKey, today } from "@/lib/dates";
 import { fmtDate, fmtPeriod, methodText, rupees } from "@/lib/format";
-import { reminderLink } from "@/lib/wa-links";
 import { syncRentCharges, tenantBalances } from "@/lib/ledger";
 import { payTokens } from "@/lib/paylink";
 import { payLinksOn } from "@/lib/pay-mode";
@@ -22,7 +21,7 @@ import { QuickCollect } from "@/components/quick-collect";
 import { Icon } from "@/components/nav";
 import { navIcon } from "@/lib/nav-items";
 import { Badge, Card, EmptyState, PageHeader, Section, Tile } from "@/components/ui";
-import { WhatsAppIcon } from "@/components/icons";
+import { SendRemindButton } from "@/components/send-to-tenant";
 import { taskBoard } from "@/lib/tasks";
 import { HomeHero } from "@/components/home-tiles";
 import { PAGE_KEYWORDS, TILE_KEYWORDS } from "@/lib/tile-keywords";
@@ -484,22 +483,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                     <p className="text-xs text-muted">{b.overdueDays === 0 ? t("dueToday") : t("daysOverdue", { n: b.overdueDays })}</p>
                   </div>
                   <div className="flex w-full gap-2 [&>*]:flex-1 sm:w-auto sm:[&>*]:flex-none">
-                    <a
-                      className="btn-wa btn-sm"
-                      target="_blank"
-                      rel="noreferrer"
-                      href={reminderLink({
-                        phone: tn.phone,
-                        tenantName: tn.name,
-                        amount: b.outstanding,
-                        propertyName: owner.businessName ?? tn.property.name,
-                        since: b.oldestUnpaid,
-                        lang: asLang(tn.language ?? lang),
-                        payUrl: tokens.get(tn.id) ? `${origin}/pay/${tokens.get(tn.id)}` : undefined,
-                      })}
-                    >
-                      <WhatsAppIcon className="h-4 w-4" /> {t("remind")}
-                    </a>
+                    <SendRemindButton tenantId={tn.id} className="btn-primary btn-sm" stacked={false} />
                     <Link href={`/tenants/${tn.id}`} className="btn-secondary btn-sm">
                       {t("collect")}
                     </Link>

@@ -38,7 +38,7 @@ export const wabot = {
   receiptBadgeSent: { en: "Receipt sent", kn: "ರಿಸೀಟ್ ಹೋಗಿದೆ", te: "రిసీట్ వెళ్ళింది", hi: "रिसीट गई" },
   receiptBadgeFailed: { en: "Receipt not sent", kn: "ರಿಸೀಟ್ ಹೋಗಿಲ್ಲ", te: "రిసీట్ వెళ్ళలేదు", hi: "रिसीट नहीं गई" },
   receiptTryAgain: { en: "Try again", kn: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ", te: "మళ్ళీ ప్రయత్నించండి", hi: "फिर कोशिश करें" },
-  receiptByHand: { en: "For now, tap “Send on WhatsApp” above. It opens WhatsApp on your phone.", kn: "ಈಗ ಮೇಲಿನ ‘ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ’ ಒತ್ತಿ. ಅದು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲಿ ವಾಟ್ಸಾಪ್ ತೆರೆಯುತ್ತದೆ.", te: "ఇప్పుడు పైన ‘వాట్సాప్‌లో పంపండి’ నొక్కండి. అది మీ ఫోన్‌లో వాట్సాప్ తెరుస్తుంది.", hi: "अभी ऊपर ‘व्हाट्सऐप पर भेजें’ दबाएँ। इससे आपके फ़ोन में व्हाट्सऐप खुलेगा।" },
+  receiptByHand: { en: "Tap Try again, or call the tenant.", kn: "‘ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ’ ಒತ್ತಿ, ಅಥವಾ ಟೆನೆಂಟ್‌ಗೆ ಕರೆ ಮಾಡಿ.", te: "‘మళ్ళీ ప్రయత్నించండి’ నొక్కండి, లేదా టెనెంట్‌కి కాల్ చేయండి.", hi: "‘फिर कोशिश करें’ दबाएँ, या टेनेंट को फ़ोन करें।" },
   autoReceiptsLabel: { en: "After every payment, give the tenant a receipt (cash too)", kn: "ಪ್ರತಿ ಪೇಮೆಂಟ್ ನಂತರ ಟೆನೆಂಟ್‌ಗೆ ರಿಸೀಟ್ ಕೊಡಿ (ಕ್ಯಾಶ್ ಕೂಡ)", te: "ప్రతి పేమెంట్ తర్వాత టెనెంట్‌కి రిసీట్ ఇవ్వండి (క్యాష్ కూడా)", hi: "हर पेमेंट के बाद टेनेंट को रिसीट दें (कैश भी)" },
   cashTitle: { en: "Cash with caretakers", kn: "ಕೇರ್‌ಟೇಕರ್‌ಗಳ ಬಳಿ ಇರುವ ಕ್ಯಾಶ್", te: "కేర్‌టేకర్‌ల దగ్గర ఉన్న క్యాష్", hi: "केयरटेकर के पास कैश" },
   cashWith: { en: "{name} has {amt} cash ({n} payments)", kn: "{name} ಬಳಿ {amt} ಕ್ಯಾಶ್ ಇದೆ ({n} ಪೇಮೆಂಟ್)", te: "{name} దగ్గర {amt} క్యాష్ ఉంది ({n} పేమెంట్‌లు)", hi: "{name} के पास {amt} कैश है ({n} पेमेंट)" },

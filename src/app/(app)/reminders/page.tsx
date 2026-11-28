@@ -2,7 +2,6 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireActor } from "@/lib/auth";
 import { fmtDate, rupees } from "@/lib/format";
-import { reminderLink } from "@/lib/wa-links";
 import { syncRentCharges, tenantBalances } from "@/lib/ledger";
 import { payTokens } from "@/lib/paylink";
 import { payLinksOn } from "@/lib/pay-mode";
@@ -83,15 +82,6 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
           <ul className="divide-y divide-line">
             {shown.map(({ t, b }) => {
               const token = tokens.get(t.id);
-              const href = reminderLink({
-                phone: t.phone,
-                tenantName: t.name,
-                amount: b.outstanding,
-                propertyName: owner.businessName ?? t.property.name,
-                since: b.oldestUnpaid,
-                payUrl: token ? `${origin}/pay/${token}` : undefined,
-                lang: asLang(t.language ?? lang),
-              });
               const sentToday = t.lastRemindedAt && Date.now() - t.lastRemindedAt.getTime() < 24 * 3600 * 1000;
               return (
                 <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
@@ -110,7 +100,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="font-semibold text-red-700">{rupees(b.outstanding)}</span>
-                    <RemindButton href={href} tenantId={t.id} again={!!sentToday} />
+                    <RemindButton tenantId={t.id} again={!!sentToday} />
                   </div>
                 </li>
               );

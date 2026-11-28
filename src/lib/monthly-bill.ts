@@ -34,7 +34,7 @@ export async function billCandidates(ownerId: string, asOf = today()) {
 }
 
 /** One message with everything owed this month (rent, electricity, charges), the total and the tenant's link. */
-export async function billMessage(ownerId: string, tenantId: string, fallbackLang: Lang): Promise<{ url: string; amount: number } | null> {
+export async function billMessage(ownerId: string, tenantId: string, fallbackLang: Lang): Promise<{ text: string; amount: number; lang: Lang } | null> {
   const asOf = today();
   const tn = await db.tenant.findFirst({
     where: { id: tenantId, ownerId },
@@ -70,5 +70,5 @@ export async function billMessage(ownerId: string, tenantId: string, fallbackLan
     amt: issued ? taggedRupees(Math.floor(issued.amountPaise / 100), issued.amountPaise % 100) : rupees(s.outstanding),
     url: token ? `${await appOrigin()}/pay/${token}` : "",
   });
-  return { url: `https://wa.me/${whatsappNumber(tn.phone)}?text=${encodeURIComponent(text)}`, amount: s.outstanding };
+  return { text, amount: s.outstanding, lang };
 }

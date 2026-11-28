@@ -143,7 +143,7 @@ Owners open **Announcements** in the portal, choose a ready announcement (water,
 
 ## Automatic reminders and tenant messages
 
-Everything Neravu tells a tenant (welcome, rent reminders, receipts, payment not found or not received, refund paid, move-out reminder, agreement changed, repair updates, announcements) goes as an **alert on their phone** (if they turned alerts on), **by email** (if they gave one) and is kept in **My PG**. **Nothing is sent to tenants on WhatsApp**, so no tenant message templates are needed in Meta. Owners switch rent reminders on in **Auto reminders**. The daily job (`vercel.json`, 09:00 IST) needs `CRON_SECRET`.
+Everything Neravu tells a tenant (welcome, rent reminders, receipts, payment not found or not received, refund paid, move-out reminder, agreement changed, repair updates, announcements) goes as an **alert on their phone** (if they turned alerts on), **by email** (if they gave one) and is kept in **My PG**. **Nothing is sent to tenants on WhatsApp**, so no tenant message templates are needed in Meta. The portal buttons (Remind, Send bill, Send welcome, Send receipt, Send move-out account) work the same way: they go by alert, email and My PG, and say who they reached. Links meant for groups or new people (Join link, referral link) open the person's own email app instead. WhatsApp buttons that remain are for one person at a time: fixers and vendors, leads, people joining, and chatting with the manager from My PG. Owners switch rent reminders on in **Auto reminders**. The daily job (`vercel.json`, 09:00 IST) needs `CRON_SECRET`.
 
 ## WhatsApp (owners, caretakers and staff)
 

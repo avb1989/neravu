@@ -6,6 +6,19 @@ import { makeShareImage, type ShareImage } from "./share-image";
 import { LANGS, isLang, type Lang } from "@/lib/i18n/core";
 import { Sheet } from "./sheet";
 
+/** Share the words through the phone's own share sheet, or copy them when there is none. */
+async function shareText(text: string) {
+  try {
+    if (typeof navigator.share === "function") {
+      await navigator.share({ text });
+      return;
+    }
+    await navigator.clipboard.writeText(text);
+  } catch {
+    /* closed the share sheet, or the phone blocked copying */
+  }
+}
+
 export type DeckCard = {
   id: string;
   kind: "in" | "out";
@@ -75,10 +88,9 @@ export function TipsDeck({ cards, text, ownerId, lang }: { cards: DeckCard[]; te
       /* not remembered, still sent */
     }
     const { image, text: plain } = c.shares[to];
-    const link = `https://wa.me/?text=${encodeURIComponent(plain)}`;
     const canFiles = typeof navigator !== "undefined" && typeof navigator.canShare === "function" && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] });
     if (!canFiles) {
-      window.open(link, "_blank", "noopener");
+      await shareText(plain);
       return;
     }
     try {
@@ -90,7 +102,7 @@ export function TipsDeck({ cards, text, ownerId, lang }: { cards: DeckCard[]; te
     } catch (e) {
       if (e instanceof DOMException && e.name === "AbortError") return; // the owner closed the share sheet
     }
-    window.open(link, "_blank", "noopener");
+    await shareText(plain);
   }
   if (!shown.length) return null;
 
