@@ -13,7 +13,7 @@ const oneLine = (s: string) => s.replace(/[\r\n\t]+/g, " · ").replace(/ {2,}/g,
  * Welcome a tenant who was just added, with their My PG link (pay, receipts, problems, move-out) and the manager's number.
  * Goes as an alert on their phone (if on), in My PG, and by email. Nothing goes on WhatsApp to tenants. Never throws.
  */
-export async function sendWelcome(ownerId: string, tenantId: string): Promise<null> {
+export async function sendWelcome(ownerId: string, tenantId: string): Promise<{ pushed: number; mailed: boolean } | null> {
   return inFlow("welcome", async () => {
   try {
     const tn = await db.tenant.findFirst({
@@ -26,8 +26,7 @@ export async function sendWelcome(ownerId: string, tenantId: string): Promise<nu
     const url = token ? `${await appOrigin()}/pay/${token}` : "";
     const pg = tn.property.name || tn.owner.businessName || tn.owner.name;
     const call = tn.owner.phone ?? "-";
-    await notifyTenant({ ownerId, tenantId, flow: "welcome", lang, url: url || undefined, body: oneLine(makeT(lang)("welAuto", { pg, url: url || "-", phone: call })), facts: [[makeT(lang)("efManager"), call === "-" ? "" : call]] });
-    return null;
+    return notifyTenant({ ownerId, tenantId, flow: "welcome", lang, url: url || undefined, body: oneLine(makeT(lang)("welAuto", { pg, url: url || "-", phone: call })), facts: [[makeT(lang)("efManager"), call === "-" ? "" : call]] });
   } catch (e) {
     console.error("Welcome message failed:", (e as Error).message);
     return null;

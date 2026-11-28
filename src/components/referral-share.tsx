@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useT } from "@/lib/i18n/client";
+import { mailtoLink } from "@/lib/mailto";
 
-/** The owner's link: share it on WhatsApp (opens their own WhatsApp) or copy it. */
+/** The owner's link: email it (opens their own email app) or copy it. */
 export function ReferralShare({ link, message }: { link: string; message: string }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
@@ -11,7 +12,7 @@ export function ReferralShare({ link, message }: { link: string; message: string
     <div className="space-y-2" data-testid="referral-share">
       <p className="break-all rounded-xl bg-brand-50 px-3 py-2 font-mono text-sm text-brand-900" data-testid="referral-link">{link}</p>
       <div className="grid grid-cols-2 gap-2">
-        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn-primary justify-center" data-testid="referral-wa">
+        <a href={mailtoLink("Neravu", message)} className="btn-primary justify-center" data-testid="referral-email">
           {t("refShareWa")}
         </a>
         <button

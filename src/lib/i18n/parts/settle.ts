@@ -31,7 +31,7 @@ export const settleMsgs = {
   setPayRefundConfirm: { en: "Save that you gave {name} {amt}? {name} is told (alert, email and My PG).", kn: "{name} ಅವರಿಗೆ {amt} ಕೊಟ್ಟಿದ್ದೀರಿ ಎಂದು ಸೇವ್ ಮಾಡಬೇಕೇ? {name} ಅವರಿಗೆ ತಿಳಿಸಲಾಗುತ್ತದೆ (ಅಲರ್ಟ್, ಇಮೇಲ್, ಮೈ ಪಿಜಿ).", te: "{name} కి {amt} ఇచ్చినట్లు సేవ్ చేయాలా? {name} కి తెలియజేస్తాం (అలర్ట్, ఇమెయిల్, మై పిజి).", hi: "क्या सेव करें कि आपने {name} को {amt} दिए? {name} को बताया जाएगा (अलर्ट, ईमेल, माई पीजी)।" },
   setRefundDone: { en: "Refund of {amt} saved", kn: "{amt} ರಿಫಂಡ್ ಸೇವ್ ಆಗಿದೆ", te: "{amt} రిఫండ్ సేవ్ అయింది", hi: "{amt} का रिफ़ंड सेव हुआ" },
   setRefundHow: { en: "Given by", kn: "ಹೇಗೆ ಕೊಟ್ಟಿದ್ದು", te: "ఎలా ఇచ్చారు", hi: "कैसे दिया" },
-  setSendWa: { en: "Send to the tenant on WhatsApp", kn: "ಟೆನೆಂಟ್‌ಗೆ ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ", te: "టెనెంట్‌కి వాట్సాప్‌లో పంపండి", hi: "टेनेंट को व्हाट्सऐप पर भेजें" },
+  setSendWa: { en: "Send to the tenant", kn: "ಟೆನೆಂಟ್‌ಗೆ ಕಳುಹಿಸಿ", te: "టెనెంట్‌కి పంపండి", hi: "टेनेंट को भेजें" },
   setWaText: { en: "{pg} move-out account for {name}: deposit {dep}, still owed {dues}. {result}", kn: "{pg} ನ {name} ಅವರ ಮೂವ್-ಔಟ್ ಲೆಕ್ಕ: ಡೆಪಾಸಿಟ್ {dep}, ಇನ್ನೂ ಬಾಕಿ {dues}. {result}", te: "{pg} లో {name} మూవ్-అవుట్ లెక్క: డిపాజిట్ {dep}, ఇంకా బాకీ {dues}. {result}", hi: "{pg} में {name} के मूव आउट का हिसाब: डिपॉज़िट {dep}, अभी बाकी {dues}। {result}" },
   setWaRefund: { en: "You get back: {amt}.", kn: "ನಿಮಗೆ ವಾಪಸ್ ಸಿಗುವುದು: {amt}.", te: "మీకు తిరిగి వచ్చేది: {amt}.", hi: "आपको वापस मिलेगा: {amt}।" },
   setWaOwes: { en: "Please pay {amt}.", kn: "ದಯವಿಟ್ಟು {amt} ಪೇಮೆಂಟ್ ಮಾಡಿ.", te: "దయచేసి {amt} పేమెంట్ చేయండి.", hi: "कृपया {amt} पेमेंट करें।" },

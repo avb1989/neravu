@@ -31,7 +31,7 @@ export const payments = {
   mode: { en: "Paid by", kn: "ಹೇಗೆ ಪೇಮೆಂಟ್ ಮಾಡಿದರು", te: "ఎలా పేమెంట్ చేశారు", hi: "पेमेंट का तरीका" },
   issuedBy: { en: "Issued by {name}. This is a computer-generated receipt.", kn: "{name} ನೀಡಿದ್ದು. ಇದು ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ತಯಾರಾದ ರಿಸೀಟ್.", te: "{name} జారీ చేశారు. ఇది కంప్యూటర్‌లో తయారైన రిసీట్.", hi: "{name} ने जारी की। यह कंप्यूटर से बनी रिसीट है।" },
   receiptPicture: { en: "Receipt image", kn: "ರಿಸೀಟ್ ಇಮೇಜ್", te: "రిసీట్ ఇమేజ్", hi: "रिसीट की फ़ोटो" },
-  shareReceipt: { en: "Send on WhatsApp", kn: "ವಾಟ್ಸಾಪ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ", te: "వాట్సాప్‌లో పంపండి", hi: "व्हाट्सऐप पर भेजें" },
+  shareReceipt: { en: "Send receipt", kn: "ರಿಸೀಟ್ ಕಳುಹಿಸಿ", te: "రిసీట్ పంపండి", hi: "रिसीट भेजें" },
   receiptMsg: { en: "Hi {name}, we received your payment of {amt} on {date} ({mode}). Receipt no. {no}. Thank you. – {pg}", kn: "ನಮಸ್ಕಾರ {name}, ನಿಮ್ಮ {amt} ಪೇಮೆಂಟ್ {date} ರಂದು ಬಂದಿದೆ ({mode}). ರಿಸೀಟ್ ನಂಬರ್ {no}. ಧನ್ಯವಾದಗಳು. – {pg}", te: "నమస్కారం {name}, మీ {amt} పేమెంట్ {date} న అందింది ({mode}). రిసీట్ నంబర్ {no}. ధన్యవాదాలు. – {pg}", hi: "नमस्ते {name}, आपका {amt} का पेमेंट {date} को मिल गया ({mode})। रिसीट नंबर {no}। धन्यवाद। – {pg}" },
   // reminders page
   remindTitle: { en: "Remind overdue", kn: "ಬಾಕಿ ಇರುವವರಿಗೆ ನೆನಪಿಸಿ", te: "బాకీ ఉన్నవారికి గుర్తు చేయండి", hi: "बाकी वालों को याद दिलाएँ" },

@@ -1,32 +1,17 @@
 "use client";
 
-import { useTransition } from "react";
-import { markReminded } from "@/app/actions/reminders";
 import { skipTask } from "@/app/actions/tasks";
 import type { ReactNode } from "react";
 import { useT } from "@/lib/i18n/client";
 import { ActionForm } from "@/components/action-form";
 import { SheetButton } from "@/components/sheet";
 import { SKIP_REASONS } from "@/lib/tasks-rules";
-import { WhatsAppIcon } from "@/components/icons";
+import { SendRemindButton } from "@/components/send-to-tenant";
 
-/** Open WhatsApp with the reminder written, and note the time the reminder was sent. */
-export function RemindNow({ tenantId, href, big = false }: { tenantId: string; href: string; big?: boolean }) {
+/** Send the tenant a rent reminder now (alert on their phone, email, My PG), and note the time it was sent. */
+export function RemindNow({ tenantId, big = false }: { tenantId: string; big?: boolean }) {
   const t = useT();
-  const [, start] = useTransition();
-  return (
-    <button
-      type="button"
-      className={big ? "btn-wa" : "btn-wa btn-sm"}
-      data-testid="task-remind"
-      onClick={() => {
-        window.open(href, "_blank", "noopener");
-        start(() => markReminded(tenantId));
-      }}
-    >
-      <WhatsAppIcon className="h-4 w-4" /> {t("tkRemindNow")}
-    </button>
-  );
+  return <SendRemindButton tenantId={tenantId} label={t("tkRemindNow")} className={big ? "btn-primary" : "btn-primary btn-sm"} />;
 }
 
 /** The reasons form for "I can't do this today": a reason is required. */

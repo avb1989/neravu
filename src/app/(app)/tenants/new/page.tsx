@@ -20,7 +20,7 @@ import { pickRooms } from "@/lib/rooms";
 import { Card, EmptyState, Field, PageHeader } from "@/components/ui";
 import { createTenant } from "@/app/actions/tenants";
 import { CopyButton } from "@/components/copy-button";
-import { WhatsAppIcon } from "@/components/icons";
+import { mailtoLink } from "@/lib/mailto";
 import { qrDataUrl } from "@/lib/qr";
 import { AgreementView } from "@/components/agreement-view";
 import { DraftKeeper } from "@/components/draft-keeper";
@@ -164,13 +164,7 @@ export default async function NewTenantPage({
                         {joinUrl}
                       </p>
                       <div className="flex flex-wrap gap-2">
-                        <a
-                          className="btn-wa"
-                          target="_blank"
-                          rel="noreferrer"
-                          href={`https://wa.me/?text=${encodeURIComponent(t("selfFillShare", { pg: pick.name, url: joinUrl }))}`}
-                        >
-                          <WhatsAppIcon className="h-4 w-4" />{" "}
+                        <a className="btn-secondary" href={mailtoLink(pick.name, t("selfFillShare", { pg: pick.name, url: joinUrl }))}>
                           {t("selfFillSend")}
                         </a>
                         <CopyButton text={joinUrl} />
@@ -212,13 +206,7 @@ export default async function NewTenantPage({
                             {stayUrl}
                           </p>
                           <div className="flex flex-wrap gap-2">
-                            <a
-                              className="btn-wa"
-                              target="_blank"
-                              rel="noreferrer"
-                              href={`https://wa.me/?text=${encodeURIComponent(t("selfFillStayShare", { pg: pick.name, url: stayUrl }))}`}
-                            >
-                              <WhatsAppIcon className="h-4 w-4" />{" "}
+                            <a className="btn-secondary" href={mailtoLink(pick.name, t("selfFillStayShare", { pg: pick.name, url: stayUrl }))}>
                               {t("selfFillSend")}
                             </a>
                             <CopyButton text={stayUrl} />

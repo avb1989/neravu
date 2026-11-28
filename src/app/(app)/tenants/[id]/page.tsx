@@ -25,7 +25,6 @@ import {
 } from "@/lib/format";
 import { cookies } from "next/headers";
 import { MomentOnce } from "@/components/logo-moment";
-import { reminderLink, welcomeLink, receiptLink } from "@/lib/wa-links";
 import { syncRentCharges } from "@/lib/ledger";
 import { openChargeStates } from "@/lib/charge-pay";
 import { chargeLabel } from "@/lib/charge-pay-db";
@@ -57,7 +56,7 @@ import {
   updateTenant,
 } from "@/app/actions/tenants";
 import { deletePayment } from "@/app/actions/payments";
-import { WhatsAppIcon } from "@/components/icons";
+import { SendReceiptButton, SendRemindButton, SendWelcomeButton } from "@/components/send-to-tenant";
 
 // Reading an ID photo can take a few seconds.
 export const maxDuration = 60;
@@ -95,27 +94,6 @@ export default async function TenantPage({
   // Every tenant has a My PG link (receipts, complaints, notice), even without online payment.
   const tokens = await payTokens(owner.id, [t.id]);
   const payUrl = tokens.get(t.id) ? `${await appOrigin()}/pay/${tokens.get(t.id)}` : undefined;
-  const welcomeUrl = welcomeLink({
-    phone: t.phone,
-    tenantName: t.name,
-    propertyName: owner.businessName ?? t.property.name,
-    ownerPhone: owner.phone,
-    rules: owner.houseRules,
-    payUrl,
-    lang: asLang(t.language ?? lang),
-  });
-  const rcpt = (r: { id: string | number; amount: number; date: Date; method?: string }) =>
-    receiptLink({
-      phone: t.phone,
-      tenantName: t.name,
-      amount: r.amount,
-      propertyName: owner.businessName ?? t.property.name,
-      paidOn: r.date,
-      method: r.method ?? "OTHER",
-      no: Number(r.id),
-      outstanding: s.outstanding,
-      lang: asLang(t.language ?? lang),
-    });
   const asOf = today();
   const s = summarizeLedger(t.charges, t.payments, asOf);
   const payOptions = openChargeStates(t.charges, t.payments, asOf).map((c) => ({ id: c.id, open: c.open, label: `${c.ref} · ${chargeLabel(tr, lang, c)} · ${rupees(c.open)}` }));
@@ -171,9 +149,7 @@ export default async function TenantPage({
           <p className="text-base font-semibold text-brand-900">
             {tr("welcomeAdded", { name: t.name.split(" ")[0] })}
           </p>
-          <a className="btn-wa" target="_blank" rel="noreferrer" href={welcomeUrl}>
-            <WhatsAppIcon className="h-4 w-4" /> {tr("welcomeBtn")}
-          </a>
+          <SendWelcomeButton tenantId={t.id} className="btn-primary" />
         </div>
       )}
       <PageHeader
@@ -202,9 +178,7 @@ export default async function TenantPage({
               />
             )}
             {isOwner && t.status !== "MOVED_OUT" && !justAdded && (
-              <a className="btn-secondary" target="_blank" rel="noreferrer" href={welcomeUrl}>
-                {tr("welcomeBtn")}
-              </a>
+              <SendWelcomeButton tenantId={t.id} className="btn-secondary" />
             )}
             {isOwner && t.status !== "ACTIVE" && (
               <Link href={`/tenants/${t.id}/settlement`} className="btn-primary">
@@ -217,22 +191,7 @@ export default async function TenantPage({
             </Link>
             )}
             {s.outstanding > 0 && (
-              <a
-                className="btn-wa"
-                target="_blank"
-                rel="noreferrer"
-                href={reminderLink({
-                  phone: t.phone,
-                  tenantName: t.name,
-                  amount: s.outstanding,
-                  propertyName: owner.businessName ?? t.property.name,
-                  since: s.oldestUnpaid,
-                  payUrl,
-                  lang: asLang(t.language ?? lang),
-                })}
-              >
-                <WhatsAppIcon className="h-4 w-4" /> {tr("sendReminder")}
-              </a>
+              <SendRemindButton tenantId={t.id} label={tr("sendReminder")} className="btn-primary" />
             )}
           </>
         }
@@ -369,9 +328,7 @@ export default async function TenantPage({
                           {tr("receipt")}
                         </Link>
                         {r.amount > 0 && (
-                          <a href={rcpt(r)} target="_blank" rel="noreferrer" className="tap text-sm text-brand-600 underline">
-                            {tr("rcptSendWa")}
-                          </a>
+                          <SendReceiptButton paymentId={Number(r.id)} className="tap text-sm text-brand-600 underline" label={tr("rcptSendWa")} />
                         )}
                         {isOwner && (
                           <ActionForm
@@ -452,9 +409,7 @@ export default async function TenantPage({
                                 {tr("receipt")}
                               </Link>
                               {r.amount > 0 && (
-                                <a href={rcpt(r)} target="_blank" rel="noreferrer" className="text-xs text-brand-600 hover:underline">
-                                  {tr("rcptSendWa")}
-                                </a>
+                                <SendReceiptButton paymentId={Number(r.id)} className="text-xs text-brand-600 hover:underline" label={tr("rcptSendWa")} />
                               )}
 {isOwner && (
                               <ActionForm

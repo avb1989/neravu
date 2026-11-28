@@ -17,7 +17,7 @@ import { SheetButton } from "@/components/sheet";
 import { ScreenshotLink } from "@/components/screenshot-link";
 import { PaymentConfirm } from "@/components/payment-confirm";
 import { AppIcon, Glyph } from "@/components/icons";
-import { WhatsAppIcon } from "@/components/icons";
+import { SendBillButton, SendRemindButton } from "@/components/send-to-tenant";
 
 type Props = { ownerId: string; isOwner: boolean; staffId: string | null; autoReminders: boolean; /** Inside another card: no frame or heading of its own */ bare?: boolean };
 
@@ -193,9 +193,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
             {bills.map((b) => (
               <Row key={`bill-${b.id}`}>
                 <span className="text-base font-semibold">{t("todayBill", { name: b.name.split(" ")[0], amt: rupees(b.outstanding) })}</span>
-                <a href={`/send?k=BILL&t=${b.id}`} target="_blank" rel="noreferrer" className="btn-wa btn-sm">
-                  <WhatsAppIcon className="h-4 w-4" /> {t("todaySendBill")}
-                </a>
+                <SendBillButton tenantId={b.id} />
               </Row>
             ))}
           </Group>
@@ -203,9 +201,7 @@ export async function TodayList({ ownerId, isOwner, staffId, autoReminders, bare
             {remindOnly.map((r) => (
               <Row key={`rem-${r.tenantId}`}>
                 <span className="text-base font-semibold">{t("todayRemind", { name: r.tenant.name.split(" ")[0], amt: rupees(r.amount), n: r.daysLate })}</span>
-                <a href={`/send?k=REMIND&t=${r.tenantId}`} target="_blank" rel="noreferrer" className="btn-wa btn-sm">
-                  <WhatsAppIcon className="h-4 w-4" /> {t("remind")}
-                </a>
+                <SendRemindButton tenantId={r.tenantId} />
               </Row>
             ))}
           </Group>

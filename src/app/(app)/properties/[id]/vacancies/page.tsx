@@ -11,7 +11,6 @@ import { appOrigin } from "@/lib/url";
 import { CopyButton } from "@/components/copy-button";
 import { PrintButton } from "@/components/print-button";
 import { Card, PageHeader } from "@/components/ui";
-import { WhatsAppIcon } from "@/components/icons";
 
 export const metadata = { title: "Share empty beds" };
 
@@ -61,9 +60,6 @@ export default async function VacanciesPage({ params, searchParams }: { params: 
               {text}
             </pre>
             <div className="mt-3 flex flex-wrap gap-2">
-              <a className="btn-wa" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(text)}`}>
-                <WhatsAppIcon className="h-4 w-4" /> {t("vacSendWa")}
-              </a>
               <CopyButton text={text} />
               <PrintButton />
             </div>

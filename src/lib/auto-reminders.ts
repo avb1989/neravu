@@ -84,6 +84,23 @@ export async function ladder(owner: OwnerRow, asOf = today()) {
   return { items: items.map((i) => ({ ...i, tenant: byId.get(i.tenantId)! })), calls };
 }
 
+/** One rent reminder to one tenant, in their language: an alert on their phone, in My PG, and by email. Used by the daily job and by the Remind buttons. */
+export async function rentAlert(owner: OwnerRow, t: { id: string; language: string | null }, item: { kind: "DUE_SOON" | "OVERDUE"; amount: number; daysLate: number }, url?: string) {
+  const lang = asLang(t.language ?? owner.language);
+  const tr = makeT(lang);
+  const pg = owner.businessName ?? owner.name;
+  return notifyTenant({
+    ownerId: owner.id,
+    tenantId: t.id,
+    flow: "rent-reminder",
+    lang,
+    body: tr(item.kind === "DUE_SOON" ? "ntRentSoon" : "ntRentLate", { amt: rupees(item.amount), pg }),
+    url,
+    emailLead: tr(item.kind === "DUE_SOON" ? "ntRentSoonMail" : "ntRentLateMail", { amt: rupees(item.amount), pg }),
+    facts: [[tr("efAmount"), rupees(item.amount)], ...(item.kind === "OVERDUE" ? ([[tr("efDaysLate"), String(item.daysLate)]] as [string, string][]) : []), [tr("efPayTo"), owner.paymentMode === "UPI" ? (owner.upiId ?? "") : ""], [tr("efManager"), owner.phone ?? ""]],
+  });
+}
+
 export type RunSummary = { planned: number; sent: number; failed: number; stopped?: string };
 
 /** Send today's reminders for one owner and log every attempt: an alert on the tenant's phone, in My PG, and by email. Nothing goes on WhatsApp to tenants. */
@@ -95,16 +112,12 @@ export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
   const plan = (await buildPlan(owner)).slice(0, MAX_PER_OWNER);
   const tokens = payLinksOn(owner) ? await payTokens(owner.id, plan.map((p) => p.tenantId)) : new Map<string, string>();
   const origin = tokens.size ? await appOrigin() : "";
-  const pg = owner.businessName ?? owner.name;
   let sent = 0;
   let failed = 0;
   for (const item of plan) {
     const t = item.tenant;
     const token = tokens.get(t.id);
-    const lang = asLang(t.language ?? owner.language);
-    const alert = await notifyTenant({ ownerId: owner.id, tenantId: t.id, flow: "rent-reminder", lang, body: makeT(lang)(item.kind === "DUE_SOON" ? "ntRentSoon" : "ntRentLate", { amt: rupees(item.amount), pg }), url: token ? `${origin}/pay/${token}#pay` : undefined,
-      emailLead: makeT(lang)(item.kind === "DUE_SOON" ? "ntRentSoonMail" : "ntRentLateMail", { amt: rupees(item.amount), pg }),
-      facts: [[makeT(lang)("efAmount"), rupees(item.amount)], ...(item.kind === "OVERDUE" ? ([[makeT(lang)("efDaysLate"), String(item.daysLate)]] as [string, string][]) : []), [makeT(lang)("efPayTo"), owner.paymentMode === "UPI" ? (owner.upiId ?? "") : ""], [makeT(lang)("efManager"), owner.phone ?? ""]] });
+    const alert = await rentAlert(owner, t, item, token ? `${origin}/pay/${token}#pay` : undefined);
     const reached = alert.pushed > 0 || alert.mailed;
     await db.reminderLog.create({
       data: { ownerId: owner.id, tenantId: t.id, kind: item.kind, status: reached ? "SENT" : "FAILED", amount: item.amount, detail: reached ? null : "Not reached: no email on file and alerts are off (it is in My PG)" },

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { fmtDate, rupees } from "@/lib/format";
-import { reminderLink } from "@/lib/wa-links";
 import { tenantBalances } from "@/lib/ledger";
 import { payTokens } from "@/lib/paylink";
 import { payLinksOn } from "@/lib/pay-mode";
@@ -71,10 +70,9 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
       const tn = tenants.find((y) => y.id === x.ref);
       const b = balances.get(x.ref ?? "");
       if (!tn || !b) return null;
-      const link = reminderLink({ phone: tn.phone, tenantName: tn.name, amount: b.outstanding, propertyName: owner.businessName ?? tn.property.name, since: b.oldestUnpaid, lang: asLang(tn.language ?? lang), payUrl: tokens.get(tn.id) ? `${origin}/pay/${tokens.get(tn.id)}` : undefined });
       return (
         <div className="flex flex-wrap items-center gap-2">
-          <RemindNow tenantId={tn.id} href={link} big={big} />
+          <RemindNow tenantId={tn.id} big={big} />
           {compact ? (
             <TaskMore id={x.id} title={title(x)}>
               <p className="mb-2 text-sm text-muted">{t("tkPaidHint")}</p>
