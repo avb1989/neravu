@@ -18,6 +18,8 @@ export function chargeStates<C extends ChargeLike>(charges: C[], payments: PayLi
     if (p.chargeId) direct.set(p.chargeId, (direct.get(p.chargeId) ?? 0) + p.amount);
     else legacy += p.amount;
   }
+  // Money paid beyond a charge's own amount is not lost: it goes to the oldest charges still open (like a payment not tied to a charge).
+  for (const c of due) legacy += Math.max(0, (direct.get(c.id) ?? 0) - c.amount);
   const out: ChargeState<C>[] = [];
   for (const c of due) {
     const d = Math.min(c.amount, direct.get(c.id) ?? 0);

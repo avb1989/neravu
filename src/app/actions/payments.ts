@@ -11,7 +11,7 @@ import { parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
 import { PAYMENT_METHODS, fmtDate, rupees } from "@/lib/format";
 import { tellTenant } from "@/lib/tell-tenant";
-import { openChargesOfTenant, tenantChargeStates } from "@/lib/charge-pay-db";
+import { openChargesOfTenant } from "@/lib/charge-pay-db";
 import { getT } from "@/lib/i18n/server";
 import type { FormState } from "@/components/action-form";
 
@@ -28,9 +28,7 @@ export async function recordPayment(_: FormState, fd: FormData): Promise<FormSta
   const tenantId = charge.tenantId;
   const amount = int(fd, "amount");
   if (!amount || amount <= 0) return { error: tr("errAmountReceived") };
-  const states = await tenantChargeStates(tenantId, { sync: { ownerId: owner.id } });
-  const open = states.find((c) => c.id === charge.id)?.open ?? 0;
-  if (amount > open) return { error: tr("errMoreThanDue", { amt: rupees(open) }) };
+  // Any amount is accepted: less than the due leaves the rest due, more pays it off and the extra goes to the tenant's other dues, then stays as advance.
   const method = str(fd, "method");
   if (!PAYMENT_METHODS.includes(method as never)) return { error: tr("errPickMethod") };
   const paidOn = parseDateInput(str(fd, "paidOn")) ?? today();
