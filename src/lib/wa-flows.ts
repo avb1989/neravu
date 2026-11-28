@@ -232,7 +232,7 @@ export const WA_FLOWS: WaFlow[] = [
     scenario: "The owner or a caretaker sends a photo (a bill, or proof of a job), or types a short message like \"groceries 1500\", to the Neravu number.",
     trigger: "A photo or message from a known owner or caretaker number.",
     when: "Straight away.",
-    who: "The sender: asks what it is, the amount and the expense category (understood from the words, even with spelling mistakes, plurals or Kannada, Telugu and Hindi words), lets them change the category from a list, asks which PG it is for (a list, the one used last on top) when the owner has more than one (for a photo, before anything else; for a typed expense, after Yes), and confirms what was saved, with buttons.",
+    who: "The sender: asks what it is, the amount and the expense category (understood from the words, even with spelling mistakes, plurals or Kannada, Telugu and Hindi words), lets them change the category from a list, asks which PG it is for (a list, the one used last on top, and \"All properties\" as the last row for a shared expense) when the owner has more than one (for a photo, before anything else; for a typed expense, after Yes), and confirms what was saved, with buttons.",
     off: "No.",
     sample: "Add ₹1,500 to expenses? Category: Groceries [Yes] [Change category] [No] / Which PG is this for? [list] / ✅ Added ₹1,500 (Groceries) to Sunrise PG.",
     sources: ["src/lib/wa-bills.ts", "src/lib/wa-care.ts", "src/lib/wa-property.ts"],
@@ -264,6 +264,7 @@ export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/wa-staff.ts", "src/lib/
 
 /** Newest first. Add a line whenever a WhatsApp message is added, changed or removed. */
 export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"; text: string }[] = [
+  { date: "2026-11-29", change: "changed", text: "Which PG? now ends with an \"All properties\" row, for an expense that belongs to every PG. It is saved with no PG, which the portal shows as \"All or general\" and the reports share out by beds." },
   { date: "2026-11-28", change: "changed", text: "Which PG? now comes first for any photo (a bill, work proof, a problem, equipment) when the owner has more than one PG: Neravu asks before it reads the photo, then matches services and checklists of that PG only. A typed expense like \"groceries 1500\" still asks after Yes." },
   { date: "2026-11-27", change: "added", text: "Which PG? When an owner has more than one PG, a bill or an expense, or a problem, sent on WhatsApp now asks \"Which PG is this for?\" (a list; the PG that person used last is on top) after they tap Yes, and the reply says which PG it went to. With one PG nothing is asked. Before, these were saved with no PG." },
   { date: "2026-11-27", change: "removed", text: "Nothing is sent to tenants on WhatsApp any more: welcome, rent reminders, receipts, payment not found or not received, refund paid, move-out reminder, agreement changed, repair updates and announcements. Tenants get these as an alert on their phone (if they turned alerts on), by email (if they gave one) and in My PG. A tenant who writes to the Neravu number still gets the short reply that points to My PG. Owners and caretakers are unchanged." },

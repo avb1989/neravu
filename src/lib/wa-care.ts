@@ -10,7 +10,7 @@ import { readCare, type CareContext } from "./care-ai";
 import { categoryChoices, chooseCategory } from "./expense-category";
 import { isQuickExpense } from "./wa-quick";
 import { scanEnabled } from "./receipt-ai";
-import { askProperty, propertyAt, propertyChoices } from "./wa-property";
+import { ALL_PG, askProperty, propertyAt, propertyChoices } from "./wa-property";
 import { attachBill, billCandidates, saveCare, tickItems, type Actor, type PhotoIn, type Saved, type SaveInput } from "./care";
 import { amountIn, careOptions, clock, guessCare, jobsToMention, type CareGuess, type CareRead } from "./care-rules";
 import { careTemplates, sendButtons, sendImage, sendList, sendTemplate, sendText, uploadMedia, type SendResult } from "./whatsapp";
@@ -29,7 +29,7 @@ type T = ReturnType<typeof makeT>;
 /** The PG's services, checklists and equipment, for the reader to match against. */
 export async function careContext(ownerId: string, propertyId?: string | null): Promise<CareContext> {
   // With a PG chosen, only that PG's things (and the ones that belong to no PG in particular) are offered.
-  const here = propertyId ? { OR: [{ propertyId }, { propertyId: null }] } : {};
+  const here = propertyId && propertyId !== ALL_PG ? { OR: [{ propertyId }, { propertyId: null }] } : {};
   const [things, checklists] = await Promise.all([
     db.recurringJob.findMany({
       where: { ownerId, active: true, ...here },
@@ -371,7 +371,7 @@ async function onPropertyPick(m: Inbound, s: Sender, t: T, id: string, i: number
     return true;
   }
   const d = p.data as unknown as Pending;
-  const prop = await propertyAt(s.ownerId, d.propOptions, i);
+  const prop = await propertyAt(s.ownerId, d.propOptions, i, t);
   if (!prop) return say(m.from, t("wcGone"));
   return finish(m.from, s, t, id, { ...d, propertyId: prop.id, propertyName: prop.name });
 }
@@ -442,7 +442,7 @@ async function finish(to: string, s: Sender, t: T, id: string, d: Pending): Prom
   if (g.kind === "HOUSEKEEPING") Object.assign(input, { checklistId: g.checklistId });
   if (g.kind === "EQUIPMENT") Object.assign(input, { assetId: g.assetId, assetField: g.field, assetDate: parseDateInput(g.date) });
   if (g.kind === "PROBLEM") Object.assign(input, { title: g.title });
-  if (d.propertyId) input.propertyId = d.propertyId;
+  if (d.propertyId && d.propertyId !== ALL_PG) input.propertyId = d.propertyId;
   if (g.kind === "EXPENSE") Object.assign(input, { amount: g.amount, isBill: g.isBill, category: d.category ?? r?.category ?? null, title: d.read?.what ?? r?.vendor ?? null });
   let saved: Awaited<ReturnType<typeof saveCare>>;
   try {

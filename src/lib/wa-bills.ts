@@ -16,7 +16,7 @@ import { handleTenantInbound, tenantsByPhone } from "./wa-tenant";
 import { findDuplicate } from "./duplicates";
 import { SIMILAR_BITS, hamming, normalizeBill } from "./image-hash";
 import { inFlow } from "./wa-flow-context";
-import { askProperty, propertyAt, propertyChoices } from "./wa-property";
+import { ALL_PG, askProperty, propertyAt, propertyChoices } from "./wa-property";
 
 const KEEP_DAYS = 7;
 
@@ -191,7 +191,7 @@ async function pickPhotoProperty(m: Inbound, sender: Sender, t: ReturnType<typeo
   const p = await db.pendingCare.findFirst({ where: { id, ownerId: sender.ownerId, waFrom: m.from }, select: { id: true, status: true, data: true, mime: true, image: true, at: true } });
   if (!p || p.status !== "PROP" || !p.image || !p.mime) return void (await sendText(m.from, t("wcGone")));
   const d = p.data as unknown as { caption?: string | null; sha256?: string; phash?: string; propOptions?: string[] };
-  const prop = await propertyAt(sender.ownerId, d.propOptions, i);
+  const prop = await propertyAt(sender.ownerId, d.propOptions, i, t);
   if (!prop) return void (await sendText(m.from, t("wcGone")));
   // Claim it first so a double tap cannot read the same photo twice.
   const claimed = await db.pendingCare.updateMany({ where: { id, status: "PROP" }, data: { status: "DONE", image: null } });
@@ -273,6 +273,8 @@ async function onAnswer(from: string, sender: Sender, t: ReturnType<typeof makeT
   const props = await db.property.findMany({ where: { ownerId: sender.ownerId }, select: { id: true, name: true }, orderBy: { name: "asc" } });
   if (props.length <= 1) return addBill(from, sender, t, pending, props[0]?.id ?? null, null);
   const chosen = (pending.data as unknown as { propertyId?: string }).propertyId;
+  // "All properties" was chosen: the expense is shared, so it is saved with no PG.
+  if (chosen === ALL_PG) return addBill(from, sender, t, pending, null, t("wpAllName"));
   const known = chosen ? props.find((p) => p.id === chosen) : undefined;
   if (known) return addBill(from, sender, t, pending, known.id, known.name);
   const { list, last } = await propertyChoices(sender.ownerId, sender.staffId);
@@ -286,10 +288,10 @@ async function pickBillProperty(from: string, sender: Sender, t: ReturnType<type
   const pending = await db.pendingExpense.findFirst({ where: { id: pendingId, waFrom: from, ownerId: sender.ownerId } });
   if (!pending) return void (await sendText(from, t("waBillNoPending")));
   if (pending.status !== "PENDING") return void (await sendText(from, t("waBillAlready")));
-  const prop = await propertyAt(sender.ownerId, (pending.data as unknown as { propOptions?: string[] }).propOptions, i);
+  const prop = await propertyAt(sender.ownerId, (pending.data as unknown as { propOptions?: string[] }).propOptions, i, t);
   if (!prop) return void (await sendText(from, t("waBillNoPending")));
   await db.pendingExpense.update({ where: { id: pending.id }, data: { data: { ...(pending.data as object), propertyId: prop.id } as unknown as Prisma.InputJsonValue } });
-  return addBill(from, sender, t, pending, prop.id, prop.name);
+  return addBill(from, sender, t, pending, prop.id === ALL_PG ? null : prop.id, prop.name);
 }
 
 /** Save the expense for a bill the person said Yes to. `propertyId` is the PG it belongs to (null when the owner has no PG yet). */
