@@ -47,4 +47,6 @@ export const wabot = {
   cashNone: { en: "No cash is waiting with caretakers.", kn: "ಕೇರ್‌ಟೇಕರ್‌ಗಳ ಬಳಿ ಯಾವ ಕ್ಯಾಶ್ ಕೂಡ ಬಾಕಿ ಇಲ್ಲ.", te: "కేర్‌టేకర్‌ల దగ్గర ఏ క్యాష్ కూడా లేదు.", hi: "केयरटेकर के पास कोई कैश नहीं है।" },
   cashBanner: { en: "Your caretakers hold {amt} cash. Tap to check.", kn: "ನಿಮ್ಮ ಕೇರ್‌ಟೇಕರ್‌ಗಳ ಬಳಿ {amt} ಕ್ಯಾಶ್ ಇದೆ. ನೋಡಲು ಒತ್ತಿ.", te: "మీ కేర్‌టేకర్‌ల దగ్గర {amt} క్యాష్ ఉంది. చూడటానికి నొక్కండి.", hi: "आपके केयरटेकर के पास {amt} कैश है। देखने के लिए दबाएँ।" },
   cashMine: { en: "You collected {amt} in cash. Please give it to the owner.", kn: "ನೀವು {amt} ಕ್ಯಾಶ್ ಸಂಗ್ರಹಿಸಿದ್ದೀರಿ. ದಯವಿಟ್ಟು ಮಾಲೀಕರಿಗೆ ಕೊಡಿ.", te: "మీరు {amt} క్యాష్ వసూలు చేశారు. దయచేసి యజమానికి ఇవ్వండి.", hi: "आपने {amt} कैश लिया है। कृपया मालिक को दें।" },
+  wpAllName: { en: "All properties", kn: "ಎಲ್ಲಾ ಪ್ರಾಪರ್ಟಿಗಳು", te: "అన్ని ప్రాపర్టీలు", hi: "सभी प्रॉपर्टी" },
+  wpAllDesc: { en: "Shared by every PG", kn: "ಎಲ್ಲಾ PG ಗಳು ಹಂಚಿಕೊಳ್ಳುತ್ತವೆ", te: "అన్ని PG లు పంచుకుంటాయి", hi: "सभी PG में बँटेगा" },
 } satisfies Part;
