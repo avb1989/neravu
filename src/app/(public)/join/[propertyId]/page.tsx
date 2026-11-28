@@ -109,8 +109,8 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
         <Field label={t("occupation")}>
           <input name="occupation" className="input" maxLength={80} />
         </Field>
-        <Field label={t("email")}>
-          <input name="email" type="email" className="input" maxLength={120} autoComplete="email" />
+        <Field label={t("email")} hint={t("joinEmailHint")}>
+          <input name="email" type="email" className="input" required maxLength={120} autoComplete="email" inputMode="email" data-testid="join-email" />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("emergencyName")}>
