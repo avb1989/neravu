@@ -15,7 +15,7 @@ export type JoinInput = {
 export type JoinClean = {
   name: string;
   phone: string;
-  email: string | null;
+  email: string;
   occupation: string | null;
   gender: string | null;
   idType: string | null;
@@ -36,13 +36,15 @@ export function phoneKey(phone: string): string {
 /** Validate a public Join form. Errors are message keys so the caller can translate them. */
 export function cleanJoin(
   i: JoinInput,
-): { error: "errJoinName" | "errJoinPhone" | "errJoinEmail" | "errJoinGender" } | { value: Omit<JoinClean, "idType" | "idNumber"> } {
+): { error: "errJoinName" | "errJoinPhone" | "errJoinEmailNeeded" | "errJoinEmail" | "errJoinGender" } | { value: Omit<JoinClean, "idType" | "idNumber"> } {
   const name = i.name.trim().slice(0, 80);
   if (name.length < 2) return { error: "errJoinName" };
   const phone = i.phone.trim().slice(0, 20);
   if (!/^[0-9+\-\s()]{10,20}$/.test(phone) || phoneKey(phone).length < 10) return { error: "errJoinPhone" };
   const email = i.email.trim().slice(0, 120);
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "errJoinEmail" };
+  // The email is required: receipts, rent reminders and notices reach the tenant there.
+  if (!email) return { error: "errJoinEmailNeeded" };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "errJoinEmail" };
   const gender = ["MALE", "FEMALE"].includes(i.gender ?? "") ? i.gender! : null;
   if (!gender) return { error: "errJoinGender" };
   const emergencyPhone = i.emergencyPhone.trim().slice(0, 20);
@@ -50,7 +52,7 @@ export function cleanJoin(
     value: {
       name,
       phone,
-      email: email || null,
+      email,
       occupation: i.occupation.trim().slice(0, 80) || null,
       gender,
       emergencyName: i.emergencyName.trim().slice(0, 80) || null,
