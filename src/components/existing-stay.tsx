@@ -4,9 +4,12 @@ import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { SheetButton } from "@/components/sheet";
 import { bedLayout } from "@/lib/bed-layout";
+import { rupees } from "@/lib/format";
 
 export type StayBed = { id: string; label: string; state: "free" | "taken" };
-export type StayRoom = { number: string; beds: StayBed[] };
+export type StayRoom = { number: string; rent: number; beds: StayBed[] };
+/** What the PG asks on joining, from its register: the advance, and the part of it that is given back. */
+export type StayTerms = { advance: number | null; refundable: number | null };
 
 /**
  * On the link for people who already live here: which bed, since when, and the rent and deposit they pay. The bed is chosen in a drawing of the room seen
@@ -17,10 +20,12 @@ export function ExistingStay({
   rooms,
   today,
   pgName,
+  terms,
 }: {
   rooms: StayRoom[];
   today: string;
   pgName: string;
+  terms: StayTerms;
 }) {
   const t = useT();
   const [room, setRoom] = useState("");
@@ -229,28 +234,17 @@ export function ExistingStay({
           data-testid="stay-since"
         />
       </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="block">
-          <span className="label">{t("joinRentLabel")}</span>
-          <input
-            className="input"
-            name="claimedRent"
-            inputMode="numeric"
-            required
-            data-testid="stay-rent"
-            autoComplete="off"
-          />
-        </label>
-        <label className="block">
-          <span className="label">{t("joinDepositLabel")}</span>
-          <input
-            className="input"
-            name="claimedDeposit"
-            inputMode="numeric"
-            data-testid="stay-deposit"
-            autoComplete="off"
-          />
-        </label>
+      {/* The rent and the deposit come from the PG's own register (the room's rent, and the PG's advance): shown, never typed. */}
+      <div className="space-y-1 rounded-lg bg-white px-3 py-2 text-sm" data-testid="stay-fixed">
+        <p className="font-semibold text-brand-900" data-testid="stay-fixed-rent">
+          {current ? t("joinFixedRent", { amt: rupees(current.rent) }) : t("joinFixedPick")}
+        </p>
+        {terms.advance != null && (
+          <p className="text-brand-900" data-testid="stay-fixed-deposit">
+            {terms.refundable != null ? t("joinFixedDeposit", { adv: rupees(terms.advance), ref: rupees(terms.refundable) }) : t("joinFixedAdvance", { adv: rupees(terms.advance) })}
+          </p>
+        )}
+        <p className="text-xs text-muted">{t("joinFixedNote")}</p>
       </div>
       <p
         className="text-sm font-medium text-marigold-700"

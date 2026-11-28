@@ -73,3 +73,23 @@ describe("rooms from an Excel file", () => {
     expect(readRoomsExcel(book({ S: rows }))).toEqual({ error: "tooMany" });
   });
 });
+
+describe("what the file says about the PG itself", () => {
+  const rooms = [["Room", "Floor", "Beds", "Rent per bed"], ["101", "1", 6, 5500]];
+  it("reads the advance, the refundable part and the area from label and value rows", () => {
+    const r = ok(readRoomsExcel(book({ Rooms: rooms, Details: [["Elite Gents PG"], ["Area", "JP Nagar"], ["Advance (₹)", 4000], ["Refundable part of the advance (₹)", 2000]] })));
+    expect(r.facts).toEqual({ advance: 4000, refundable: 2000, area: "JP Nagar" });
+  });
+  it("understands security deposit and amounts typed with commas", () => {
+    const r = ok(readRoomsExcel(book({ Rooms: rooms, Info: [["Security deposit", "₹5,000"], ["Refundable deposit", "2,500"]] })));
+    expect(r.facts).toMatchObject({ advance: 5000, refundable: 2500 });
+  });
+  it("leaves them empty when the file does not have them", () => {
+    expect(ok(readRoomsExcel(book({ Rooms: rooms }))).facts).toEqual({ advance: null, refundable: null, area: null });
+  });
+  it("does not mistake the rooms table for facts", () => {
+    const r = ok(readRoomsExcel(book({ Rooms: [["Room", "Beds", "Rent", "Deposit"], ["101", 2, 8000, 3000], ["102", 3, 7000, 3000]] })));
+    expect(r.facts.area).toBeNull();
+    expect(r.rows).toHaveLength(2);
+  });
+});

@@ -1,8 +1,11 @@
 import * as XLSX from "xlsx";
 import { MAX_BULK, type RoomDraft } from "./room-gen";
 
-/** Rooms read from an Excel (or CSV) file: Room, Floor, Beds, Rent per bed, and optionally Gender. */
-export type RoomsExcel = { rows: RoomDraft[]; gender: "MALE" | "FEMALE" | null; sheet: string };
+/** What the file says about the PG itself (not a room): what a tenant pays on joining, and the area. Any can be missing. */
+export type PgFacts = { advance: number | null; refundable: number | null; area: string | null };
+
+/** Rooms read from an Excel (or CSV) file: Room, Floor, Beds, Rent per bed, and optionally Gender; plus the PG's advance, refundable part and area when the file has them. */
+export type RoomsExcel = { rows: RoomDraft[]; gender: "MALE" | "FEMALE" | null; sheet: string; facts: PgFacts };
 export type RoomsExcelError = "unreadable" | "noHeader" | "empty" | "tooMany";
 
 const ROOM = /^(room|rooms|room\s*(no|no\.|number|name)|number|flat|unit)$/i;
@@ -24,6 +27,32 @@ const genderOf = (s: string): "MALE" | "FEMALE" | null => {
 };
 
 /**
+ * The PG's own facts: rows of "label, value" anywhere in the file, such as "Advance (₹)  4000", "Refundable part of the advance (₹)  2000" and
+ * "Area  JP Nagar". The Details sheet of the files made from the owner's notebook has them.
+ */
+export function readPgFacts(wb: XLSX.WorkBook): PgFacts {
+  const facts: PgFacts = { advance: null, refundable: null, area: null };
+  for (const name of wb.SheetNames.slice(0, 8)) {
+    const raw = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, raw: true, defval: "" });
+    for (const r of raw) {
+      for (let c = 0; c < Math.min(r.length - 1, 3); c++) {
+        const label = clean(r[c]);
+        const value = clean(r[c + 1]);
+        if (!label || !value) continue;
+        if (/^refundable/i.test(label) || /refundable (part|deposit|amount)/i.test(label)) {
+          facts.refundable ??= toInt(value) ?? null;
+        } else if (/^(advance|security deposit|deposit)\b/i.test(label)) {
+          facts.advance ??= toInt(value) ?? null;
+        } else if (/^(area|locality)$/i.test(label)) {
+          facts.area ??= value.slice(0, 120);
+        }
+      }
+    }
+  }
+  return facts;
+}
+
+/**
  * Read the rooms from a spreadsheet. The first row that has a Room, a Beds and a Rent heading starts the table; the rows under it are the rooms.
  * A "Total" row and empty rows are skipped. A value that cannot be read becomes 0, so the preview shows it as a problem to fix.
  */
@@ -35,6 +64,7 @@ export function readRoomsExcel(buf: Buffer): RoomsExcel | { error: RoomsExcelErr
     return { error: "unreadable" };
   }
   let found = false;
+  const facts = readPgFacts(wb);
   for (const name of wb.SheetNames.slice(0, 8)) {
     const raw = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, raw: true, defval: "" });
     for (let h = 0; h < Math.min(raw.length, 15); h++) {
@@ -65,7 +95,7 @@ export function readRoomsExcel(buf: Buffer): RoomsExcel | { error: RoomsExcelErr
         }
       }
       if (!rows.length) continue;
-      return { rows, gender: genders.size === 1 ? ([...genders][0] as "MALE" | "FEMALE") : null, sheet: name };
+      return { rows, gender: genders.size === 1 ? ([...genders][0] as "MALE" | "FEMALE") : null, sheet: name, facts };
     }
   }
   return { error: found ? "empty" : "noHeader" };

@@ -134,6 +134,9 @@ model Property {
   // Where it is on Google Maps: the link the owner pasted (or made from "use my current location"), and the point when it is known
   bills        Bill[]
   // Where rent for this property is paid, when it is not the owner's main UPI ID (and, in QR mode, its own QR). Empty = use the owner's main one.
+  // What a tenant pays when joining: the advance, and the part of it that is given back when they leave. Used to fill in the forms (a tenant who already lives here sees them, and cannot change them). Empty = not set.
+  advance           Int?
+  refundableDeposit Int?
   upiId        String?
   payQr        String?
   mapUrl       String?

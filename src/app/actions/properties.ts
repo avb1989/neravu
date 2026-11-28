@@ -10,7 +10,7 @@ import { z } from "zod";
 import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
 import { MAX_BULK, validateDrafts, type RoomDraft } from "@/lib/room-gen";
-import { readRoomsExcel } from "@/lib/room-excel";
+import { readRoomsExcel, type PgFacts } from "@/lib/room-excel";
 import { parseMapInput, placeFromCoords } from "@/lib/map-link";
 import { isValidUpiId, parseUpiQr } from "@/lib/upi";
 import type { FormState } from "@/components/action-form";
@@ -53,6 +53,33 @@ export async function createProperty(_: FormState, fd: FormData): Promise<FormSt
   redirect(`/properties/${p.id}`);
 }
 
+/** The advance a tenant pays on joining and the part that is refundable, from a form. Blank = not set. The refundable part cannot be more than the advance. */
+function termsFrom(fd: FormData, tr: TFn): { advance: number | null; refundableDeposit: number | null } | { error: string } {
+  const read = (key: string): number | null | "bad" => {
+    if (str(fd, key) === "") return null;
+    const n = int(fd, key);
+    return n === null || n < 0 || n > 10_000_000 ? "bad" : n;
+  };
+  const advance = read("advance");
+  const refundable = read("refundable");
+  if (advance === "bad" || refundable === "bad") return { error: tr("errDeposit") };
+  if (advance !== null && refundable !== null && refundable > advance) return { error: tr("errRefundMore") };
+  return { advance, refundableDeposit: refundable };
+}
+
+/** Save the advance and the refundable part of a property (from its details, or from the Excel file), and the area when the property has no address yet. */
+export async function savePropertyTerms(propertyId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const { t: tr } = await getT();
+  const owner = await requireCap("rooms.manage");
+  const property = await ownedProperty(owner.id, propertyId);
+  const terms = termsFrom(fd, tr);
+  if ("error" in terms) return { error: terms.error };
+  const area = optStr(fd, "area");
+  await db.property.update({ where: { id: propertyId }, data: { ...terms, ...(area && !property.address ? { address: area.slice(0, 200) } : {}) } });
+  revalidatePath(`/properties/${propertyId}`);
+  return { ok: tr("termsSaved"), at: Date.now() };
+}
+
 export async function updateProperty(id: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t: tr } = await getT();
   const owner = await requireCap("rooms.manage");
@@ -61,9 +88,11 @@ export async function updateProperty(id: string, _: FormState, fd: FormData): Pr
   if (name.length < 2) return { error: tr("errPropertyName") };
   const place = placeFrom(fd, tr);
   if ("error" in place) return { error: place.error };
+  const terms = termsFrom(fd, tr);
+  if ("error" in terms) return { error: terms.error };
   await db.property.update({
     where: { id },
-    data: { name, address: optStr(fd, "address"), city: optStr(fd, "city"), ...place },
+    data: { name, address: optStr(fd, "address"), city: optStr(fd, "city"), ...place, ...terms },
   });
   revalidatePath(`/properties/${id}`);
   return { ok: tr("propertyUpdated"), at: Date.now() };
@@ -189,7 +218,7 @@ export async function deleteRoom(roomId: string, _: FormState): Promise<FormStat
 }
 
 /** Read the rooms from an Excel (or CSV) file the owner chose. Nothing is saved: the form shows them to check and edit first. */
-export async function readRoomsFile(propertyId: string, fd: FormData): Promise<{ rows?: RoomDraft[]; gender?: "MALE" | "FEMALE" | null; error?: string }> {
+export async function readRoomsFile(propertyId: string, fd: FormData): Promise<{ rows?: RoomDraft[]; gender?: "MALE" | "FEMALE" | null; facts?: PgFacts; error?: string }> {
   const { t } = await getT();
   const owner = await requireCap("rooms.manage");
   await ownedProperty(owner.id, propertyId);
@@ -198,7 +227,7 @@ export async function readRoomsFile(propertyId: string, fd: FormData): Promise<{
   if (f.size > 2_000_000) return { error: t("rxErrBig") };
   const got = readRoomsExcel(Buffer.from(await f.arrayBuffer()));
   if ("error" in got) return { error: got.error === "tooMany" ? t("bulkTooMany") : got.error === "noHeader" ? t("rxErrCols") : got.error === "empty" ? t("rxErrEmpty") : t("rxErrRead") };
-  return { rows: got.rows, gender: got.gender };
+  return { rows: got.rows, gender: got.gender, facts: got.facts };
 }
 
 const bulkSchema = z
@@ -231,8 +260,19 @@ export async function createRoomsBulk(propertyId: string, _: FormState, fd: Form
   if (!ok) return { error: t("bulkFix") };
   const bg = str(fd, "gender");
   const bulkGender = bg === "MALE" || bg === "FEMALE" ? bg : null;
-  await db.$transaction(
-    rows.map((r) =>
+  // What the Excel file said about the PG (advance, refundable part, area): saved with the rooms. A blank box never clears what is already saved.
+  const terms = termsFrom(fd, t);
+  if ("error" in terms) return { error: terms.error };
+  const area = optStr(fd, "area");
+  const property = await db.property.findUnique({ where: { id: propertyId }, select: { address: true } });
+  const pgData = {
+    ...(terms.advance !== null ? { advance: terms.advance } : {}),
+    ...(terms.refundableDeposit !== null ? { refundableDeposit: terms.refundableDeposit } : {}),
+    ...(area && !property?.address ? { address: area.slice(0, 200) } : {}),
+  };
+  await db.$transaction([
+    ...(Object.keys(pgData).length ? [db.property.update({ where: { id: propertyId }, data: pgData })] : []),
+    ...rows.map((r) =>
       db.room.create({
         data: {
           propertyId,
@@ -245,7 +285,7 @@ export async function createRoomsBulk(propertyId: string, _: FormState, fd: Form
         },
       }),
     ),
-  );
+  ]);
   revalidatePath(`/properties/${propertyId}`);
   return { ok: t("bulkAdded", { rooms: rows.length, beds: rows.reduce((s, r) => s + r.sharing, 0) }), at: Date.now() };
 }

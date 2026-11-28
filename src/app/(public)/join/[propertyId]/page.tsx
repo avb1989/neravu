@@ -25,7 +25,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
   const { t, lang } = await getT();
   const property = await db.property.findUnique({
     where: { id: propertyId },
-    select: { name: true, address: true, city: true, owner: { select: { name: true, businessName: true, houseRules: true, noticeDays: true } } },
+    select: { name: true, address: true, city: true, advance: true, refundableDeposit: true, owner: { select: { name: true, businessName: true, houseRules: true, noticeDays: true } } },
   });
   if (!property) notFound();
   // The link for people who already live here only works once the PG is set up (rooms, beds, rent). Each bed is shown as taken when someone is recorded in it
@@ -36,12 +36,12 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
     ready = (await propertyReady(propertyId)).ready;
     if (ready) {
       const [rooms, claims] = await Promise.all([
-        db.room.findMany({ where: { propertyId }, select: { number: true, beds: { select: { id: true, label: true, tenants: { where: { status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true } } } } } }),
+        db.room.findMany({ where: { propertyId }, select: { number: true, rent: true, beds: { select: { id: true, label: true, tenants: { where: { status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true } } } } } }),
         db.joinRequest.findMany({ where: { propertyId, status: "PENDING", existing: true, bedId: { not: null } }, select: { bedId: true } }),
       ]);
       const claimed = new Set(claims.map((c) => c.bedId));
       stayRooms = rooms
-        .map((r) => ({ number: r.number, beds: r.beds.map((b) => ({ id: b.id, label: b.label, state: b.tenants.length > 0 || claimed.has(b.id) ? ("taken" as const) : ("free" as const) })) }))
+        .map((r) => ({ number: r.number, rent: r.rent, beds: r.beds.map((b) => ({ id: b.id, label: b.label, state: b.tenants.length > 0 || claimed.has(b.id) ? ("taken" as const) : ("free" as const) })) }))
         .sort((x, y) => x.number.localeCompare(y.number, undefined, { numeric: true }));
     }
   }
@@ -94,7 +94,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
           />
         }
       >
-        {stay && <ExistingStay rooms={stayRooms} today={toDateInput(today())} pgName={property.name} />}
+        {stay && <ExistingStay rooms={stayRooms} today={toDateInput(today())} pgName={property.name} terms={{ advance: property.advance, refundable: property.refundableDeposit }} />}
         <Field label={t("fullName")}>
           <input name="name" className="input" required maxLength={80} autoComplete="name" />
         </Field>
