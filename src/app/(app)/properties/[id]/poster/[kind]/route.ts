@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
 import { appOrigin } from "@/lib/url";
-import { propertyCode } from "@/lib/ids";
+import { contentDisposition, posterFileName } from "@/lib/poster-filename";
 import { propertyReady } from "@/lib/property-ready";
 import { isPosterKind, renderPosterPdf, renderPosterPng } from "@/lib/reception-poster";
 
@@ -12,18 +12,19 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id, kind } = await params;
   const owner = await requireCap("rooms.manage");
   if (!isPosterKind(kind)) return new Response("Not found", { status: 404 });
-  const property = await db.property.findFirst({ where: { id, ownerId: owner.id }, select: { id: true, propertyNo: true, name: true } });
+  const property = await db.property.findFirst({ where: { id, ownerId: owner.id }, select: { id: true, name: true } });
   if (!property) return new Response("Not found", { status: 404 });
   // The poster for people who already live here works only once the PG is set up (rooms, beds, rent).
   if (kind === "stay" && !(await propertyReady(property.id)).ready) return new Response("Set up rooms, beds and rent first", { status: 409 });
   const link = `${await appOrigin()}/join/${property.id}${kind === "stay" ? "?stay=1" : ""}`;
   const png = new URL(req.url).searchParams.get("format") === "png";
-  const name = `reception-poster-${kind === "new" ? "new-tenant" : "existing-tenant"}-${propertyCode(property.propertyNo)}`;
+  // "current tenant qr-<PG name>-<owner name>", or "new tenant qr-..." for people moving in.
+  const fileName = posterFileName(kind, property.name, owner.name, png ? "png" : "pdf");
   const body = png ? await renderPosterPng(kind, link, property.name) : await renderPosterPdf(kind, link, property.name);
   return new Response(new Uint8Array(body), {
     headers: {
       "Content-Type": png ? "image/png" : "application/pdf",
-      "Content-Disposition": `${new URL(req.url).searchParams.get("show") ? "inline" : "attachment"}; filename="${name}.${png ? "png" : "pdf"}"`,
+      "Content-Disposition": contentDisposition(new URL(req.url).searchParams.get("show") ? "inline" : "attachment", fileName),
       "Cache-Control": "private, no-store",
     },
   });
