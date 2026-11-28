@@ -27,15 +27,17 @@ import { inFlow } from "./wa-flow-context";
 type T = ReturnType<typeof makeT>;
 
 /** The PG's services, checklists and equipment, for the reader to match against. */
-export async function careContext(ownerId: string): Promise<CareContext> {
+export async function careContext(ownerId: string, propertyId?: string | null): Promise<CareContext> {
+  // With a PG chosen, only that PG's things (and the ones that belong to no PG in particular) are offered.
+  const here = propertyId ? { OR: [{ propertyId }, { propertyId: null }] } : {};
   const [things, checklists] = await Promise.all([
     db.recurringJob.findMany({
-      where: { ownerId, active: true },
+      where: { ownerId, active: true, ...here },
       select: { id: true, title: true, vendorName: true, category: true, kind: true, location: true, everyDays: true, warrantyUntil: true, amcUntil: true },
       orderBy: { nextDue: "asc" },
       take: 40,
     }),
-    db.checklist.findMany({ where: { ownerId, active: true }, select: { id: true, title: true, items: true }, orderBy: { createdAt: "asc" }, take: 10 }),
+    db.checklist.findMany({ where: { ownerId, active: true, ...here }, select: { id: true, title: true, items: true }, orderBy: { createdAt: "asc" }, take: 10 }),
   ]);
   // Things with a regular service can be "done"; machines (with warranty / contract dates) can get new dates.
   const services = things.filter((x) => x.everyDays > 0);
@@ -166,17 +168,17 @@ async function askWhat(to: string, t: T, ownerId: string, pendingId: string) {
  * A photo from the owner or a caretaker. Returns the bill to hand to the expense flow when it is a plain
  * bill (groceries, diesel...), or null when the care flow took care of it.
  */
-export async function carePhoto(m: Inbound, s: Sender, t: T, img: { data: Buffer; mime: string; sha256: string; phash: string }): Promise<ReceiptData | null | "failed"> {
+export async function carePhoto(m: Inbound, s: Sender, t: T, img: { data: Buffer; mime: string; sha256: string; phash: string }, prop: { id: string; name: string } | null = null): Promise<ReceiptData | null | "failed"> {
   let res: Awaited<ReturnType<typeof readCare>>;
   try {
-    res = await readCare({ image: { base64: img.data.toString("base64"), mime: img.mime }, text: m.caption, ctx: await careContext(s.ownerId) });
+    res = await readCare({ image: { base64: img.data.toString("base64"), mime: img.mime }, text: m.caption, ctx: await careContext(s.ownerId, prop?.id) });
   } catch (e) {
     await step(m.id, `READ FAILED (${(e as Error).message})`);
     return "failed";
   }
   const { read, receipt } = res;
   await step(m.id, `care read: ${read.kind}${read.serviceId ? " service" : ""}${read.checklistId ? " checklist" : ""}${read.assetId ? " equipment" : ""}`);
-  const base = { read, receipt, caption: m.caption ?? null, sha256: img.sha256, phash: img.phash };
+  const base = { read, receipt, caption: m.caption ?? null, sha256: img.sha256, phash: img.phash, ...(prop ? { propertyId: prop.id, propertyName: prop.name } : {}) };
 
   // A bill for work saved earlier without one.
   if (read.kind === "bill") {
