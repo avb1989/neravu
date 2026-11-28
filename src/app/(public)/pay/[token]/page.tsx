@@ -136,6 +136,9 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const ownerQrImage = ownerQr ? await qrDataUrl(ownerQr.text, 480) : null;
   const room = tenant.bed?.room.number ?? null;
   const pays = open.map((c) => ({ c }));
+  // Every payment expected from the tenant is shown, whatever its date: the ones due now, and the ones coming up.
+  const daysLate = (d: Date) => Math.max(0, Math.round((asOf.getTime() - d.getTime()) / 86_400_000));
+  const upcoming = (ledger?.charges ?? []).filter((c) => c.dueDate > asOf && c.amount > 0).sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime());
   const label = (c: { type: string; period: string | null; description: string }) => {
     const e = parseElectricityDescription(c.description);
     if (e) return t("elecChargeLabel", { month: fmtPeriod(e.period, lang), room: e.room, days: e.days, total: e.total });
@@ -248,6 +251,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   ))}
                 </ol>
                 <p className="mt-2 text-left text-xs font-semibold text-marigold-700">{t("pxStepNote")}</p>
+                <p className="mt-2 text-left text-sm font-semibold text-brand-900" data-testid="preferred-app">{t("pxPreferredApp")}</p>
               </div>
             </Card>
           )}
@@ -259,6 +263,9 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
                   <p className="text-base font-semibold text-brand-900">{label(c)}</p>
                   <p className="text-sm text-muted">{room ? t("pxRoom", { room, pg: tenant.property.name }) : tenant.property.name}</p>
                   <p className="text-xs text-muted">{t("pxRef")} <span className="font-mono font-semibold text-brand-700" data-testid="due-ref">{c.ref}</span></p>
+                  <p className={`text-xs font-semibold ${daysLate(c.dueDate) > 0 ? "text-red-700" : "text-muted"}`} data-testid="due-date">
+                    {daysLate(c.dueDate) > 0 ? t("pxDueSince", { date: fmtDate(c.dueDate, lang), n: daysLate(c.dueDate) }) : t("pxDueOn", { date: fmtDate(c.dueDate, lang) })}
+                  </p>
                 </div>
                 <div className="text-right">
                   <p className="text-2xl font-bold text-brand-900" data-testid="due-open">{rupees(c.open)}</p>
@@ -294,6 +301,22 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
             </div>
           </Card>
         ))}
+          {upcoming.length > 0 && (
+            <Card>
+              <p className="mb-2 text-sm font-semibold text-brand-900">{t("pxUpcoming")}</p>
+              <ul className="divide-y divide-line" data-testid="upcoming-dues">
+                {upcoming.map((c) => (
+                  <li key={c.id} className="flex items-start justify-between gap-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-ink">{label(c)}</p>
+                      <p className="text-xs text-muted">{t("pxDueOn", { date: fmtDate(c.dueDate, lang) })}</p>
+                    </div>
+                    <p className="shrink-0 font-semibold text-brand-900">{rupees(c.amount)}</p>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           {paidDues.length > 0 && (
             <Card>
               <p className="mb-2 text-sm font-semibold text-brand-900">{t("pxPaidDues")}</p>
