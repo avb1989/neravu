@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { submitJoin } from "@/app/actions/join";
 import { IdProofInput } from "@/components/id-proof-input";
 import { GenderField } from "@/components/gender-field";
+import { JoinEmailField } from "@/components/join-email-field";
 import { JoinForm } from "@/components/join-form";
 import { ExistingStay, type StayRoom } from "@/components/existing-stay";
 import { propertyReady } from "@/lib/property-ready";
@@ -109,9 +110,7 @@ export default async function JoinPage({ params, searchParams }: { params: Promi
         <Field label={t("occupation")}>
           <input name="occupation" className="input" maxLength={80} />
         </Field>
-        <Field label={t("email")} hint={t("joinEmailHint")}>
-          <input name="email" type="email" className="input" required maxLength={120} autoComplete="email" inputMode="email" data-testid="join-email" />
-        </Field>
+        <JoinEmailField propertyId={propertyId} />
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("emergencyName")}>
             <input name="emergencyName" className="input" maxLength={80} />

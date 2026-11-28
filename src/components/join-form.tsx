@@ -1,10 +1,14 @@
 "use client";
 
 import { useBackToClose } from "@/lib/use-back-close";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ActionForm, type FormAction } from "@/components/action-form";
 import { useT } from "@/lib/i18n/client";
+
+/** The email field tells the form whether the email has been proven, and the Submit button waits for it. */
+const JoinVerifyContext = createContext<(ok: boolean) => void>(() => undefined);
+export const useJoinEmailVerified = () => useContext(JoinVerifyContext);
 
 /**
  * The Join form with the rent agreement at the bottom: a link opens it in a popup (× at the top right). "I accept" works
@@ -14,6 +18,7 @@ export function JoinForm({ action, submitLabel, agreement, children }: { action:
   const t = useT();
   const [open, setOpen] = useState(false);
   const [accepted, setAccepted] = useState(false);
+  const [emailOk, setEmailOk] = useState(false);
   const [atEnd, setAtEnd] = useState(false);
   const [mounted, setMounted] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -43,8 +48,10 @@ export function JoinForm({ action, submitLabel, agreement, children }: { action:
   }, [open, check, close]);
 
   return (
-    <ActionForm action={action} submitLabel={submitLabel} resetOnSuccess submitDisabled={!accepted}>
+    <JoinVerifyContext.Provider value={setEmailOk}>
+    <ActionForm action={action} submitLabel={submitLabel} resetOnSuccess submitDisabled={!accepted || !emailOk}>
       {children}
+      {!emailOk && <p className="text-sm text-muted" data-testid="email-need">{t("jvNeedVerify")}</p>}
       <div className="space-y-1">
         {accepted ? (
           <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700" data-testid="agreement-accepted">{t("jnAgrDone")}</p>
@@ -89,5 +96,6 @@ export function JoinForm({ action, submitLabel, agreement, children }: { action:
           document.body,
         )}
     </ActionForm>
+    </JoinVerifyContext.Provider>
   );
 }

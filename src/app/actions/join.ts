@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
 import { str } from "@/lib/forms";
 import { cleanJoin, phoneKey } from "@/lib/join";
+import { joinEmailProven } from "@/lib/join-email-proof";
 import { tooMany, tooManyKey } from "@/lib/throttle";
 import { idFromForm } from "@/lib/id-proof";
 import { getT } from "@/lib/i18n/server";
@@ -39,6 +40,8 @@ export async function submitJoin(propertyId: string, stay: boolean, _: FormState
     language: str(fd, "language"),
   });
   if ("error" in c) return { error: t(c.error) };
+  // The email must have been proven with the emailed code in this form (the Verify button); the proof is signed and tied to this PG and this email.
+  if (!joinEmailProven(str(fd, "emailProof"), propertyId, c.value.email)) return { error: t("errJoinEmailVerify") };
   if (str(fd, "confirm") !== "yes") return { error: t("errJoinConfirm") };
   // The rent agreement must have been read to the end and accepted in the form.
   if (str(fd, "agree") !== "yes") return { error: t("errJoinAgree") };
