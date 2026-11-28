@@ -55,7 +55,7 @@ export async function syncRentCharges(ownerId: string, tenantId?: string) {
   if (rows.length) await db.charge.createMany({ data: rows });
 }
 
-export type TenantBalance = LedgerSummary & { tenantId: string; /** Deposit already paid back to the tenant */ refunded: number };
+export type TenantBalance = LedgerSummary & { tenantId: string; /** Deposit already paid back to the tenant */ refunded: number; /** Money received but not yet confirmed by the PG (counted against dues, still to check) */ unconfirmed: number };
 
 /** Balance summary for each of the owner's tenants (optionally filtered). */
 export async function tenantBalances(
@@ -69,13 +69,13 @@ export async function tenantBalances(
     select: {
       id: true,
       charges: { select: { amount: true, dueDate: true } },
-      payments: { select: { amount: true } },
+      payments: { select: { amount: true, reconciledAt: true } },
     },
   });
   return new Map(
     tenants.map((t) => [
       t.id,
-      { tenantId: t.id, ...summarizeLedger(t.charges, t.payments, asOf), refunded: t.payments.reduce((n, p) => n + Math.max(0, -p.amount), 0) },
+      { tenantId: t.id, ...summarizeLedger(t.charges, t.payments, asOf), refunded: t.payments.reduce((n, p) => n + Math.max(0, -p.amount), 0), unconfirmed: t.payments.reduce((n, p) => n + (p.reconciledAt || p.amount <= 0 ? 0 : p.amount), 0) },
     ]),
   );
 }

@@ -193,6 +193,8 @@ export default async function TenantsPage({
                       <Badge tone="red">{t("dueAmt", { amt: rupees(b.outstanding) })}</Badge>
                     ) : b && b.advance > 0 ? (
                       <Badge tone="green">{t("advanceAmt", { amt: rupees(b.advance) })}</Badge>
+                    ) : b && b.unconfirmed > 0 ? (
+                      <Badge tone="amber">{t("pgCheck")}</Badge>
                     ) : (
                       <Badge tone="green">{t("settled")}</Badge>
                     )}
@@ -244,6 +246,8 @@ export default async function TenantsPage({
                         <Badge tone="red">{t("dueAmt", { amt: rupees(b.outstanding) })}</Badge>
                       ) : b && b.advance > 0 ? (
                         <Badge tone="green">{t("advanceAmt", { amt: rupees(b.advance) })}</Badge>
+                      ) : b && b.unconfirmed > 0 ? (
+                        <Badge tone="amber">{t("pgCheck")}</Badge>
                       ) : (
                         <Badge tone="green">{t("settled")}</Badge>
                       )}
