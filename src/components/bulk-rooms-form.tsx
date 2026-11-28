@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useState, startTransition } from "react";
-import { createRoomsBulk, readRoomsFile } from "@/app/actions/properties";
+import { createRoomsBulk, readRoomsFile, savePropertyTerms } from "@/app/actions/properties";
 import { useI18n } from "@/lib/i18n/client";
 import type { MsgKey } from "@/lib/i18n";
 import {
@@ -34,6 +34,11 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
   const [fileRows, setFileRows] = useState<RoomDraft[]>([]);
   const [fileNote, setFileNote] = useState<{ ok?: string; error?: string }>({});
   const [reading, setReading] = useState(false);
+  // What the file says about the PG itself: shown to check, saved with the rooms (or on their own, when the rooms are already there).
+  const [advance, setAdvance] = useState("");
+  const [refundable, setRefundable] = useState("");
+  const [area, setArea] = useState("");
+  const [termsNote, setTermsNote] = useState<{ ok?: string; error?: string }>({});
   const [beds, setBeds] = useState(2);
   const [rent, setRent] = useState("");
   const [gender, setGender] = useState("");
@@ -87,6 +92,13 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
         e.preventDefault();
         const fd = new FormData();
         fd.set("rows", JSON.stringify(rows.map(({ issues: _i, ...r }) => r)));
+        // The "Who is this room for" choice goes with the rooms (it used to stay on the screen and never reach the server).
+        fd.set("gender", gender);
+        if (mode === "file") {
+          fd.set("advance", advance);
+          fd.set("refundable", refundable);
+          fd.set("area", area);
+        }
         startTransition(() => dispatch(fd));
       }}
     >
@@ -150,12 +162,48 @@ export function BulkRoomsForm({ propertyId, existing }: { propertyId: string; ex
                 }
                 setFileRows(got.rows);
                 if (got.gender) setGender(got.gender);
+                setAdvance(got.facts?.advance != null ? String(got.facts.advance) : "");
+                setRefundable(got.facts?.refundable != null ? String(got.facts.refundable) : "");
+                setArea(got.facts?.area ?? "");
+                setTermsNote({});
                 setFileNote({ ok: t("rxRead", { n: got.rows.length, file: f.name }) });
               }}
             />
           </label>
           <p className="text-xs text-muted">{t("rxHint")}</p>
           {fileNote.ok && <p role="status" className="text-sm font-semibold text-brand-700" data-testid="rooms-file-ok">{fileNote.ok}</p>}
+          {fileRows.length > 0 && (advance || refundable || area) && (
+            <div className="space-y-2 rounded-xl bg-canvas p-3" data-testid="file-facts">
+              <p className="font-bold text-brand-900">{t("rxFactsTitle")}</p>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="label">{t("propAdvance")}</span>
+                  <input className="input" inputMode="numeric" value={advance} onChange={(e) => setAdvance(e.target.value.replace(/\D/g, ""))} data-testid="file-advance" />
+                </label>
+                <label className="block">
+                  <span className="label">{t("propRefundable")}</span>
+                  <input className="input" inputMode="numeric" value={refundable} onChange={(e) => setRefundable(e.target.value.replace(/\D/g, ""))} data-testid="file-refundable" />
+                </label>
+              </div>
+              {area && <p className="text-xs text-muted">{t("rxFactsArea", { area })}</p>}
+              <button
+                type="button"
+                className="btn-secondary btn-sm"
+                data-testid="file-facts-save"
+                onClick={async () => {
+                  const body = new FormData();
+                  body.set("advance", advance);
+                  body.set("refundable", refundable);
+                  body.set("area", area);
+                  setTermsNote((await savePropertyTerms(propertyId, undefined, body)) ?? {});
+                }}
+              >
+                {t("rxFactsSave")}
+              </button>
+              {termsNote.ok && <p role="status" className="text-xs font-semibold text-brand-700">{termsNote.ok}</p>}
+              {termsNote.error && <p role="alert" className="text-xs font-semibold text-red-700">{termsNote.error}</p>}
+            </div>
+          )}
           {fileNote.error && <p role="alert" className="text-sm font-semibold text-red-700">{fileNote.error}</p>}
         </div>
       ) : mode === "pattern" ? (

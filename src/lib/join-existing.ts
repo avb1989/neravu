@@ -1,25 +1,24 @@
 import { addDays, parseDateInput } from "./dates";
 
-export type ExistingStayInput = { bedId: string; moveIn: string; rent: string; deposit: string };
-export type ExistingStay = { bedId: string; moveInDate: Date; claimedRent: number; claimedDeposit: number };
-
-const whole = (s: string): number | null => {
-  const t = s.replace(/[,\s₹]/g, "");
-  return /^\d{1,9}$/.test(t) ? Number(t) : null;
-};
+export type ExistingStayInput = { bedId: string; moveIn: string };
+export type ExistingStay = { bedId: string; moveInDate: Date; claimedRent: number; claimedDeposit: number | null };
 
 /**
- * What someone who already lives in the PG says about their stay: the bed, since when, and the rent and deposit they pay. These are claims: the owner
- * checks them against the PG's own register before adding the person. Here they only have to be sensible: a free bed of this PG, a date that is not
- * in the future, an amount of rent, and a deposit (blank counts as none).
+ * What someone who already lives in the PG says about their stay: the bed, and since when. The rent and the deposit are not asked: they come from
+ * the PG's own register (the room's rent, and the PG's advance), so the person cannot change them. The owner still checks the whole form against
+ * the register before adding the person. Here the bed has to be a free bed of this PG and the date a sensible one that is not in the future.
+ * `rent` is the room's rent; `deposit` is what the PG holds back (null when the PG has not set one).
  */
-export function checkExistingStay(i: ExistingStayInput, freeBedIds: Set<string>, asOf: Date): { error: "errJoinBed" | "errMoveIn" | "errMonthlyRent" | "errDeposit" } | { value: ExistingStay } {
+export function checkExistingStay(
+  i: ExistingStayInput,
+  freeBedIds: Set<string>,
+  asOf: Date,
+  register: { rent: number | null; deposit: number | null },
+): { error: "errJoinBed" | "errMoveIn" | "errMonthlyRent" } | { value: ExistingStay } {
   if (!i.bedId || !freeBedIds.has(i.bedId)) return { error: "errJoinBed" };
   const moveIn = parseDateInput(i.moveIn);
   if (!moveIn || moveIn > addDays(asOf, 1) || moveIn < addDays(asOf, -365 * 30)) return { error: "errMoveIn" };
-  const rent = whole(i.rent);
-  if (rent === null || rent < 1 || rent > 1_000_000) return { error: "errMonthlyRent" };
-  const deposit = i.deposit.trim() === "" ? 0 : whole(i.deposit);
-  if (deposit === null || deposit > 10_000_000) return { error: "errDeposit" };
-  return { value: { bedId: i.bedId, moveInDate: moveIn, claimedRent: rent, claimedDeposit: deposit } };
+  // A room with no rent set cannot be claimed: the register has to say what is paid.
+  if (!register.rent || register.rent < 1) return { error: "errMonthlyRent" };
+  return { value: { bedId: i.bedId, moveInDate: moveIn, claimedRent: register.rent, claimedDeposit: register.deposit } };
 }

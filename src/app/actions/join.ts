@@ -45,7 +45,7 @@ export async function submitJoin(propertyId: string, stay: boolean, _: FormState
   if (str(fd, "confirm") !== "yes") return { error: t("errJoinConfirm") };
   // The rent agreement must have been read to the end and accepted in the form.
   if (str(fd, "agree") !== "yes") return { error: t("errJoinAgree") };
-  const property = await db.property.findUnique({ where: { id: propertyId }, select: { id: true, ownerId: true, owner: { select: { noticeDays: true } } } });
+  const property = await db.property.findUnique({ where: { id: propertyId }, select: { id: true, ownerId: true, advance: true, refundableDeposit: true, owner: { select: { noticeDays: true } } } });
   if (!property) return { error: t("errBadLink") };
   // ID proof: a photo is required; its type and number are read from it, never typed. A photo whose number cannot be read
   // (or an Aadhaar number that fails its check) is sent back for a clearer one.
@@ -67,7 +67,11 @@ export async function submitJoin(propertyId: string, stay: boolean, _: FormState
     const taken = new Set(claimed.filter((x) => phoneKey(x.phone) !== mine).map((x) => x.bedId!));
     const bedId = str(fd, "bedId");
     if (taken.has(bedId)) return { error: t("errJoinBedClaimed") };
-    const r = checkExistingStay({ bedId, moveIn: str(fd, "moveInDate"), rent: str(fd, "claimedRent"), deposit: str(fd, "claimedDeposit") }, new Set(free.map((b) => b.id).filter((id) => !taken.has(id))), today());
+    // The rent and the deposit are never taken from the form: they come from the PG's register (the room's rent, and what the PG holds as deposit),
+    // so a person who already lives here cannot change them. The refundable part is what Neravu holds and gives back; with only an advance set, that.
+    const room = await db.bed.findFirst({ where: { id: bedId, room: { propertyId: property.id } }, select: { room: { select: { rent: true } } } });
+    const register = { rent: room?.room.rent ?? null, deposit: property.refundableDeposit ?? property.advance ?? null };
+    const r = checkExistingStay({ bedId, moveIn: str(fd, "moveInDate") }, new Set(free.map((b) => b.id).filter((id) => !taken.has(id))), today(), register);
     if ("error" in r) return { error: t(r.error) };
     claim = r.value;
   }

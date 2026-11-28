@@ -209,6 +209,15 @@ export default async function PropertyPage({
             <Field label={t("mapLabel")} hint={t("mapHint")}>
               <MapLocationField defaultUrl={property.mapUrl ?? ""} />
             </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("propAdvance")}>
+                <input className="input" name="advance" inputMode="numeric" defaultValue={property.advance ?? ""} data-testid="prop-advance" />
+              </Field>
+              <Field label={t("propRefundable")}>
+                <input className="input" name="refundable" inputMode="numeric" defaultValue={property.refundableDeposit ?? ""} data-testid="prop-refundable" />
+              </Field>
+            </div>
+            <p className="-mt-2 text-xs text-muted">{t("propTermsHint")}</p>
           </ActionForm>
           {upiSection && (
             <div className="mt-4 border-t border-line pt-4">

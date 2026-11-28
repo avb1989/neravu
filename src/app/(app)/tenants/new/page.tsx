@@ -97,7 +97,7 @@ export default async function NewTenantPage({
   // The other way in: the tenant fills the Join form themselves (QR at the reception, or the link on WhatsApp).
   const properties = await db.property.findMany({
     where: { ownerId: owner.id },
-    select: { id: true, name: true, address: true, city: true },
+    select: { id: true, name: true, address: true, city: true, advance: true, refundableDeposit: true },
     orderBy: { createdAt: "asc" },
   });
   const pick =
@@ -432,7 +432,7 @@ export default async function NewTenantPage({
                           name="deposit"
                           inputMode="numeric"
                           placeholder="0"
-                          defaultValue={claim?.claimedDeposit ?? ""}
+                          defaultValue={claim?.claimedDeposit ?? pick?.refundableDeposit ?? pick?.advance ?? ""}
                         />
                       </Field>
                     </div>
