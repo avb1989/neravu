@@ -16,7 +16,7 @@ import { sendPaymentReceipt } from "@/lib/payment-receipt";
 import { inFlow } from "@/lib/wa-flow-context";
 
 export type BankRow = { id: number; tenant: string; tenantId: string; utr: string | null; exact: string; bank: string | null; status: CheckStatus; added: number };
-export type BankCheckState = { error?: string; /** The PDF has a password: the page shows a box for it. */ needsPassword?: boolean; note?: string; told?: number; receipts?: number; at?: number; checked?: number; matched?: number; added?: number; outside?: number; rows?: BankRow[] } | undefined;
+export type BankCheckState = { error?: string; /** The statement looks like it belongs to other properties: nothing was done, and the owner is asked to confirm. */ warn?: string; /** The PDF has a password: the page shows a box for it. */ needsPassword?: boolean; note?: string; told?: number; receipts?: number; at?: number; checked?: number; matched?: number; added?: number; outside?: number; rows?: BankRow[] } | undefined;
 
 const MAX_BYTES = 8_000_000;
 
@@ -52,9 +52,20 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
 
   const from = parseDateInput(str(fd, "from")) ?? new Date(0);
   const to = parseDateInput(str(fd, "to")) ?? today();
+  // When properties pay into different accounts, the owner says which properties this statement is for: only their payments are checked.
+  // The rest stay waiting. (The list is shown only when some property has its own UPI ID.)
+  let pgIds: string[] | null = null;
+  let pgNames = "";
+  if (str(fd, "picker") === "1") {
+    const asked = fd.getAll("propertyIds").map(String);
+    const mine = await db.property.findMany({ where: { ownerId: owner.id, id: { in: asked } }, select: { id: true, name: true }, orderBy: { name: "asc" } });
+    if (mine.length === 0) return { error: t("bkPickNone") };
+    pgIds = mine.map((p) => p.id);
+    pgNames = mine.map((p) => p.name).join(", ");
+  }
   const payments = await db.payment.findMany({
     where: {
-      tenant: { ownerId: owner.id },
+      tenant: { ownerId: owner.id, ...(pgIds ? { propertyId: { in: pgIds } } : {}) },
       method: "UPI",
       amount: { gt: 0 },
       paidOn: { gte: from, lte: to },
@@ -77,6 +88,12 @@ export async function runBankCheck(_: BankCheckState, fd: FormData): Promise<Ban
   const outside = allResults.filter((r) => r.status === "MISSING" && !statementCovers(cov, byId.get(r.id)!.paidOn));
   const outsideIds = new Set(outside.map((r) => r.id));
   const results = allResults.filter((r) => !outsideIds.has(r.id));
+  // A statement from another account makes every payment look missing, and the tenants would be told. When most of what was judged is not in
+  // the statement, stop before anything is changed or sent, and ask the owner to confirm it is the right statement.
+  const found = results.filter((r) => r.status === "MATCHED" || r.status === "MORE").length;
+  if (str(fd, "confirmWrong") !== "yes" && results.length >= 3 && found * 4 < results.length) {
+    return { warn: t("bcWrongStatement", { n: String(results.length), found: String(found), pgs: pgNames || t("bcAllPgs") }) };
+  }
   const now = new Date();
   const day = today();
   // The run is saved first, so every payment it judges can point at it; its counts are filled in at the end.

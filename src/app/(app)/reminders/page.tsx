@@ -30,7 +30,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
         include: { property: true, bed: { include: { room: true } } },
       })
     : [];
-  const tokens = payLinksOn(owner) ? await payTokens(owner.id, tenants.map((t) => t.id)) : new Map<string, string>();
+  const tokens = await payTokens(owner.id, tenants.filter((t) => payLinksOn(owner, t.property)).map((t) => t.id));
   const origin = await appOrigin();
   const rows = tenants
     .map((t) => ({ t, b: balances.get(t.id)! }))
@@ -63,7 +63,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
           ) : undefined
         }
       />
-      {!payLinksOn(owner) && rows.length > 0 && (
+      {rows.some(({ t }) => !payLinksOn(owner, t.property)) && (
         <p className="mb-4 rounded-lg bg-marigold-100 px-3 py-2 text-sm text-marigold-700">
           <Link href="/settings" className="font-medium underline">{tr("addUpiTip")}</Link>
         </p>

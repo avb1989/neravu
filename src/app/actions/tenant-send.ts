@@ -52,16 +52,16 @@ export async function remindTenantNow(tenantId: string): Promise<TenantSendResul
     const row = await db.owner.findUnique({ where: { id: owner.id }, select: ownerSelect });
     const tn = await db.tenant.findFirst({
       where: { id: tenantId, ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } },
-      select: { id: true, name: true, language: true, charges: { select: { amount: true, dueDate: true } }, payments: { select: { amount: true } } },
+      select: { id: true, name: true, language: true, property: { select: { upiId: true } }, charges: { select: { amount: true, dueDate: true } }, payments: { select: { amount: true } } },
     });
     if (!row || !tn) return { error: t("tsNothing", { name: "-" }) };
     await syncRentCharges(owner.id, tn.id);
     const s = summarizeLedger(tn.charges, tn.payments, today());
     if (s.outstanding <= 0) return { error: t("tsNothing", { name: tn.name.split(" ")[0] }) };
-    const token = payLinksOn(row) ? (await payTokens(owner.id, [tn.id])).get(tn.id) : undefined;
+    const token = payLinksOn(row, tn.property) ? (await payTokens(owner.id, [tn.id])).get(tn.id) : undefined;
     const origin = token ? await appOrigin() : "";
     const days = s.oldestUnpaid ? Math.max(0, Math.floor((today().getTime() - s.oldestUnpaid.getTime()) / 86_400_000)) : 0;
-    const r = await rentAlert(row, tn, { kind: "OVERDUE", amount: s.outstanding, daysLate: days }, token ? `${origin}/pay/${token}#pay` : undefined);
+    const r = await rentAlert(row, tn, { kind: "OVERDUE", amount: s.outstanding, daysLate: days }, token ? `${origin}/pay/${token}#pay` : undefined, tn.property.upiId);
     await db.reminderLog.create({ data: { ownerId: owner.id, tenantId: tn.id, kind: "OVERDUE", status: r.mailed || r.pushed > 0 ? "SENT" : "FAILED", amount: s.outstanding, detail: "one-tap" } });
     await db.tenant.update({ where: { id: tn.id }, data: { lastRemindedAt: new Date() } });
     revalidatePath("/", "layout");

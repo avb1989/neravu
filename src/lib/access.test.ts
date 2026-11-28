@@ -57,6 +57,7 @@ const ACTOR_FILES = new Set([
   "actions/payments.ts",
   "actions/reminders.ts",
   "actions/tenant-send.ts",
+  "(app)/properties/[id]/page.tsx",
   "actions/complaints.ts",
   "actions/leads.ts",
   "actions/expenses.ts",

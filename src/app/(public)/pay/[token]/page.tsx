@@ -34,6 +34,7 @@ import { Card, Field } from "@/components/ui";
 import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { isUpiMode } from "@/lib/pay-mode";
+import { payTo } from "@/lib/pay-account";
 import { parseUpiQr } from "@/lib/upi";
 import { qrDataUrl } from "@/lib/qr";
 import { CopyButton } from "@/components/copy-button";
@@ -85,7 +86,7 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
       rentDueDay: true,
       bed: { select: { label: true, room: { select: { number: true } } } },
       owner: { select: { upiId: true, businessName: true, name: true, phone: true, language: true, paymentMode: true, payQr: true, razorpayEnabled: true, payConfirm: true, houseRules: true, noticeDays: true } },
-      property: { select: { name: true, address: true, city: true } },
+      property: { select: { name: true, address: true, city: true, upiId: true, payQr: true } },
     },
   });
   if (!tenant) return <PendingStayPage token={token} />;
@@ -127,9 +128,11 @@ export default async function MyPgPage({ params, searchParams }: { params: Promi
   const fresh = receipts.find((p) => p.amount > 0 && p.screenshot && Date.now() - p.createdAt.getTime() < 30_000) ?? null;
   const rzp = o.paymentMode === "RAZORPAY" && o.razorpayEnabled;
   // Verified online payment replaces direct UPI completely: no unverifiable path when Razorpay is on.
-  const upiId = !rzp && isUpiMode(o.paymentMode) ? o.upiId : null;
+  // The property's own UPI ID when it has one, else the owner's main one.
+  const target = payTo(o, tenant.property);
+  const upiId = !rzp && isUpiMode(o.paymentMode) ? target.upiId : null;
   // The owner's own QR code, when that is how they chose to be paid.
-  const ownerQr = !rzp && o.paymentMode === "QR" && o.payQr ? parseUpiQr(o.payQr) : null;
+  const ownerQr = !rzp && o.paymentMode === "QR" && target.payQr ? parseUpiQr(target.payQr) : null;
   const ownerQrImage = ownerQr ? await qrDataUrl(ownerQr.text, 480) : null;
   const room = tenant.bed?.room.number ?? null;
   const pays = open.map((c) => ({ c }));

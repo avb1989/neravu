@@ -14,6 +14,7 @@ const BAD = new Set(["MISSING", "SHORT"]);
 /** The bank check as a page: how many payments wait, three steps (download, add, check), the result in words, and receipts that did not go. */
 export function BankCheckPanel({
   waiting,
+  pickProps,
   from,
   to,
   fromText,
@@ -23,6 +24,8 @@ export function BankCheckPanel({
   pending,
 }: {
   waiting: number;
+  /** When properties pay into different accounts: each property with how many payments wait, to tick the ones this statement is for. Null when there is one account. */
+  pickProps: { id: string; name: string; waiting: number }[] | null;
   from: string;
   to: string;
   fromText: string;
@@ -34,6 +37,10 @@ export function BankCheckPanel({
   const t = useT();
   const [state, dispatch, busy] = useActionState<BankCheckState, FormData>(runBankCheck, undefined);
   const [file, setFile] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set((pickProps ?? []).map((p) => p.id)));
+  const [sure, setSure] = useState(false);
+  // With a tick list, the button counts only the payments of the ticked properties.
+  const waitingNow = pickProps ? pickProps.filter((p) => picked.has(p.id)).reduce((n, p) => n + p.waiting, 0) : waiting;
   const [showDates, setShowDates] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
@@ -92,6 +99,7 @@ export function BankCheckPanel({
       ) : (
         <div className="card space-y-5 p-4">
           <form
+            id="bank-form"
             className="space-y-5"
             onSubmit={(e) => {
               // Sent from here, not as a form action: a form action empties the form afterwards, and the file (and password) must stay for a second try.
@@ -102,8 +110,31 @@ export function BankCheckPanel({
               startTransition(() => dispatch(data));
             }}
           >
+            {pickProps && <input type="hidden" name="picker" value="1" />}
+            {pickProps && [...picked].map((id) => <input key={id} type="hidden" name="propertyIds" value={id} />)}
             <input type="hidden" name="from" value={from} />
             <input type="hidden" name="to" value={to} />
+            {pickProps && (
+              <div className="rounded-xl bg-canvas p-3" data-testid="bank-pick">
+                <p className="font-bold text-brand-900">{t("bkPickTitle")}</p>
+                <p className="mb-2 text-sm text-muted">{t("bkPickHint")}</p>
+                <div className="space-y-1">
+                  {pickProps.map((p) => (
+                    <label key={p.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5"
+                        checked={picked.has(p.id)}
+                        onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(p.id); else n.delete(p.id); return n; })}
+                        data-testid={`bank-pick-${p.id}`}
+                      />
+                      <span className="font-semibold text-brand-900">{p.name}</span>
+                      <span className="text-xs text-muted">{t("bkPickWaiting", { n: p.waiting })}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="flex gap-3">
               <span className="grid h-7 w-7 flex-none place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">1</span>
               <div className="min-w-0">
@@ -150,11 +181,20 @@ export function BankCheckPanel({
                 <p className="font-bold text-brand-900">{t("bkStep3T")}</p>
                 <p className="text-sm text-muted">{t("bkStep3")}</p>
                 <button className="btn-primary mt-3 w-full" disabled={busy || !file} data-testid="bank-run">
-                  {busy ? t("saving") : waiting > 0 ? t("bkRunBtn", { n: waiting }) : t("bkRunBtnAny")}
+                  {busy ? t("saving") : waitingNow > 0 ? t("bkRunBtn", { n: waitingNow }) : t("bkRunBtnAny")}
                 </button>
               </div>
             </div>
           </form>
+          {state?.warn && (
+            <div className="space-y-2 rounded-lg bg-marigold-100 px-3 py-3 text-sm text-marigold-700" data-testid="bank-warn">
+              <p className="font-semibold">{state.warn}</p>
+              <label className="flex items-start gap-2">
+                <input type="checkbox" name="confirmWrong" value="yes" form="bank-form" className="mt-0.5 h-5 w-5" checked={sure} onChange={(e) => setSure(e.target.checked)} data-testid="bank-sure" />
+                <span>{t("bcConfirmRight")}</span>
+              </label>
+            </div>
+          )}
           {state?.error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800" data-testid="bank-error">{state.error}</p>}
         </div>
       )}
