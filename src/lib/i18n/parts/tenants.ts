@@ -32,6 +32,8 @@ export const tenants = {
   colBalance: { en: "Balance", kn: "ಬಾಕಿ", te: "బాకీ", hi: "बाकी" },
   roomBed: { en: "Room {r} · Bed {b}", kn: "ರೂಮ್ {r} · ಬೆಡ್ {b}", te: "రూమ్ {r} · బెడ్ {b}", hi: "रूम {r} · बेड {b}" },
   advanceAmt: { en: "{amt} advance", kn: "{amt} ಅಡ್ವಾನ್ಸ್", te: "{amt} అడ్వాన్స్", hi: "{amt} एडवांस" },
+  pgCheck: { en: "PG Check", kn: "PG Check", te: "PG Check", hi: "PG Check" },
+  pgCheckHint: { en: "Paid. The PG is checking it.", kn: "Pay ಆಗಿದೆ. PG ಪರಿಶೀಲಿಸುತ್ತಿದೆ.", te: "Pay అయింది. PG చెక్ చేస్తోంది.", hi: "Pay हो गया। PG जाँच रहा है।" },
   settled: { en: "Settled", kn: "ಬಾಕಿ ಇಲ್ಲ", te: "బాకీ లేదు", hi: "कुछ बाकी नहीं" },
   statusActive: { en: "Active", kn: "ಇದ್ದಾರೆ", te: "ఉన్నారు", hi: "रह रहे हैं" },
   statusNotice: { en: "On notice", kn: "ನೋಟೀಸ್‌ನಲ್ಲಿ", te: "నోటీసులో", hi: "नोटिस पर" },

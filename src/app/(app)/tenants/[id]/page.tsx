@@ -96,6 +96,7 @@ export default async function TenantPage({
   const payUrl = tokens.get(t.id) ? `${await appOrigin()}/pay/${tokens.get(t.id)}` : undefined;
   const asOf = today();
   const s = summarizeLedger(t.charges, t.payments, asOf);
+  const unconfirmed = t.payments.reduce((n, p) => n + (p.reconciledAt || p.amount <= 0 ? 0 : p.amount), 0);
   const payOptions = openChargeStates(t.charges, t.payments, asOf).map((c) => ({ id: c.id, open: c.open, label: `${c.ref} · ${chargeLabel(tr, lang, c)} · ${rupees(c.open)}` }));
   const beds = t.status === "MOVED_OUT" ? [] : await vacantBeds(owner.id);
   const pickRoomsList = t.status === "MOVED_OUT" ? [] : await pickRooms(owner.id);
@@ -206,7 +207,11 @@ export default async function TenantPage({
             tone="warn"
           />
         ) : (
+          unconfirmed > 0 ? (
+          <Stat label={tr("balanceLabel")} value={tr("pgCheck")} hint={tr("pgCheckHint")} tone="warn" />
+        ) : (
           <Stat label={tr("balanceLabel")} value={s.advance ? tr("advanceVal", { amt: rupees(s.advance) }) : tr("settled")} tone="good" />
+        )
         )}
         <Stat label={tr("monthlyRent")} value={rupees(t.monthlyRent)} hint={tr("dueOnDay", { n: t.rentDueDay })} />
         <Stat label={tr("depositLabel")} value={rupees(t.deposit)} hint={tr("refundable")} />
