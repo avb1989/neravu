@@ -149,6 +149,10 @@ Everything Neravu tells a tenant (welcome, rent reminders, receipts, payment not
 
 WhatsApp is used by owners and caretakers only: sending bills and expenses to the Neravu number, daily care messages, and alerts to the owner. Connect one WhatsApp Business account once in Meta's WhatsApp Cloud API, then set `WHATSAPP_TOKEN` (a permanent System User token), `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_WABA_ID`, `WHATSAPP_APP_SECRET` and `WHATSAPP_VERIFY_TOKEN` in Vercel and redeploy. Point the Meta webhook at `/api/webhooks/whatsapp` and subscribe to `messages`. Replies inside 24 hours need no template. Daily care messages to caretakers use the care templates described under *Maintenance and the care log*. **Admin → WhatsApp** lists every WhatsApp message Neravu sends.
 
+### Adding rooms
+
+On a property, **Add many rooms at once** has three ways to describe the rooms: a numbering pattern, a typed or pasted list, or an **Excel file** (columns Room, Floor, Beds, Rent per bed, and optionally Gender; the first row is the heading). The file is only read: the rooms show in a table to check and edit, and nothing is saved until the owner taps Add. Up to 300 rooms in one go; rooms that already exist are flagged.
+
 ## Confirming rent payments
 
 Only three things ever mark rent as paid; nothing a tenant sends (screenshot, UTR, "I've paid") counts by itself.

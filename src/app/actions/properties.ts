@@ -9,7 +9,8 @@ import { int, optStr, str } from "@/lib/forms";
 import { z } from "zod";
 import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
-import { MAX_BULK, validateDrafts } from "@/lib/room-gen";
+import { MAX_BULK, validateDrafts, type RoomDraft } from "@/lib/room-gen";
+import { readRoomsExcel } from "@/lib/room-excel";
 import { parseMapInput, placeFromCoords } from "@/lib/map-link";
 import type { FormState } from "@/components/action-form";
 
@@ -160,6 +161,19 @@ export async function deleteRoom(roomId: string, _: FormState): Promise<FormStat
   await db.room.delete({ where: { id: roomId } });
   revalidatePath(`/properties/${room.propertyId}`);
   return { ok: tr("roomDeleted"), at: Date.now() };
+}
+
+/** Read the rooms from an Excel (or CSV) file the owner chose. Nothing is saved: the form shows them to check and edit first. */
+export async function readRoomsFile(propertyId: string, fd: FormData): Promise<{ rows?: RoomDraft[]; gender?: "MALE" | "FEMALE" | null; error?: string }> {
+  const { t } = await getT();
+  const owner = await requireCap("rooms.manage");
+  await ownedProperty(owner.id, propertyId);
+  const f = fd.get("file");
+  if (!(f instanceof File) || f.size === 0) return { error: t("rxErrRead") };
+  if (f.size > 2_000_000) return { error: t("rxErrBig") };
+  const got = readRoomsExcel(Buffer.from(await f.arrayBuffer()));
+  if ("error" in got) return { error: got.error === "tooMany" ? t("bulkTooMany") : got.error === "noHeader" ? t("rxErrCols") : got.error === "empty" ? t("rxErrEmpty") : t("rxErrRead") };
+  return { rows: got.rows, gender: got.gender };
 }
 
 const bulkSchema = z
