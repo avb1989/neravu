@@ -1,5 +1,6 @@
 "use server";
 
+import { payTo } from "@/lib/pay-account";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -29,7 +30,7 @@ const MAX_BYTES = 4_000_000;
 export async function uploadPaymentScreenshot(token: string, chargeId: string, _: FormState, fd: FormData): Promise<FormState> {
   const { t } = await getT();
   if (!/^[a-f0-9]{32}$/.test(token)) return { error: t("errBadLink") };
-  const tenant = await db.tenant.findUnique({ where: { payToken: token }, select: { id: true, ownerId: true, name: true, status: true, owner: { select: { upiId: true } } } });
+  const tenant = await db.tenant.findUnique({ where: { payToken: token }, select: { id: true, ownerId: true, name: true, status: true, owner: { select: { upiId: true } }, property: { select: { upiId: true } } } });
   if (!tenant || tenant.status === "MOVED_OUT") return { error: t("errBadLink") };
   if (await tooMany("pay-shot", 60, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
   if (!scanEnabled()) return { error: t("wtOff") };
@@ -50,16 +51,16 @@ export async function uploadPaymentScreenshot(token: string, chargeId: string, _
     // The cheap text reader goes first. It is used only when it is sure of everything; otherwise the vision model reads the picture.
     const b64 = img.data.toString("base64");
     const text = await googleOcrText(b64);
-    const quick = text ? trustedOcrRead(text, tenant.owner.upiId, due.open * 100) : null;
+    const quick = text ? trustedOcrRead(text, payTo(tenant.owner, tenant.property).upiId, due.open * 100) : null;
     read = quick ?? (await readPaymentScreenshot(b64, img.mime));
   } catch {
     return { error: t("wtFailed") };
   }
   if (!read.isPayment) return { error: t("wtNotPayment") };
   // Payee, transaction id and amount are checked on their own, and every one that is wrong is shown at once (one per line).
-  const problems = checkProofFields(read, tenant.owner.upiId, due.open * 100);
+  const problems = checkProofFields(read, payTo(tenant.owner, tenant.property).upiId, due.open * 100);
   if (problems.length > 0) {
-    const upi = tenant.owner.upiId ?? "";
+    const upi = payTo(tenant.owner, tenant.property).upiId ?? "";
     const msg = (p: FieldProblem) =>
       p.code === "WRONG_PAYEE" ? t("pxWrongPayee", { shown: p.shown, upi })
       : p.code === "NO_UTR" ? t("wtNoUtr")

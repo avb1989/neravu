@@ -2,7 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { propertyCode } from "@/lib/ids";
-import { requireCap } from "@/lib/auth";
+import { requireActor, requireCap } from "@/lib/auth";
+import { parseUpiQr } from "@/lib/upi";
+import { qrDataUrl } from "@/lib/qr";
+import { PropertyUpiForm } from "@/components/property-upi-form";
 import { rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import type { TFn } from "@/lib/i18n";
@@ -37,6 +40,17 @@ export default async function PropertyPage({
   const { t, lang } = await getT();
   const property = await db.property.findFirst({ where: { id, ownerId: owner.id } });
   if (!property) notFound();
+  // Where rent for this PG is paid: only the owner can change it. Shown when the owner takes payment by UPI ID or QR.
+  const isOwner = (await requireActor()).role === "OWNER";
+  const payMode = owner.paymentMode;
+  const upiSection = isOwner && (payMode === "UPI" || payMode === "QR")
+    ? {
+        mode: payMode as "UPI" | "QR",
+        mainUpi: owner.upiId ?? "",
+        savedQr: property.payQr && parseUpiQr(property.payQr) ? { ...parseUpiQr(property.payQr)!, image: (await qrDataUrl(parseUpiQr(property.payQr)!.text, 240))! } : null,
+        others: (await db.property.findMany({ where: { ownerId: owner.id, id: { not: property.id }, upiId: { not: null } }, select: { name: true, upiId: true }, orderBy: { name: "asc" } })).map((o) => ({ name: o.name, upiId: o.upiId! })),
+      }
+    : null;
   await syncRentCharges(owner.id);
   const [rooms, balances] = await Promise.all([
     roomBoard(owner.id, id),
@@ -196,6 +210,12 @@ export default async function PropertyPage({
               <MapLocationField defaultUrl={property.mapUrl ?? ""} />
             </Field>
           </ActionForm>
+          {upiSection && (
+            <div className="mt-4 border-t border-line pt-4">
+              <PropertyUpiForm propertyId={property.id} mode={upiSection.mode} mainUpi={upiSection.mainUpi} upiId={property.upiId ?? ""} savedQr={upiSection.savedQr} others={upiSection.others} />
+            </div>
+          )}
+          {isOwner && payMode === "RAZORPAY" && <p className="mt-4 border-t border-line pt-4 text-sm text-muted">{t("pupRzpNote")}</p>}
           <div className="mt-4 border-t border-line pt-4">
             <ActionForm
               action={deleteProperty.bind(null, property.id)}

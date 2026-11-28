@@ -2,9 +2,6 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { fmtDate, rupees } from "@/lib/format";
 import { tenantBalances } from "@/lib/ledger";
-import { payTokens } from "@/lib/paylink";
-import { payLinksOn } from "@/lib/pay-mode";
-import { appOrigin } from "@/lib/url";
 import { getT } from "@/lib/i18n/server";
 import { asLang, type Lang, type TFn } from "@/lib/i18n";
 import { taskBoard, type TaskRow } from "@/lib/tasks";
@@ -29,11 +26,9 @@ export async function TaskBoard({ owner, isOwner, finance = false }: { owner: Ow
   const now = new Date();
   const { open, skipped, done, summary } = await taskBoard(owner.id, undefined, now, { staff: !isOwner, finance });
   const remindIds = open.filter((x) => x.kind === "REMIND" && x.ref).map((x) => x.ref!);
-  const [tenants, balances, tokens, origin] = await Promise.all([
+  const [tenants, balances] = await Promise.all([
     remindIds.length ? db.tenant.findMany({ where: { ownerId: owner.id, id: { in: remindIds } }, select: { id: true, name: true, phone: true, language: true, property: { select: { name: true } } } }) : [],
     remindIds.length ? tenantBalances(owner.id) : new Map(),
-    remindIds.length && payLinksOn(owner) ? payTokens(owner.id, remindIds) : new Map<string, string>(),
-    appOrigin(),
   ]);
 
   const title = (x: TaskRow) => taskTitle(t, x.kind, x.params, { amt: rupees, date: (iso) => fmtDate(new Date(iso), lang) });

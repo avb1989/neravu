@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { requireCap } from "@/lib/auth";
+import { requireCap, requireOwner } from "@/lib/auth";
 import { bedLabels } from "@/lib/format";
 import { int, optStr, str } from "@/lib/forms";
 import { z } from "zod";
@@ -12,6 +12,7 @@ import type { TFn } from "@/lib/i18n";
 import { MAX_BULK, validateDrafts, type RoomDraft } from "@/lib/room-gen";
 import { readRoomsExcel } from "@/lib/room-excel";
 import { parseMapInput, placeFromCoords } from "@/lib/map-link";
+import { isValidUpiId, parseUpiQr } from "@/lib/upi";
 import type { FormState } from "@/components/action-form";
 
 const OCCUPYING = { in: ["ACTIVE", "NOTICE"] };
@@ -66,6 +67,30 @@ export async function updateProperty(id: string, _: FormState, fd: FormData): Pr
   });
   revalidatePath(`/properties/${id}`);
   return { ok: tr("propertyUpdated"), at: Date.now() };
+}
+
+/**
+ * Where rent for this property is paid: the owner's main UPI ID (nothing saved here), or this property's own UPI ID (or QR, when the owner takes
+ * payment with a QR). Only the owner can change it, as with the main payment settings: it decides where tenants send money.
+ */
+export async function savePropertyUpi(propertyId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const { t } = await getT();
+  const owner = await requireOwner();
+  await ownedProperty(owner.id, propertyId);
+  if (str(fd, "own") !== "yes") {
+    await db.property.update({ where: { id: propertyId }, data: { upiId: null, payQr: null } });
+    revalidatePath("/", "layout");
+    return { ok: t("pupSavedMain"), at: Date.now() };
+  }
+  // With a QR, the UPI ID is the one inside the QR (as in the main payment settings).
+  const qr = owner.paymentMode === "QR" ? parseUpiQr(optStr(fd, "payQr") ?? "") : null;
+  if (owner.paymentMode === "QR" && !qr) return { error: t("qrNeeded") };
+  const upiId = qr ? qr.upiId : optStr(fd, "upiId");
+  if (!upiId) return { error: t("upiNeeded") };
+  if (!isValidUpiId(upiId)) return { error: t("upiInvalid") };
+  await db.property.update({ where: { id: propertyId }, data: { upiId, payQr: qr ? qr.text : null } });
+  revalidatePath("/", "layout");
+  return { ok: t("pupSavedOwn"), at: Date.now() };
 }
 
 export async function deleteProperty(id: string, _: FormState): Promise<FormState> {

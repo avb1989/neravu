@@ -120,7 +120,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
   const dues = allTenants
     .map((t) => ({ t, b: balances.get(t.id)! }))
     .sort((a, b) => b.b.overdueDays - a.b.overdueDays || b.b.outstanding - a.b.outstanding);
-  const tokens = payLinksOn(owner) ? await payTokens(owner.id, dues.map((d) => d.t.id)) : new Map<string, string>();
+  const tokens = await payTokens(owner.id, dues.filter((d) => payLinksOn(owner, d.t.property)).map((d) => d.t.id));
   const origin = await appOrigin();
   const totalDues = dues.reduce((s, d) => s + d.b.outstanding, 0);
 

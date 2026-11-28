@@ -133,6 +133,9 @@ model Property {
   city         String?
   // Where it is on Google Maps: the link the owner pasted (or made from "use my current location"), and the point when it is known
   bills        Bill[]
+  // Where rent for this property is paid, when it is not the owner's main UPI ID (and, in QR mode, its own QR). Empty = use the owner's main one.
+  upiId        String?
+  payQr        String?
   mapUrl       String?
   lat          Float?
   lng          Float?

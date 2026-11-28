@@ -52,7 +52,7 @@ export async function ladder(owner: OwnerRow, asOf = today()) {
   const [tenants, balances, logs] = await Promise.all([
     db.tenant.findMany({
       where: { ownerId: owner.id, status: { in: ["ACTIVE", "NOTICE"] } },
-      select: { id: true, name: true, phone: true, status: true, monthlyRent: true, moveInDate: true, moveOutDate: true, rentDueDay: true, payClaimedAt: true, remindersPausedUntil: true, language: true },
+      select: { id: true, propertyId: true, name: true, phone: true, status: true, monthlyRent: true, moveInDate: true, moveOutDate: true, rentDueDay: true, payClaimedAt: true, remindersPausedUntil: true, language: true },
     }),
     tenantBalances(owner.id),
     db.reminderLog.findMany({
@@ -85,7 +85,7 @@ export async function ladder(owner: OwnerRow, asOf = today()) {
 }
 
 /** One rent reminder to one tenant, in their language: an alert on their phone, in My PG, and by email. Used by the daily job and by the Remind buttons. */
-export async function rentAlert(owner: OwnerRow, t: { id: string; language: string | null }, item: { kind: "DUE_SOON" | "OVERDUE"; amount: number; daysLate: number }, url?: string) {
+export async function rentAlert(owner: OwnerRow, t: { id: string; language: string | null }, item: { kind: "DUE_SOON" | "OVERDUE"; amount: number; daysLate: number }, url?: string, payUpi?: string | null) {
   const lang = asLang(t.language ?? owner.language);
   const tr = makeT(lang);
   const pg = owner.businessName ?? owner.name;
@@ -97,7 +97,7 @@ export async function rentAlert(owner: OwnerRow, t: { id: string; language: stri
     body: tr(item.kind === "DUE_SOON" ? "ntRentSoon" : "ntRentLate", { amt: rupees(item.amount), pg }),
     url,
     emailLead: tr(item.kind === "DUE_SOON" ? "ntRentSoonMail" : "ntRentLateMail", { amt: rupees(item.amount), pg }),
-    facts: [[tr("efAmount"), rupees(item.amount)], ...(item.kind === "OVERDUE" ? ([[tr("efDaysLate"), String(item.daysLate)]] as [string, string][]) : []), [tr("efPayTo"), owner.paymentMode === "UPI" ? (owner.upiId ?? "") : ""], [tr("efManager"), owner.phone ?? ""]],
+    facts: [[tr("efAmount"), rupees(item.amount)], ...(item.kind === "OVERDUE" ? ([[tr("efDaysLate"), String(item.daysLate)]] as [string, string][]) : []), [tr("efPayTo"), owner.paymentMode === "UPI" ? (payUpi ?? owner.upiId ?? "") : ""], [tr("efManager"), owner.phone ?? ""]],
   });
 }
 
@@ -110,14 +110,16 @@ export async function runForOwner(owner: OwnerRow): Promise<RunSummary> {
   // Never message people at night, whoever starts the run.
   if (isQuietHours()) return { planned: 0, sent: 0, failed: 0, stopped: "Quiet hours (9 pm - 8 am)" };
   const plan = (await buildPlan(owner)).slice(0, MAX_PER_OWNER);
-  const tokens = payLinksOn(owner) ? await payTokens(owner.id, plan.map((p) => p.tenantId)) : new Map<string, string>();
+  // A property can have its own UPI ID: its tenants are paid to that one, and a property with none of its own falls back to the owner's.
+  const props = new Map((await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, upiId: true } })).map((p) => [p.id, p]));
+  const tokens = await payTokens(owner.id, plan.filter((p) => payLinksOn(owner, props.get(p.tenant.propertyId))).map((p) => p.tenantId));
   const origin = tokens.size ? await appOrigin() : "";
   let sent = 0;
   let failed = 0;
   for (const item of plan) {
     const t = item.tenant;
     const token = tokens.get(t.id);
-    const alert = await rentAlert(owner, t, item, token ? `${origin}/pay/${token}#pay` : undefined);
+    const alert = await rentAlert(owner, t, item, token ? `${origin}/pay/${token}#pay` : undefined, props.get(t.propertyId)?.upiId);
     const reached = alert.pushed > 0 || alert.mailed;
     await db.reminderLog.create({
       data: { ownerId: owner.id, tenantId: t.id, kind: item.kind, status: reached ? "SENT" : "FAILED", amount: item.amount, detail: reached ? null : "Not reached: no email on file and alerts are off (it is in My PG)" },

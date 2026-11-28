@@ -22,9 +22,12 @@ export default async function BankCheckPage() {
 
   const [runs, waiting, pending] = await Promise.all([
     db.bankCheckRun.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "desc" }, take: 100 }),
-    db.payment.findMany({ where: { tenant: { ownerId: owner.id }, ...bankWaitingWhere() }, select: { paidOn: true } }),
+    db.payment.findMany({ where: { tenant: { ownerId: owner.id }, ...bankWaitingWhere() }, select: { paidOn: true, tenant: { select: { propertyId: true } } } }),
     db.payment.count({ where: { tenant: { ownerId: owner.id }, amount: { gt: 0 }, reconciledAt: { not: null }, receiptAt: null } }),
   ]);
+  // Properties that pay into different accounts: the statement is checked for the ones the owner ticks. Shown only when some property has its own UPI ID.
+  const props = await db.property.findMany({ where: { ownerId: owner.id }, select: { id: true, name: true, upiId: true }, orderBy: { name: "asc" } });
+  const pickProps = props.some((p) => !!p.upiId) ? props.map((p) => ({ id: p.id, name: p.name, waiting: waiting.filter((w) => w.tenant.propertyId === p.id).length })) : null;
   const judged = runs.length
     ? await db.payment.findMany({
         where: { bankRunId: { in: runs.map((r) => r.id) } },
@@ -67,6 +70,7 @@ export default async function BankCheckPage() {
       <div className="mx-auto max-w-3xl space-y-6">
         <BankCheckPanel
           waiting={waiting.length}
+          pickProps={pickProps}
           from={toDateInput(from)}
           to={toDateInput(to)}
           fromText={fmtDate(from, lang)}

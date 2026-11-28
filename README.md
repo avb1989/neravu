@@ -153,6 +153,12 @@ WhatsApp is used by owners and caretakers only: sending bills and expenses to th
 
 On a property, **Add many rooms at once** has three ways to describe the rooms: a numbering pattern, a typed or pasted list, or an **Excel file** (columns Room, Floor, Beds, Rent per bed, and optionally Gender; the first row is the heading). The file is only read: the rooms show in a table to check and edit, and nothing is saved until the owner taps Add. Up to 300 rooms in one go; rooms that already exist are flagged.
 
+### Different UPI IDs for different properties
+
+When properties pay into different bank accounts, the owner opens a property's **Details** and picks **Its own UPI ID** (or its own QR, when payment is by QR). Properties with none of their own use the main UPI ID from Settings. The tenant's pay page, the payment screenshot check, the pay links in reminders and the "pay to" line in emails follow the tenant's property. Only the owner can change it. The mode (UPI ID, QR, Razorpay, none) and Razorpay stay one for the whole owner.
+
+On **Payments, Bank check**, a list of properties appears (only when some property has its own UPI ID). Tick the properties whose rent goes to the account the statement is from: only their payments are checked and the rest stay waiting. If most of what was judged is missing from the statement, nothing is changed and no tenant is told until the owner confirms it is the right statement.
+
 ## Confirming rent payments
 
 Only three things ever mark rent as paid; nothing a tenant sends (screenshot, UTR, "I've paid") counts by itself.
