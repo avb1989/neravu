@@ -2,6 +2,8 @@ import type { Part } from "./types";
 
 export const common = {
   save: { en: "Save", kn: "ಸೇವ್", te: "సేవ్", hi: "सेव" },
+  saved: { en: "Saved", kn: "ಸೇವ್ ಆಗಿದೆ", te: "సేవ్ అయింది", hi: "सेव हो गया" },
+  doneTick: { en: "Done", kn: "ಆಯಿತು", te: "అయింది", hi: "हो गया" },
   saving: { en: "Saving…", kn: "ಸೇವ್ ಆಗುತ್ತಿದೆ…", te: "సేవ్ అవుతోంది…", hi: "सेव हो रहा है…" },
   add: { en: "Add", kn: "ಸೇರಿಸಿ", te: "చేర్చండి", hi: "जोड़ें" },
   edit: { en: "Edit", kn: "ಎಡಿಟ್", te: "ఎడిట్", hi: "एडिट" },

@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, startTransition, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, startTransition, type ReactNode } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useSheet } from "@/components/sheet";
 import { guarded } from "@/lib/safe-action";
+import { toast } from "@/components/toast";
 
 export type FormState = { error?: string; ok?: string; at?: number } | undefined;
 export type FormAction = (state: FormState, formData: FormData) => Promise<FormState>;
@@ -45,10 +46,22 @@ export function ActionForm({
   const ref = useRef<HTMLFormElement>(null);
   const sheet = useSheet();
 
+  // For a few seconds after it has saved, the button says "✓ Saved", so there is no doubt.
+  const [justSaved, setJustSaved] = useState(false);
+  const okRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (state?.ok && resetOnSuccess) ref.current?.reset();
     // A form in a sheet closes it when it has saved, and the sheet's button shows what happened.
-    if (state?.ok && !state.error) sheet?.close(state.ok);
+    if (state?.ok && !state.error) {
+      sheet?.close(state.ok);
+      // Not in a sheet: the message also floats above the page, so it is seen even when the form is long.
+      if (!sheet) toast(`✓ ${state.ok}`);
+      setJustSaved(true);
+      okRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      const id = setTimeout(() => setJustSaved(false), 3500);
+      return () => clearTimeout(id);
+    }
+    setJustSaved(false);
   }, [state, resetOnSuccess, sheet]);
 
   return (
@@ -87,13 +100,13 @@ export function ActionForm({
         </div>
       )}
       {state?.ok && !state.error && (
-        <p role="status" className="col-span-full rounded-lg bg-brand-50 px-3 py-2 text-sm text-brand-700">
-          {state.ok}
+        <p ref={okRef} role="status" className="col-span-full rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700" data-testid="saved-note">
+          ✓ {state.ok}
         </p>
       )}
       <div className="col-span-full flex flex-wrap items-center gap-3">
         <button type="submit" className={submitClassName} disabled={pending || submitDisabled}>
-          {pending ? t("saving") : submitLabel}
+          {pending ? t("saving") : justSaved ? `✓ ${t("saved")}` : submitLabel}
         </button>
         {footer}
       </div>

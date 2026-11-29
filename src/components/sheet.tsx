@@ -89,7 +89,8 @@ export function SheetButton({
   }, [toast]);
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} data-testid={testid}>
+      <button type="button" className={className} onClick={() => setOpen(true)} data-testid={testid} data-saved={toast ? "1" : undefined}>
+        {toast ? <span aria-hidden>✓ </span> : null}
         {label}
       </button>
       {toast && <Toast message={toast} />}

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
+import { toast } from "@/components/toast";
 import { guarded } from "@/lib/safe-action";
 
 /** A button that runs a server action, shows its message, and refreshes the page. */
@@ -32,6 +33,10 @@ export function ActionButton({
           start(async () => {
             const r = await guarded(() => action(), () => ({ error: t("netError") }));
             if (r && r.error) setMsg(r);
+            else {
+              setMsg(undefined);
+              toast(`✓ ${(r && r.ok) || t("doneTick")}`); // the row may disappear on refresh, so say it above the page
+            }
             router.refresh();
           });
         }}
