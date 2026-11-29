@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanDate, firstDue, matchBill, nearestEvery, parseBillRead, periodMonths } from "./bill-read";
+import { cleanDate, firstDue, matchBill, nearestEvery, parseBillRead, periodMonths, pickAmount } from "./bill-read";
 
 const asOf = new Date(Date.UTC(2026, 10, 29));
 const raw = (o: Record<string, unknown> = {}) => ({ is_bill: true, kind: "subscription_plan", biller: "Airtel Xstream", title: "Airtel broadband", category: "Internet & TV", amount_payable: 6000, due_date: "2026-12-30", period_start: "2027-01-01", period_end: "2027-06-30", ...o });
@@ -81,5 +81,24 @@ describe("matching a bill already on the list", () => {
   it("finds nothing when no name is alike, and is not fooled by a short name", () => {
     expect(matchBill(parseBillRead(raw({ biller: "Jio Fiber", title: "Jio Fiber" }), asOf), bills)).toBeNull();
     expect(matchBill(parseBillRead(raw({ biller: "AB", title: "AB" }), asOf), [{ id: "3", name: "AB", category: "Other", everyMonths: 1 }])).toBeNull();
+  });
+});
+
+describe("the amount when the reader did not name it", () => {
+  const seen = [{ label: "GST 18%", amount: 190 }, { label: "Total", amount: 1250 }, { label: "Net payable", amount: 1240 }, { label: "Previous balance", amount: 500 }];
+  it("picks the payable figure first, then a total, and never a tax or an old balance", () => {
+    expect(pickAmount(seen)).toEqual({ amount: 1240, label: "Net payable" });
+    expect(pickAmount(seen.filter((x) => x.label !== "Net payable"))).toEqual({ amount: 1250, label: "Total" });
+    expect(pickAmount([{ label: "GST 18%", amount: 190 }, { label: "Previous balance", amount: 500 }])).toBeNull();
+    expect(pickAmount("x")).toBeNull();
+  });
+  it("fills the amount from the figures seen, and asks the person to check", () => {
+    const r = parseBillRead(raw({ amount_payable: null, amounts_seen: seen }), asOf);
+    expect(r.amount).toBe(1240);
+    expect(r.check).toContain("amount");
+    expect(r.notes.join(" ")).toMatch(/Net payable/);
+  });
+  it("keeps the amount the reader named", () => {
+    expect(parseBillRead(raw({ amount_payable: 999, amounts_seen: seen }), asOf).amount).toBe(999);
   });
 });

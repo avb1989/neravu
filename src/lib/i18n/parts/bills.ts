@@ -38,7 +38,7 @@ export const bills = {
   billEvery6: { en: "Every 6 months", kn: "ಪ್ರತಿ 6 ತಿಂಗಳಿಗೆ", te: "ప్రతి 6 నెలలకు", hi: "हर 6 महीने" },
   billEvery12: { en: "Every year", kn: "ಪ್ರತಿ ವರ್ಷ", te: "ప్రతి సంవత్సరం", hi: "हर साल" },
   billEvery0: { en: "One time only", kn: "ಒಂದೇ ಬಾರಿ", te: "ఒక్కసారి మాత్రమే", hi: "सिर्फ़ एक बार" },
-  billAmount: { en: "Usual amount (₹)", kn: "ಸಾಮಾನ್ಯ ಮೊತ್ತ (₹)", te: "సాధారణ మొత్తం (₹)", hi: "आम रकम (₹)" },
+  billAmount: { en: "Amount (₹)", kn: "ಮೊತ್ತ (₹)", te: "మొత్తం (₹)", hi: "रकम (₹)" },
   billAmountHint: { en: "Leave empty if you do not know. It is filled in from what you pay.", kn: "ಗೊತ್ತಿಲ್ಲದಿದ್ದರೆ ಖಾಲಿ ಬಿಡಿ. ನೀವು ಕಟ್ಟಿದ್ದರಿಂದ ತುಂಬುತ್ತದೆ.", te: "తెలియకపోతే ఖాళీగా ఉంచండి. మీరు కట్టినదానితో నిండుతుంది.", hi: "पता न हो तो खाली छोड़ें। आप जो भरेंगे उससे भर जाएगी।" },
   billNextDue: { en: "Next due date", kn: "ಮುಂದಿನ ಕೊನೆಯ ದಿನ", te: "తదుపరి గడువు తేదీ", hi: "अगली आख़िरी तारीख़" },
   billRemind: { en: "Remind me before (days)", kn: "ಎಷ್ಟು ದಿನ ಮೊದಲು ನೆನಪಿಸಬೇಕು", te: "ఎన్ని రోజుల ముందు గుర్తు చేయాలి", hi: "कितने दिन पहले याद दिलाएँ" },

@@ -93,6 +93,29 @@ export function periodMonths(start: string, end: string): number | null {
   return m >= 1 && m <= 60 ? m : null;
 }
 
+/**
+ * When the reader did not name the amount to pay, choose it from the money figures it saw on the bill, by what each is called: the payable or due
+ * figure first, then a total. Taxes, discounts, arrears, late fees and round-offs are never picked on their own. Returns null when nothing fits.
+ */
+export function pickAmount(seen: unknown): { amount: number; label: string } | null {
+  if (!Array.isArray(seen)) return null;
+  const ranks: RegExp[] = [/(net\s*)?(amount\s*)?payable|amount\s*due|total\s*due|pay\s*now|pay\s*by|net\s*amount|balance\s*due/i, /grand\s*total|invoice\s*(total|amount)|bill\s*amount|total\s*amount|total\s*bill|total\s*premium|premium/i, /\btotal\b|\bamount\b|\bcharges?\b/i];
+  const never = /tax|gst|cgst|sgst|igst|cess|discount|previous|arrear|late|fine|penalty|subsidy|round|advance|deposit|paid|credit|rebate|rate|unit|quantity/i;
+  let best: { rank: number; amount: number; label: string } | null = null;
+  for (const e of seen) {
+    if (!isObj(e)) continue;
+    const label = text(e.label, 60);
+    const a = num(e.amount);
+    if (!label || a === null || a < 1 || a > MAX_AMOUNT) continue;
+    const rank = ranks.findIndex((r) => r.test(label));
+    if (rank < 0) continue;
+    if (never.test(label) && rank > 0 && !ranks[0].test(label)) continue;
+    const amount = Math.round(a);
+    if (!best || rank < best.rank || (rank === best.rank && amount > best.amount)) best = { rank, amount, label };
+  }
+  return best ? { amount: best.amount, label: best.label } : null;
+}
+
 /** Validate what the reader returned. Never throws. */
 export function parseBillRead(raw: unknown, asOf: Date): BillRead {
   if (!isObj(raw) || raw.is_bill !== true) return { ...NOT_A_BILL };
@@ -107,7 +130,15 @@ export function parseBillRead(raw: unknown, asOf: Date): BillRead {
   let amount: number | null = null;
   const a = num(raw.amount_payable);
   if (a !== null && a >= 1 && a <= MAX_AMOUNT) amount = Math.round(a);
-  if (amount === null) check.add("amount");
+  if (amount === null) {
+    // The reader gave no amount to pay: take it from the figures it saw, and ask the person to look.
+    const p = pickAmount(raw.amounts_seen);
+    if (p) {
+      amount = p.amount;
+      notes.push(`Amount taken from “${p.label}”. Please check it.`);
+    }
+    check.add("amount");
+  }
   if (Array.isArray(raw.charges) && amount !== null) {
     const lines = raw.charges.map((c) => (isObj(c) ? num(c.amount) : null)).filter((n): n is number => n !== null);
     if (lines.length >= 2) {
