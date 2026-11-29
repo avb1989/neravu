@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ActionForm, type FormAction } from "@/components/action-form";
 import { Field } from "@/components/ui";
 import { useT } from "@/lib/i18n/client";
@@ -14,11 +14,12 @@ export type BillDefaults = { name: string; category: string; everyMonths: number
  * Add or change a bill. Adding starts with the ready-made bills (electricity, internet, licence ...): picking one fills in the name, how often
  * and what it is counted under, so the owner only adds the amount and the date. Everything stays editable.
  */
-export function BillForm({ action, defaults, properties, isNew, categoryLabels }: { action: FormAction; defaults: BillDefaults; properties: { id: string; name: string }[]; isNew: boolean; categoryLabels: Record<string, string> }) {
+export function BillForm({ action, defaults, properties, isNew, categoryLabels, highlight = [], children }: { action: FormAction; defaults: BillDefaults; properties: { id: string; name: string }[]; isNew: boolean; categoryLabels: Record<string, string>; /** Fields to show in yellow: a bill photo was read and the reader was not sure of these. */ highlight?: string[]; /** Extra things inside the form, after the fields (hidden values, a "paid" choice). */ children?: ReactNode }) {
   const t = useT();
   const [v, setV] = useState(defaults);
   const [picked, setPicked] = useState<string | null>(null);
   const set = (patch: Partial<BillDefaults>) => setV((x) => ({ ...x, ...patch }));
+  const warn = (k: string) => (highlight.includes(k) ? " !border-marigold-400 !bg-marigold-100/60 ring-2 ring-marigold-400/40" : "");
   return (
     <ActionForm action={action} submitLabel={t("billSave")}>
       {isNew && (
@@ -49,7 +50,7 @@ export function BillForm({ action, defaults, properties, isNew, categoryLabels }
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("billEvery")}>
-          <select className="input" name="everyMonths" value={v.everyMonths} onChange={(e) => set({ everyMonths: Number(e.target.value) })} data-testid="bill-every">
+          <select className={`input${warn("every")}`} name="everyMonths" value={v.everyMonths} onChange={(e) => set({ everyMonths: Number(e.target.value) })} data-testid="bill-every">
             {BILL_EVERY.map((n) => (
               <option key={n} value={n}>
                 {t(`billEvery${n}` as MsgKey)}
@@ -58,10 +59,10 @@ export function BillForm({ action, defaults, properties, isNew, categoryLabels }
           </select>
         </Field>
         <Field label={t("billAmount")} hint={t("billAmountHint")}>
-          <input className="input" name="amount" inputMode="numeric" value={v.amount ? String(v.amount) : ""} onChange={(e) => set({ amount: Number(e.target.value.replace(/\D/g, "") || 0) })} data-testid="bill-amount" />
+          <input className={`input${warn("amount")}`} name="amount" inputMode="numeric" value={v.amount ? String(v.amount) : ""} onChange={(e) => set({ amount: Number(e.target.value.replace(/\D/g, "") || 0) })} data-testid="bill-amount" />
         </Field>
         <Field label={t("billNextDue")}>
-          <input className="input" type="date" name="nextDue" required value={v.nextDue} onChange={(e) => set({ nextDue: e.target.value })} data-testid="bill-due" />
+          <input className={`input${warn("due")}`} type="date" name="nextDue" required value={v.nextDue} onChange={(e) => set({ nextDue: e.target.value })} data-testid="bill-due" />
         </Field>
         <Field label={t("billRemind")}>
           <input className="input" name="remindDays" inputMode="numeric" value={String(v.remindDays)} onChange={(e) => set({ remindDays: Number(e.target.value.replace(/\D/g, "") || 0) })} />
@@ -78,7 +79,7 @@ export function BillForm({ action, defaults, properties, isNew, categoryLabels }
         </select>
       </Field>
       <Field label={t("billCategory")}>
-        <select className="input" name="category" value={v.category} onChange={(e) => set({ category: e.target.value })} data-testid="bill-category">
+        <select className={`input${warn("category")}`} name="category" value={v.category} onChange={(e) => set({ category: e.target.value })} data-testid="bill-category">
           {EXPENSE_CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {categoryLabels[c] ?? c}
@@ -89,6 +90,7 @@ export function BillForm({ action, defaults, properties, isNew, categoryLabels }
       <Field label={t("billNote")}>
         <input className="input" name="note" maxLength={300} value={v.note} onChange={(e) => set({ note: e.target.value })} />
       </Field>
+      {children}
     </ActionForm>
   );
 }

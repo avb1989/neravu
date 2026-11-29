@@ -6,6 +6,8 @@ import { categoryText, fmtDate, rupees, EXPENSE_CATEGORIES } from "@/lib/format"
 import { dueState } from "@/lib/bills";
 import { ActionForm } from "@/components/action-form";
 import { BillForm } from "@/components/bill-form";
+import { BillPhotoAdd } from "@/components/bill-photo-add";
+import { ViewerLink } from "@/components/photo-lightbox";
 import { SheetButton } from "@/components/sheet";
 import { Card, EmptyState, Field, PageHeader, Tile } from "@/components/ui";
 import { deleteBill, payBill, saveBill, setBillPaused } from "@/app/actions/bills";
@@ -20,7 +22,7 @@ export default async function BillsPage() {
   const { t, lang } = await getT();
   const asOf = today();
   const [bills, properties] = await Promise.all([
-    db.bill.findMany({ where: { ownerId: owner.id }, orderBy: [{ nextDue: "asc" }, { name: "asc" }], include: { property: { select: { name: true } } } }),
+    db.bill.findMany({ where: { ownerId: owner.id }, orderBy: [{ nextDue: "asc" }, { name: "asc" }], include: { property: { select: { name: true } }, docs: { select: { id: true, mime: true }, orderBy: { createdAt: "desc" }, take: 1 } } }),
     db.property.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
   ]);
   const categoryLabels = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c, categoryText(t, c)]));
@@ -43,6 +45,9 @@ export default async function BillsPage() {
           {b.property?.name ?? t("billPropAll")} · {t(`billEvery${b.everyMonths}` as MsgKey)}
           {b.lastPaidOn ? ` · ${t("billLastPaid", { date: fmtDate(b.lastPaidOn, lang) })}` : ""}
         </p>
+        {b.docs[0] && (
+          <ViewerLink src={`/bills/doc/${b.docs[0].id}`} alt={b.name} kind={b.docs[0].mime === "application/pdf" ? "pdf" : "image"} label={t("billViewDoc")} className="mt-0.5 text-xs font-semibold text-brand-700 underline" testid="bill-doc-link" />
+        )}
       </div>
       <div className="text-right">
         <p className="font-bold text-brand-900">{b.amount ? rupees(b.amount) : <span className="text-xs font-normal text-muted">{t("billNoAmount")}</span>}</p>
@@ -111,9 +116,14 @@ export default async function BillsPage() {
         title={t("billsTitle")}
         subtitle={t("billsSub")}
         actions={
-          <SheetButton label={`+ ${t("billAdd")}`} title={t("billAdd")} className="btn-primary" testid="bill-add">
-            <BillForm action={saveBill.bind(null, null)} isNew properties={properties} categoryLabels={categoryLabels} defaults={blank} />
-          </SheetButton>
+          <>
+            <SheetButton label={`+ ${t("billAdd")}`} title={t("billAdd")} className="btn-primary" testid="bill-add">
+              <BillForm action={saveBill.bind(null, null)} isNew properties={properties} categoryLabels={categoryLabels} defaults={blank} />
+            </SheetButton>
+            <SheetButton label={`📷 ${t("billFromPhoto")}`} title={t("billFromPhotoTitle")} className="btn-secondary" testid="bill-from-photo">
+              <BillPhotoAdd properties={properties} categoryLabels={categoryLabels} today={toDateInput(asOf)} />
+            </SheetButton>
+          </>
         }
       />
       {bills.length === 0 ? (
