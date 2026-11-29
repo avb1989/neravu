@@ -27,7 +27,10 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) {
-        if (c.url.split("#")[0] === url.split("#")[0] && "focus" in c) return c.focus();
+        // The app is already open on that page: bring it forward and move it to the section the alert is about (the part after #).
+        if (c.url.split("#")[0] === url.split("#")[0] && "focus" in c) {
+          return c.focus().then((w) => (w && "navigate" in w && w.url !== url ? w.navigate(url) : w)).catch(() => self.clients.openWindow(url));
+        }
       }
       return self.clients.openWindow(url);
     }),

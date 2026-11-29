@@ -8,6 +8,7 @@ import { payTokens } from "./paylink";
 import { emailEnabled, sendEmail } from "./email";
 import { tooManyKey } from "./throttle";
 import { renderEmail, type EmailFact } from "./email-layout";
+import { withTile } from "./push-target";
 
 /**
  * The notification core. Anything Neravu tells a tenant (or tells the team about something a tenant did) goes through here: it is written down
@@ -131,7 +132,7 @@ export async function notifyTenant(o: { ownerId: string; tenantId: string; flow:
     if (!tn) return { pushed: 0, mailed: false };
     const lang = o.lang ?? asLang(tn.language ?? tn.owner.language);
     const title = flowTitle(o.flow, lang);
-    const url = o.url ?? (await tenantUrl(o.ownerId, o.tenantId));
+    const url = withTile(o.flow, o.url ?? (await tenantUrl(o.ownerId, o.tenantId)));
     const note = await db.notification.create({ data: { ownerId: o.ownerId, tenantId: o.tenantId, flow: o.flow, title, body: o.body.slice(0, 600), url: url ?? null } });
     const subs = await db.pushSubscription.findMany({ where: { tenantId: o.tenantId, audience: "TENANT" }, select: { id: true, endpoint: true, p256dh: true, auth: true } });
     const r = await pushTo(subs, { title, body: o.body, url, tag: o.flow });
