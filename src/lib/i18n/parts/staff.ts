@@ -44,4 +44,8 @@ export const staff = {
   deniedBanner: { en: "This part is only for the owner.", kn: "ಈ ಭಾಗ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ.", te: "ఈ భాగం యజమానికి మాత్రమే.", hi: "यह हिस्सा सिर्फ़ मालिक के लिए है।" },
   roleStaff: { en: "Caretaker", kn: "ಕೇರ್‌ಟೇಕರ್", te: "కేర్‌టేకర్", hi: "केयरटेकर" },
   recordedByName: { en: "by {name}", kn: "{name} ಅವರಿಂದ", te: "{name} ద్వారా", hi: "{name} द्वारा" },
+  staffEditBtn: { en: "Edit details", kn: "ವಿವರಗಳನ್ನು ಬದಲಿಸಿ", te: "వివరాలు మార్చండి", hi: "विवरण बदलें" },
+  staffEditTitle: { en: "Edit {name}", kn: "{name} ಅವರ ವಿವರ ಬದಲಿಸಿ", te: "{name} వివరాలు మార్చండి", hi: "{name} का विवरण बदलें" },
+  staffEdited: { en: "Details saved. The name and the calling number are what they now sign in with.", kn: "ವಿವರಗಳು ಸೇವ್ ಆಗಿವೆ. ಹೆಸರು ಮತ್ತು ಕಾಲಿಂಗ್ ನಂಬರ್‌ನಿಂದ ಅವರು ಈಗ ಸೈನ್ ಇನ್ ಮಾಡುತ್ತಾರೆ.", te: "వివరాలు సేవ్ అయ్యాయి. పేరు, కాలింగ్ నంబర్‌తో వారు ఇప్పుడు సైన్ ఇన్ చేస్తారు.", hi: "विवरण सेव हो गया। अब वे नाम और कॉलिंग नंबर से साइन इन करेंगे।" },
+  staffEditNote: { en: "They sign in with the name, the calling number and their password. If you change the name or the number, tell them. The password stays the same. Roles and the password are changed below.", kn: "ಅವರು ಹೆಸರು, ಕಾಲಿಂಗ್ ನಂಬರ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಸೈನ್ ಇನ್ ಮಾಡುತ್ತಾರೆ. ಹೆಸರು ಅಥವಾ ನಂಬರ್ ಬದಲಿಸಿದರೆ ಅವರಿಗೆ ಹೇಳಿ. ಪಾಸ್‌ವರ್ಡ್ ಹಾಗೇ ಇರುತ್ತದೆ. ಪಾತ್ರ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಕೆಳಗೆ ಬದಲಿಸಿ.", te: "వారు పేరు, కాలింగ్ నంబర్, పాస్‌వర్డ్‌తో సైన్ ఇన్ చేస్తారు. పేరు లేదా నంబర్ మార్చితే వారికి చెప్పండి. పాస్‌వర్డ్ అలాగే ఉంటుంది. పాత్రలు, పాస్‌వర్డ్ కింద మార్చండి.", hi: "वे नाम, कॉलिंग नंबर और पासवर्ड से साइन इन करते हैं। नाम या नंबर बदलें तो उन्हें बता दें। पासवर्ड वही रहता है। रोल और पासवर्ड नीचे बदलें।" },
 } satisfies Part;

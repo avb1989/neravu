@@ -5,7 +5,7 @@ import { fmtDate } from "@/lib/format";
 import { LANGS } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import type { MsgKey } from "@/lib/i18n";
-import { addStaff, confirmCashHandover } from "@/app/actions/staff";
+import { addStaff, confirmCashHandover, updateStaff } from "@/app/actions/staff";
 import { cashWithStaff } from "@/lib/cash";
 import { rupees } from "@/lib/format";
 import { ActionForm } from "@/components/action-form";
@@ -133,7 +133,28 @@ export default async function StaffPage() {
                     {s.active && <p className="mt-1 text-xs text-muted">{t("staffSwitchOffNote")}</p>}
                   </div>
                   {(isOwner || parseRoles(s.roles).every((r) => r === "CARETAKER")) && (
-                    <StaffControls id={s.id} active={s.active} roles={parseRoles(s.roles)} isOwner={isOwner} />
+                    <div className="space-y-3">
+                      <SheetButton label={t("staffEditBtn")} title={t("staffEditTitle", { name: s.name })} className="btn-secondary btn-sm" testid={`staff-edit-${s.id}`}>
+                        <ActionForm action={updateStaff.bind(null, s.id)} submitLabel={t("save")} cols>
+                          <Field label={t("staffName")}>
+                            <input className="input" name="name" required maxLength={80} defaultValue={s.name} />
+                          </Field>
+                          <Field label={t("staffCalling")}>
+                            <input className="input" name="phone" type="tel" required inputMode="tel" defaultValue={s.phone} />
+                          </Field>
+                          <Field label={t("staffWaNumber")} hint={t("staffWaHint")}>
+                            <input className="input" name="whatsappPhone" type="tel" inputMode="tel" defaultValue={s.whatsappPhone ?? ""} placeholder={t("mtWaPhonePh")} />
+                          </Field>
+                          <Field label={t("staffLangLabel")}>
+                            <select className="input" name="language" defaultValue={s.language}>
+                              {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+                            </select>
+                          </Field>
+                          <p className="col-span-full text-xs text-muted">{t("staffEditNote")}</p>
+                        </ActionForm>
+                      </SheetButton>
+                      <StaffControls id={s.id} active={s.active} roles={parseRoles(s.roles)} isOwner={isOwner} />
+                    </div>
                   )}
                 </div>
               </Card>

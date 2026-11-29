@@ -51,6 +51,31 @@ async function ownedStaff(ownerId: string, id: string) {
 /** A manager or co-owner looks after caretakers only; people with other roles are the owner's to manage. */
 const mayTouch = (ownerSigned: boolean, roles: string) => ownerSigned || parseRoles(roles).every((r) => r === "CARETAKER");
 
+/**
+ * Change a caretaker's details: name, calling number (their sign-in), WhatsApp number and language. The owner can change anyone on the staff list;
+ * a manager or co-owner only caretakers. Roles, the password and switching off stay where they are.
+ */
+export async function updateStaff(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requireCapActor("staff.manage");
+  const owner = actor.owner;
+  const { t } = await getT();
+  const target = await ownedStaff(owner.id, id);
+  if (!target || !mayTouch(actor.role === "OWNER", target.roles)) return { error: t("errStaffName") };
+  const name = str(fd, "name").slice(0, 80);
+  const phone = normPhone(str(fd, "phone"));
+  const waInput = str(fd, "whatsappPhone");
+  const whatsappPhone = waInput ? normPhone(waInput) : null;
+  const languageInput = str(fd, "language");
+  const language = ["en", "kn", "te", "hi"].includes(languageInput) ? languageInput : "en";
+  if (name.length < 2) return { error: t("errStaffName") };
+  if (!phone) return { error: t("errStaffPhone") };
+  if (waInput && !whatsappPhone) return { error: t("errStaffWa") };
+  if (await phoneTaken(phone, { staffId: id }, "staff")) return { error: t("errStaffPhoneTaken") };
+  await db.staff.update({ where: { id }, data: { name, phone, whatsappPhone, language } });
+  revalidatePath("/", "layout");
+  return { ok: t("staffEdited"), at: Date.now() };
+}
+
 export async function setStaffRoles(id: string, roles: string[]): Promise<{ ok?: string; error?: string }> {
   const owner = await requireOwner();
   const { t } = await getT();
