@@ -23,6 +23,12 @@ describe("every charge is paid on its own", () => {
     const s = chargeStates(charges, [{ chargeId: null, amount: 7000 }], asOf);
     expect(s.map((c) => c.open)).toEqual([0, 13000, 800]);
   });
+  it("more than a charge is accepted as it is: the extra goes to the oldest charges still open", () => {
+    const s = chargeStates(charges, [{ chargeId: "a", amount: 7000 }], asOf);
+    expect(s.map((c) => c.open)).toEqual([0, 13000, 800]);
+    const big = chargeStates(charges, [{ chargeId: "c", amount: 15000 }], asOf);
+    expect(big.map((c) => c.open)).toEqual([0, 5800, 0]); // 800 pays E, the other 14,200 pays R (6,000) and then 8,200 of D
+  });
   it("refunds and charges not yet due do not count", () => {
     const later = [...charges, ch("d", "RENT", 6000, "2027-01-05", 543)];
     expect(chargeStates(later, [{ chargeId: null, amount: -500 }], asOf)).toHaveLength(3);

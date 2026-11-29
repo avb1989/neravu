@@ -51,28 +51,28 @@ export async function uploadPaymentScreenshot(token: string, chargeId: string, _
     // The cheap text reader goes first. It is used only when it is sure of everything; otherwise the vision model reads the picture.
     const b64 = img.data.toString("base64");
     const text = await googleOcrText(b64);
-    const quick = text ? trustedOcrRead(text, payTo(tenant.owner, tenant.property).upiId, due.open * 100) : null;
+    const quick = text ? trustedOcrRead(text, payTo(tenant.owner, tenant.property).upiId) : null;
     read = quick ?? (await readPaymentScreenshot(b64, img.mime));
   } catch {
     return { error: t("wtFailed") };
   }
   if (!read.isPayment) return { error: t("wtNotPayment") };
   // Payee, transaction id and amount are checked on their own, and every one that is wrong is shown at once (one per line).
-  const problems = checkProofFields(read, payTo(tenant.owner, tenant.property).upiId, due.open * 100);
+  const problems = checkProofFields(read, payTo(tenant.owner, tenant.property).upiId);
   if (problems.length > 0) {
     const upi = payTo(tenant.owner, tenant.property).upiId ?? "";
     const msg = (p: FieldProblem) =>
       p.code === "WRONG_PAYEE" ? t("pxWrongPayee", { shown: p.shown, upi })
       : p.code === "NO_UTR" ? t("wtNoUtr")
-      : p.code === "NO_AMOUNT" ? t("pxNoAmount")
-      : t("pxWrongAmount", { shown: rupees(p.shown), amt: rupees(due.open) });
+      : t("pxNoAmount");
     return { error: problems.map(msg).join("\n") };
   }
-  // A due can be paid in parts. The checks above made sure the amount is at least a rupee and no more than what is left, and that the
-  // UTR is there. Each screenshot is one payment with its own UTR and its own reference; the due drops by that amount.
+  // The amount on the screenshot is accepted as it is. Less than the due is a part payment (the rest stays due); more than the due pays it
+  // off and the extra goes to the tenant's other dues, then stays as advance. Each screenshot is one payment with its own UTR and reference.
   const paidPaise = Math.round((read.amount as number) * 100);
-  const paidRupees = Math.min(due.open, Math.floor(paidPaise / 100));
+  const paidRupees = Math.floor(paidPaise / 100);
   const part = paidRupees < due.open;
+  const extra = Math.max(0, paidRupees - due.open);
 
   const utr = read.utr as string;
   const [sameImage, usedUtr] = await Promise.all([
@@ -110,5 +110,5 @@ export async function uploadPaymentScreenshot(token: string, chargeId: string, _
     throw e;
   }
   revalidatePath("/", "layout");
-  return { ok: part ? t("pxOkPart", { amt: rupees(paidRupees), utr, ref: due.ref, left: rupees(due.open - paidRupees) }) : t("pxOk", { amt: rupees(paidRupees), utr, ref: due.ref }), at: Date.now() };
+  return { ok: extra > 0 ? t("pxOkExtra", { amt: rupees(paidRupees), utr, ref: due.ref, extra: rupees(extra) }) : part ? t("pxOkPart", { amt: rupees(paidRupees), utr, ref: due.ref, left: rupees(due.open - paidRupees) }) : t("pxOk", { amt: rupees(paidRupees), utr, ref: due.ref }), at: Date.now() };
 }

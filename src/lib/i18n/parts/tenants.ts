@@ -22,7 +22,6 @@ export const tenants = {
   paymentFor: { en: "Payment for", kn: "ಯಾವುದಕ್ಕೆ ಪೇಮೆಂಟ್", te: "ఏ దానికి పేమెంట్", hi: "किसके लिए पेमेंट" },
   nothingToPay: { en: "Nothing is due. Add a charge first. Then record the payment.", kn: "ಬಾಕಿ ಇಲ್ಲ. ಮೊದಲು ಚಾರ್ಜ್ ಸೇರಿಸಿ. ನಂತರ ಪೇಮೆಂಟ್ ದಾಖಲಿಸಿ.", te: "బాకీ లేదు. ముందు చార్జ్ చేర్చండి. తర్వాత పేమెంట్ నమోదు చేయండి.", hi: "कुछ बाकी नहीं है। पहले चार्ज जोड़ें। फिर पेमेंट दर्ज करें।" },
   errChooseCharge: { en: "Choose what the payment is for.", kn: "ಪೇಮೆಂಟ್ ಯಾವುದಕ್ಕೆ ಎಂದು ಆರಿಸಿ.", te: "పేమెంట్ దేనికో ఎంచుకోండి.", hi: "चुनें कि पेमेंट किसके लिए है।" },
-  errMoreThanDue: { en: "This is more than the {amt} due on this charge. Record the rest on its own charge.", kn: "ಈ ಚಾರ್ಜ್‌ನ ಬಾಕಿ {amt} ಗಿಂತ ಇದು ಹೆಚ್ಚು. ಉಳಿದದ್ದನ್ನು ಅದರದೇ ಚಾರ್ಜ್‌ನಲ್ಲಿ ದಾಖಲಿಸಿ.", te: "ఈ చార్జ్ బాకీ {amt} కంటే ఇది ఎక్కువ. మిగతాది దాని సొంత చార్జ్‌లో నమోదు చేయండి.", hi: "यह इस चार्ज के बाकी {amt} से ज़्यादा है। बाकी रकम उसके अपने चार्ज में दर्ज करें।" },
   errUtrUsed: { en: "UTR {utr} is already saved (payment #{id}, {name}). One UTR can be saved only once.", kn: "ಯುಟಿಆರ್ {utr} ಈಗಾಗಲೇ ಸೇವ್ ಆಗಿದೆ (ಪೇಮೆಂಟ್ #{id}, {name}). ಒಂದು ಯುಟಿಆರ್ ಒಮ್ಮೆ ಮಾತ್ರ ಸೇವ್ ಮಾಡಬಹುದು.", te: "యూటీఆర్ {utr} ఇప్పటికే సేవ్ అయింది (పేమెంట్ #{id}, {name}). ఒక యూటీఆర్‌ని ఒకసారి మాత్రమే సేవ్ చేయవచ్చు.", hi: "यूटीआर {utr} पहले से सेव है (पेमेंट #{id}, {name})। एक यूटीआर सिर्फ़ एक बार सेव हो सकता है।" },
   colRoom: { en: "Room", kn: "ರೂಮ್", te: "రూమ్", hi: "रूम" },
   colTenantId: { en: "Tenant ID", kn: "ಟೆನೆಂಟ್ ಐಡಿ", te: "టెనెంట్ ఐడీ", hi: "टेनेंट आईडी" },

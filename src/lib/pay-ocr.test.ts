@@ -37,20 +37,19 @@ describe("readFromOcrText", () => {
 describe("trustedOcrRead", () => {
   const text = `Google Pay\n₹7,000\nCompleted\nUPI transaction ID\n402188301127\nTo: banyannest@okhdfcbank`;
   it("trusts it when status, UTR, amount and the owner's UPI id all agree", () => {
-    const r = trustedOcrRead(text, "banyannest@okhdfcbank", 700000);
+    const r = trustedOcrRead(text, "banyannest@okhdfcbank");
     expect(r?.utr).toBe("402188301127");
     expect(r?.payeeUpi).toBe("banyannest@okhdfcbank");
     expect(r?.status).toBe("success");
   });
   it("leaves it to the vision model when the amount is not the due", () => {
-    expect(trustedOcrRead(text, "banyannest@okhdfcbank", 650000)).toBeNull(); // more than what is left
-    expect(trustedOcrRead(text, "banyannest@okhdfcbank", 900000)?.amount).toBe(7000); // part of a bigger due is fine
-  });
+    expect(trustedOcrRead(text, "banyannest@okhdfcbank")?.amount).toBe(7000); // more than the due is accepted as it is
+      });
   it("leaves it to the vision model when the owner's UPI id is not on the screen", () => {
-    expect(trustedOcrRead(text, "someoneelse@okhdfcbank", 700000)).toBeNull();
-    expect(trustedOcrRead(text, null, 700000)).toBeNull();
+    expect(trustedOcrRead(text, "someoneelse@okhdfcbank")).toBeNull();
+    expect(trustedOcrRead(text, null)).toBeNull();
   });
   it("leaves it to the vision model when the payment is not a clear success", () => {
-    expect(trustedOcrRead(text.replace("Completed", "Pending"), "banyannest@okhdfcbank", 700000)).toBeNull();
+    expect(trustedOcrRead(text.replace("Completed", "Pending"), "banyannest@okhdfcbank")).toBeNull();
   });
 });
