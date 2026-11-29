@@ -37,6 +37,8 @@ export const bulk = {
   bulkColRoom: { en: "Room", kn: "ರೂಮ್", te: "రూమ్", hi: "रूम" },
   bulkColFloor: { en: "Floor", kn: "ಫ್ಲೋರ್", te: "ఫ్లోర్", hi: "फ़्लोर" },
   bulkColBeds: { en: "Beds", kn: "ಬೆಡ್‌ಗಳು", te: "బెడ్‌లు", hi: "बेड" },
+  bulkColDeposit: { en: "Deposit (₹)", kn: "Deposit (₹)", te: "Deposit (₹)", hi: "Deposit (₹)" },
+  bulkColRefund: { en: "Refund expected (₹)", kn: "ಹಿಂತಿರುಗಿಸುವ ಮೊತ್ತ (₹)", te: "తిరిగి ఇచ్చేది (₹)", hi: "वापसी की रकम (₹)" },
   bulkColRent: { en: "Rent per bed (₹)", kn: "ಬೆಡ್‌ಗೆ ರೆಂಟ್ (₹)", te: "బెడ్‌కి రెంట్ (₹)", hi: "बेड का रेंट (₹)" },
   bulkAddBtn: { en: "Add {n} rooms", kn: "{n} ರೂಮ್ ಸೇರಿಸಿ", te: "{n} రూమ్‌లు చేర్చండి", hi: "{n} रूम जोड़ें" },
   bulkEmpty: { en: "Nothing to add yet. Pick a style above, or type your rooms.", kn: "ಇನ್ನೂ ಸೇರಿಸಲು ಏನೂ ಇಲ್ಲ. ಮೇಲೆ ಒಂದು ಶೈಲಿ ಆರಿಸಿ, ಅಥವಾ ನಿಮ್ಮ ರೂಮ್‌ಗಳನ್ನು ಟೈಪ್ ಮಾಡಿ.", te: "ఇంకా చేర్చడానికి ఏమీ లేదు. పైన ఒక శైలి ఎంచుకోండి, లేదా మీ రూమ్‌లు టైప్ చేయండి.", hi: "जोड़ने को अभी कुछ नहीं। ऊपर एक स्टाइल चुनें, या अपने रूम टाइप करें।" },

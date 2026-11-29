@@ -112,6 +112,7 @@ export const tenantforms = {
   joinSinceLabel: { en: "Staying here since", kn: "ಇಲ್ಲಿ ಇರುವ ದಿನಾಂಕ", te: "ఇక్కడ ఉంటున్న తేదీ", hi: "यहाँ रहने की तारीख़" },
   joinEditNote: { en: "Type what you pay. The manager checks it against the PG's register.", kn: "ನೀವು ಕೊಡುವುದನ್ನು ಟೈಪ್ ಮಾಡಿ. ಮ್ಯಾನೇಜರ್ PG ರಿಜಿಸ್ಟರ್‌ನೊಂದಿಗೆ ಪರಿಶೀಲಿಸುತ್ತಾರೆ.", te: "మీరు చెల్లించేది టైప్ చేయండి. మేనేజర్ PG రిజిస్టర్‌తో చెక్ చేస్తారు.", hi: "आप जो देते हैं वह टाइप करें। मैनेजर PG के रजिस्टर से जाँचेंगे।" },
   joinRentLabel: { en: "Rent you pay each month (₹)", kn: "ನೀವು ತಿಂಗಳಿಗೆ ಕೊಡುವ ರೆಂಟ್ (₹)", te: "మీరు నెలకు ఇచ్చే రెంట్ (₹)", hi: "आप हर महीने कितना रेंट देते हैं (₹)" },
+  joinRefundLabel: { en: "Refund expected when you leave (₹)", kn: "ಬಿಡುವಾಗ ಹಿಂತಿರುಗಿ ಬರುವ ಮೊತ್ತ (₹)", te: "వెళ్ళేటప్పుడు తిరిగి వచ్చేది (₹)", hi: "छोड़ते समय वापसी की रकम (₹)" },
   joinDepositLabel: { en: "Deposit you paid (₹)", kn: "ನೀವು ಕೊಟ್ಟ ಡೆಪಾಸಿಟ್ (₹)", te: "మీరు ఇచ్చిన డిపాజిట్ (₹)", hi: "आपने कितना डिपॉज़िट दिया (₹)" },
   joinVerifyNote: { en: "Your manager will check your details against the PG's own register and confirm you.", kn: "ನಿಮ್ಮ ಮ್ಯಾನೇಜರ್ ನಿಮ್ಮ ವಿವರಗಳನ್ನು PG ಯ ರಿಜಿಸ್ಟರ್‌ನೊಂದಿಗೆ ಹೋಲಿಸಿ ನಿಮ್ಮನ್ನು ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತಾರೆ.", te: "మీ మేనేజర్ మీ వివరాలను PG రిజిస్టర్‌తో సరిచూసి మిమ్మల్ని కన్ఫర్మ్ చేస్తారు.", hi: "आपका मैनेजर आपके विवरण PG के रजिस्टर से मिलाकर आपको कन्फ़र्म करेगा।" },
   errJoinBed: { en: "Please choose your room and bed.", kn: "ದಯವಿಟ್ಟು ನಿಮ್ಮ ರೂಮ್ ಮತ್ತು ಬೆಡ್ ಆರಿಸಿ.", te: "దయచేసి మీ రూమ్, బెడ్ ఎంచుకోండి.", hi: "कृपया अपना रूम और बेड चुनें।" },

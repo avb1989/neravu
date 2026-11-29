@@ -165,6 +165,9 @@ model Room {
   rent             Int
   // Who may stay here: MALE | FEMALE. Empty = open to anyone.
   gender           String?
+  // What is paid on joining this room: the deposit (advance) and the part of it given back on leaving. Empty = the PG's own figures apply.
+  advance          Int?
+  refundable       Int?
   createdAt        DateTime          @default(now())
   beds             Bed[]
   electricityBills ElectricityBill[]
