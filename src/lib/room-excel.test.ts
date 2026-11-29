@@ -93,3 +93,24 @@ describe("what the file says about the PG itself", () => {
     expect(r.rows).toHaveLength(2);
   });
 });
+
+describe("a deposit and a refund for each room", () => {
+  it("reads the deposit and the refund expected of every room when the file has those columns", () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ["Room", "Beds in room", "Rent per bed", "Deposit", "Refund expected"],
+      ["101", 3, 8000, 4000, 2000],
+      ["102", 2, 10500, "", ""],
+    ]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Rooms");
+    const got = readRoomsExcel(Buffer.from(XLSX.write(wb, { type: "buffer", bookType: "xlsx" })));
+    expect("rows" in got && got.rows).toMatchObject([{ number: "101", rent: 8000, advance: 4000, refundable: 2000 }, { number: "102", advance: null, refundable: null }]);
+  });
+  it("adds no deposit columns when the file has none", () => {
+    const ws = XLSX.utils.aoa_to_sheet([["Room", "Beds", "Rent"], ["1", 2, 9000]]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Rooms");
+    const got = readRoomsExcel(Buffer.from(XLSX.write(wb, { type: "buffer", bookType: "xlsx" })));
+    expect("rows" in got && got.rows[0]).not.toHaveProperty("advance");
+  });
+});

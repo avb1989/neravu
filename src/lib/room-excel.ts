@@ -4,13 +4,15 @@ import { MAX_BULK, type RoomDraft } from "./room-gen";
 /** What the file says about the PG itself (not a room): what a tenant pays on joining, and the area. Any can be missing. */
 export type PgFacts = { advance: number | null; refundable: number | null; area: string | null };
 
-/** Rooms read from an Excel (or CSV) file: Room, Floor, Beds, Rent per bed, and optionally Gender; plus the PG's advance, refundable part and area when the file has them. */
+/** Rooms read from an Excel (or CSV) file: Room, Floor, Beds, Rent per bed, and optionally Gender, Deposit and Refund expected for each room; plus the PG's advance, refundable part and area when the file has them. */
 export type RoomsExcel = { rows: RoomDraft[]; gender: "MALE" | "FEMALE" | null; sheet: string; facts: PgFacts };
 export type RoomsExcelError = "unreadable" | "noHeader" | "empty" | "tooMany";
 
 const ROOM = /^(room|rooms|room\s*(no|no\.|number|name)|number|flat|unit)$/i;
 const BEDS = /(beds?|sharing)/i;
 const RENT = /rent/i;
+const REFUND = /refund/i;
+const DEPOSIT = /(deposit|advance)/i;
 const FLOOR = /floor/i;
 const GENDER = /(gender|who may stay)/i;
 
@@ -75,6 +77,9 @@ export function readRoomsExcel(buf: Buffer): RoomsExcel | { error: RoomsExcelErr
       if (room < 0 || beds < 0 || rent < 0) continue;
       found = true;
       const floor = head.findIndex((c) => FLOOR.test(c));
+      // Optional per-room columns: the deposit (advance) paid on joining, and the refund expected on leaving.
+      const refCol = head.findIndex((c) => REFUND.test(c));
+      const depCol = head.findIndex((c, i) => i !== refCol && DEPOSIT.test(c) && !RENT.test(c));
       const gcol = head.findIndex((c) => GENDER.test(c));
       const rows: RoomDraft[] = [];
       const genders = new Set<string>();
@@ -88,6 +93,8 @@ export function readRoomsExcel(buf: Buffer): RoomsExcel | { error: RoomsExcelErr
           floor: f || null,
           sharing: toInt(clean(r[beds])) ?? 0,
           rent: toInt(clean(r[rent])) ?? 0,
+          ...(depCol >= 0 ? { advance: toInt(clean(r[depCol])) ?? null } : {}),
+          ...(refCol >= 0 ? { refundable: toInt(clean(r[refCol])) ?? null } : {}),
         });
         if (gcol >= 0) {
           const g = genderOf(clean(r[gcol]));

@@ -237,6 +237,8 @@ const bulkSchema = z
       floor: z.string().max(10).nullable(),
       sharing: z.number().int(),
       rent: z.number().int(),
+      advance: z.number().int().min(0).max(10_000_000).nullish(),
+      refundable: z.number().int().min(0).max(10_000_000).nullish(),
     }),
   )
   .max(MAX_BULK);
@@ -272,19 +274,25 @@ export async function createRoomsBulk(propertyId: string, _: FormState, fd: Form
   };
   await db.$transaction([
     ...(Object.keys(pgData).length ? [db.property.update({ where: { id: propertyId }, data: pgData })] : []),
-    ...rows.map((r) =>
-      db.room.create({
+    ...rows.map((r) => {
+      // The room's own deposit and refund when the file gave them, else the PG-level figures from the file or the form. A refund is never more than the deposit.
+      const advance = r.advance ?? terms.advance ?? null;
+      const asked = r.refundable ?? terms.refundableDeposit ?? null;
+      const refundable = asked !== null && advance !== null ? Math.min(asked, advance) : asked;
+      return db.room.create({
         data: {
           propertyId,
           number: r.number,
           floor: r.floor?.trim() || null,
           sharing: r.sharing,
           rent: r.rent,
+          advance,
+          refundable,
           gender: bulkGender,
           beds: { create: bedLabels(r.sharing).map((label) => ({ label })) },
         },
-      }),
-    ),
+      });
+    }),
   ]);
   revalidatePath(`/properties/${propertyId}`);
   return { ok: t("bulkAdded", { rooms: rows.length, beds: rows.reduce((s, r) => s + r.sharing, 0) }), at: Date.now() };

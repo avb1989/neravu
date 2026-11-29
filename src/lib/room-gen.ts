@@ -2,7 +2,8 @@
 // a fixed scheme there are two flexible ways to describe rooms: a pattern builder and a free list.
 // Everything here is pure so it can be tested and reused on both the server and in the browser.
 
-export type RoomDraft = { number: string; floor: string | null; sharing: number; rent: number };
+/** `advance` (deposit) and `refundable` (refund expected) are per room; empty means the PG's own figures apply. */
+export type RoomDraft = { number: string; floor: string | null; sharing: number; rent: number; advance?: number | null; refundable?: number | null };
 
 export const MAX_BULK = 300;
 export const MAX_NUMBER_LEN = 20;
