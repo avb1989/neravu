@@ -15,6 +15,11 @@ const TOOL = {
       title: { type: "string", description: "A short name for a bill list, biller plus what it is for: 'Airtel broadband', 'BESCOM electricity', 'Fire NOC renewal', 'Lift AMC'." },
       category: { type: "string", enum: [...EXPENSE_CATEGORIES], description: "The cost it is booked under." },
       amount_payable: { type: ["number", "null"], description: "The rupees to pay now: the final payable / net payable / total due / grand total. Null if not readable." },
+      amounts_seen: {
+        type: "array",
+        description: "Every money figure printed in the document, with the words printed next to it: 'Net payable' 1,250.00; 'Total' 1,250.00; 'GST' 190.68. Include the final payable figure here too.",
+        items: { type: "object", properties: { label: { type: "string", description: "The words next to the figure, as printed." }, amount: { type: "number" } }, required: ["label", "amount"] },
+      },
       amount_unsure: { type: "boolean", description: "True if you are not sure the amount is right (blurry digits, several totals, handwriting)." },
       charges: {
         type: "array",
@@ -32,7 +37,7 @@ const TOOL = {
       reference: { type: ["string", "null"], description: "Account, consumer, policy, connection or invoice number." },
       notes: { type: "array", items: { type: "string" }, description: "Up to 3 short plain-English remarks the owner should know: arrears included, late fee, a discount for paying early, which part was unreadable." },
     },
-    required: ["is_bill", "kind", "title", "category"],
+    required: ["is_bill", "kind", "title", "category", "amount_payable", "amounts_seen"],
   },
 } as const;
 
@@ -40,6 +45,7 @@ const PROMPT = `This is a photo, screenshot or PDF of a bill, invoice, renewal n
 
 Read it carefully and call record_bill. Rules:
 - Amounts are Indian rupees. Numbers use lakh grouping (1,25,000 is 125000). Give plain numbers.
+- Always fill amounts_seen with every money figure you can read and the words next to it, even when you are not sure which one is payable. Then fill amount_payable from it. Leave amount_payable null only when no money figure is readable at all.
 - amount_payable is what the owner has to pay NOW: the final "net payable", "amount payable", "total due", "grand total". If the bill shows arrears or a previous balance together with current charges, amount_payable is the total including them, and say so in notes. If there is an early payment discount or a late fee, the base amount is the one due by the due date; mention the other in notes. Never add up a number yourself when a total is printed.
 - If a subsidy, credit, discount or advance is subtracted (for example a Gruha Jyothi subsidy on a Karnataka electricity bill), list the charges and ONE negative line for it so the lines add up to amount_payable. Never list the same charge twice. Taxes (GST, cess) are their own lines or part of the total, never extra.
 - Indian dates are day/month/year: 08/11/2026 is 8 November 2026, not 11 August. Two digit years are 20xx. Give every date as YYYY-MM-DD. A month written as text (Nov-26) with no day: for a period use the first and last day of the month.
