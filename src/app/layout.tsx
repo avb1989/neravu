@@ -2,7 +2,9 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { getLang } from "@/lib/i18n/server";
 import { I18nProvider } from "@/lib/i18n/client";
+import { Suspense } from "react";
 import { RequiredMarker } from "@/components/required-marker";
+import { TapFeedback } from "@/components/tap-feedback";
 import { catalogVersion } from "@/lib/i18n/dict";
 import "@/lib/i18n/register";
 // Neravu's one typeface: used for the wordmark and for all text. Self-hosted (about 28 KB for the Latin letters, loaded only when used).
@@ -29,6 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <I18nProvider lang={lang} version={catalogVersion(lang)}>{children}</I18nProvider>
         <RequiredMarker />
+        <Suspense fallback={null}><TapFeedback /></Suspense>
         {/* Neravu's styling needs a browser from 2023 or newer (Chrome 111). On an older one the page can look broken, so say why and what to do. */}
         <script dangerouslySetInnerHTML={{ __html: OLD_BROWSER_CHECK }} />
       </body>

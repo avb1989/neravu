@@ -43,6 +43,63 @@
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand-500;
   }
+  /* A tap answers at once: a soft flash on touch, and everything tappable shows pressed (a little smaller and lighter) while a finger is on it. */
+  html {
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--color-brand-600) 22%, transparent);
+  }
+  a[href],
+  button,
+  summary,
+  [role="button"],
+  [role="link"],
+  [role="tab"],
+  label[for],
+  select {
+    transition: transform 90ms ease-out, opacity 90ms ease-out, background-color 150ms, box-shadow 150ms;
+  }
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  [class*="btn"]:not(:disabled):active,
+  .fab:active,
+  a.card:active,
+  a.tap:active,
+  [role="tab"]:active,
+  summary:active {
+    transform: scale(0.97);
+    opacity: 0.82;
+  }
+  a[href]:not([class*="btn"]):not(.card):not(.tap):not(.fab):active {
+    opacity: 0.6;
+  }
+}
+/* The bar along the top while the next page loads. */
+@keyframes tap-run {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+.tap-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100000;
+  height: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-brand-600) 18%, transparent);
+  pointer-events: none;
+}
+.tap-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--color-brand-600);
+  border-radius: 999px;
+  animation: tap-run 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active, [class*="btn"]:active, a:active { transform: none !important; }
+  .tap-bar::after { animation-duration: 2.4s; }
 }
 
 @utility input {
