@@ -81,6 +81,46 @@ export default async function PropertyPage({
             <Link href={`/tenants/new?property=${property.id}`} className="btn-primary">
               {t("addTenant")}
             </Link>
+            {/* The PG's details (name, address, deposit, UPI) are at the top, where the other actions are. */}
+            <SheetButton label={t("propDetails")} title={t("propDetails")} className="btn-secondary">
+              <ActionForm action={updateProperty.bind(null, property.id)} submitLabel={t("save")}>
+                <Field label={t("name")}>
+                  <input className="input" name="name" defaultValue={property.name} required />
+                </Field>
+                <Field label={t("address")}>
+                  <input className="input" name="address" defaultValue={property.address ?? ""} />
+                </Field>
+                <Field label={t("city")}>
+                  <CityPicker name="city" defaultValue={property.city ?? ""} />
+                </Field>
+                <Field label={t("mapLabel")} hint={t("mapHint")}>
+                  <MapLocationField defaultUrl={property.mapUrl ?? ""} />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label={t("propAdvance")}>
+                    <input className="input" name="advance" inputMode="numeric" defaultValue={property.advance ?? ""} data-testid="prop-advance" />
+                  </Field>
+                  <Field label={t("propRefundable")}>
+                    <input className="input" name="refundable" inputMode="numeric" defaultValue={property.refundableDeposit ?? ""} data-testid="prop-refundable" />
+                  </Field>
+                </div>
+                <p className="-mt-2 text-xs text-muted">{t("propTermsHint")}</p>
+              </ActionForm>
+              {upiSection && (
+                <div className="mt-4 border-t border-line pt-4">
+                  <PropertyUpiForm propertyId={property.id} mode={upiSection.mode} mainUpi={upiSection.mainUpi} upiId={property.upiId ?? ""} savedQr={upiSection.savedQr} others={upiSection.others} />
+                </div>
+              )}
+              {isOwner && payMode === "RAZORPAY" && <p className="mt-4 border-t border-line pt-4 text-sm text-muted">{t("pupRzpNote")}</p>}
+              <div className="mt-4 border-t border-line pt-4">
+                <ActionForm
+                  action={deleteProperty.bind(null, property.id)}
+                  submitLabel={t("deleteProperty")}
+                  submitClassName="btn-danger btn-sm"
+                  confirm={t("deletePropertyConfirm")}
+                />
+              </div>
+            </SheetButton>
             <Link href={`/properties/${property.id}/vacancies`} className="btn-accent">
               {t("shareVacancies")}
             </Link>
@@ -194,45 +234,6 @@ export default async function PropertyPage({
       <div className="mt-6 flex flex-wrap gap-2">
         <SheetButton label={t("addManyRooms")} title={t("addManyRooms")} className="btn-secondary" wide>
           <BulkRoomsForm propertyId={property.id} existing={rooms.map((r) => r.number)} />
-        </SheetButton>
-        <SheetButton label={t("propDetails")} title={t("propDetails")} className="btn-secondary">
-          <ActionForm action={updateProperty.bind(null, property.id)} submitLabel={t("save")}>
-            <Field label={t("name")}>
-              <input className="input" name="name" defaultValue={property.name} required />
-            </Field>
-            <Field label={t("address")}>
-              <input className="input" name="address" defaultValue={property.address ?? ""} />
-            </Field>
-            <Field label={t("city")}>
-              <CityPicker name="city" defaultValue={property.city ?? ""} />
-            </Field>
-            <Field label={t("mapLabel")} hint={t("mapHint")}>
-              <MapLocationField defaultUrl={property.mapUrl ?? ""} />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label={t("propAdvance")}>
-                <input className="input" name="advance" inputMode="numeric" defaultValue={property.advance ?? ""} data-testid="prop-advance" />
-              </Field>
-              <Field label={t("propRefundable")}>
-                <input className="input" name="refundable" inputMode="numeric" defaultValue={property.refundableDeposit ?? ""} data-testid="prop-refundable" />
-              </Field>
-            </div>
-            <p className="-mt-2 text-xs text-muted">{t("propTermsHint")}</p>
-          </ActionForm>
-          {upiSection && (
-            <div className="mt-4 border-t border-line pt-4">
-              <PropertyUpiForm propertyId={property.id} mode={upiSection.mode} mainUpi={upiSection.mainUpi} upiId={property.upiId ?? ""} savedQr={upiSection.savedQr} others={upiSection.others} />
-            </div>
-          )}
-          {isOwner && payMode === "RAZORPAY" && <p className="mt-4 border-t border-line pt-4 text-sm text-muted">{t("pupRzpNote")}</p>}
-          <div className="mt-4 border-t border-line pt-4">
-            <ActionForm
-              action={deleteProperty.bind(null, property.id)}
-              submitLabel={t("deleteProperty")}
-              submitClassName="btn-danger btn-sm"
-              confirm={t("deletePropertyConfirm")}
-            />
-          </div>
         </SheetButton>
       </div>
     </>
