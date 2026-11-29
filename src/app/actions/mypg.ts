@@ -109,7 +109,7 @@ export async function submitTenantComplaint(token: string, _: FormState, fd: For
       audioMime: audio?.mime,
     },
   });
-  await alertStaff(tn.ownerId, (tt, origin) => tt("alProblem", { name: tn.name, room: tn.room, what: title, url: `${origin}/complaints` }));
+  await alertStaff(tn.ownerId, (tt, origin) => tt("alProblem", { name: tn.name, room: tn.room, what: title, url: `${origin}/complaints` }), "/complaints");
   revalidatePath("/", "layout");
   return { ok: t("mpComplaintSent"), at: Date.now() };
 }
@@ -151,7 +151,7 @@ export async function requestDeposit(token: string, _: FormState): Promise<FormS
   const pending = await db.tenantRequest.findFirst({ where: { tenantId: tn.id, kind: "DEPOSIT", status: "PENDING" } });
   if (!pending) {
     await db.tenantRequest.create({ data: { ownerId: tn.ownerId, tenantId: tn.id, kind: "DEPOSIT" } });
-    await alertStaff(tn.ownerId, (tt, origin) => tt("alDeposit", { name: tn.name, room: tn.bed?.room.number ?? "-", url: `${origin}/tenants/${tn.id}/settlement` }));
+    await alertStaff(tn.ownerId, (tt, origin) => tt("alDeposit", { name: tn.name, room: tn.bed?.room.number ?? "-", url: `${origin}/tenants/${tn.id}/settlement` }), `/tenants/${tn.id}/settlement`);
   }
   revalidatePath("/", "layout");
   return { ok: t("mpDepositSent"), at: Date.now() };

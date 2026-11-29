@@ -32,11 +32,11 @@ export async function tellCaretakers(ownerId: string, text: string): Promise<voi
  * A normal message when WhatsApp allows (they wrote in the last 24 hours), else the approved alert template.
  * Never throws: the tenant's request is already saved.
  */
-export async function alertStaff(ownerId: string, text: (t: TFn, origin: string) => string): Promise<void> {
+export async function alertStaff(ownerId: string, text: (t: TFn, origin: string) => string, path?: string): Promise<void> {
   return inFlow("staff-alerts", async () => {
   try {
     // Every team member who turned alerts on gets it on their phone too, whether or not WhatsApp is working.
-    await notifyTeam({ ownerId, flow: "staff-alerts", text });
+    await notifyTeam({ ownerId, flow: "staff-alerts", text, path });
     const [owner, staff, origin] = await Promise.all([
       db.owner.findUnique({ where: { id: ownerId }, select: { language: true, businessName: true, name: true } }),
       db.staff.findMany({ where: { ownerId, active: true }, select: { phone: true, whatsappPhone: true, language: true } }),

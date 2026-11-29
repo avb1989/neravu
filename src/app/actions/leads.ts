@@ -80,7 +80,7 @@ export async function submitEnquiry(propertyId: string, _: FormState, fd: FormDa
     },
   });
   const pname = (await db.property.findUnique({ where: { id: property.id }, select: { name: true } }))?.name ?? "";
-  await alertStaff(property.ownerId, (tt, origin) => tt("alEnquiry", { name: c.value.name, phone: c.value.phone, pg: pname, url: `${origin}/leads` }));
+  await alertStaff(property.ownerId, (tt, origin) => tt("alEnquiry", { name: c.value.name, phone: c.value.phone, pg: pname, url: `${origin}/leads` }), "/leads");
   revalidatePath("/", "layout");
   return { ok: t("enquireThanks"), at: Date.now() };
 }
