@@ -3,12 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireCapActor } from "@/lib/auth";
-import { parseDateInput, today } from "@/lib/dates";
+import { addDays, parseDateInput, today } from "@/lib/dates";
 import { int, optStr, str } from "@/lib/forms";
 import { EXPENSE_CATEGORIES, fmtDate } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { afterPayment, isBillEvery } from "@/lib/bills";
 import { tellExpense } from "@/lib/money-alerts";
+import { tooManyKey } from "@/lib/throttle";
+import { normalizeBill } from "@/lib/image-hash";
+import { ScanError, scanEnabled } from "@/lib/receipt-ai";
+import { readBillDocument } from "@/lib/bill-ai";
+import { firstDue, matchBill, type BillRead } from "@/lib/bill-read";
 import type { FormState } from "@/components/action-form";
 
 // Everyone who may fix or delete expenses may look after the bills (owner, manager, accountant, co-owner).
@@ -18,10 +23,10 @@ async function ownedBill(ownerId: string, id: string) {
   return db.bill.findFirst({ where: { id, ownerId } });
 }
 
-/** Add a bill (id null) or change one. */
-export async function saveBill(id: string | null, _: FormState, fd: FormData): Promise<FormState> {
-  const { owner } = await requireCapActor(CAP);
-  const { t } = await getT();
+type BillFields = { name: string; category: string; everyMonths: number; amount: number; nextDue: Date; remindDays: number; propertyId: string | null; note: string | null };
+
+/** The bill form, checked. Shared by adding by hand and adding from a photo. */
+async function billFields(ownerId: string, fd: FormData, t: Awaited<ReturnType<typeof getT>>["t"]): Promise<{ error: string } | { data: BillFields }> {
   const name = str(fd, "name").slice(0, 80);
   if (name.length < 2) return { error: t("billErrName") };
   const category = str(fd, "category");
@@ -34,8 +39,17 @@ export async function saveBill(id: string | null, _: FormState, fd: FormData): P
   if (!nextDue) return { error: t("billErrDate") };
   const remindDays = Math.min(60, Math.max(0, int(fd, "remindDays") ?? 7));
   const propertyId = optStr(fd, "propertyId");
-  if (propertyId && !(await db.property.findFirst({ where: { id: propertyId, ownerId: owner.id }, select: { id: true } }))) return { error: t("errPropertyNotFound") };
-  const data = { name, category, everyMonths: every, amount, nextDue, remindDays, propertyId: propertyId ?? null, note: optStr(fd, "note")?.slice(0, 300) ?? null };
+  if (propertyId && !(await db.property.findFirst({ where: { id: propertyId, ownerId }, select: { id: true } }))) return { error: t("errPropertyNotFound") };
+  return { data: { name, category, everyMonths: every, amount, nextDue, remindDays, propertyId: propertyId ?? null, note: optStr(fd, "note")?.slice(0, 300) ?? null } };
+}
+
+/** Add a bill (id null) or change one. */
+export async function saveBill(id: string | null, _: FormState, fd: FormData): Promise<FormState> {
+  const { owner } = await requireCapActor(CAP);
+  const { t } = await getT();
+  const f = await billFields(owner.id, fd, t);
+  if ("error" in f) return { error: f.error };
+  const data = f.data;
   if (id) {
     const b = await ownedBill(owner.id, id);
     if (!b) return { error: t("billErrNotFound") };
@@ -60,7 +74,20 @@ export async function payBill(id: string, _: FormState, fd: FormData): Promise<F
   if (!amount || amount <= 0 || amount > 10_000_000) return { error: t("errAmount") };
   const paidOn = parseDateInput(str(fd, "paidOn")) ?? today();
   const paidBy = str(fd, "paidBy") === "OTHER" ? "OTHER" : "CASH";
-  const { coverFrom, coverTo, next } = afterPayment(bill.nextDue, bill.everyMonths);
+  const next = await recordBillPayment({ ownerId: owner.id, staff, bill, amount, paidOn, paidBy, t });
+  revalidatePath("/", "layout");
+  return { ok: next ? t("billPaidOk", { date: fmtDate(next, lang) }) : t("billPaidOnce"), at: Date.now() };
+}
+
+type Bill = NonNullable<Awaited<ReturnType<typeof ownedBill>>>;
+
+/** One payment of a bill: the expense, the months it covers (the bill's own cycle, or the period printed on the bill), and the bill's next due date. Returns that date (null for a one time bill). */
+async function recordBillPayment(o: { ownerId: string; staff: { id: string; name: string } | null; bill: Bill; amount: number; paidOn: Date; paidBy: "CASH" | "OTHER"; t: Awaited<ReturnType<typeof getT>>["t"]; period?: { from: Date; to: Date } | null }): Promise<Date | null> {
+  const { bill, amount, paidOn, paidBy, staff, t } = o;
+  const cycle = afterPayment(bill.nextDue, bill.everyMonths);
+  const coverFrom = o.period && bill.everyMonths > 0 ? o.period.from : cycle.coverFrom;
+  const coverTo = o.period && bill.everyMonths > 0 ? o.period.to : cycle.coverTo;
+  const next = cycle.next;
   await db.$transaction(async (tx) => {
     // Claim it first: the same bill paid twice at once (a double tap) becomes one expense.
     const claimed = await tx.bill.updateMany({
@@ -70,7 +97,7 @@ export async function payBill(id: string, _: FormState, fd: FormData): Promise<F
     if (!claimed.count) throw new Error("already paid");
     await tx.expense.create({
       data: {
-        ownerId: owner.id,
+        ownerId: o.ownerId,
         propertyId: bill.propertyId,
         category: bill.category,
         amount,
@@ -90,9 +117,8 @@ export async function payBill(id: string, _: FormState, fd: FormData): Promise<F
     if (e.message === "already paid") return null;
     throw e;
   });
-  if (staff) await tellExpense(owner.id, staff.name, amount, bill.name, paidBy);
-  revalidatePath("/", "layout");
-  return { ok: next ? t("billPaidOk", { date: fmtDate(next, lang) }) : t("billPaidOnce"), at: Date.now() };
+  if (staff) await tellExpense(o.ownerId, staff.name, amount, bill.name, paidBy);
+  return next;
 }
 
 /** Stop reminding about a bill for now (it can be switched on again). */
@@ -112,3 +138,117 @@ export async function deleteBill(id: string, _: FormState): Promise<FormState> {
   return { ok: t("deletedOk"), at: Date.now() };
 }
 
+
+const MAX_DOC_BYTES = 4_000_000;
+const isPdf = (b: Buffer) => b.subarray(0, 5).toString("latin1") === "%PDF-";
+
+export type BillScan = {
+  error?: string;
+  docId?: string;
+  read?: BillRead;
+  /** The date to start the form with, and whether it was a guess. */
+  due?: string;
+  dueGuessed?: boolean;
+  /** A bill already on the list that this looks like. */
+  match?: { id: string; name: string; propertyId: string | null; remindDays: number; note: string | null } | null;
+  /** The same picture was already saved with this bill. */
+  duplicate?: { name: string } | null;
+};
+
+/**
+ * The owner has picked a bill, invoice or renewal notice (a photo, a screenshot or a PDF). It is read at once and kept (not yet attached to a bill) so
+ * the form can open already filled in. Nothing is added to the bills list until the person saves the form.
+ */
+export async function readBillPhoto(fd: FormData): Promise<BillScan> {
+  const { owner } = await requireCapActor(CAP);
+  const { t } = await getT();
+  if (!scanEnabled()) return { error: t("wtOff") };
+  if (tooManyKey(`bill-scan:${owner.id}`, 30, 60 * 60 * 1000)) return { error: t("tryAgainLater") };
+  const file = fd.get("doc");
+  if (!(file instanceof File) || file.size === 0) return { error: t("pxPick") };
+  if (file.size > MAX_DOC_BYTES) return { error: t("pxBig") };
+  const buf = Buffer.from(await file.arrayBuffer());
+
+  let stored: { data: Buffer; mime: string; sha256: string; phash: string | null };
+  let forReading: { base64: string; mime: string };
+  if (isPdf(buf)) {
+    const { createHash } = await import("node:crypto");
+    stored = { data: buf, mime: "application/pdf", sha256: createHash("sha256").update(buf).digest("hex"), phash: null };
+    forReading = { base64: buf.toString("base64"), mime: "application/pdf" };
+  } else {
+    const img = await normalizeBill(buf);
+    if (!img) return { error: t("billDocUnreadable") };
+    stored = img;
+    // The copy that is read is larger and sharper than the one that is kept, so small print on a dense invoice can still be read.
+    let big = img.data;
+    try {
+      const sharp = (await import("sharp")).default;
+      big = await sharp(buf).rotate().resize({ width: 2400, height: 2400, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+    } catch {
+      /* the kept copy is used */
+    }
+    forReading = { base64: big.toString("base64"), mime: "image/jpeg" };
+  }
+
+  const asOf = today();
+  let read: BillRead;
+  try {
+    read = await readBillDocument(forReading.base64, forReading.mime, asOf);
+  } catch (e) {
+    return { error: e instanceof ScanError && e.code === "unavailable" ? t("wtOff") : t("wtFailed") };
+  }
+  if (!read.isBill) return { error: t("billDocNotBill") };
+
+  const [bills, same] = await Promise.all([
+    db.bill.findMany({ where: { ownerId: owner.id, status: { not: "DONE" } }, select: { id: true, name: true, category: true, everyMonths: true, propertyId: true, remindDays: true, note: true } }),
+    db.billDoc.findFirst({ where: { ownerId: owner.id, sha256: stored.sha256, billId: { not: null } }, select: { bill: { select: { name: true } } } }),
+    // Pictures that were read but never saved with a bill are tidied away after two days.
+    db.billDoc.deleteMany({ where: { ownerId: owner.id, billId: null, createdAt: { lt: new Date(Date.now() - 2 * 86_400_000) } } }),
+  ]);
+  const doc = await db.billDoc.create({
+    data: { ownerId: owner.id, name: file.name.slice(0, 120) || null, mime: stored.mime, data: Uint8Array.from(stored.data), sha256: stored.sha256, phash: stored.phash, read: JSON.parse(JSON.stringify(read)) },
+    select: { id: true },
+  });
+  const due = firstDue(read, asOf);
+  const m = matchBill(read, bills);
+  return { docId: doc.id, read, due: due.date, dueGuessed: due.guessed, match: m ? { id: m.id, name: m.name, propertyId: m.propertyId, remindDays: m.remindDays, note: m.note } : null, duplicate: same?.bill ? { name: same.bill.name } : null };
+}
+
+/**
+ * Save the form that opened filled in from a bill picture: a new bill, or (when the person chose it) the bill it matched, with the picture kept on it.
+ * If the document was already paid, the payment is recorded too, for the period printed on it.
+ */
+export async function saveBillFromDoc(docId: string, _: FormState, fd: FormData): Promise<FormState> {
+  const { owner, staff } = await requireCapActor(CAP);
+  const { t, lang } = await getT();
+  const doc = await db.billDoc.findFirst({ where: { id: docId, ownerId: owner.id, billId: null }, select: { id: true } });
+  if (!doc) return { error: t("billDocGone") };
+  const f = await billFields(owner.id, fd, t);
+  if ("error" in f) return { error: f.error };
+
+  const matchId = str(fd, "matchId");
+  let bill: Bill | null;
+  if (matchId) {
+    const b = await ownedBill(owner.id, matchId);
+    if (!b) return { error: t("billErrNotFound") };
+    bill = await db.bill.update({ where: { id: b.id }, data: { ...f.data, status: b.status === "DONE" ? "ACTIVE" : b.status } });
+  } else {
+    bill = await db.bill.create({ data: { ownerId: owner.id, ...f.data } });
+  }
+  await db.billDoc.update({ where: { id: doc.id }, data: { billId: bill.id } });
+
+  let message = t("billSaved");
+  if (str(fd, "paid") === "1") {
+    const paidOn = parseDateInput(str(fd, "paidOn")) ?? today();
+    const ps = parseDateInput(str(fd, "periodStart"));
+    const pe = parseDateInput(str(fd, "periodEnd"));
+    const period = ps && pe && pe >= ps ? { from: ps, to: addDays(pe, 1) } : null;
+    const amount = f.data.amount;
+    if (amount > 0) {
+      const next = await recordBillPayment({ ownerId: owner.id, staff, bill, amount, paidOn: paidOn > today() ? today() : paidOn, paidBy: str(fd, "paidBy") === "CASH" ? "CASH" : "OTHER", t, period });
+      message = next ? t("billPaidOk", { date: fmtDate(next, lang) }) : t("billPaidOnce");
+    }
+  }
+  revalidatePath("/", "layout");
+  return { ok: message, at: Date.now() };
+}
