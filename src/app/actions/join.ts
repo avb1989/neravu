@@ -71,7 +71,7 @@ export async function submitJoin(propertyId: string, stay: boolean, _: FormState
     // who already lives here cannot change those. Only a figure the PG has not set is taken from the form. The refundable part is what Neravu holds; with only an advance set, that.
     const room = await db.bed.findFirst({ where: { id: bedId, room: { propertyId: property.id } }, select: { room: { select: { rent: true, advance: true, refundable: true } } } });
     const register = { rent: room?.room.rent ?? null, advance: room?.room.advance ?? property.advance ?? null, refundable: room?.room.refundable ?? property.refundableDeposit ?? null };
-    const r = checkExistingStay({ bedId, moveIn: str(fd, "moveInDate"), rent: int(fd, "claimedRent"), advance: int(fd, "advance"), refundable: int(fd, "refundable") }, new Set(free.map((b) => b.id).filter((id) => !taken.has(id))), today(), register);
+    const r = checkExistingStay({ bedId, moveIn: str(fd, "moveInDate"), rent: int(fd, "claimedRent"), refundable: int(fd, "refundable") }, new Set(free.map((b) => b.id).filter((id) => !taken.has(id))), today(), register);
     if ("error" in r) return { error: t(r.error) };
     claim = r.value;
   }

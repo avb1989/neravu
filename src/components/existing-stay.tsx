@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { SheetButton } from "@/components/sheet";
 import { bedLayout } from "@/lib/bed-layout";
+import { rupees } from "@/lib/format";
 
 export type StayBed = { id: string; label: string; state: "free" | "taken" };
 /** `advance` (the deposit) and `refundable` (the refund expected) are the room's own, else the PG's; null when the PG has not set them. */
@@ -35,11 +36,12 @@ export function ExistingStay({
   const chosen = current?.beds.find((b) => b.id === bedId);
   // A figure the PG has set is locked; one it has not set is typed by the person.
   const [rentTyped, setRentTyped] = useState("");
-  const [advanceTyped, setAdvanceTyped] = useState("");
-  const [refundTyped, setRefundTyped] = useState("");
+  const [depositTyped, setDepositTyped] = useState("");
   const rentFixed = !!current && current.rent > 0;
-  const advanceFixed = current?.advance != null;
-  const refundFixed = current?.refundable != null;
+  // The deposit shown is what the person gets back (the refundable part); when the PG has only an advance, that. What they paid is told under it.
+  const deposit = current ? (current.refundable ?? current.advance) : null;
+  const depositFixed = deposit != null;
+  const paid = current?.advance != null && deposit != null && current.advance !== deposit ? current.advance : null;
   const pair = current && current.beds.length <= 2;
   return (
     <div
@@ -256,36 +258,23 @@ export function ExistingStay({
           />
         </label>
         <label className="block">
-          <span className="label">{t("joinDepositLabel")}</span>
+          <span className="label">{t("joinDepositField")}</span>
           <input
-            className={`input ${advanceFixed ? "bg-canvas font-semibold" : ""}`}
-            name="advance"
-            inputMode="numeric"
-            readOnly={advanceFixed}
-            value={advanceFixed ? String(current!.advance) : advanceTyped}
-            onChange={(e) => setAdvanceTyped(e.target.value)}
-            data-testid="stay-deposit"
-            data-locked={advanceFixed ? "1" : "0"}
-            autoComplete="off"
-          />
-        </label>
-        <label className="col-span-2 block">
-          <span className="label">{t("joinRefundLabel")}</span>
-          <input
-            className={`input ${refundFixed ? "bg-canvas font-semibold" : ""}`}
+            className={`input ${depositFixed ? "bg-canvas font-semibold" : ""}`}
             name="refundable"
             inputMode="numeric"
-            readOnly={refundFixed}
-            value={refundFixed ? String(current!.refundable) : refundTyped}
-            onChange={(e) => setRefundTyped(e.target.value)}
-            data-testid="stay-refund"
-            data-locked={refundFixed ? "1" : "0"}
+            readOnly={depositFixed}
+            value={depositFixed ? String(deposit) : depositTyped}
+            onChange={(e) => setDepositTyped(e.target.value)}
+            data-testid="stay-deposit"
+            data-locked={depositFixed ? "1" : "0"}
             autoComplete="off"
           />
+          <span className="mt-1 block text-xs text-muted" data-testid="stay-deposit-hint">{paid != null ? t("joinDepositHint", { paid: rupees(paid) }) : t("joinDepositHintShort")}</span>
         </label>
       </div>
       <p className="-mt-2 text-xs text-muted" data-testid="stay-fixed-note">
-        {rentFixed || advanceFixed || refundFixed ? t("joinFixedNote") : t("joinEditNote")}
+        {rentFixed || depositFixed ? t("joinFixedNote") : t("joinEditNote")}
       </p>
       <p
         className="text-sm font-medium text-marigold-700"
