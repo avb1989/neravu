@@ -23,7 +23,7 @@ async function ownedBill(ownerId: string, id: string) {
   return db.bill.findFirst({ where: { id, ownerId } });
 }
 
-type BillFields = { name: string; category: string; everyMonths: number; amount: number; nextDue: Date; remindDays: number; propertyId: string | null; note: string | null };
+type BillFields = { name: string; category: string; everyMonths: number; amount: number; nextDue: Date; remindDays: number; propertyId: string | null; note: string | null; periodStart: Date | null; periodEnd: Date | null };
 
 /** The bill form, checked. Shared by adding by hand and adding from a photo. */
 async function billFields(ownerId: string, fd: FormData, t: Awaited<ReturnType<typeof getT>>["t"]): Promise<{ error: string } | { data: BillFields }> {
@@ -40,7 +40,11 @@ async function billFields(ownerId: string, fd: FormData, t: Awaited<ReturnType<t
   const remindDays = Math.min(60, Math.max(0, int(fd, "remindDays") ?? 7));
   const propertyId = optStr(fd, "propertyId");
   if (propertyId && !(await db.property.findFirst({ where: { id: propertyId, ownerId }, select: { id: true } }))) return { error: t("errPropertyNotFound") };
-  return { data: { name, category, everyMonths: every, amount, nextDue, remindDays, propertyId: propertyId ?? null, note: optStr(fd, "note")?.slice(0, 300) ?? null } };
+  // The billing period: both dates or neither, the end not before the start.
+  const ps = parseDateInput(str(fd, "periodStart"));
+  const pe = parseDateInput(str(fd, "periodEnd"));
+  if ((ps && !pe) || (!ps && pe) || (ps && pe && pe < ps)) return { error: t("billErrPeriod") };
+  return { data: { name, category, everyMonths: every, amount, nextDue, remindDays, propertyId: propertyId ?? null, note: optStr(fd, "note")?.slice(0, 300) ?? null, periodStart: ps ?? null, periodEnd: pe ?? null } };
 }
 
 /** Add a bill (id null) or change one. */
@@ -95,7 +99,7 @@ async function recordBillPayment(o: { ownerId: string; staff: { id: string; name
       data: { amount, lastPaidOn: paidOn, ...(next ? { nextDue: next } : { status: "DONE" }) },
     });
     if (!claimed.count) throw new Error("already paid");
-    await tx.expense.create({
+    const expense = await tx.expense.create({
       data: {
         ownerId: o.ownerId,
         propertyId: bill.propertyId,
@@ -113,6 +117,13 @@ async function recordBillPayment(o: { ownerId: string; staff: { id: string; name
         coverTo: bill.everyMonths > 0 ? coverTo : null,
       },
     });
+    // The bill picture received since the last payment goes with this expense, so it shows in the expense list too (pictures only; a PDF stays with the bill).
+    const doc = await tx.billDoc.findFirst({
+      where: { billId: bill.id, mime: { startsWith: "image/" }, ...(bill.lastPaidOn ? { createdAt: { gt: bill.lastPaidOn } } : {}) },
+      orderBy: { createdAt: "desc" },
+      select: { mime: true, data: true, sha256: true, phash: true },
+    });
+    if (doc) await tx.expenseReceipt.create({ data: { expenseId: expense.id, mime: doc.mime, data: doc.data, sha256: doc.sha256, phash: doc.phash } });
   }).catch((e: Error) => {
     if (e.message === "already paid") return null;
     throw e;
