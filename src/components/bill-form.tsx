@@ -8,7 +8,7 @@ import { BILL_EVERY, BILL_TEMPLATES } from "@/lib/bills";
 import { EXPENSE_CATEGORIES } from "@/lib/format";
 import type { MsgKey } from "@/lib/i18n/messages";
 
-export type BillDefaults = { name: string; category: string; everyMonths: number; amount: number; nextDue: string; remindDays: number; propertyId: string; note: string };
+export type BillDefaults = { name: string; category: string; everyMonths: number; amount: number; nextDue: string; remindDays: number; propertyId: string; note: string; periodStart?: string; periodEnd?: string };
 
 /**
  * Add or change a bill. Adding starts with the ready-made bills (electricity, internet, licence ...): picking one fills in the name, how often
@@ -66,6 +66,14 @@ export function BillForm({ action, defaults, properties, isNew, categoryLabels, 
         </Field>
         <Field label={t("billRemind")}>
           <input className="input" name="remindDays" inputMode="numeric" value={String(v.remindDays)} onChange={(e) => set({ remindDays: Number(e.target.value.replace(/\D/g, "") || 0) })} />
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t("billPeriodFrom")} hint={t("billPeriodHint")}>
+          <input className="input" type="date" name="periodStart" value={v.periodStart ?? ""} onChange={(e) => set({ periodStart: e.target.value })} data-testid="bill-period-from" />
+        </Field>
+        <Field label={t("billPeriodTo")}>
+          <input className="input" type="date" name="periodEnd" value={v.periodEnd ?? ""} onChange={(e) => set({ periodEnd: e.target.value })} data-testid="bill-period-to" />
         </Field>
       </div>
       <Field label={t("billProperty")}>

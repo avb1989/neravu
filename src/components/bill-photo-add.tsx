@@ -96,6 +96,8 @@ export function BillPhotoAdd({ properties, categoryLabels, today }: Props) {
     remindDays: keep ? m!.remindDays : 7,
     propertyId: keep ? (m!.propertyId ?? "") : "",
     note: keep ? (m!.note ?? "") : r.reference ? `${t("billRef")}: ${r.reference}` : "",
+    periodStart: r.periodStart ?? "",
+    periodEnd: r.periodEnd ?? "",
   };
   const highlight = [...r.check, ...(scan.dueGuessed ? ["due"] : [])];
   const fmt = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -123,8 +125,6 @@ export function BillPhotoAdd({ properties, categoryLabels, today }: Props) {
       {/* Remount when the choice changes, so the fields start from the right bill. */}
       <BillForm key={`${scan.docId}-${matchId}`} action={saveBillFromDoc.bind(null, scan.docId!)} isNew={false} properties={properties} categoryLabels={categoryLabels} defaults={defaults} highlight={highlight}>
         <input type="hidden" name="matchId" value={matchId} />
-        <input type="hidden" name="periodStart" value={r.periodStart ?? ""} />
-        <input type="hidden" name="periodEnd" value={r.periodEnd ?? ""} />
         {r.paid && (
           <div className="space-y-2 rounded-xl border border-line bg-white p-3" data-testid="bill-paid-box">
             <label className="flex items-start gap-2 text-sm font-semibold text-brand-900">

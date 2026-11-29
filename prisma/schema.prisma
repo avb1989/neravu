@@ -1373,6 +1373,9 @@ model Bill {
   status      String    @default("ACTIVE")
   note        String?
   lastPaidOn  DateTime?
+  // The billing period of the latest bill (what the bill says it is for, for example 1 Apr to 1 May). Empty = not known.
+  periodStart DateTime?
+  periodEnd   DateTime?
   createdAt   DateTime  @default(now())
   expenses    Expense[]
   reminders   BillReminder[]
