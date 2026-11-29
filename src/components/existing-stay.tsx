@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { SheetButton } from "@/components/sheet";
 import { bedLayout } from "@/lib/bed-layout";
-import { rupees } from "@/lib/format";
 
 export type StayBed = { id: string; label: string; state: "free" | "taken" };
 export type StayRoom = { number: string; rent: number; beds: StayBed[] };
@@ -37,6 +36,12 @@ export function ExistingStay({
   );
   const rowCount = spots.length ? Math.max(...spots.map((s) => s.row)) + 1 : 0;
   const chosen = current?.beds.find((b) => b.id === bedId);
+  // A figure the PG has set is locked; one it has not set is typed by the person.
+  const [rentTyped, setRentTyped] = useState("");
+  const [depositTyped, setDepositTyped] = useState("");
+  const rentFixed = !!current && current.rent > 0;
+  const deposit = terms.refundable ?? terms.advance;
+  const depositFixed = deposit != null;
   const pair = current && current.beds.length <= 2;
   return (
     <div
@@ -234,18 +239,42 @@ export function ExistingStay({
           data-testid="stay-since"
         />
       </label>
-      {/* The rent and the deposit come from the PG's own register (the room's rent, and the PG's advance): shown, never typed. */}
-      <div className="space-y-1 rounded-lg bg-white px-3 py-2 text-sm" data-testid="stay-fixed">
-        <p className="font-semibold text-brand-900" data-testid="stay-fixed-rent">
-          {current ? t("joinFixedRent", { amt: rupees(current.rent) }) : t("joinFixedPick")}
-        </p>
-        {terms.advance != null && (
-          <p className="text-brand-900" data-testid="stay-fixed-deposit">
-            {terms.refundable != null ? t("joinFixedDeposit", { adv: rupees(terms.advance), ref: rupees(terms.refundable) }) : t("joinFixedAdvance", { adv: rupees(terms.advance) })}
-          </p>
-        )}
-        <p className="text-xs text-muted">{t("joinFixedNote")}</p>
+      {/* The rent and the deposit: filled in from the PG's register and locked when the PG has set them; typed by the person when it has not. */}
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className="label">{t("joinRentLabel")}</span>
+          <input
+            className={`input ${rentFixed ? "bg-canvas font-semibold" : ""}`}
+            name="claimedRent"
+            inputMode="numeric"
+            required
+            readOnly={rentFixed}
+            value={rentFixed ? String(current!.rent) : rentTyped}
+            onChange={(e) => setRentTyped(e.target.value)}
+            placeholder={current ? "" : t("joinFixedPick")}
+            data-testid="stay-rent"
+            data-locked={rentFixed ? "1" : "0"}
+            autoComplete="off"
+          />
+        </label>
+        <label className="block">
+          <span className="label">{t("joinDepositLabel")}</span>
+          <input
+            className={`input ${depositFixed ? "bg-canvas font-semibold" : ""}`}
+            name="claimedDeposit"
+            inputMode="numeric"
+            readOnly={depositFixed}
+            value={depositFixed ? String(deposit) : depositTyped}
+            onChange={(e) => setDepositTyped(e.target.value)}
+            data-testid="stay-deposit"
+            data-locked={depositFixed ? "1" : "0"}
+            autoComplete="off"
+          />
+        </label>
       </div>
+      <p className="-mt-2 text-xs text-muted" data-testid="stay-fixed-note">
+        {rentFixed || depositFixed ? t("joinFixedNote") : t("joinEditNote")}
+      </p>
       <p
         className="text-sm font-medium text-marigold-700"
         data-testid="stay-verify-note"

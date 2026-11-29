@@ -11,7 +11,7 @@ describe("someone who already lives here fills the Join form", () => {
     const r = checkExistingStay(ok, free, asOf, register);
     expect("value" in r && r.value).toMatchObject({ bedId: "bed1", claimedRent: 8000, claimedDeposit: 2000 });
   });
-  it("any rent or deposit typed into the form is ignored: the input has no place for them", () => {
+  it("a rent or deposit typed over one the PG has set is ignored", () => {
     // The input type carries only the bed and the date; extra fields cannot change the result.
     const r = checkExistingStay({ ...ok, rent: "1", deposit: "0" } as never, free, asOf, register);
     expect("value" in r && r.value).toMatchObject({ claimedRent: 8000, claimedDeposit: 2000 });
@@ -29,8 +29,15 @@ describe("someone who already lives here fills the Join form", () => {
     expect(checkExistingStay({ ...ok, moveIn: "" }, free, asOf, register)).toEqual({ error: "errMoveIn" });
     expect(checkExistingStay({ ...ok, moveIn: "1980-01-01" }, free, asOf, register)).toEqual({ error: "errMoveIn" });
   });
-  it("refuses a room whose rent is not set: the register has to say what is paid", () => {
+  it("takes a figure from the person only when the PG has not set it", () => {
+    const r = checkExistingStay({ ...ok, rent: 7500, deposit: 3000 }, free, asOf, { rent: null, deposit: null });
+    expect("value" in r && r.value).toMatchObject({ claimedRent: 7500, claimedDeposit: 3000 });
+    const mixed = checkExistingStay({ ...ok, rent: 7500, deposit: 3000 }, free, asOf, { rent: 8000, deposit: null });
+    expect("value" in mixed && mixed.value).toMatchObject({ claimedRent: 8000, claimedDeposit: 3000 });
+  });
+  it("refuses a room with no rent set when the person gives none either", () => {
     expect(checkExistingStay(ok, free, asOf, { rent: null, deposit: 2000 })).toEqual({ error: "errMonthlyRent" });
     expect(checkExistingStay(ok, free, asOf, { rent: 0, deposit: 2000 })).toEqual({ error: "errMonthlyRent" });
+    expect(checkExistingStay({ ...ok, rent: 0 }, free, asOf, { rent: null, deposit: null })).toEqual({ error: "errMonthlyRent" });
   });
 });

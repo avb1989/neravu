@@ -110,6 +110,7 @@ export const tenantforms = {
   joinPickBed: { en: "Choose bed", kn: "ಬೆಡ್ ಆರಿಸಿ", te: "బెడ్ ఎంచుకోండి", hi: "बेड चुनें" },
   joinNoFreeBeds: { en: "No free beds are listed. Please ask your manager.", kn: "ಖಾಲಿ ಬೆಡ್‌ಗಳ ಪಟ್ಟಿ ಇಲ್ಲ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಮ್ಯಾನೇಜರ್‌ನ್ನು ಕೇಳಿ.", te: "ఖాళీ బెడ్లు కనిపించడం లేదు. దయచేసి మీ మేనేజర్‌ను అడగండి.", hi: "कोई खाली बेड नहीं दिख रहा। कृपया अपने मैनेजर से पूछें।" },
   joinSinceLabel: { en: "Staying here since", kn: "ಇಲ್ಲಿ ಇರುವ ದಿನಾಂಕ", te: "ఇక్కడ ఉంటున్న తేదీ", hi: "यहाँ रहने की तारीख़" },
+  joinEditNote: { en: "Type what you pay. The manager checks it against the PG's register.", kn: "ನೀವು ಕೊಡುವುದನ್ನು ಟೈಪ್ ಮಾಡಿ. ಮ್ಯಾನೇಜರ್ PG ರಿಜಿಸ್ಟರ್‌ನೊಂದಿಗೆ ಪರಿಶೀಲಿಸುತ್ತಾರೆ.", te: "మీరు చెల్లించేది టైప్ చేయండి. మేనేజర్ PG రిజిస్టర్‌తో చెక్ చేస్తారు.", hi: "आप जो देते हैं वह टाइप करें। मैनेजर PG के रजिस्टर से जाँचेंगे।" },
   joinRentLabel: { en: "Rent you pay each month (₹)", kn: "ನೀವು ತಿಂಗಳಿಗೆ ಕೊಡುವ ರೆಂಟ್ (₹)", te: "మీరు నెలకు ఇచ్చే రెంట్ (₹)", hi: "आप हर महीने कितना रेंट देते हैं (₹)" },
   joinDepositLabel: { en: "Deposit you paid (₹)", kn: "ನೀವು ಕೊಟ್ಟ ಡೆಪಾಸಿಟ್ (₹)", te: "మీరు ఇచ్చిన డిపాజిట్ (₹)", hi: "आपने कितना डिपॉज़िट दिया (₹)" },
   joinVerifyNote: { en: "Your manager will check your details against the PG's own register and confirm you.", kn: "ನಿಮ್ಮ ಮ್ಯಾನೇಜರ್ ನಿಮ್ಮ ವಿವರಗಳನ್ನು PG ಯ ರಿಜಿಸ್ಟರ್‌ನೊಂದಿಗೆ ಹೋಲಿಸಿ ನಿಮ್ಮನ್ನು ಕನ್ಫರ್ಮ್ ಮಾಡುತ್ತಾರೆ.", te: "మీ మేనేజర్ మీ వివరాలను PG రిజిస్టర్‌తో సరిచూసి మిమ్మల్ని కన్ఫర్మ్ చేస్తారు.", hi: "आपका मैनेजर आपके विवरण PG के रजिस्टर से मिलाकर आपको कन्फ़र्म करेगा।" },
