@@ -102,3 +102,32 @@ describe("the amount when the reader did not name it", () => {
     expect(parseBillRead(raw({ amount_payable: 999, amounts_seen: seen }), asOf).amount).toBe(999);
   });
 });
+
+describe("a bill that ends in credit (Karnataka electricity, net payable -498)", () => {
+  const bescom = raw({
+    kind: "utility_bill", biller: "BESCOM", title: "BESCOM electricity", category: "Electricity",
+    amount_payable: -498, current_charges: 21.15, amounts_seen: [{ label: "Cur.Demand Payable", amount: 21.15 }, { label: "Arrears", amount: -519 }, { label: "Net Payable", amount: -498 }],
+    due_date: "2025-05-15", bill_date: "2025-05-01", period_start: "2025-04-01", period_end: "2025-05-01", recurrence_months: 1,
+  });
+  it("reads this period's charges as the amount and says nothing is due", () => {
+    const r = parseBillRead(bescom, asOf);
+    expect(r.amount).toBe(21);
+    expect(r.credit).toBe(498);
+    expect(r.every).toBe(1);
+    expect(r.check).toContain("amount");
+    expect(r.notes.join(" ")).toMatch(/credit of ₹498/);
+  });
+  it("says when the bill is old", () => {
+    expect(parseBillRead(bescom, asOf).notes.join(" ")).toMatch(/fell due \d+ days ago/);
+  });
+  it("keeps the amount empty (and asks) when a credit comes with no current charges", () => {
+    const r = parseBillRead({ ...bescom, current_charges: null, amounts_seen: [] }, asOf);
+    expect(r.amount).toBeNull();
+    expect(r.credit).toBe(498);
+  });
+  it("treats a zero payable with current charges as nothing due", () => {
+    const r = parseBillRead(raw({ amount_payable: 0, current_charges: 300 }), asOf);
+    expect(r.amount).toBe(300);
+    expect(r.credit).toBeNull();
+  });
+});

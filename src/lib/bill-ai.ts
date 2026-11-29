@@ -20,6 +20,7 @@ const TOOL = {
         description: "Every money figure printed in the document, with the words printed next to it: 'Net payable' 1,250.00; 'Total' 1,250.00; 'GST' 190.68. Include the final payable figure here too.",
         items: { type: "object", properties: { label: { type: "string", description: "The words next to the figure, as printed." }, amount: { type: "number" } }, required: ["label", "amount"] },
       },
+      current_charges: { type: ["number", "null"], description: "This period's own charges only: 'current demand payable', 'current bill', 'this bill', before any arrears, previous balance or credit brought forward. Null if the bill does not show it." },
       amount_unsure: { type: "boolean", description: "True if you are not sure the amount is right (blurry digits, several totals, handwriting)." },
       charges: {
         type: "array",
@@ -46,6 +47,7 @@ const PROMPT = `This is a photo, screenshot or PDF of a bill, invoice, renewal n
 Read it carefully and call record_bill. Rules:
 - Amounts are Indian rupees. Numbers use lakh grouping (1,25,000 is 125000). Give plain numbers.
 - Always fill amounts_seen with every money figure you can read and the words next to it, even when you are not sure which one is payable. Then fill amount_payable from it. Leave amount_payable null only when no money figure is readable at all.
+- amount_payable can be NEGATIVE: a "net payable" such as -498.00 means the account is in credit (arrears of -519 paid in advance) and nothing is due now. Give it as printed, negative, and ALSO give current_charges (for example the "Cur.Demand Payable" of 21.15). Never turn a negative into a positive.
 - amount_payable is what the owner has to pay NOW: the final "net payable", "amount payable", "total due", "grand total". If the bill shows arrears or a previous balance together with current charges, amount_payable is the total including them, and say so in notes. If there is an early payment discount or a late fee, the base amount is the one due by the due date; mention the other in notes. Never add up a number yourself when a total is printed.
 - If a subsidy, credit, discount or advance is subtracted (for example a Gruha Jyothi subsidy on a Karnataka electricity bill), list the charges and ONE negative line for it so the lines add up to amount_payable. Never list the same charge twice. Taxes (GST, cess) are their own lines or part of the total, never extra.
 - Indian dates are day/month/year: 08/11/2026 is 8 November 2026, not 11 August. Two digit years are 20xx. Give every date as YYYY-MM-DD. A month written as text (Nov-26) with no day: for a period use the first and last day of the month.

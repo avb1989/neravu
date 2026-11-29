@@ -20,8 +20,13 @@ export type BillRead = {
   /** A short name for the bill list: "Airtel broadband", "BESCOM electricity". */
   title: string;
   category: string;
-  /** Rupees to pay now (whole rupees); null when it could not be read with confidence. */
+  /**
+   * Rupees for this bill (whole rupees): what is to be paid now, or, when nothing is due because an earlier credit covers it, this period's own charges.
+   * null when it could not be read with confidence.
+   */
   amount: number | null;
+  /** Rupees of credit the bill ends with (a negative net payable): nothing is due now. null when there is none. */
+  credit: number | null;
   /** The document says it has already been paid. */
   paid: boolean;
   paidOn: string | null;
@@ -41,7 +46,7 @@ export type BillRead = {
   check: BillCheck[];
 };
 
-export const NOT_A_BILL: BillRead = { isBill: false, kind: "other", biller: null, title: "", category: "Other", amount: null, paid: false, paidOn: null, dueDate: null, billDate: null, periodStart: null, periodEnd: null, every: null, reference: null, notes: [], check: [] };
+export const NOT_A_BILL: BillRead = { isBill: false, kind: "other", biller: null, title: "", category: "Other", amount: null, credit: null, paid: false, paidOn: null, dueDate: null, billDate: null, periodStart: null, periodEnd: null, every: null, reference: null, notes: [], check: [] };
 
 const MAX_AMOUNT = 10_000_000;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -128,8 +133,24 @@ export function parseBillRead(raw: unknown, asOf: Date): BillRead {
 
   // Amount: whole rupees. A line-by-line list, when the reader gave one, has to add up to it; if not the person is asked to look.
   let amount: number | null = null;
+  let credit: number | null = null;
   const a = num(raw.amount_payable);
+  const cur = num(raw.current_charges);
   if (a !== null && a >= 1 && a <= MAX_AMOUNT) amount = Math.round(a);
+  else if (a !== null && a < 0 && a >= -MAX_AMOUNT) {
+    // A negative net payable is a credit (arrears paid in advance): nothing is due now. The bill is kept for what this period cost.
+    credit = Math.round(-a);
+    notes.push(`Nothing is due now: this bill ends with a credit of ₹${credit.toLocaleString("en-IN")}.`);
+    if (cur !== null && cur >= 1 && cur <= MAX_AMOUNT) {
+      amount = Math.round(cur);
+      notes.push(`The amount is this period's charges, ₹${amount.toLocaleString("en-IN")}, which the credit covers.`);
+    }
+    check.add("amount");
+  } else if (a !== null && a === 0 && cur !== null && cur >= 1 && cur <= MAX_AMOUNT) {
+    amount = Math.round(cur);
+    notes.push(`Nothing is due now. The amount is this period's charges, ₹${amount.toLocaleString("en-IN")}.`);
+    check.add("amount");
+  }
   if (amount === null) {
     // The reader gave no amount to pay: take it from the figures it saw, and ask the person to look.
     const p = pickAmount(raw.amounts_seen);
@@ -172,6 +193,11 @@ export function parseBillRead(raw: unknown, asOf: Date): BillRead {
   if (every === null) check.add("every");
 
   if (!dueDate && !paid) check.add("due");
+  // An old bill: the person may be adding something that was settled long ago.
+  if (dueDate && !paid) {
+    const days = Math.round((Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate()) - Date.parse(`${dueDate}T00:00:00Z`)) / 86_400_000);
+    if (days > 90) notes.push(`This bill fell due ${days} days ago (${dueDate}). If it is already settled, set the next due date to the next one.`);
+  }
   const category = (EXPENSE_CATEGORIES as readonly string[]).includes(String(raw.category)) ? String(raw.category) : "Other";
   if (category === "Other" && kind === "utility_bill") check.add("category");
 
@@ -183,6 +209,7 @@ export function parseBillRead(raw: unknown, asOf: Date): BillRead {
     title,
     category,
     amount,
+    credit,
     paid,
     paidOn,
     dueDate,
