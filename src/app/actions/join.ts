@@ -7,7 +7,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { propertyReady } from "@/lib/property-ready";
 import { db } from "@/lib/db";
 import { requireCap } from "@/lib/auth";
-import { str } from "@/lib/forms";
+import { int, str } from "@/lib/forms";
 import { cleanJoin, phoneKey } from "@/lib/join";
 import { joinEmailProven } from "@/lib/join-email-proof";
 import { tooMany, tooManyKey } from "@/lib/throttle";
@@ -67,11 +67,11 @@ export async function submitJoin(propertyId: string, stay: boolean, _: FormState
     const taken = new Set(claimed.filter((x) => phoneKey(x.phone) !== mine).map((x) => x.bedId!));
     const bedId = str(fd, "bedId");
     if (taken.has(bedId)) return { error: t("errJoinBedClaimed") };
-    // The rent and the deposit are never taken from the form: they come from the PG's register (the room's rent, and what the PG holds as deposit),
-    // so a person who already lives here cannot change them. The refundable part is what Neravu holds and gives back; with only an advance set, that.
+    // The rent and the deposit come from the PG's register (the room's rent, and what the PG holds as deposit) whenever the PG has set them, so a person
+    // who already lives here cannot change those. Only a figure the PG has not set is taken from the form. The refundable part is what Neravu holds; with only an advance set, that.
     const room = await db.bed.findFirst({ where: { id: bedId, room: { propertyId: property.id } }, select: { room: { select: { rent: true } } } });
     const register = { rent: room?.room.rent ?? null, deposit: property.refundableDeposit ?? property.advance ?? null };
-    const r = checkExistingStay({ bedId, moveIn: str(fd, "moveInDate") }, new Set(free.map((b) => b.id).filter((id) => !taken.has(id))), today(), register);
+    const r = checkExistingStay({ bedId, moveIn: str(fd, "moveInDate"), rent: int(fd, "claimedRent"), deposit: int(fd, "claimedDeposit") }, new Set(free.map((b) => b.id).filter((id) => !taken.has(id))), today(), register);
     if ("error" in r) return { error: t(r.error) };
     claim = r.value;
   }
