@@ -143,7 +143,7 @@ export function BedBoard({ rooms, defaultBed, defaultRent, withRent = true, tena
                   {room.beds.map((b) =>
                     b.filled ? (
                       <div key={b.id} className="flex min-h-16 flex-col items-center justify-center rounded-xl bg-brand-600 p-2 text-center text-white" aria-disabled="true">
-                        <span className="text-xs text-brand-100">{t("bedN", { l: b.label })} · <AppIcon name="user" className="inline h-3.5 w-3.5 align-text-bottom" /></span>
+                        <span className="text-xs text-white">{t("bedN", { l: b.label })} · <AppIcon name="user" className="inline h-3.5 w-3.5 align-text-bottom" /></span>
                         <span className="w-full truncate text-sm font-bold">{b.who}</span>
                       </div>
                     ) : (

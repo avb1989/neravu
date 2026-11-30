@@ -20,8 +20,8 @@
   --color-marigold-700: #8f5200;
   --color-canvas: #f3f7f6;
   --color-line: #dbe7e3;
-  --color-ink: #172030;
-  --color-muted: #5f6b7c;
+  --color-ink: #14231f;
+  --color-muted: #5a6a66;
   --color-wa: #25d366;
   --color-wa-dark: #1ebe5a;
   --color-wa-ink: #053b1c;
@@ -279,6 +279,9 @@
 :root[data-mypg-theme="dark"] .text-brand-600,
 :root[data-mypg-theme="dark"] .text-brand-700 { color: #f0b86a; }
 :root[data-mypg-theme="dark"] .text-brand-900 { color: var(--color-ink); }
+/* Amber stays amber in the dark theme, so the text on it stays dark. */
+:root[data-mypg-theme="dark"] .bg-marigold-400.text-brand-900,
+:root[data-mypg-theme="dark"] .bg-marigold-500.text-brand-900 { color: #06201c; }
 :root[data-mypg-theme="dark"] .text-red-700,
 :root[data-mypg-theme="dark"] .text-red-800 { color: #ff9b9b; }
 :root[data-mypg-theme="dark"] .text-amber-700,

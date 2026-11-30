@@ -123,11 +123,11 @@ export function makeShareImage(s: ShareImage): Promise<Blob | null> {
   ctx.font = `800 56px ${FONT}`;
   ctx.fillText("neravu", 186, 100);
   ctx.textAlign = "right";
-  ctx.fillStyle = "#64748b";
+  ctx.fillStyle = "#5a6a66";
   ctx.font = `600 34px ${FONT}`;
   ctx.fillText("neravupg.com", 1010, 100);
   ctx.textAlign = "left";
-  ctx.fillStyle = "#e2e8f0";
+  ctx.fillStyle = "#dbe7e3";
   ctx.fillRect(70, 175, 940, 3);
 
   // The icon, and the one category it belongs to beside it.
@@ -137,11 +137,11 @@ export function makeShareImage(s: ShareImage): Promise<Blob | null> {
   ctx.fillText(s.emoji, 70, 222);
   ctx.font = `800 46px ${FONT}`;
   const catW = Math.min(780, ctx.measureText(s.category).width + 64);
-  ctx.fillStyle = "#eef2ff";
+  ctx.fillStyle = "#fbf0dc";
   ctx.beginPath();
   ctx.roundRect(200, 239, catW, 80, 40);
   ctx.fill();
-  ctx.fillStyle = "#4338ca";
+  ctx.fillStyle = "#8f5200";
   ctx.textBaseline = "middle";
   ctx.fillText(s.category, 232, 280, 716);
   ctx.textBaseline = "top";
@@ -157,12 +157,12 @@ export function makeShareImage(s: ShareImage): Promise<Blob | null> {
   let y = 362;
   const gap = size * 0.55;
   for (const b of laid) {
-    ctx.fillStyle = "#4338ca";
+    ctx.fillStyle = "#8f5200";
     ctx.beginPath();
     ctx.arc(86, y + size * 0.55, 9, 0, Math.PI * 2);
     ctx.fill();
     for (const line of b) {
-      drawLine(ctx, line, 120, y, size, "#334155", "#0c1f3a");
+      drawLine(ctx, line, 120, y, size, "#2a3b37", "#0c1f3a");
       y += size * 1.3;
     }
     y += gap;
@@ -170,16 +170,16 @@ export function makeShareImage(s: ShareImage): Promise<Blob | null> {
 
   // The figure box sits under the bullets, not at a fixed spot, so short cards have no big gap.
   const top = Math.min(790, y + 20);
-  ctx.fillStyle = "#eef2ff";
+  ctx.fillStyle = "#fbf0dc";
   ctx.fillRect(70, top, 940, 190);
-  ctx.fillStyle = "#4338ca";
+  ctx.fillStyle = "#8f5200";
   ctx.font = `900 92px ${FONT}`;
   ctx.fillText(s.big, 100, top + 14);
-  ctx.fillStyle = "#334155";
+  ctx.fillStyle = "#2a3b37";
   ctx.font = `600 34px ${FONT}`;
   ctx.fillText(s.bigLabel, 100, top + 132, 880);
 
-  ctx.fillStyle = "#64748b";
+  ctx.fillStyle = "#5a6a66";
   ctx.font = `500 30px ${FONT}`;
   ctx.fillText(s.footer, 70, 1022, 940);
 

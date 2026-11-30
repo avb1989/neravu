@@ -65,7 +65,7 @@ export function RoomCard({ room, t, lang, dues, footer }: { room: BoardRoom; t: 
               className={`flex min-h-20 flex-col items-center justify-center rounded-xl p-2 text-center text-white hover:opacity-90 ${leaving ? "bg-brand-500" : "bg-brand-600"}`}
               data-bed="filled"
             >
-              <span className="text-xs font-semibold text-brand-100">
+              <span className="text-xs font-semibold text-white">
                 {t("bedN", { l: bed.label })} · <AppIcon name="user" className="inline h-3.5 w-3.5 align-text-bottom" />
               </span>
               <span className="w-full truncate text-base font-bold">{bed.tenant.name.split(" ")[0]}</span>

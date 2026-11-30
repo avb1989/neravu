@@ -20,7 +20,7 @@ export default async function HelpPage() {
         {steps.map(([title, body], i) => (
           <Card key={title}>
             <div className="flex gap-4">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-marigold-100 text-base font-bold text-marigold-700">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-base font-bold text-white">
                 {i + 1}
               </span>
               <div>

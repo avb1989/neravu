@@ -72,7 +72,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         items={moreFor({ owner: isOwner, roles })}
         right={
           <>
-            <NotificationTray notes={notes} pushKey={pushKey} />
+            <NotificationTray notes={notes} pushKey={pushKey} onDark />
             <LanguageButton />
           </>
         }

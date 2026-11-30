@@ -99,7 +99,7 @@ function TrayBody({ notes }: { notes: Note[] }) {
               <button
                 type="button"
                 onClick={() => play(n)}
-                className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg ${playing === n.id ? "bg-marigold-500 text-white" : "bg-brand-50 text-brand-700"}`}
+                className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg ${playing === n.id ? "bg-marigold-400 text-brand-900" : "bg-brand-50 text-brand-700"}`}
                 aria-label={playing === n.id ? t("ntStop") : t("ntPlay")}
                 data-testid="note-play"
               >
@@ -123,7 +123,7 @@ function TrayBody({ notes }: { notes: Note[] }) {
 }
 
 /** The bell in the header. Opening it shows the list; closing it stops any voice. */
-export function NotificationTray({ notes, pushKey }: { notes: Note[]; pushKey?: string }) {
+export function NotificationTray({ notes, pushKey, onDark = false }: { notes: Note[]; pushKey?: string; /** Drawn on the dark green bar (phone top bar): white bell. */ onDark?: boolean }) {
   const { t } = useI18n();
   const label = (
     <span className="relative inline-flex items-center" data-testid="bell">
@@ -132,7 +132,7 @@ export function NotificationTray({ notes, pushKey }: { notes: Note[]; pushKey?: 
         <path d="M10 19a2 2 0 0 0 4 0" />
       </svg>
       {notes.length > 0 && (
-        <span className="absolute -top-1.5 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-marigold-500 px-1 text-xs font-bold text-white" data-testid="bell-count">
+        <span className="absolute -top-1.5 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-marigold-400 px-1 text-xs font-bold text-brand-900" data-testid="bell-count">
           {notes.length > 9 ? "9+" : notes.length}
         </span>
       )}
@@ -141,7 +141,7 @@ export function NotificationTray({ notes, pushKey }: { notes: Note[]; pushKey?: 
   );
 
   return (
-    <SheetButton label={label} title={t("ntTitle")} className="rounded-full p-2 text-brand-700 hover:bg-brand-50" testid="bell-button">
+    <SheetButton label={label} title={t("ntTitle")} className={`rounded-full p-2 ${onDark ? "text-white hover:bg-white/10" : "text-brand-700 hover:bg-brand-50"}`} testid="bell-button">
       <TrayBody notes={notes} />
       <div className="mt-4 border-t border-line pt-4">
         <PushPrompt publicKey={pushKey ?? ""} audience="team" />

@@ -128,13 +128,13 @@ export function TipsDeck({ cards, text, ownerId, lang }: { cards: DeckCard[]; te
               data-kind={c.kind}
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-white ${c.kind === "in" ? "bg-emerald-700" : "bg-indigo-700"}`}>
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold text-white ${c.kind === "in" ? "bg-emerald-700" : "bg-marigold-700"}`}>
                   <span aria-hidden>{c.kind === "in" ? "▲" : "▼"}</span> {c.typeLabel}
                 </span>
               </div>
               <h2 className="text-[1.05rem] leading-snug font-extrabold text-brand-900">{c.head}</h2>
               <div>
-                <p className={`text-[1.7rem] leading-none font-black ${c.kind === "in" ? "text-emerald-700" : "text-indigo-700"}`}>{c.amount}</p>
+                <p className={`text-[1.7rem] leading-none font-black ${c.kind === "in" ? "text-emerald-700" : "text-marigold-700"}`}>{c.amount}</p>
                 <p className="mt-1 text-xs font-medium text-muted">{c.amountLabel}</p>
                 {c.ahead && <p className="mt-1 text-xs font-bold text-brand-800" data-testid="tip-ahead">{c.ahead}</p>}
               </div>

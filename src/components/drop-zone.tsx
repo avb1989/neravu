@@ -77,7 +77,7 @@ export function DropZone({
         </span>
       ) : null}
       {hint ? (
-        <span className="mt-1 text-xs text-[#4a5668]">{hint}</span>
+        <span className="mt-1 text-xs text-[#4f605c]">{hint}</span>
       ) : null}
       {children}
     </>
@@ -115,7 +115,7 @@ export function DropZone({
             </span>
           ) : null}
           {hint ? (
-            <span className="mt-1 text-xs text-[#4a5668]">{hint}</span>
+            <span className="mt-1 text-xs text-[#4f605c]">{hint}</span>
           ) : null}
         </div>
       ) : null}
@@ -190,7 +190,7 @@ export function FileDrop({
             {title}
           </span>
           {hint ? (
-            <span className="mt-1 text-xs text-[#4a5668]">{hint}</span>
+            <span className="mt-1 text-xs text-[#4f605c]">{hint}</span>
           ) : null}
         </>
       )}
