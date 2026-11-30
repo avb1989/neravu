@@ -15,6 +15,7 @@ import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { deleteExpense } from "@/app/actions/expenses";
 import { FilterChips } from "@/components/filter-chips";
+import { periodLines } from "@/lib/money";
 
 type ExpFilter = "all" | "dup" | "nobill" | "wa" | "staff";
 const EXP_FILTERS: ExpFilter[] = ["all", "dup", "nobill", "wa", "staff"];
@@ -24,7 +25,7 @@ export const metadata = { title: "Expenses" };
 export default async function ExpensesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; f?: string; c?: string }>;
+  searchParams: Promise<{ month?: string; f?: string; c?: string; v?: string }>;
 }) {
   const sp = await searchParams;
   const { owner, role, staff } = await requireActor();
@@ -41,6 +42,11 @@ export default async function ExpensesPage({
     }),
     db.property.findMany({ where: { ownerId: owner.id }, orderBy: { name: "asc" } }),
   ]);
+  // "For this month": the month by what it is FOR (a bill counts in the months of its billing period, paid or not), owner only.
+  const byPeriod = isOwner && sp.v === "period";
+  const lines = byPeriod ? (await periodLines(owner.id, range)).sort((a, b) => b.share - a.share) : [];
+  const linesTotal = lines.reduce((n, l) => n + l.share, 0);
+  const owedTotal = lines.filter((l) => !l.paid).reduce((n, l) => n + l.share, 0);
   // The month's total and the category bars always show the whole month. The buttons and a tapped category narrow the list below.
   const total = monthList.reduce((s, e) => s + e.amount, 0);
   const byCat = new Map<string, number>();
@@ -61,6 +67,82 @@ export default async function ExpensesPage({
     { key: "wa", label: t("waBadge"), n: monthList.filter(matches("wa")).length, href: hrefFor("wa", cat), on: filter === "wa" },
     ...(isOwner ? [{ key: "staff", label: t("exfStaff"), n: monthList.filter(matches("staff")).length, href: hrefFor("staff", cat), on: filter === "staff" }] : []),
   ];
+
+  const viewHref = (v: "paid" | "period") => `/expenses?month=${month}${v === "period" ? "&v=period" : ""}`;
+  const viewSwitch = isOwner ? (
+    <div className="flex flex-wrap gap-2" data-testid="expense-view-switch">
+      <Link href={viewHref("paid")} aria-current={!byPeriod ? "page" : undefined} className={`btn-sm ${!byPeriod ? "btn-primary" : "btn-secondary"}`}>{t("expViewPaid")}</Link>
+      <Link href={viewHref("period")} aria-current={byPeriod ? "page" : undefined} className={`btn-sm ${byPeriod ? "btn-primary" : "btn-secondary"}`} data-testid="view-period">{t("expViewFor")}</Link>
+    </div>
+  ) : null;
+  const periodText = (l: (typeof lines)[number]) => (l.periodStart && l.periodEnd ? `${fmtDate(l.periodStart, lang)} – ${fmtDate(l.periodEnd, lang)}` : null);
+  const periodView = (
+    <div className="space-y-4" data-testid="period-view">
+      <div className="card p-4">
+        <p className="text-xs text-muted uppercase">{t("expForTotal")}</p>
+        <p className="text-2xl font-bold text-brand-900" data-testid="period-total">{rupees(linesTotal)}</p>
+        <p className="mt-1 text-sm text-muted">{t("expForSub")}</p>
+        {owedTotal > 0 && <p className="mt-1 text-sm font-semibold text-marigold-700">{t("expForOwed", { amt: rupees(owedTotal) })}</p>}
+      </div>
+      {lines.length === 0 ? (
+        <EmptyState title={t("expForNone")} />
+      ) : (
+        <>
+          <ul className="space-y-2 md:hidden">
+            {lines.map((l) => (
+              <li key={l.key} className="card p-3.5" data-testid="period-row">
+                <div className="flex items-start justify-between gap-3">
+                  {l.photo && <PhotoThumb src={l.photo} alt={t("billPhoto")} className="h-14 w-14" />}
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base font-semibold text-brand-900">{l.label}</p>
+                    <p className="text-xs text-muted">{categoryText(t, l.category)} · {l.propertyName ?? t("allGeneral")}</p>
+                    {periodText(l) && <p className="text-xs text-muted">{periodText(l)}</p>}
+                    <p className="mt-1">{l.paid ? <Badge tone="green">{t("stPaid")}</Badge> : <Badge tone="amber">{t("stOwed")}</Badge>}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-base font-bold">{rupees(l.share)}</p>
+                    {l.share !== l.total && <p className="text-xs text-muted">{t("expOfTotal", { amt: rupees(l.total) })}</p>}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="card hidden overflow-x-auto md:block">
+            <table className="table" data-testid="period-table">
+              <thead>
+                <tr>
+                  <th className="w-16">{t("billPhoto")}</th>
+                  <th>{t("colVendor")}</th>
+                  <th>{t("colCategory")}</th>
+                  <th>{t("colProperty")}</th>
+                  <th>{t("billStart")}</th>
+                  <th>{t("billEnd")}</th>
+                  <th className="text-right">{t("colTotal")}</th>
+                  <th>{t("colStatus")}</th>
+                  <th className="sticky right-0 bg-white text-right shadow-[-8px_0_8px_-8px_rgba(12,31,58,0.15)]">{t("colThisMonth")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((l) => (
+                  <tr key={l.key} data-testid="period-row">
+                    <td>{l.photo ? <PhotoThumb src={l.photo} alt={t("billPhoto")} className="h-14 w-14" /> : <span className="text-xs text-muted">—</span>}</td>
+                    <td className="max-w-[11rem] text-sm font-medium break-words text-brand-900">{l.label}</td>
+                    <td className="text-sm">{categoryText(t, l.category)}</td>
+                    <td className="text-sm">{l.propertyName ?? t("allGeneral")}</td>
+                    <td className="text-sm whitespace-nowrap text-muted">{l.periodStart ? fmtDate(l.periodStart, lang) : l.spentOn ? fmtDate(l.spentOn, lang) : "—"}</td>
+                    <td className="text-sm whitespace-nowrap text-muted">{l.periodEnd ? fmtDate(l.periodEnd, lang) : l.spentOn ? fmtDate(l.spentOn, lang) : "—"}</td>
+                    <td className="text-right text-sm">{rupees(l.total)}</td>
+                    <td className="text-sm">{l.paid ? <Badge tone="green">{t("stPaid")}</Badge> : <Badge tone="amber">{t("stOwed")}</Badge>}</td>
+                    <td className="sticky right-0 bg-white text-right font-semibold shadow-[-8px_0_8px_-8px_rgba(12,31,58,0.15)]">{rupees(l.share)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -102,6 +184,10 @@ export default async function ExpensesPage({
             </SheetButton>
       <div className="space-y-4">
         <div className="space-y-4">
+          {viewSwitch}
+          {byPeriod && periodView}
+          {!byPeriod && (
+          <>
           <FilterChips chips={chips} label={t("expensesTitle")} />
           {cat && (
             <p>
@@ -257,6 +343,8 @@ export default async function ExpensesPage({
               </table>
             </div>
             </>
+          )}
+          </>
           )}
         </div>
       </div>

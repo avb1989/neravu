@@ -3,7 +3,7 @@ import { db } from "./db";
 import { addDays, diffDays, monthRange, periodKey, today } from "./dates";
 import { canonicalCategory } from "./format";
 import { tenantBalances } from "./ledger";
-import { coverMonths, dueState, monthShares, monthlyEquivalent, type DueState } from "./bills";
+import { coverMonths, dueState, invoiceShares, monthShares, monthlyEquivalent, type DueState } from "./bills";
 import { depositPortions, ageDays, bedDays, costPerHead, expectedCash, FOOD_CATEGORIES, isCashRefund, perDay, splitByWeight, unpaidByCharge, vacancyCost } from "./money-calc";
 
 /**
@@ -353,24 +353,94 @@ export type SpreadRow = { id: string; vendor: string | null; category: string; s
  * What this month really costs: everything paid this month at its full amount, except bills that cover several months, which count one month's share
  * in each month they cover (an insurance paid last October still counts a twelfth now, and one paid this month counts only a twelfth).
  */
-export async function costCounted(ownerId: string, asOf: Date, scope: Scope = null): Promise<{ counted: number; plain: number; spreadRows: SpreadRow[]; spreadTotal: number }> {
+export async function costCounted(ownerId: string, asOf: Date, scope: Scope = null): Promise<{ counted: number; plain: number; spreadRows: SpreadRow[]; spreadTotal: number; owed: number }> {
   const range = monthRange(periodKey(asOf))!;
   const [plainAgg, covering] = await Promise.all([
     db.expense.aggregate({ where: { ownerId, ...inProp(scope), spentOn: { gte: range.start, lt: range.end }, coverFrom: null }, _sum: { amount: true } }),
     // A little wider than the month; the exact months are checked below.
-    db.expense.findMany({ where: { ownerId, ...inProp(scope), coverFrom: { not: null }, coverTo: { not: null }, AND: [{ coverFrom: { lt: range.end } }, { coverTo: { gte: addDays(range.start, -31) } }] }, orderBy: [{ spentOn: "desc" }, { id: "desc" }] }),
+    db.expense.findMany({ where: { ownerId, ...inProp(scope), coverFrom: { not: null }, coverTo: { not: null }, AND: [{ coverFrom: { lt: range.end } }, { coverTo: { gte: addDays(range.start, -31) } }] }, orderBy: [{ spentOn: "desc" }, { id: "desc" }], include: { invoice: { select: { id: true } } } }),
   ]);
+  // Bills received for a billing period and not paid yet also count in the months of their period.
+  const owed = await owedInvoiceShares(ownerId, range.start, range.end, scope);
   const spreadRows = covering
     .map((e): SpreadRow => {
       const months = coverMonths(e.coverFrom!, e.coverTo!);
       // This month's part of the payment (the parts add up to the whole payment, to the rupee).
-      const here = monthShares(e).find((x) => x.month.getTime() === range.start.getTime());
+      const here = sharesOf(e).find((x) => x.month.getTime() === range.start.getTime());
       return { id: e.id, vendor: e.vendor, category: canonicalCategory(e.category), spentOn: e.spentOn, amount: e.amount, months, share: here?.share ?? 0 };
     })
     .filter((r) => r.share > 0);
   const plain = plainAgg._sum.amount ?? 0;
   const spreadTotal = spreadRows.reduce((s, r) => s + r.share, 0);
-  return { counted: plain + spreadTotal, plain, spreadRows, spreadTotal };
+  const owedTotal = owed.reduce((s, r) => s + r.share, 0);
+  return { counted: plain + spreadTotal + owedTotal, plain, spreadRows, spreadTotal, owed: owedTotal };
+}
+
+/** A payment's months: day by day over the printed billing period when it paid a bill received for one, else by the months it covers. */
+const sharesOf = (e: { amount: number; spentOn: Date; coverFrom: Date | null; coverTo: Date | null; invoice?: { id: string } | null }) =>
+  e.invoice && e.coverFrom && e.coverTo ? invoiceShares(e.amount, e.coverFrom, addDays(e.coverTo, -1)) : monthShares(e);
+
+/** The part of each unpaid bill received for a billing period that falls in the months from [from, to), with the property it is for. */
+async function owedInvoiceShares(ownerId: string, from: Date, to: Date, scope: Scope) {
+  const rows = await db.billInvoice.findMany({
+    where: { ownerId, expenseId: null, periodStart: { lt: to }, periodEnd: { gte: from }, ...(scope ? { bill: inProp(scope) } : {}) },
+    select: { amount: true, periodStart: true, periodEnd: true, bill: { select: { propertyId: true } } },
+  });
+  const out: { month: Date; share: number; propertyId: string | null }[] = [];
+  for (const r of rows) for (const s of invoiceShares(r.amount, r.periodStart, r.periodEnd)) if (s.month >= from && s.month < to && s.share > 0) out.push({ month: s.month, share: s.share, propertyId: r.bill.propertyId });
+  return out;
+}
+
+export type PeriodLine = {
+  key: string;
+  label: string;
+  category: string;
+  propertyName: string | null;
+  periodStart: Date | null;
+  periodEnd: Date | null;
+  spentOn: Date | null;
+  total: number;
+  /** What this month counts of it */
+  share: number;
+  paid: boolean;
+  /** A small photo to show: an expense's bill photo, or the picture a bill was read from */
+  photo: string | null;
+};
+
+/**
+ * Everything that counts in one month, by the month it is FOR (not the day it was paid): what was paid in the month with no period, each payment's part
+ * for a period that touches the month, and each unpaid bill's part for a period that touches it. The shares add up to the month's counted cost.
+ */
+export async function periodLines(ownerId: string, range: { start: Date; end: Date }, scope: Scope = null): Promise<PeriodLine[]> {
+  const [plain, covering, owed] = await Promise.all([
+    db.expense.findMany({ where: { ownerId, ...inProp(scope), spentOn: { gte: range.start, lt: range.end }, coverFrom: null }, include: { property: { select: { name: true } }, receipt: { select: { expenseId: true } } }, orderBy: [{ spentOn: "desc" }, { id: "desc" }] }),
+    db.expense.findMany({
+      where: { ownerId, ...inProp(scope), coverFrom: { not: null }, coverTo: { not: null }, AND: [{ coverFrom: { lt: range.end } }, { coverTo: { gte: addDays(range.start, -31) } }] },
+      include: { property: { select: { name: true } }, receipt: { select: { expenseId: true } }, invoice: { select: { id: true } } },
+      orderBy: [{ spentOn: "desc" }, { id: "desc" }],
+    }),
+    db.billInvoice.findMany({
+      where: { ownerId, expenseId: null, periodStart: { lt: range.end }, periodEnd: { gte: range.start }, ...(scope ? { bill: inProp(scope) } : {}) },
+      include: { bill: { select: { name: true, category: true, property: { select: { name: true } } } } },
+      orderBy: { periodStart: "asc" },
+    }),
+  ]);
+  // A picture shows as a small photo; a PDF has none.
+  const docIds = owed.map((i) => i.docId).filter((d): d is string => !!d);
+  const imageDocs = new Set((docIds.length ? await db.billDoc.findMany({ where: { id: { in: docIds }, mime: { startsWith: "image/" } }, select: { id: true } }) : []).map((d) => d.id));
+  const lines: PeriodLine[] = [];
+  for (const e of plain) lines.push({ key: `e${e.id}`, label: e.vendor ?? canonicalCategory(e.category), category: canonicalCategory(e.category), propertyName: e.property?.name ?? null, periodStart: null, periodEnd: null, spentOn: e.spentOn, total: e.amount, share: e.amount, paid: true, photo: e.receipt ? `/expenses/${e.id}/bill` : null });
+  for (const e of covering) {
+    const here = sharesOf(e).find((x) => x.month.getTime() === range.start.getTime());
+    if (!here || here.share <= 0) continue;
+    lines.push({ key: `e${e.id}`, label: e.vendor ?? canonicalCategory(e.category), category: canonicalCategory(e.category), propertyName: e.property?.name ?? null, periodStart: e.coverFrom, periodEnd: e.coverTo ? addDays(e.coverTo, -1) : null, spentOn: e.spentOn, total: e.amount, share: here.share, paid: true, photo: e.receipt ? `/expenses/${e.id}/bill` : null });
+  }
+  for (const i of owed) {
+    const here = invoiceShares(i.amount, i.periodStart, i.periodEnd).find((x) => x.month.getTime() === range.start.getTime());
+    if (!here || here.share <= 0) continue;
+    lines.push({ key: `i${i.id}`, label: i.bill.name, category: canonicalCategory(i.bill.category), propertyName: i.bill.property?.name ?? null, periodStart: i.periodStart, periodEnd: i.periodEnd, spentOn: null, total: i.amount, share: here.share, paid: false, photo: i.docId && imageDocs.has(i.docId) ? `/bills/doc/${i.docId}` : null });
+  }
+  return lines;
 }
 
 /** One month's cost of one payment: what the month really costs, with a big bill spread over the months it covers. */
@@ -387,12 +457,13 @@ export async function monthlyCostRows(ownerId: string, from: Date, to: Date, sco
     // A little wider than the window; the exact months are picked below.
     db.expense.findMany({
       where: { ownerId, ...inProp(scope), coverFrom: { not: null }, coverTo: { not: null }, AND: [{ coverFrom: { lt: to } }, { coverTo: { gte: addDays(from, -31) } }] },
-      select: { amount: true, spentOn: true, coverFrom: true, coverTo: true, propertyId: true },
+      select: { amount: true, spentOn: true, coverFrom: true, coverTo: true, propertyId: true, invoice: { select: { id: true } } },
     }),
   ]);
   const rows: CostRow[] = [];
+  for (const s of await owedInvoiceShares(ownerId, from, to, scope)) rows.push({ monthStart: s.month, propertyId: s.propertyId, amount: s.share });
   for (const e of plain) for (const s of monthShares({ ...e, coverFrom: null, coverTo: null })) rows.push({ monthStart: s.month, propertyId: e.propertyId, amount: s.share });
-  for (const e of covering) for (const s of monthShares(e)) if (s.month >= from && s.month < to && s.share > 0) rows.push({ monthStart: s.month, propertyId: e.propertyId, amount: s.share });
+  for (const e of covering) for (const s of sharesOf(e)) if (s.month >= from && s.month < to && s.share > 0) rows.push({ monthStart: s.month, propertyId: e.propertyId, amount: s.share });
   return rows;
 }
 

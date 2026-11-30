@@ -113,3 +113,33 @@ describe("spreading a payment over the months it covers", () => {
     expect(monthShares({ amount: 500, spentOn: new Date("2026-11-20T00:00:00Z"), coverFrom: new Date("2026-11-05T00:00:00Z"), coverTo: new Date("2026-11-05T00:00:00Z") })).toEqual([{ month: new Date("2026-11-01T00:00:00Z"), share: 500 }]);
   });
 });
+
+import { daySplit as _daySplit, invoiceShares as _invoiceShares } from "./bills";
+describe("a bill counts in the months it is for, day by day", () => {
+  const dd = (s: string) => new Date(`${s}T00:00:00Z`);
+  const iso = (x: Date) => x.toISOString().slice(0, 7);
+  it("splits 5 April to 5 May (31 days) into 26 days in April and 5 in May", () => {
+    const r = _invoiceShares(3100, dd("2025-04-05"), dd("2025-05-05"));
+    expect(r.map((x) => [iso(x.month), x.share])).toEqual([["2025-04", 2600], ["2025-05", 500]]);
+  });
+  it("counts both the first and the last day", () => {
+    expect(_daySplit(3100, dd("2025-04-05"), dd("2025-05-06")).map((x) => x.days)).toEqual([26, 5]);
+  });
+  it("always adds up to the amount, to the rupee", () => {
+    for (const amt of [1, 7, 21, 100, 3333, 12_345]) {
+      expect(_invoiceShares(amt, dd("2025-04-05"), dd("2025-05-05")).reduce((s, x) => s + x.share, 0)).toBe(amt);
+    }
+    expect(_invoiceShares(21, dd("2025-04-01"), dd("2025-05-01")).reduce((s, x) => s + x.share, 0)).toBe(21);
+  });
+  it("splits a six month plan from the 5th over seven months by days", () => {
+    const r = _invoiceShares(6000, dd("2027-01-05"), dd("2027-07-04"));
+    expect(r.map((x) => iso(x.month))).toEqual(["2027-01", "2027-02", "2027-03", "2027-04", "2027-05", "2027-06", "2027-07"]);
+    expect(r.reduce((s, x) => s + x.share, 0)).toBe(6000);
+  });
+  it("puts a whole calendar month in that month", () => {
+    expect(_invoiceShares(900, dd("2025-04-01"), dd("2025-04-30")).map((x) => [iso(x.month), x.share])).toEqual([["2025-04", 900]]);
+  });
+  it("a one day period is that day", () => {
+    expect(_invoiceShares(50, dd("2025-04-10"), dd("2025-04-10")).map((x) => [iso(x.month), x.share])).toEqual([["2025-04", 50]]);
+  });
+});

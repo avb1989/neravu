@@ -37,6 +37,7 @@ export const bills = {
   billPeriodTo: { en: "Period to", kn: "ಅವಧಿ ಅಂತ್ಯ", te: "కాలం ముగింపు", hi: "अवधि अंत" },
   billPeriodHint: { en: "What the bill is for, for example 1 Apr to 30 Apr. Leave empty if not known.", kn: "ಬಿಲ್ ಯಾವ ಅವಧಿಗೆ, ಉದಾಹರಣೆಗೆ 1 Apr ರಿಂದ 30 Apr. ಗೊತ್ತಿಲ್ಲದಿದ್ದರೆ ಖಾಲಿ ಬಿಡಿ.", te: "బిల్లు ఏ కాలానికి, ఉదాహరణకు 1 Apr నుండి 30 Apr. తెలియకపోతే ఖాళీగా ఉంచండి.", hi: "बिल किस अवधि का है, जैसे 1 Apr से 30 Apr। पता न हो तो खाली छोड़ें।" },
   billColDue: { en: "Due", kn: "ಗಡುವು", te: "గడువు", hi: "देय" },
+  billPayingFor: { en: "This pays the bill for {from} to {to}, so it counts in those months.", kn: "ಇದು {from} ರಿಂದ {to} ವರೆಗಿನ ಬಿಲ್ ಕಟ್ಟುತ್ತದೆ, ಹಾಗಾಗಿ ಆ ತಿಂಗಳುಗಳಲ್ಲಿ ಲೆಕ್ಕವಾಗುತ್ತದೆ.", te: "ఇది {from} నుండి {to} వరకు బిల్లు కడుతుంది, కాబట్టి ఆ నెలల్లో లెక్కవుతుంది.", hi: "यह {from} से {to} तक का बिल भरता है, इसलिए उन महीनों में गिना जाएगा।" },
   billAdd: { en: "Add a bill", kn: "ಬಿಲ್ ಸೇರಿಸಿ", te: "బిల్లు చేర్చండి", hi: "बिल जोड़ें" },
   billEdit: { en: "Change this bill", kn: "ಈ ಬಿಲ್ ಬದಲಿಸಿ", te: "ఈ బిల్లు మార్చండి", hi: "यह बिल बदलें" },
   billPick: { en: "Pick one, or choose Other", kn: "ಒಂದನ್ನು ಆರಿಸಿ, ಅಥವಾ ಇತರೆ ಆರಿಸಿ", te: "ఒకటి ఎంచుకోండి, లేదా ఇతర ఎంచుకోండి", hi: "एक चुनें, या दूसरा चुनें" },
