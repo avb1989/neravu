@@ -116,7 +116,7 @@ export function Glyph({ g, className = "h-6 w-6" }: { g: string; className?: str
   const big = /\bh-(6|7|8|9|10|12)\b/.test(className);
   const icon = <AppIcon name={key} className={className} />;
   return big ? (
-    <span className="inline-flex items-center justify-center rounded-2xl bg-brand-50 p-2 shadow-[inset_0_0_0_1px_rgba(30,58,138,0.10)]">{icon}</span>
+    <span className="inline-flex items-center justify-center rounded-2xl bg-brand-50 p-2 shadow-[inset_0_0_0_1px_rgba(15,74,64,0.14)]">{icon}</span>
   ) : (
     icon
   );

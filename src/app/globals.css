@@ -6,19 +6,20 @@
   --text-xs--line-height: 1.2rem;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.4rem;
-  --color-brand-50: #eef2f8;
-  --color-brand-100: #d6e0ee;
-  --color-brand-200: #aebfdc;
-  --color-brand-500: #2f5d9a;
-  --color-brand-600: #1f4a82;
-  --color-brand-700: #183b68;
-  --color-brand-900: #0c1f3a;
+  /* The poster's deep green: bars, links, tiles. Buttons that do the main thing are amber (marigold-400). */
+  --color-brand-50: #eaf3f0;
+  --color-brand-100: #cfe6e0;
+  --color-brand-200: #a6cfc5;
+  --color-brand-500: #1b7a68;
+  --color-brand-600: #0f4a40;
+  --color-brand-700: #0b3b33;
+  --color-brand-900: #06201c;
   --color-marigold-100: #ffefd6;
   --color-marigold-400: #ffaa33;
   --color-marigold-500: #f59000;
   --color-marigold-700: #8f5200;
-  --color-canvas: #f5f6f8;
-  --color-line: #e1e5eb;
+  --color-canvas: #f3f7f6;
+  --color-line: #dbe7e3;
   --color-ink: #172030;
   --color-muted: #5f6b7c;
   --color-wa: #25d366;
@@ -112,14 +113,14 @@
   @apply inline-flex cursor-pointer items-center justify-center gap-2 min-h-11 rounded-lg px-4 py-2 text-base font-semibold transition sm:min-h-0 sm:text-sm disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  @apply btn bg-marigold-400 text-brand-900 hover:bg-marigold-500;
 }
 @utility btn-secondary {
   @apply btn border border-line bg-white text-ink hover:bg-canvas;
 }
-/* Navy like every other button. Only WhatsApp buttons are green (btn-wa). */
+/* Amber like every other main button. Only WhatsApp buttons are WhatsApp green (btn-wa). */
 @utility btn-accent {
-  @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  @apply btn bg-marigold-400 text-brand-900 hover:bg-marigold-500;
 }
 /* A button that sends or opens something in WhatsApp: WhatsApp's own green with the line-art logo (WhatsAppIcon). */
 @utility btn-wa {
@@ -130,7 +131,7 @@
 }
 /* The main action of a phone screen: a round button floating above the bottom bar. */
 @utility fab {
-  @apply fixed right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-600 px-5 text-base font-bold text-white shadow-lg transition active:scale-95 md:hidden;
+  @apply fixed right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] z-30 inline-flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-full bg-marigold-400 px-5 text-base font-bold text-brand-900 shadow-lg transition active:scale-95 md:hidden;
 }
 @utility btn-sm {
   @apply min-h-11 px-3 py-1.5 text-sm sm:min-h-0 sm:text-xs;

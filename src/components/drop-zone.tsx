@@ -14,9 +14,9 @@ import { useT } from "@/lib/i18n/client";
  * small hint. Use `DropZone` for the box, `FileDrop` when the box itself is the file chooser, and `dropButtonClass` for a small inline trigger.
  */
 export const DROP_BOX =
-  "rounded-2xl border-2 border-dashed border-[#9db4d3] bg-[#f2f7fd]";
+  "rounded-2xl border-2 border-dashed border-[#a6cfc5] bg-[#f2f8f6]";
 export const dropButtonClass =
-  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#9db4d3] bg-[#f2f7fd] px-3 py-2 text-sm font-semibold text-[#183b68] active:bg-[#e6eefa] disabled:opacity-60";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#a6cfc5] bg-[#f2f8f6] px-3 py-2 text-sm font-semibold text-[#0b3b33] active:bg-[#e2f0ec] disabled:opacity-60";
 
 export function UploadArrow({ size = 30 }: { size?: number }) {
   return (
@@ -72,7 +72,7 @@ export function DropZone({
         <UploadArrow size={compact ? 26 : 30} />
       ) : null}
       {title ? (
-        <span className="mt-1.5 text-[15px] leading-tight font-bold text-[#183b68]">
+        <span className="mt-1.5 text-[15px] leading-tight font-bold text-[#0b3b33]">
           {title}
         </span>
       ) : null}
@@ -87,7 +87,7 @@ export function DropZone({
     return (
       <label
         htmlFor={htmlFor}
-        className={`${base} cursor-pointer active:bg-[#e6eefa]`}
+        className={`${base} cursor-pointer active:bg-[#e2f0ec]`}
         data-testid={testid}
       >
         {body}
@@ -99,7 +99,7 @@ export function DropZone({
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className={`${base} w-full cursor-pointer active:bg-[#e6eefa] disabled:opacity-60`}
+        className={`${base} w-full cursor-pointer active:bg-[#e2f0ec] disabled:opacity-60`}
         data-testid={testid}
       >
         {body}
@@ -110,7 +110,7 @@ export function DropZone({
       {title || hint ? (
         <div className="mb-2 flex flex-col items-center text-center">
           {title ? (
-            <span className="text-[15px] leading-tight font-bold text-[#183b68]">
+            <span className="text-[15px] leading-tight font-bold text-[#0b3b33]">
               {title}
             </span>
           ) : null}
@@ -150,7 +150,7 @@ export function FileDrop({
   const own = useRef<HTMLInputElement>(null);
   return (
     <label
-      className={`${DROP_BOX} flex cursor-pointer flex-col items-center justify-center px-3 text-center active:bg-[#e6eefa] ${compact ? "min-h-[6rem] py-3" : "min-h-[9.5rem] py-4"} ${boxClassName}`}
+      className={`${DROP_BOX} flex cursor-pointer flex-col items-center justify-center px-3 text-center active:bg-[#e2f0ec] ${compact ? "min-h-[6rem] py-3" : "min-h-[9.5rem] py-4"} ${boxClassName}`}
       data-testid={boxTestid}
     >
       <input
@@ -175,7 +175,7 @@ export function FileDrop({
       {name ? (
         <>
           <span
-            className="mt-1.5 max-w-full truncate text-[15px] leading-tight font-bold text-[#183b68]"
+            className="mt-1.5 max-w-full truncate text-[15px] leading-tight font-bold text-[#0b3b33]"
             data-testid="file-drop-name"
           >
             ✓ {name}
@@ -186,7 +186,7 @@ export function FileDrop({
         </>
       ) : (
         <>
-          <span className="mt-1.5 text-[15px] leading-tight font-bold text-[#183b68]">
+          <span className="mt-1.5 text-[15px] leading-tight font-bold text-[#0b3b33]">
             {title}
           </span>
           {hint ? (

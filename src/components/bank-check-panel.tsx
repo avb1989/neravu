@@ -164,7 +164,7 @@ export function BankCheckPanel({
                     onChange={(e) => setFile(e.target.files?.[0]?.name ?? null)}
                     data-testid="bank-file"
                   />
-                  {file ? <span className="mt-1.5 max-w-full truncate text-[15px] font-bold text-[#183b68]" data-testid="bank-file-name">📄 {file}</span> : null}
+                  {file ? <span className="mt-1.5 max-w-full truncate text-[15px] font-bold text-[#0b3b33]" data-testid="bank-file-name">📄 {file}</span> : null}
                 </DropZone>
                 {state?.needsPassword && (
                   <label className="mt-3 block" data-testid="bank-password-box">
