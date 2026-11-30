@@ -10,7 +10,7 @@ import { posterFileName, type PosterFileKind } from "@/lib/poster-filename";
 
 export const metadata = { title: "Reception posters" };
 
-/** The two 4 x 6 inch posters for this PG's reception, ready to download and print. */
+/** The three 4 x 6 inch posters for this PG's reception (enquiry, new tenant, existing tenant), ready to download and print. */
 export default async function PostersPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const owner = await requireCap("rooms.manage");
@@ -19,13 +19,14 @@ export default async function PostersPage({ params }: { params: Promise<{ id: st
   if (!property) notFound();
   const ready = (await propertyReady(property.id)).ready;
   const posters = [
+    { kind: "enquiry", title: t("posterEnq"), sub: t("posterEnqSub"), ok: true },
     { kind: "new", title: t("posterNew"), sub: t("posterNewSub"), ok: true },
     { kind: "stay", title: t("posterStay"), sub: t("posterStaySub"), ok: ready },
   ];
   return (
     <>
       <PageHeader back={{ href: `/properties/${property.id}`, label: property.name }} title={t("postersTitle")} subtitle={t("postersSub")} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {posters.map((p) => (
           <Card key={p.kind}>
             <div className="space-y-3" data-testid={`poster-${p.kind}`}>

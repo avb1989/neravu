@@ -1,8 +1,8 @@
 /**
- * The name a reception poster gets when it is downloaded: "current tenant qr-<PG name>-<owner name>" for the people who already live there, and
- * "new tenant qr-<PG name>-<owner name>" for people moving in. Letters of any language are kept; characters a file name cannot hold are dropped.
+ * The name a reception poster gets when it is downloaded: "current tenant qr-<PG name>-<owner name>" for the people who already live there,
+ * "new tenant qr-<PG name>-<owner name>" for people moving in, and "enquiry qr-<PG name>-<owner name>" for people asking about a bed. Letters of any language are kept; characters a file name cannot hold are dropped.
  */
-export type PosterFileKind = "new" | "stay";
+export type PosterFileKind = "new" | "stay" | "enquiry";
 
 const part = (s: string, max: number) =>
   s
@@ -13,7 +13,7 @@ const part = (s: string, max: number) =>
     .trim();
 
 export function posterFileName(kind: PosterFileKind, pgName: string, ownerName: string, ext: "pdf" | "png"): string {
-  const who = kind === "new" ? "new tenant qr" : "current tenant qr";
+  const who = kind === "new" ? "new tenant qr" : kind === "enquiry" ? "enquiry qr" : "current tenant qr";
   return `${who}-${part(pgName, 60) || "PG"}-${part(ownerName, 60) || "owner"}.${ext}`;
 }
 
