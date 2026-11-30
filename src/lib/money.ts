@@ -414,7 +414,7 @@ const sharesOf = (e: { amount: number; spentOn: Date; coverFrom: Date | null; co
   e.invoice && e.coverFrom && e.coverTo ? invoiceShares(e.amount, e.coverFrom, addDays(e.coverTo, -1)) : monthShares(e);
 
 /** The part of each unpaid bill received for a billing period that falls in the months from [from, to), with the property it is for. */
-async function owedInvoiceShares(ownerId: string, from: Date, to: Date, scope: Scope) {
+export async function owedInvoiceShares(ownerId: string, from: Date, to: Date, scope: Scope) {
   const rows = await db.billInvoice.findMany({
     where: { ownerId, expenseId: null, periodStart: { lt: to }, periodEnd: { gte: from }, ...(scope ? { bill: inProp(scope) } : {}) },
     select: { amount: true, periodStart: true, periodEnd: true, bill: { select: { propertyId: true } } },

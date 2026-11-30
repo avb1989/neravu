@@ -15,7 +15,7 @@ import { Card, EmptyState, PageHeader } from "@/components/ui";
 import { SheetButton } from "@/components/sheet";
 import { deleteExpense } from "@/app/actions/expenses";
 import { FilterChips } from "@/components/filter-chips";
-import { periodLines } from "@/lib/money";
+import { owedInvoiceShares, periodLines } from "@/lib/money";
 
 type ExpFilter = "all" | "dup" | "nobill" | "wa" | "staff";
 const EXP_FILTERS: ExpFilter[] = ["all", "dup", "nobill", "wa", "staff"];
@@ -45,6 +45,8 @@ export default async function ExpensesPage({
   // "For this month": the month by what it is FOR (a bill counts in the months of its billing period, paid or not), owner only.
   const byPeriod = isOwner && sp.v === "period";
   const lines = byPeriod ? (await periodLines(owner.id, range)).sort((a, b) => b.share - a.share) : [];
+  // In the "paid in this month" list, unpaid bills for the month are not rows (nothing was paid), so say they exist and where to see them.
+  const owedHere = isOwner && !byPeriod ? (await owedInvoiceShares(owner.id, range.start, range.end, null)).reduce((n, x) => n + x.share, 0) : 0;
   const linesTotal = lines.reduce((n, l) => n + l.share, 0);
   const owedTotal = lines.filter((l) => !l.paid).reduce((n, l) => n + l.share, 0);
   // The month's total and the category bars always show the whole month. The buttons and a tapped category narrow the list below.
@@ -185,6 +187,11 @@ export default async function ExpensesPage({
       <div className="space-y-4">
         <div className="space-y-4">
           {viewSwitch}
+          {owedHere > 0 && (
+            <Link href={`/expenses?month=${month}&v=period`} className="block rounded-xl border border-marigold-400 bg-marigold-100 px-4 py-3 text-sm text-brand-900" data-testid="owed-banner">
+              <b>{t("expOwedBanner", { amt: rupees(owedHere) })}</b> <span className="font-semibold underline">{t("expOwedSee")}</span>
+            </Link>
+          )}
           {byPeriod && periodView}
           {!byPeriod && (
           <>
