@@ -132,7 +132,7 @@ export const WA_FLOWS: WaFlow[] = [
     when: "7:30 AM on the 1st.",
     who: "The owner.",
     off: "No.",
-    sample: "November: collected ₹2.4L, spent ₹90K, profit ₹1.5L. Tenants owe ₹30K now.",
+    sample: "November: rent for the month ₹2.4L, costs ₹90K, profit ₹1.5L. Tenants owe ₹30K now.",
     sources: ["src/lib/owner-nudges.ts"],
   },
   {
@@ -264,6 +264,7 @@ export const WA_INFRA = ["src/lib/whatsapp.ts", "src/lib/wa-staff.ts", "src/lib/
 
 /** Newest first. Add a line whenever a WhatsApp message is added, changed or removed. */
 export const WA_CHANGES: { date: string; change: "added" | "changed" | "removed"; text: string }[] = [
+  { date: "2026-11-30", change: "changed", text: "Last month in numbers (the 1st of the month) now shows the rent for the month, whether it was paid or not, instead of the money received, and the profit is that minus the month's real cost. Tenants who owe still show in \"owe now\"." },
   { date: "2026-11-29", change: "changed", text: "Which PG? now ends with an \"All properties\" row, for an expense that belongs to every PG. It is saved with no PG, which the portal shows as \"All or general\" and the reports share out by beds." },
   { date: "2026-11-28", change: "changed", text: "Which PG? now comes first for any photo (a bill, work proof, a problem, equipment) when the owner has more than one PG: Neravu asks before it reads the photo, then matches services and checklists of that PG only. A typed expense like \"groceries 1500\" still asks after Yes." },
   { date: "2026-11-27", change: "added", text: "Which PG? When an owner has more than one PG, a bill or an expense, or a problem, sent on WhatsApp now asks \"Which PG is this for?\" (a list; the PG that person used last is on top) after they tap Yes, and the reply says which PG it went to. With one PG nothing is asked. Before, these were saved with no PG." },

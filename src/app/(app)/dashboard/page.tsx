@@ -358,6 +358,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             <Section accent="blue" title={t("dcMonthT")} sub={t("dcMonthS")} testid="sec-month">
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="collections-tiles">
                 <Tile dense accent="blue" href="/money/collected" label={t("dcRecv")} hint={t("dcRecvH")} value={rupees(m.collected)} />
+                <Tile dense accent="blue" href="/money/collected" label={t("dcRentMonth")} hint={t("dcRentMonthH", { amt: rupees(m.toCollect) })} value={rupees(m.revenue)} />
                 <Tile dense accent="blue" href="/money/expenses" label={t("dcSpent")} hint={t("dcSpentH")} value={rupees(m.spent)} />
                 <Tile dense accent="blue" total status={m.profit < 0 ? "bad" : undefined} href="/money/profit" label={t("dcLeft")} hint={t("dcLeftH")} value={rupees(m.profit)} />
                 <Tile dense accent="blue" href="/money/depositin" label={t("dcDepIn")} hint={t("dcDepInH")} value={rupees(m.depositIn)} />
@@ -415,7 +416,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               <Tile dense accent="rose" status={m.expected - m.bills.running < 0 ? "bad" : "good"} href="/money/bills" label={t("bdAfter")} hint={t("bdAfterH")} value={rupees(m.expected - m.bills.running)} />
             </div>
             <p className="mt-2 text-xs font-semibold text-rose-800" data-testid="eq-bills">{nb(t("bdEqRun", { monthly: rupees(m.bills.monthly), spread: rupees(m.bills.spread), total: rupees(m.bills.running) }))}</p>
-            <p className="mt-1 text-xs font-semibold text-rose-800" data-testid="eq-normal">{nb(t("bdEqNormal", { recv: rupees(m.collected), cost: rupees(m.cost.counted), profit: rupees(m.normalProfit) }))}</p>
+            <p className="mt-1 text-xs font-semibold text-rose-800" data-testid="eq-normal">{nb(t("bdEqNormal", { recv: rupees(m.revenue), cost: rupees(m.cost.counted), profit: rupees(m.normalProfit) }))}</p>
             {m.bills.unknown > 0 && <p className="mt-1 text-xs text-amber-700">{m.bills.unknown === 1 ? t("bdUnknown1") : t("bdUnknown", { n: m.bills.unknown })}</p>}
             {m.bills.rows.length === 0 && (
               <p className="mt-2 text-xs text-muted">
