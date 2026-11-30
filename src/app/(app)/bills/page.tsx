@@ -162,7 +162,8 @@ export default async function BillsPage() {
                   <th>{t("colCategory")}</th>
                   <th>{t("colProperty")}</th>
                   <th>{t("billEvery")}</th>
-                  <th>{t("billPeriod")}</th>
+                  <th>{t("billStart")}</th>
+                  <th>{t("billEnd")}</th>
                   <th>{t("billColDue")}</th>
                   <th className="sticky right-0 bg-white text-right shadow-[-8px_0_8px_-8px_rgba(12,31,58,0.15)]">{t("colAmount")}</th>
                   <th />
@@ -179,7 +180,8 @@ export default async function BillsPage() {
                     <td className="text-sm">{categoryText(t, r.b.category)}</td>
                     <td className="text-sm">{r.b.property?.name ?? t("billPropAll")}</td>
                     <td className="text-sm whitespace-nowrap">{t(`billEvery${r.b.everyMonths}` as MsgKey)}</td>
-                    <td className="text-sm whitespace-nowrap text-muted">{period(r.b) ?? "—"}</td>
+                    <td className="text-sm whitespace-nowrap text-muted">{r.b.periodStart ? fmtDate(r.b.periodStart, lang) : "—"}</td>
+                    <td className="text-sm whitespace-nowrap text-muted">{r.b.periodEnd ? fmtDate(r.b.periodEnd, lang) : "—"}</td>
                     <td className="text-sm whitespace-nowrap">
                       {fmtDate(r.b.nextDue, lang)} <span className="ml-1">{status(r)}</span>
                     </td>
