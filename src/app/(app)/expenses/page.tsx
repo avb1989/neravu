@@ -169,7 +169,7 @@ export default async function ExpensesPage({
                 currentMonth={month}
               />
             </SheetButton>
-            <MonthPicker base="/expenses" month={month} />
+            <MonthPicker base={byPeriod ? "/expenses?v=period" : "/expenses"} month={month} />
           </>
         }
       />

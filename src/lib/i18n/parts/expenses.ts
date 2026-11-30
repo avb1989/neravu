@@ -6,6 +6,7 @@ export const expenses = {
   spentThisMonth: { en: "Spent this month", kn: "ಈ ತಿಂಗಳ ಖರ್ಚು", te: "ఈ నెల ఖర్చు", hi: "इस महीने का खर्च" },
   noExpenses: { en: "No expenses this month", kn: "ಈ ತಿಂಗಳು ಖರ್ಚು ಇಲ್ಲ", te: "ఈ నెల ఖర్చులు లేవు", hi: "इस महीने कोई खर्च नहीं" },
   noExpensesBody: { en: "Add bills and salaries to see your real profit.", kn: "ನಿಜವಾದ ಲಾಭ ನೋಡಲು ಬಿಲ್ ಮತ್ತು ಸಂಬಳ ಸೇರಿಸಿ.", te: "నిజమైన లాభం చూడటానికి బిల్లులు, జీతాలు చేర్చండి.", hi: "असली मुनाफ़ा देखने के लिए बिल और सैलरी जोड़ें।" },
+  pickMonth: { en: "Choose a month", kn: "ತಿಂಗಳು ಆರಿಸಿ", te: "నెల ఎంచుకోండి", hi: "महीना चुनें" },
   expViewPaid: { en: "Paid in this month", kn: "ಈ ತಿಂಗಳಲ್ಲಿ ಕಟ್ಟಿದ್ದು", te: "ఈ నెలలో కట్టినవి", hi: "इस महीने में भरा" },
   expViewFor: { en: "For this month", kn: "ಈ ತಿಂಗಳಿಗೆ", te: "ఈ నెలకు", hi: "इस महीने के लिए" },
   expForTotal: { en: "Counted cost for this month", kn: "ಈ ತಿಂಗಳ ಲೆಕ್ಕದ ಖರ್ಚು", te: "ఈ నెల లెక్కలోని ఖర్చు", hi: "इस महीने का गिना गया खर्च" },
