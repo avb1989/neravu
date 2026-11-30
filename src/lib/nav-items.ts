@@ -101,3 +101,16 @@ const extra = (items: NavItem[], base: NavItem[], who: Who) =>
 export const navFor = (who: Who): NavItem[] => (who.owner ? NAV : extra(NAV, STAFF_NAV, who));
 /** The More screen for this person. */
 export const moreFor = (who: Who): NavItem[] => (who.owner ? MORE : extra(MORE, STAFF_MORE, who));
+
+/** Screens that are opened from another screen's own button, so they do not need a tile of their own (Auto reminders is a button on Remind overdue). */
+const OPENED_FROM_ELSEWHERE = new Set(["/auto-reminders"]);
+
+/**
+ * The tiles shown on the More screen: everything the person can open, except what is already on the bottom bar (the phone shows the bar under More, so
+ * Home, Tenants, Payments and Expenses would be there twice) and the screens that have a button on another screen. The full list (`moreFor`) still
+ * names every screen, because the top bar needs it to show a screen's title.
+ */
+export const moreTiles = (who: Who): NavItem[] => {
+  const bar = new Set((who.owner ? BOTTOM : STAFF_BOTTOM).map((n) => n.href));
+  return moreFor(who).filter((n) => !bar.has(n.href) && !OPENED_FROM_ELSEWHERE.has(n.href));
+};
