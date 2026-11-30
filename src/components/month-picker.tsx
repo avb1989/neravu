@@ -2,8 +2,9 @@ import Link from "next/link";
 import { fmtPeriod } from "@/lib/format";
 import { shiftPeriod } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
+import { MonthInput } from "@/components/month-input";
 
-/** Prev / next month switcher driven by a `?month=YYYY-MM` query param. */
+/** Prev / next month switcher driven by a `?month=YYYY-MM` query param. Tap the month to pick any year and month. */
 export async function MonthPicker({ base, month }: { base: string; month: string }) {
   const { t, lang } = await getT();
   const sep = base.includes("?") ? "&" : "?";
@@ -12,7 +13,7 @@ export async function MonthPicker({ base, month }: { base: string; month: string
       <Link href={`${base}${sep}month=${shiftPeriod(month, -1)}`} className="grid h-11 w-11 shrink-0 place-items-center text-muted hover:text-ink" aria-label={t("prevMonth")}>
         ←
       </Link>
-      <span className="min-w-0 flex-1 px-1 text-center text-sm font-semibold">{fmtPeriod(month, lang)}</span>
+      <MonthInput base={base} month={month} label={fmtPeriod(month, lang)} />
       <Link href={`${base}${sep}month=${shiftPeriod(month, 1)}`} className="grid h-11 w-11 shrink-0 place-items-center text-muted hover:text-ink" aria-label={t("nextMonth")}>
         →
       </Link>
