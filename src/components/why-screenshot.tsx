@@ -63,7 +63,7 @@ export function PaymentWait({ utr, phone }: { utr: string | null; phone: string 
 }
 
 function Step({ state, n, title, sub, last = false }: { state: "done" | "now" | "next"; n: string; title: string; sub: string | null; last?: boolean }) {
-  const dot = state === "done" ? "bg-green-600 text-white" : state === "now" ? "bg-amber-500 text-white" : "bg-line text-muted";
+  const dot = state === "done" ? "bg-emerald-700 text-white" : state === "now" ? "bg-marigold-400 text-brand-900" : "bg-line text-ink/75";
   return (
     <li className="relative flex gap-3">
       {!last && <span className="absolute top-7 bottom-[-0.75rem] left-[13px] w-0.5 bg-line" aria-hidden />}

@@ -71,8 +71,8 @@ export default async function ExpensesPage({
   const viewHref = (v: "paid" | "period") => `/expenses?month=${month}${v === "period" ? "&v=period" : ""}`;
   const viewSwitch = isOwner ? (
     <div className="flex flex-wrap gap-2" data-testid="expense-view-switch">
-      <Link href={viewHref("paid")} aria-current={!byPeriod ? "page" : undefined} className={`btn-sm ${!byPeriod ? "btn-primary" : "btn-secondary"}`}>{t("expViewPaid")}</Link>
-      <Link href={viewHref("period")} aria-current={byPeriod ? "page" : undefined} className={`btn-sm ${byPeriod ? "btn-primary" : "btn-secondary"}`} data-testid="view-period">{t("expViewFor")}</Link>
+      <Link href={viewHref("paid")} aria-current={!byPeriod ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold ${!byPeriod ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink"}`}>{t("expViewPaid")}</Link>
+      <Link href={viewHref("period")} aria-current={byPeriod ? "page" : undefined} className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-semibold ${byPeriod ? "border-brand-600 bg-brand-600 text-white" : "border-line bg-white text-ink"}`} data-testid="view-period">{t("expViewFor")}</Link>
     </div>
   ) : null;
   const periodText = (l: (typeof lines)[number]) => (l.periodStart && l.periodEnd ? `${fmtDate(l.periodStart, lang)} – ${fmtDate(l.periodEnd, lang)}` : null);

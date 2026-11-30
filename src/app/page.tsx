@@ -15,10 +15,10 @@ const MOCK: MsgKey[] = ["lpM1", "lpM2", "lpM3", "lpM4", "lpM5"];
 
 // A day in the PG: when it happens, and the three things that are taken care of.
 const DAY: { when: MsgKey; tone: string; lines: MsgKey[] }[] = [
-  { when: "lpD1", tone: "bg-marigold-500", lines: ["lpDm1", "lpDm2", "lpDm3"] },
-  { when: "lpD2", tone: "bg-brand-600", lines: ["lpDd1", "lpDd2", "lpDd3"] },
-  { when: "lpD3", tone: "bg-brand-900", lines: ["lpDe1", "lpDe2", "lpDe3"] },
-  { when: "lpD4", tone: "bg-emerald-700", lines: ["lpDx1", "lpDx2", "lpDx3"] },
+  { when: "lpD1", tone: "bg-marigold-400 text-brand-900", lines: ["lpDm1", "lpDm2", "lpDm3"] },
+  { when: "lpD2", tone: "bg-brand-600 text-white", lines: ["lpDd1", "lpDd2", "lpDd3"] },
+  { when: "lpD3", tone: "bg-brand-900 text-white", lines: ["lpDe1", "lpDe2", "lpDe3"] },
+  { when: "lpD4", tone: "bg-emerald-700 text-white", lines: ["lpDx1", "lpDx2", "lpDx3"] },
 ];
 
 // Every area of running a PG, with what the owner gets.
@@ -38,9 +38,9 @@ const AREAS: [string, MsgKey, MsgKey][] = [
 ];
 
 const TRIO: { icon: string; name: MsgKey; body: MsgKey; tone: string }[] = [
-  { icon: "home", name: "lpTrioT", body: "lpTrioTb", tone: "bg-marigold-500" },
-  { icon: "staff", name: "lpTrioS", body: "lpTrioSb", tone: "bg-brand-600" },
-  { icon: "user", name: "lpTrioO", body: "lpTrioOb", tone: "bg-emerald-700" },
+  { icon: "home", name: "lpTrioT", body: "lpTrioTb", tone: "bg-marigold-400 text-brand-900" },
+  { icon: "staff", name: "lpTrioS", body: "lpTrioSb", tone: "bg-brand-600 text-white" },
+  { icon: "user", name: "lpTrioO", body: "lpTrioOb", tone: "bg-emerald-700 text-white" },
 ];
 
 const EASE: MsgKey[] = ["lpE1", "lpE2", "lpE3", "lpE4", "lpE5", "lpE6"];
@@ -133,7 +133,7 @@ export default async function Home() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="lp-day">
             {DAY.map((d) => (
               <div key={d.when} className="overflow-hidden rounded-2xl border border-line bg-white">
-                <p className={`px-4 py-2.5 text-base font-extrabold text-white ${d.tone}`}>{t(d.when)}</p>
+                <p className={`px-4 py-2.5 text-base font-extrabold ${d.tone}`}>{t(d.when)}</p>
                 <ul className="space-y-3 p-4">
                   {d.lines.map((k) => (
                     <li key={k} className="flex items-start gap-3 text-base font-semibold text-brand-900">
@@ -171,7 +171,7 @@ export default async function Home() {
           <div className="grid gap-4 md:grid-cols-3" data-testid="lp-trio">
             {TRIO.map((r) => (
               <div key={r.name} className="overflow-hidden rounded-2xl border border-line bg-white">
-                <div className={`flex items-center gap-3 px-4 py-3 text-white ${r.tone}`}>
+                <div className={`flex items-center gap-3 px-4 py-3 ${r.tone}`}>
                   <Glyph g={r.icon} className="h-8 w-8" />
                   <h3 className="text-lg font-extrabold">{t(r.name)}</h3>
                 </div>

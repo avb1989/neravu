@@ -28,7 +28,7 @@ export function AppBar({ items, right }: { items: NavItem[]; right: ReactNode })
     <header className="no-print @container sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-brand-700 bg-brand-600 text-white px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden" data-testid="app-bar">
       {isRoot ? (
         <Link href="/dashboard">
-          <Logo />
+          <Logo light />
         </Link>
       ) : (
         <button
