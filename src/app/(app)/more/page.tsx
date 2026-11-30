@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { moreFor } from "@/lib/nav-items";
+import { moreTiles } from "@/lib/nav-items";
 import { requireActor } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { Icon } from "@/components/nav";
@@ -15,7 +15,8 @@ export default async function MorePage() {
   const { t } = await getT();
   const { role, roles } = await requireActor();
   const large = (await cookies()).get("neravu_text")?.value === "lg";
-  const items = moreFor({ owner: role === "OWNER", roles });
+  // Not repeated here: what is already on the bottom bar, and screens that open from a button on another screen.
+  const items = moreTiles({ owner: role === "OWNER", roles });
   // Same screens as before, only sorted under three plain headings. Anything not named goes in the last one.
   const daily = ["/dashboard", "/tenants", "/payments", "/complaints", "/maintenance", "/reminders", "/leads"];
   const money = ["/tips", "/expenses", "/cashbook", "/electricity", "/reports", "/export"];
