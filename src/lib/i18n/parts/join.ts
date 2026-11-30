@@ -62,6 +62,8 @@ export const join = {
   postersBtn: { en: "Reception posters", kn: "ರಿಸೆಪ್ಷನ್ ಪೋಸ್ಟರ್‌ಗಳು", te: "రిసెప్షన్ పోస్టర్లు", hi: "रिसेप्शन पोस्टर" },
   postersTitle: { en: "Reception posters", kn: "ರಿಸೆಪ್ಷನ್ ಪೋಸ್ಟರ್‌ಗಳು", te: "రిసెప్షన్ పోస్టర్లు", hi: "रिसेप्शन पोस्टर" },
   postersSub: { en: "Two posters for your reception, 4 × 6 inches. Each has this PG's own QR code.", kn: "ನಿಮ್ಮ ರಿಸೆಪ್ಷನ್‌ಗೆ ಎರಡು ಪೋಸ್ಟರ್‌ಗಳು, 4 × 6 ಇಂಚು. ಪ್ರತಿಯೊಂದರಲ್ಲಿ ಈ ಪಿಜಿಯ ಸ್ವಂತ ಕ್ಯೂಆರ್ ಕೋಡ್ ಇದೆ.", te: "మీ రిసెప్షన్ కోసం రెండు పోస్టర్లు, 4 × 6 అంగుళాలు. ప్రతిదానిలో ఈ పిజి సొంత క్యూఆర్ కోడ్ ఉంది.", hi: "आपके रिसेप्शन के लिए दो पोस्टर, 4 × 6 इंच। हर एक में इस पीजी का अपना क्यूआर कोड है।" },
+  posterEnq: { en: "Enquiry", kn: "ವಿಚಾರಣೆ", te: "ఎంక్వైరీ", hi: "पूछताछ" },
+  posterEnqSub: { en: "For people who are just asking about a bed. They see free beds and rent, and leave their number for a call back.", kn: "ಬೆಡ್ ಬಗ್ಗೆ ಕೇಳಲು ಬರುವವರಿಗೆ. ಅವರು ಖಾಲಿ ಬೆಡ್ ಮತ್ತು Rent ನೋಡಿ, ಕಾಲ್ ಬ್ಯಾಕ್‌ಗಾಗಿ ತಮ್ಮ ನಂಬರ್ ಬಿಡುತ್ತಾರೆ.", te: "బెడ్ గురించి అడగడానికి వచ్చేవారికి. వారు ఖాళీ బెడ్‌లు, Rent చూసి, కాల్ బ్యాక్ కోసం నంబర్ ఇస్తారు.", hi: "बेड के बारे में बस पूछने वालों के लिए। वे खाली बेड और Rent देखते हैं और कॉल बैक के लिए अपना नंबर छोड़ते हैं।" },
   posterNew: { en: "New tenant", kn: "ಹೊಸ ಟೆನೆಂಟ್", te: "కొత్త టెనెంట్", hi: "नया टेनेंट" },
   posterNewSub: { en: "For people who are moving in. They fill the Join form.", kn: "ಹೊಸದಾಗಿ ಬರುವವರಿಗೆ. ಅವರು ಜಾಯಿನ್ ಫಾರ್ಮ್ ತುಂಬುತ್ತಾರೆ.", te: "కొత్తగా వచ్చేవారికి. వారు జాయిన్ ఫారమ్ నింపుతారు.", hi: "नए आने वालों के लिए। वे जॉइन फ़ॉर्म भरते हैं।" },
   posterStay: { en: "Existing tenant", kn: "ಈಗಿರುವ ಟೆನೆಂಟ್", te: "ఇప్పటికే ఉన్న టెనెంట్", hi: "मौजूदा टेनेंट" },

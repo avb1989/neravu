@@ -7,12 +7,12 @@ import { ImageResponse } from "next/og";
 import { jpegsToPdf } from "./pdf";
 
 /**
- * The 4 x 6 inch posters for the reception: one for people moving in, one for people who already live here. English only. The QR code is the
- * property's own join link (`/join/<id>`, and `?stay=1` for people who already stay), so each property gets its own pair.
+ * The 4 x 6 inch posters for the reception: one for people moving in, one for people who already live here, and one for people who are just asking about a bed. English only. The QR code is the
+ * property's own join link (`/join/<id>`, `?stay=1` for people who already stay, and `/enquire/<id>` for an enquiry), so each property gets its own pair.
  * Drawn at 1200 x 1800 pixels (300 dots per inch), in the same look as the printed posters.
  */
-export type PosterKind = "new" | "stay";
-export const isPosterKind = (k: string): k is PosterKind => k === "new" || k === "stay";
+export type PosterKind = "new" | "stay" | "enquiry";
+export const isPosterKind = (k: string): k is PosterKind => k === "new" || k === "stay" || k === "enquiry";
 
 const W = 1200;
 const H = 1800;
@@ -25,6 +25,13 @@ const TEXT: Record<PosterKind, { tag: string; line1: string; line2: string; sub:
     line2: "Scan and join.",
     sub: "Fill your details in 2 minutes. No app to install.",
     steps: [["Scan the code", "Use your phone camera"], ["Fill your details", "Take a photo of your ID"], ["Your manager confirms your bed", "You get a message on WhatsApp"]],
+  },
+  enquiry: {
+    tag: "LOOKING FOR A BED?",
+    line1: "Want to stay here?",
+    line2: "Scan and ask us.",
+    sub: "See which beds are free and the rent. Leave your number and we call you back.",
+    steps: [["Scan the code", "Use your phone camera"], ["See free beds and rent", "Always up to date"], ["Leave your number", "We call you back"]],
   },
   stay: {
     tag: "ALREADY STAYING HERE",
@@ -42,8 +49,11 @@ const loadFonts = () => (fonts ??= Promise.all([readFile(join(process.cwd(), "sr
 const nameSize = (name: string) => (name.length <= 14 ? 60 : name.length <= 20 ? 50 : name.length <= 28 ? 42 : 36);
 
 /** The poster as a PNG, 1200 x 1800. `link` is where the QR code goes; `pgName` is shown after "neravu" as "neravu × PG name", like a partnership. */
-export async function renderPosterPng(kind: PosterKind, link: string, pgName: string): Promise<Buffer> {
+export async function renderPosterPng(kind: PosterKind, link: string, pgName: string, phone: string | null = null): Promise<Buffer> {
   const pg = pgName.trim().slice(0, 60);
+  const call = (phone ?? "").replace(/[^\d+ ]/g, "").trim().slice(0, 20);
+  // The line at the foot: how to reach the PG on the enquiry poster (when it has a number), else a note about privacy.
+  const foot = kind === "enquiry" && call ? [{ text: "Questions? Call us", big: false }, { text: call, big: true }] : [{ text: "Your details are private.", big: false }, { text: "Only this PG's manager sees them.", big: false }];
   const t = TEXT[kind];
   const [{ bold, black }, qr] = await Promise.all([loadFonts(), QRCode.toDataURL(link, { margin: 0, scale: 20, errorCorrectionLevel: "M", color: { dark: C.ink, light: "#ffffff" } })]);
   const img = new ImageResponse(
@@ -67,7 +77,7 @@ export async function renderPosterPng(kind: PosterKind, link: string, pgName: st
             )}
           </div>
           <div style={{ display: "flex", marginTop: 26 }}>
-            <div style={{ display: "flex", fontSize: 31, fontWeight: 800, letterSpacing: 3.5, padding: "13px 29px", borderRadius: 999, background: kind === "new" ? C.gold : "#ffffff", color: kind === "new" ? C.ink : C.green }}>{t.tag}</div>
+            <div style={{ display: "flex", fontSize: 31, fontWeight: 800, letterSpacing: 3.5, padding: "13px 29px", borderRadius: 999, background: kind === "new" ? C.gold : kind === "enquiry" ? C.amber : "#ffffff", color: kind === "stay" ? C.green : C.ink }}>{t.tag}</div>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", padding: "30px 62px 0", fontSize: 94, fontWeight: 800, lineHeight: 1.08, letterSpacing: -2 }}>
@@ -95,8 +105,9 @@ export async function renderPosterPng(kind: PosterKind, link: string, pgName: st
         </div>
         <div style={{ display: "flex", marginTop: "auto", alignItems: "center", justifyContent: "space-between", background: C.amber, color: C.dark, padding: "28px 62px 34px" }}>
           <div style={{ display: "flex", flexDirection: "column", fontSize: 33, fontWeight: 800, lineHeight: 1.25 }}>
-            <div style={{ display: "flex" }}>Your details are private.</div>
-            <div style={{ display: "flex" }}>Only this PG&apos;s manager sees them.</div>
+            {foot.map((l, i) => (
+              <div key={i} style={{ display: "flex", fontSize: l.big ? 40 : 33 }}>{l.text}</div>
+            ))}
           </div>
           <div style={{ display: "flex", fontSize: 38, fontWeight: 800 }}>neravupg.com</div>
         </div>
@@ -108,8 +119,8 @@ export async function renderPosterPng(kind: PosterKind, link: string, pgName: st
 }
 
 /** The poster as a PDF whose page is exactly 4 x 6 inches (288 x 432 points). */
-export async function renderPosterPdf(kind: PosterKind, link: string, pgName: string): Promise<Buffer> {
-  const png = await renderPosterPng(kind, link, pgName);
+export async function renderPosterPdf(kind: PosterKind, link: string, pgName: string, phone: string | null = null): Promise<Buffer> {
+  const png = await renderPosterPng(kind, link, pgName, phone);
   const jpeg = await sharp(png).flatten({ background: C.green }).jpeg({ quality: 93 }).toBuffer();
-  return jpegsToPdf([{ jpeg, width: W, height: H }], kind === "new" ? "Reception poster: new tenant" : "Reception poster: existing tenant", { w: 288, h: 432 });
+  return jpegsToPdf([{ jpeg, width: W, height: H }], kind === "new" ? "Reception poster: new tenant" : kind === "enquiry" ? "Reception poster: enquiry" : "Reception poster: existing tenant", { w: 288, h: 432 });
 }

@@ -35,3 +35,10 @@ describe("content disposition", () => {
     expect(h.split("filename=\"")[1].split("\"")[0]).not.toContain("\"");
   });
 });
+
+describe("the enquiry poster", () => {
+  it("is named enquiry qr-<PG>-<owner>", () => {
+    expect(posterFileName("enquiry", "Elite Gents PG", "Ravi Kumar", "pdf")).toBe("enquiry qr-Elite Gents PG-Ravi Kumar.pdf");
+    expect(posterFileName("enquiry", "Elite Gents PG", "Ravi Kumar", "png")).toBe("enquiry qr-Elite Gents PG-Ravi Kumar.png");
+  });
+});
