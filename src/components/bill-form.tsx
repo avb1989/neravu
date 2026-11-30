@@ -14,14 +14,14 @@ export type BillDefaults = { name: string; category: string; everyMonths: number
  * Add or change a bill. Adding starts with the ready-made bills (electricity, internet, licence ...): picking one fills in the name, how often
  * and what it is counted under, so the owner only adds the amount and the date. Everything stays editable.
  */
-export function BillForm({ action, defaults, properties, isNew, categoryLabels, highlight = [], children }: { action: FormAction; defaults: BillDefaults; properties: { id: string; name: string }[]; isNew: boolean; categoryLabels: Record<string, string>; /** Fields to show in yellow: a bill photo was read and the reader was not sure of these. */ highlight?: string[]; /** Extra things inside the form, after the fields (hidden values, a "paid" choice). */ children?: ReactNode }) {
+export function BillForm({ action, defaults, properties, isNew, categoryLabels, highlight = [], submitLabel, children }: { action: FormAction; defaults: BillDefaults; properties: { id: string; name: string }[]; isNew: boolean; categoryLabels: Record<string, string>; /** Fields to show in yellow: a bill photo was read and the reader was not sure of these. */ highlight?: string[]; /** What the Save button says (default: Save). */ submitLabel?: string; /** Extra things inside the form, after the fields (hidden values, a "paid" choice). */ children?: ReactNode }) {
   const t = useT();
   const [v, setV] = useState(defaults);
   const [picked, setPicked] = useState<string | null>(null);
   const set = (patch: Partial<BillDefaults>) => setV((x) => ({ ...x, ...patch }));
   const warn = (k: string) => (highlight.includes(k) ? " !border-marigold-400 !bg-marigold-100/60 ring-2 ring-marigold-400/40" : "");
   return (
-    <ActionForm action={action} submitLabel={t("billSave")}>
+    <ActionForm action={action} submitLabel={submitLabel ?? t("billSave")}>
       {isNew && (
         <div>
           <p className="label">{t("billPick")}</p>

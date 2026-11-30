@@ -24,7 +24,18 @@ export function BillPhotoAdd({ properties, categoryLabels, today }: Props) {
   const [scan, setScan] = useState<BillScan | null>(null);
   const [matchId, setMatchId] = useState("");
   const [paid, setPaid] = useState(true);
+  const [chosen, setChosen] = useState(false);
   const run = useRef(0);
+  const formBox = useRef<HTMLDivElement>(null);
+  // The person has chosen "update" or "add new": say what happens now, and take them to the form below, where Save does it.
+  const choose = (id: string) => {
+    setMatchId(id);
+    setChosen(true);
+    setTimeout(() => {
+      formBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      formBox.current?.querySelector<HTMLInputElement>("input[name=name]")?.focus({ preventScroll: true });
+    }, 60);
+  };
 
   const pick = async (file: File | undefined) => {
     const mine = ++run.current;
@@ -62,6 +73,7 @@ export function BillPhotoAdd({ properties, categoryLabels, today }: Props) {
     }
     setScan(r);
     setMatchId(r.match?.id ?? "");
+    setChosen(false);
     setPaid(true);
     setStatus("done");
   };
@@ -117,13 +129,15 @@ export function BillPhotoAdd({ properties, categoryLabels, today }: Props) {
         <div className="rounded-xl border border-line bg-white p-3" data-testid="bill-match">
           <p className="text-sm font-semibold text-brand-900">{t("billSameAs", { name: m.name })}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" aria-pressed={keep} className={`btn-sm ${keep ? "btn-primary" : "btn-secondary"}`} onClick={() => setMatchId(m.id)} data-testid="bill-match-update">{keep && "✓ "}{t("billUpdateThat")}</button>
-            <button type="button" aria-pressed={!keep} className={`btn-sm ${!keep ? "btn-primary" : "btn-secondary"}`} onClick={() => setMatchId("")} data-testid="bill-match-new">{!keep && "✓ "}{t("billAddNew")}</button>
+            <button type="button" aria-pressed={keep} className={`btn-sm ${keep ? "btn-primary" : "btn-secondary"}`} onClick={() => choose(m.id)} data-testid="bill-match-update">{keep && "✓ "}{t("billUpdateThat")}</button>
+            <button type="button" aria-pressed={!keep} className={`btn-sm ${!keep ? "btn-primary" : "btn-secondary"}`} onClick={() => choose("")} data-testid="bill-match-new">{!keep && "✓ "}{t("billAddNew")}</button>
           </div>
+          {chosen && <p className="mt-2 text-sm font-semibold text-brand-700" role="status" data-testid="bill-match-said">{keep ? t("billUpdatingThat", { name: m.name }) : t("billAddingNew")}</p>}
         </div>
       )}
       {/* Remount when the choice changes, so the fields start from the right bill. */}
-      <BillForm key={`${scan.docId}-${matchId}`} action={saveBillFromDoc.bind(null, scan.docId!)} isNew={false} properties={properties} categoryLabels={categoryLabels} defaults={defaults} highlight={highlight}>
+      <div ref={formBox} className="scroll-mt-4">
+      <BillForm key={`${scan.docId}-${matchId}`} action={saveBillFromDoc.bind(null, scan.docId!)} isNew={false} properties={properties} categoryLabels={categoryLabels} defaults={defaults} highlight={highlight} submitLabel={keep ? t("billUpdateBtn") : undefined}>
         <input type="hidden" name="matchId" value={matchId} />
         {r.paid && (
           <div className="space-y-2 rounded-xl border border-line bg-white p-3" data-testid="bill-paid-box">
@@ -140,6 +154,7 @@ export function BillPhotoAdd({ properties, categoryLabels, today }: Props) {
           </div>
         )}
       </BillForm>
+      </div>
       {chooser}
     </div>
   );
