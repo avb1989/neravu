@@ -560,12 +560,12 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
   // ---- Profit by property and room ----
   if (kind === "profitability") {
     const P = o.profits;
-    const rowsProfit = sum(P.properties.map((p) => p.collected - p.cost));
+    const rowsProfit = sum(P.properties.map((p) => p.revenue - p.cost));
     return (
       <div className="mx-auto max-w-3xl">
         {sourceLine}
         <PageHeader title={t("mnProfitability")} subtitle={t("mnProfitabilitySub")} />
-        <MHero value={rupees(o.profit)} tone={o.profit < 0 ? "red" : undefined} hint={t("mnProfitHint", { inAmt: rupees(P.collected), out: rupees(P.cost) })} />
+        <MHero value={rupees(o.normalProfit)} tone={o.normalProfit < 0 ? "red" : undefined} hint={t("mnProfitHint", { inAmt: rupees(P.revenue), out: rupees(P.cost) })} />
         <div className="space-y-4">
           <Card title={t("mnLowestRooms")}>
             <ul className="divide-y divide-line" data-testid="lowest-rooms">
@@ -577,22 +577,22 @@ async function MoneyDetail({ params }: { params: Promise<{ kind: string }> }) {
           {[...P.properties].sort((a, b) => b.profit - a.profit).map((p) => (
             <Card key={p.id} title={`${p.name} · ${rupees(p.profit)}`} action={<span className="text-xs text-muted">{t("bedsFilled", { occ: p.occupied, beds: p.beds })}</span>}>
               <ul className="divide-y divide-line" data-testid={`pp-${p.id}`}>
-                <MRow label={t("mnCollectedShort")} amount={rupees(p.collected)} tone="in" />
+                <MRow label={t("mnRevenueShort")} amount={rupees(p.revenue)} tone="in" />
                 <MRow label={t("mnOwnCost")} amount={rupees(p.own)} tone="out" />
                 <MRow label={t("mnSharedCost")} amount={rupees(p.shared)} tone="out" />
-                <MTotal label={t("mnProfit")} amount={rupees(p.collected - p.own - p.shared)} />
+                <MTotal label={t("mnProfit")} amount={rupees(p.revenue - p.own - p.shared)} />
               </ul>
               <p className="mb-1 mt-4 text-sm font-semibold text-brand-900">{t("mnRooms")}</p>
               <ul className="divide-y divide-line">
                 {[...p.rooms].sort((a, b) => a.profit - b.profit).map((r) => (
-                  <MRow key={r.id} label={`${r.number} · ${r.occupied}/${r.beds}`} sub={`${t("mnCollectedShort")} ${rupees(r.collected)} · ${t("mnCost")} ${rupees(r.cost)}${r.occupied ? ` · ${t("mnPerBed", { rev: rupees(Math.round(r.collected / r.occupied)), cost: rupees(Math.round(r.cost / r.occupied)) })}` : ""}`} amount={rupees(r.profit)} tone={r.profit < 0 ? "out" : "in"} href={`/properties/${p.id}`} />
+                  <MRow key={r.id} label={`${r.number} · ${r.occupied}/${r.beds}`} sub={`${t("mnRevenueShort")} ${rupees(r.revenue)} · ${t("mnCost")} ${rupees(r.cost)}${r.occupied ? ` · ${t("mnPerBed", { rev: rupees(Math.round(r.revenue / r.occupied)), cost: rupees(Math.round(r.cost / r.occupied)) })}` : ""}`} amount={rupees(r.profit)} tone={r.profit < 0 ? "out" : "in"} href={`/properties/${p.id}`} />
                 ))}
-                {p.otherCollected !== 0 && <MRow label={t("mnNotOnRoom")} sub={t("mnNotOnRoomHint")} amount={rupees(p.otherCollected)} tone="in" />}
+                {p.otherRevenue !== 0 && <MRow label={t("mnNotOnRoom")} sub={t("mnNotOnRoomHint")} amount={rupees(p.otherRevenue)} tone="in" />}
                 {p.cost - sum(p.rooms.map((r) => r.cost)) !== 0 && <MRow label={t("mnNoOneStaying")} amount={rupees(-(p.cost - sum(p.rooms.map((r) => r.cost))))} tone="out" />}
               </ul>
             </Card>
           ))}
-          <AddsUp rows={rowsProfit} tile={o.profit} okText={ok(o.profit)} badText={bad(rowsProfit, o.profit)} />
+          <AddsUp rows={rowsProfit} tile={o.normalProfit} okText={ok(o.normalProfit)} badText={bad(rowsProfit, o.normalProfit)} />
           <p className="text-xs text-muted">{t("mnProfitabilityNote")}</p>
         </div>
       </div>

@@ -4,7 +4,7 @@ import { monthRange, periodKey, shiftPeriod, today } from "@/lib/dates";
 import { fmtPeriod, rupees } from "@/lib/format";
 import { getT } from "@/lib/i18n/server";
 import { syncRentCharges } from "@/lib/ledger";
-import { monthlyCostRows } from "@/lib/money";
+import { monthlyCostRows, revenueRows } from "@/lib/money";
 import { MonthPicker } from "@/components/month-picker";
 import { Card, PageHeader } from "@/components/ui";
 
@@ -23,7 +23,7 @@ export default async function ReportsPage({
   const range = monthRange(month)!;
   const trendStart = monthRange(shiftPeriod(month, -5))!.start;
 
-  const [properties, charges, payments, expenses] = await Promise.all([
+  const [properties, revenue, payments, expenses] = await Promise.all([
     db.property.findMany({
       where: { ownerId: owner.id },
       orderBy: { name: "asc" },
@@ -32,10 +32,8 @@ export default async function ReportsPage({
         tenants: { where: { status: { in: ["ACTIVE", "NOTICE"] } }, select: { id: true } },
       },
     }),
-    db.charge.findMany({
-      where: { tenant: { ownerId: owner.id }, dueDate: { gte: range.start, lt: range.end } },
-      select: { amount: true, type: true, tenant: { select: { propertyId: true } } },
-    }),
+    // What each month earned: rent counts in the month it is for (paid or not), other charges in the month they fall due. No deposits.
+    revenueRows(owner.id, trendStart, range.end),
     db.payment.findMany({
       where: { tenant: { ownerId: owner.id }, paidOn: { gte: trendStart, lt: range.end } },
       select: { amount: true, paidOn: true, tenant: { select: { propertyId: true } } },
@@ -47,8 +45,8 @@ export default async function ReportsPage({
   const inMonth = (d: Date) => d >= range.start && d < range.end;
   const rows = properties.map((p) => {
     const beds = p.rooms.reduce((s, r) => s + r.beds.length, 0);
-    const billed = charges
-      .filter((c) => c.tenant.propertyId === p.id && c.type !== "DEPOSIT")
+    const billed = revenue
+      .filter((c) => c.propertyId === p.id && inMonth(c.monthStart))
       .reduce((s, c) => s + c.amount, 0);
     const collected = payments
       .filter((x) => x.tenant.propertyId === p.id && inMonth(x.paidOn))
@@ -74,7 +72,7 @@ export default async function ReportsPage({
     const within = (d: Date) => d >= r.start && d < r.end;
     return {
       m,
-      collected: payments.filter((x) => within(x.paidOn)).reduce((s, x) => s + x.amount, 0),
+      collected: revenue.filter((x) => within(x.monthStart)).reduce((s, x) => s + x.amount, 0),
       spent: expenses.filter((e) => within(e.spentOn)).reduce((s, e) => s + e.amount, 0),
     };
   });
@@ -118,7 +116,7 @@ export default async function ReportsPage({
                   <td className="text-right">{rupees(r.billed)}</td>
                   <td className="text-right">{rupees(r.collected)}</td>
                   <td className="text-right">{rupees(r.spent)}</td>
-                  <td className="text-right font-semibold">{rupees(r.collected - r.spent)}</td>
+                  <td className="text-right font-semibold">{rupees(r.billed - r.spent)}</td>
                 </tr>
               ))}
               {general > 0 && (
@@ -137,7 +135,7 @@ export default async function ReportsPage({
                 <td className="text-right">{rupees(totals.billed)}</td>
                 <td className="text-right">{rupees(totals.collected)}</td>
                 <td className="text-right">{rupees(totals.spent)}</td>
-                <td className="text-right">{rupees(totals.collected - totals.spent)}</td>
+                <td className="text-right">{rupees(totals.billed - totals.spent)}</td>
               </tr>
             </tbody>
           </table>
@@ -151,7 +149,7 @@ export default async function ReportsPage({
       <Card title={tr("last6")}>
         <div className="mb-4 flex gap-4 text-xs text-muted">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-brand-500" /> {tr("legendCollected")}
+            <span className="h-2.5 w-2.5 rounded-sm bg-brand-500" /> {tr("mnRevenueShort")}
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-marigold-400" /> {tr("legendExpenses")}
@@ -164,7 +162,7 @@ export default async function ReportsPage({
                 <div
                   className="w-1/3 rounded-t bg-brand-500"
                   style={{ height: `${(Math.max(0, t.collected) / max) * 100}%` }}
-                  title={`${tr("legendCollected")} ${rupees(t.collected)}`}
+                  title={`${tr("mnRevenueShort")} ${rupees(t.collected)}`}
                 />
                 <div
                   className="w-1/3 rounded-t bg-marigold-400"

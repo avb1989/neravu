@@ -4,7 +4,7 @@ import { db } from "./db";
 import { fmtDate, rupees } from "./format";
 import { asLang, makeT } from "./i18n";
 import { tenantBalances } from "./ledger";
-import { caretakerCash, cashPosition, earnedIn } from "./money";
+import { caretakerCash, cashPosition, revenueRows } from "./money";
 import { alertOwner } from "./wa-care";
 import { alertFinanceStaff } from "./wa-staff";
 import { inFlow } from "./wa-flow-context";
@@ -58,8 +58,10 @@ export async function monthSummaryNudge(o: Owner, asOf: Date): Promise<number> {
   if (asOf.getUTCDate() !== 1) return 0;
   const from = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() - 1, 1));
   if (!(await once(`monthsum:${o.id}:${day(from).slice(0, 7)}`))) return 0;
+  const monthEnd = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1));
   const [inc, out, balances] = await Promise.all([
-    earnedIn(o.id, from, asOf),
+    // What the month earned: rent counts in the month it is for, paid or not.
+    revenueRows(o.id, from, monthEnd).then((rows) => ({ earned: rows.reduce((s, r) => s + r.amount, 0) })),
     // The month's real cost: a big bill counts a share in each month it covers.
     monthlyCostRows(o.id, from, new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 1))),
     tenantBalances(o.id),

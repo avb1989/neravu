@@ -2,7 +2,8 @@ import "server-only";
 import { db } from "./db";
 import { addDays, diffDays, monthRange, periodKey, today } from "./dates";
 import { canonicalCategory } from "./format";
-import { tenantBalances } from "./ledger";
+import { syncRentCharges, tenantBalances } from "./ledger";
+import { periodsBetween, revenueMonth } from "./revenue";
 import { coverMonths, dueState, invoiceShares, monthShares, monthlyEquivalent, type DueState } from "./bills";
 import { depositPortions, ageDays, bedDays, costPerHead, expectedCash, FOOD_CATEGORIES, isCashRefund, perDay, splitByWeight, unpaidByCharge, vacancyCost } from "./money-calc";
 
@@ -118,6 +119,32 @@ export async function bedsView(ownerId: string, asOf: Date = today(), scope: Sco
   const vacantRent = vacancyCost(all.filter((b) => !b.tenant).map((b) => b.rent));
   const empties = all.filter((b) => !b.tenant);
   return { avgVacantDays: empties.length ? Math.round(empties.reduce((n, b) => n + b.vacantDays, 0) / empties.length) : 0, properties, total: all.length, occupied, vacant: all.length - occupied, vacantRent, vacantPerDay: perDay(vacantRent), occupancy: all.length ? Math.round((occupied / all.length) * 100) : 0 };
+}
+
+// ---------- Revenue: rent and charges by the month they are for ----------
+
+/** One charge counted in the month it is for. */
+export type RevenueRow = { monthStart: Date; propertyId: string | null; bedId: string | null; amount: number };
+
+/**
+ * What each month in [from, to) earned, row by row: rent counts in the month it is for (its billing month), other charges in the month they fall due,
+ * whether or not the tenant has paid yet. Deposits are never revenue (they are the tenant's money to give back). A waived charge is 0, so it counts for nothing.
+ * `from` and `to` are the first days of months.
+ */
+export async function revenueRows(ownerId: string, from: Date, to: Date, scope: Scope = null): Promise<RevenueRow[]> {
+  const periods = periodsBetween(from, to);
+  const charges = await db.charge.findMany({
+    where: {
+      tenant: { ownerId, ...inProp(scope) },
+      type: { not: "DEPOSIT" },
+      amount: { not: 0 },
+      OR: [{ type: "RENT", period: { in: periods } }, { OR: [{ type: { not: "RENT" } }, { period: null }], dueDate: { gte: from, lt: to } }],
+    },
+    select: { amount: true, type: true, period: true, dueDate: true, tenant: { select: { propertyId: true, bedId: true } } },
+  });
+  return charges
+    .map((c) => ({ monthStart: revenueMonth(c), propertyId: c.tenant.propertyId, bedId: c.tenant.bedId, amount: c.amount }))
+    .filter((r) => r.monthStart >= from && r.monthStart < to);
 }
 
 // ---------- Earnings: money collected without deposits ----------
@@ -254,16 +281,16 @@ export async function leakageView(ownerId: string, asOf: Date, scope: Scope = nu
 
 // ---------- Which property (and room) makes money ----------
 
-export type RoomProfit = { id: string; number: string; beds: number; occupied: number; collected: number; cost: number; profit: number };
-export type PropertyProfit = { id: string; name: string; beds: number; occupied: number; collected: number; otherCollected: number; own: number; shared: number; cost: number; profit: number; rooms: RoomProfit[] };
+export type RoomProfit = { id: string; number: string; beds: number; occupied: number; collected: number; revenue: number; cost: number; profit: number };
+export type PropertyProfit = { id: string; name: string; beds: number; occupied: number; collected: number; otherCollected: number; revenue: number; otherRevenue: number; own: number; shared: number; cost: number; profit: number; rooms: RoomProfit[] };
 
 /**
  * This month, per property and room: money collected from the people in it, and the costs it carries (its own
  * expenses plus a share of shared ones, split by beds; a property's cost is split over its rooms by occupied beds).
  */
-export async function profitView(ownerId: string, asOf: Date, scope: Scope = null): Promise<{ properties: PropertyProfit[]; collected: number; cost: number; profit: number }> {
+export async function profitView(ownerId: string, asOf: Date, scope: Scope = null): Promise<{ properties: PropertyProfit[]; collected: number; revenue: number; cost: number; profit: number }> {
   const range = monthRange(periodKey(asOf))!;
-  const [parts, props, pays, spends] = await Promise.all([
+  const [parts, props, pays, spends, revenue] = await Promise.all([
     depositParts(ownerId, range.start, range.end, scope),
     db.property.findMany({
       where: { ownerId, ...(scope ? { id: { in: scope } } : {}) },
@@ -273,6 +300,8 @@ export async function profitView(ownerId: string, asOf: Date, scope: Scope = nul
     db.payment.findMany({ where: { tenant: { ownerId, ...inProp(scope) }, paidOn: { gte: range.start, lt: range.end }, amount: { gt: 0 } }, select: { id: true, amount: true, tenant: { select: { propertyId: true, bedId: true } } } }),
     // What this month really costs (a big bill counts a share in each month it covers), so the profit of a property is the same in every report.
     monthlyCostRows(ownerId, range.start, range.end, scope),
+    // What the month earned: rent counts in the month it is for, paid or not.
+    revenueRows(ownerId, range.start, range.end, scope),
   ]);
   // Deposits are the tenant's money to give back: only rent and other charges count as collected.
   const earned = pays.map((x) => ({ ...x, amount: x.amount - (parts.get(x.id) ?? 0) }));
@@ -289,14 +318,18 @@ export async function profitView(ownerId: string, asOf: Date, scope: Scope = nul
     const mine = earned.filter((x) => x.tenant.propertyId === p.id);
     const rooms = roomsRaw.map((x, k): RoomProfit => {
       const collected = mine.filter((y) => y.tenant.bedId && bedRoom.get(y.tenant.bedId) === x.r.id).reduce((s, y) => s + y.amount, 0);
-      return { id: x.r.id, number: x.r.number, beds: x.r.beds.length, occupied: x.occupied, collected, cost: costParts[k], profit: collected - costParts[k] };
+      const earnedHere = revenue.filter((y) => y.propertyId === p.id && y.bedId && bedRoom.get(y.bedId) === x.r.id).reduce((s, y) => s + y.amount, 0);
+      return { id: x.r.id, number: x.r.number, beds: x.r.beds.length, occupied: x.occupied, collected, revenue: earnedHere, cost: costParts[k], profit: earnedHere - costParts[k] };
     });
     const collected = mine.reduce((s, y) => s + y.amount, 0);
-    return { id: p.id, name: p.name, beds: bedCounts[i], occupied: roomsRaw.reduce((n, x) => n + x.occupied, 0), collected, otherCollected: collected - rooms.reduce((s, x) => s + x.collected, 0), own, shared: sharedParts[i], cost, profit: collected - cost, rooms };
+    const earnedRent = revenue.filter((y) => y.propertyId === p.id).reduce((s, y) => s + y.amount, 0);
+    // Profit is what the month earned (rent for the month, paid or not) minus what the month cost.
+    return { id: p.id, name: p.name, beds: bedCounts[i], occupied: roomsRaw.reduce((n, x) => n + x.occupied, 0), collected, otherCollected: collected - rooms.reduce((s, x) => s + x.collected, 0), revenue: earnedRent, otherRevenue: earnedRent - rooms.reduce((s, x) => s + x.revenue, 0), own, shared: sharedParts[i], cost, profit: earnedRent - cost, rooms };
   });
   const collected = properties.reduce((s, p) => s + p.collected, 0);
+  const earnedTotal = properties.reduce((s, p) => s + p.revenue, 0);
   const cost = properties.reduce((s, p) => s + p.cost, 0);
-  return { properties, collected, cost, profit: collected - cost };
+  return { properties, collected, revenue: earnedTotal, cost, profit: earnedTotal - cost };
 }
 
 // ---------- The owner's morning briefing ----------
@@ -471,7 +504,9 @@ export async function monthlyCostRows(ownerId: string, from: Date, to: Date, sco
 
 export async function moneyOverview(ownerId: string, asOf: Date, scope: Scope = null) {
   const range = monthRange(periodKey(asOf))!;
-  const [depParts, cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose, leak, profits, unmatched, brief, billsInfo, cost] = await Promise.all([
+  // This month's rent charges must exist before the month is added up.
+  await syncRentCharges(ownerId).catch(() => undefined);
+  const [depParts, cash, held, beds, food, dep, collectedAgg, spentAgg, expectedAgg, lastClose, leak, profits, unmatched, brief, billsInfo, cost, revenueMonthRows] = await Promise.all([
     depositParts(ownerId, range.start, range.end, scope),
     cashPosition(ownerId, asOf, undefined, scope),
     caretakerCash(ownerId, asOf, scope),
@@ -488,7 +523,9 @@ export async function moneyOverview(ownerId: string, asOf: Date, scope: Scope = 
     briefingView(ownerId, asOf, scope),
     billsView(ownerId, asOf, scope),
     costCounted(ownerId, asOf, scope),
+    revenueRows(ownerId, range.start, range.end, scope),
   ]);
+  const revenue = revenueMonthRows.reduce((s, r) => s + r.amount, 0);
   const depositIn = [...depParts.values()].reduce((s, v) => s + v, 0);
   const collected = (collectedAgg._sum.amount ?? 0) - depositIn;
   const spent = spentAgg._sum.amount ?? 0;
@@ -503,7 +540,11 @@ export async function moneyOverview(ownerId: string, asOf: Date, scope: Scope = 
     // The same month with each big bill spread over the months it covers: what the PG earns in a normal month
     bills: billsInfo,
     cost,
-    normalProfit: collected - cost.counted,
+    // What this month earned (rent and charges for the month, paid or not) and what is still to come in for it
+    revenue,
+    toCollect: Math.max(0, revenue - collected),
+    // Profit: what the month earned minus what the month cost
+    normalProfit: revenue - cost.counted,
     cash,
     lastClose,
     held,
