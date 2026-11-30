@@ -33,7 +33,7 @@ export default async function MorePage() {
           <div className="grid grid-cols-3 gap-2 sm:gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {g.items.map((n) => (
           <Link key={n.href} href={n.href} className="card flex flex-col items-center gap-1.5 px-1 py-4 text-center text-sm sm:py-6 sm:text-base font-semibold hover:shadow-sm">
-            <span className="inline-flex items-center justify-center rounded-2xl bg-brand-50 p-2.5 text-brand-600 shadow-[inset_0_0_0_1px_rgba(30,58,138,0.10)]">
+            <span className="inline-flex items-center justify-center rounded-2xl bg-brand-50 p-2.5 text-brand-600 shadow-[inset_0_0_0_1px_rgba(15,74,64,0.14)]">
               <Icon name={n.icon} className="h-8 w-8 sm:h-10 sm:w-10" />
             </span>
             {t(n.key)}

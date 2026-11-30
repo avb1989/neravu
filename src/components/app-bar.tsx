@@ -25,7 +25,7 @@ export function AppBar({ items, right }: { items: NavItem[]; right: ReactNode })
   const area = [...items].sort((a, b) => b.href.length - a.href.length).find((n) => path === n.href || path.startsWith(n.href + "/"));
   const title = path === "/more" ? t("navMore") : area ? t(area.key) : "";
   return (
-    <header className="no-print @container sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-white/90 px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden" data-testid="app-bar">
+    <header className="no-print @container sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-brand-700 bg-brand-600 text-white px-3 pb-2.5 pt-[calc(0.625rem+env(safe-area-inset-top))] backdrop-blur lg:hidden" data-testid="app-bar">
       {isRoot ? (
         <Link href="/dashboard">
           <Logo />
@@ -34,7 +34,7 @@ export function AppBar({ items, right }: { items: NavItem[]; right: ReactNode })
         <button
           type="button"
           onClick={() => (hasPageBehind(window.history.state) ? router.back() : router.push(area?.href ?? "/dashboard"))}
-          className="-ml-1 flex min-w-0 items-center gap-1 rounded-lg px-1 py-1.5 text-brand-900 active:bg-brand-50"
+          className="-ml-1 flex min-w-0 items-center gap-1 rounded-lg px-1 py-1.5 text-white active:bg-white/10"
           aria-label={t("tileBack")}
           data-testid="app-back"
         >
@@ -46,7 +46,7 @@ export function AppBar({ items, right }: { items: NavItem[]; right: ReactNode })
       )}
       <div className="flex shrink-0 items-center gap-1">
         {path !== "/dashboard" && (
-          <Link href="/dashboard" className="grid h-10 w-10 place-items-center rounded-full text-brand-800 active:bg-brand-50" aria-label={t("navDashboard")} data-testid="app-home">
+          <Link href="/dashboard" className="grid h-10 w-10 place-items-center rounded-full text-white active:bg-white/10" aria-label={t("navDashboard")} data-testid="app-home">
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M3 11.5 12 4l9 7.5" />
               <path d="M5.5 10v9.5A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V10" />

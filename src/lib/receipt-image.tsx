@@ -77,7 +77,7 @@ export async function receiptImageData(paymentId: number, ownerId?: string): Pro
   };
 }
 
-const C = { brand: "#1f4a82", brandDark: "#183b68", light: "#eaf0f8", ink: "#14233a", muted: "#5f6b7c", line: "#e1e5eb", red: "#b42318", gold: "#ffaa33" };
+const C = { brand: "#0f4a40", brandDark: "#0b3b33", light: "#e6f0ec", ink: "#14233a", muted: "#5f6b7c", line: "#e1e5eb", red: "#b42318", gold: "#ffaa33" };
 
 /** The receipt as a PNG picture, 800 wide; as tall as its rows need. */
 export async function renderReceiptPng(d: Data): Promise<Buffer> {

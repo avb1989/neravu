@@ -182,7 +182,7 @@ export function MyPgShell({
                   className="absolute top-3.5 right-3.5 h-3.5 w-3.5 rounded-full bg-[#facc15] shadow-[0_0_0_4px_rgba(250,204,21,0.25)] ring-2 ring-white"
                 />
               )}
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eef2f8] text-[#183b68] ring-1 ring-[#d6e0ee]/70">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#eaf3f0] text-[#0b3b33] ring-1 ring-[#d6e0ee]/70">
                 {s.icon}
               </span>
               <span>

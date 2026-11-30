@@ -22,7 +22,7 @@ export default async function OnboardHubPage() {
       <div className="space-y-3" data-testid="onboard-options">
         {options.map((o) => (
           <Link key={o.id} href={o.href} data-testid={`option-${o.id}`} className="card flex items-start gap-4 p-4 hover:bg-canvas">
-            <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#eef2f8] text-2xl">{o.icon}</span>
+            <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#eaf3f0] text-2xl">{o.icon}</span>
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-2">
                 <span className="text-base font-bold text-brand-900">{o.title}</span>

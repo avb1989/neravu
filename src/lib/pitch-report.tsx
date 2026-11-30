@@ -10,7 +10,7 @@ import { PITCH_SHARES, cleanPitchInputs, computePitch, customPainText, isCustomP
 const t = makeT("en");
 const W = 1240; // A4 at 150 dpi
 const H = 1754;
-const C = { brand: "#1f4a82", dark: "#183b68", soft: "#eaf0f8", ink: "#14233a", muted: "#5f6b7c", line: "#e1e5eb", gold: "#f59000", goldSoft: "#fbf0dc" };
+const C = { brand: "#0f4a40", dark: "#0b3b33", soft: "#e6f0ec", ink: "#14233a", muted: "#5f6b7c", line: "#e1e5eb", gold: "#f59000", goldSoft: "#fbf0dc" };
 
 /** Keep text the PDF font can draw: plain quotes, and anything in an Indian script replaced by a note. */
 function safe(s: string | null | undefined, fallback = ""): string {

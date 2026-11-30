@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Neravu", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#1f4a82", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0f4a40", viewportFit: "cover" };
 
 const OLD_BROWSER_CHECK = `(function(){try{var ok=window.CSS&&CSS.supports&&CSS.supports("color","color-mix(in srgb, red, blue)")&&CSS.supports("selector(:has(*))");if(ok)return;var d=document.createElement("div");d.setAttribute("data-testid","old-browser");d.setAttribute("style","position:fixed;left:0;right:0;top:0;z-index:99999;background:#8a1c1c;color:#fff;padding:10px 14px;font:14px/1.4 sans-serif");d.textContent="This page needs a newer browser to look right. Please update Chrome in the Play Store, or open this link in Chrome. | ऐसे पेज के लिए नया browser चाहिए: Play Store में Chrome update करें। | ಹೊಸ browser ಬೇಕು: Play Store ನಲ್ಲಿ Chrome update ಮಾಡಿ. | కొత్త browser కావాలి: Play Store లో Chrome update చేయండి.";document.documentElement.appendChild(d)}catch(e){}})();`;
 
