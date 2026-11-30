@@ -4,6 +4,9 @@ import { requireCap } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { propertyReady } from "@/lib/property-ready";
 import { Card, PageHeader } from "@/components/ui";
+import { FileDownload } from "@/components/file-download";
+import { AttachmentButton } from "@/components/photo-lightbox";
+import { posterFileName, type PosterFileKind } from "@/lib/poster-filename";
 
 export const metadata = { title: "Reception posters" };
 
@@ -30,11 +33,16 @@ export default async function PostersPage({ params }: { params: Promise<{ id: st
               <p className="text-sm text-muted">{p.sub}</p>
               {p.ok ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/properties/${property.id}/poster/${p.kind}?format=png&show=1`} alt={p.title} width={400} height={600} loading="lazy" className="mx-auto aspect-[2/3] w-full max-w-[260px] rounded-xl border border-line" />
+                  {/* Tap the poster to look at it big: the popup has a cross, zoom, and the Back button closes it. */}
+                  <AttachmentButton src={`/properties/${property.id}/poster/${p.kind}?format=png&show=1`} alt={p.title} className="mx-auto block w-full max-w-[260px] cursor-zoom-in" testid={`poster-${p.kind}-view`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/properties/${property.id}/poster/${p.kind}?format=png&show=1`} alt={p.title} width={400} height={600} loading="lazy" className="aspect-[2/3] w-full rounded-xl border border-line" />
+                  </AttachmentButton>
+                  <p className="text-center text-xs text-muted">{t("posterTapZoom")}</p>
+                  {/* Downloads stay on this screen: the file is fetched here and saved by the phone. */}
                   <div className="grid grid-cols-2 gap-2">
-                    <a href={`/properties/${property.id}/poster/${p.kind}`} className="btn-primary justify-center" data-testid={`poster-${p.kind}-pdf`}>{t("posterPdf")}</a>
-                    <a href={`/properties/${property.id}/poster/${p.kind}?format=png`} className="btn-secondary justify-center">{t("posterPng")}</a>
+                    <FileDownload href={`/properties/${property.id}/poster/${p.kind}`} fileName={posterFileName(p.kind as PosterFileKind, property.name, owner.name, "pdf")} mime="application/pdf" testid={`poster-${p.kind}-pdf`}>{t("posterPdf")}</FileDownload>
+                    <FileDownload href={`/properties/${property.id}/poster/${p.kind}?format=png`} fileName={posterFileName(p.kind as PosterFileKind, property.name, owner.name, "png")} mime="image/png" className="btn-secondary justify-center" testid={`poster-${p.kind}-png`}>{t("posterPng")}</FileDownload>
                   </div>
                 </>
               ) : (

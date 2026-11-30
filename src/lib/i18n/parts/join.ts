@@ -66,6 +66,8 @@ export const join = {
   posterNewSub: { en: "For people who are moving in. They fill the Join form.", kn: "ಹೊಸದಾಗಿ ಬರುವವರಿಗೆ. ಅವರು ಜಾಯಿನ್ ಫಾರ್ಮ್ ತುಂಬುತ್ತಾರೆ.", te: "కొత్తగా వచ్చేవారికి. వారు జాయిన్ ఫారమ్ నింపుతారు.", hi: "नए आने वालों के लिए। वे जॉइन फ़ॉर्म भरते हैं।" },
   posterStay: { en: "Existing tenant", kn: "ಈಗಿರುವ ಟೆನೆಂಟ್", te: "ఇప్పటికే ఉన్న టెనెంట్", hi: "मौजूदा टेनेंट" },
   posterStaySub: { en: "For people who already live here. They register once and you check their details.", kn: "ಈಗಾಗಲೇ ಇಲ್ಲಿರುವವರಿಗೆ. ಅವರು ಒಮ್ಮೆ ನೋಂದಾಯಿಸುತ್ತಾರೆ, ನೀವು ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತೀರಿ.", te: "ఇప్పటికే ఇక్కడ ఉన్నవారికి. వారు ఒకసారి నమోదు చేసుకుంటారు, మీరు వివరాలు చూస్తారు.", hi: "जो पहले से यहाँ रहते हैं उनके लिए। वे एक बार रजिस्टर करते हैं और आप जानकारी जाँचते हैं।" },
+  posterTapZoom: { en: "Tap the poster to see it big.", kn: "ದೊಡ್ಡದಾಗಿ ನೋಡಲು ಪೋಸ್ಟರ್ ಒತ್ತಿ.", te: "పెద్దగా చూడటానికి పోస్టర్ నొక్కండి.", hi: "बड़ा देखने के लिए पोस्टर दबाएँ।" },
+  fileDownloaded: { en: "Downloaded. Look in your Downloads.", kn: "ಡೌನ್‌ಲೋಡ್ ಆಯಿತು. ನಿಮ್ಮ Downloads ನೋಡಿ.", te: "డౌన్‌లోడ్ అయింది. మీ Downloads చూడండి.", hi: "डाउनलोड हो गया। अपने Downloads में देखें।" },
   posterPdf: { en: "Download PDF (to print)", kn: "PDF ಡೌನ್‌ಲೋಡ್ (ಪ್ರಿಂಟ್‌ಗೆ)", te: "PDF డౌన్‌లోడ్ (ప్రింట్ కోసం)", hi: "PDF डाउनलोड (प्रिंट के लिए)" },
   posterPng: { en: "Picture (PNG)", kn: "ಚಿತ್ರ (PNG)", te: "చిత్రం (PNG)", hi: "तस्वीर (PNG)" },
   posterNotReady: { en: "Set up your rooms, beds and rent first. This poster works only after that.", kn: "ಮೊದಲು ನಿಮ್ಮ ರೂಮ್, ಬೆಡ್ ಮತ್ತು ರೆಂಟ್ ಹೊಂದಿಸಿ. ಅದರ ನಂತರವೇ ಈ ಪೋಸ್ಟರ್ ಕೆಲಸ ಮಾಡುತ್ತದೆ.", te: "ముందు మీ రూమ్‌లు, బెడ్‌లు, రెంట్ సెట్ చేయండి. ఆ తర్వాతే ఈ పోస్టర్ పనిచేస్తుంది.", hi: "पहले अपने रूम, बेड और रेंट सेट करें। उसके बाद ही यह पोस्टर काम करेगा।" },
