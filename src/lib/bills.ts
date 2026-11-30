@@ -82,6 +82,41 @@ export function shareAt(amount: number, months: number, k: number): number {
 
 const firstOfMonth = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 
+const DAY = 86_400_000;
+const utcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+
+/**
+ * What a bill for a period costs in each calendar month it touches, day by day: every day of the period carries the same part of the amount, and a month
+ * gets the days that fall in it. 5 April to 5 May (both dates counted, 31 days) is 26 days in April and 5 in May, so 3,100 is 2,600 in April and 500 in May.
+ * `to` is the day AFTER the last day of the period. The parts always add up to the amount, to the rupee (the leftover goes to the first months).
+ */
+export function daySplit(amount: number, from: Date, to: Date): { month: Date; share: number; days: number }[] {
+  const start = utcDay(from);
+  const end = utcDay(to);
+  const total = Math.round((end - start) / DAY);
+  if (total <= 0) return [{ month: firstOfMonth(from), share: amount, days: 0 }];
+  // Days in each month the period touches, in order.
+  const parts: { month: Date; days: number }[] = [];
+  for (let t = start; t < end; ) {
+    const d = new Date(t);
+    const monthStart = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1);
+    const nextMonth = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+    const upTo = Math.min(end, nextMonth);
+    parts.push({ month: new Date(monthStart), days: Math.round((upTo - t) / DAY) });
+    t = upTo;
+  }
+  // Rounded running totals, so the parts add up exactly.
+  let cum = 0;
+  let given = 0;
+  return parts.map((p) => {
+    cum += p.days;
+    const upTo = Math.round((amount * cum) / total);
+    const share = upTo - given;
+    given = upTo;
+    return { month: p.month, share, days: p.days };
+  });
+}
+
 /**
  * Which months a payment counts in, and how much in each. A payment that covers several months (a yearly bill paid through Bills) is spread over
  * the calendar months it covers, starting with the month its cover starts in. Anything else counts in full in the month it was paid.
@@ -92,6 +127,14 @@ export function monthShares(e: { amount: number; spentOn: Date; coverFrom: Date 
   if (months <= 1) return [{ month: firstOfMonth(months === 1 ? e.coverFrom : e.spentOn), share: e.amount }];
   const start = firstOfMonth(e.coverFrom);
   return Array.from({ length: months }, (_, k) => ({ month: new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + k, 1)), share: shareAt(e.amount, months, k) }));
+}
+
+/**
+ * A bill received for a printed billing period (an invoice) counts day by day over exactly the days it is for, whether it is paid yet or not. Anything
+ * else with a cover keeps the month rule of monthShares. `periodEnd` is the last day of the period, both ends counted.
+ */
+export function invoiceShares(amount: number, periodStart: Date, periodEnd: Date): { month: Date; share: number }[] {
+  return daySplit(amount, periodStart, new Date(utcDay(periodEnd) + DAY)).map(({ month, share }) => ({ month, share }));
 }
 
 export type BillStage = "SOON" | "T1" | "T0" | "L1" | "L3" | "L7" | "L14" | "L30";

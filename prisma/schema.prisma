@@ -61,6 +61,7 @@ model Owner {
   billingInvoices          BillingInvoice[]
   bills                    Bill[]
   billDocs                 BillDoc[]
+  billInvoices             BillInvoice[]
   // The code in this owner's referral link, made the first time they open Billing
   referralCode             String?           @unique
   referralsMade            Referral[]        @relation("ReferrerRel")
@@ -369,6 +370,8 @@ model Expense {
   coverTo        DateTime?
   // The repair this expense was made for, if any
   repair         Complaint?
+  // The bill received (with its billing period) that this payment paid
+  invoice        BillInvoice?
 
   @@index([ownerId, spentOn])
   @@index([billId])
@@ -1380,8 +1383,30 @@ model Bill {
   expenses    Expense[]
   reminders   BillReminder[]
   docs        BillDoc[]
+  invoices    BillInvoice[]
 
   @@index([ownerId, status, nextDue])
+}
+
+// One bill received for a billing period: it counts in the months of that period (day by day) whether it is paid yet or not. Paid = expenseId is set.
+model BillInvoice {
+  id          String    @id @default(cuid())
+  ownerId     String
+  owner       Owner     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  billId      String
+  bill        Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+  // The picture or PDF it was read from
+  docId       String?
+  // First and last day of the period it is for (both counted)
+  periodStart DateTime
+  periodEnd   DateTime
+  amount      Int
+  expenseId   String?   @unique
+  expense     Expense?  @relation(fields: [expenseId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
+
+  @@unique([billId, periodStart, periodEnd])
+  @@index([ownerId, periodStart])
 }
 
 // The bill, invoice or renewal notice itself (a photo or a PDF), kept with the bill. Until it is saved with a bill it waits with billId empty.

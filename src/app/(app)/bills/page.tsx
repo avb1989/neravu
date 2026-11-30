@@ -22,7 +22,7 @@ export default async function BillsPage() {
   const { t, lang } = await getT();
   const asOf = today();
   const [bills, properties] = await Promise.all([
-    db.bill.findMany({ where: { ownerId: owner.id }, orderBy: [{ nextDue: "asc" }, { name: "asc" }], include: { property: { select: { name: true } }, docs: { select: { id: true, mime: true }, orderBy: { createdAt: "desc" }, take: 1 } } }),
+    db.bill.findMany({ where: { ownerId: owner.id }, orderBy: [{ nextDue: "asc" }, { name: "asc" }], include: { property: { select: { name: true } }, docs: { select: { id: true, mime: true }, orderBy: { createdAt: "desc" }, take: 1 }, invoices: { where: { expenseId: null }, orderBy: { periodStart: "asc" }, take: 1, select: { amount: true, periodStart: true, periodEnd: true } } } }),
     db.property.findMany({ where: { ownerId: owner.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true } }),
   ]);
   const categoryLabels = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c, categoryText(t, c)]));
@@ -72,8 +72,9 @@ export default async function BillsPage() {
         <SheetButton label={t("billPay")} title={t("billPayTitle", { name: b.name })} className="btn-primary btn-sm" testid="bill-pay">
           <ActionForm action={payBill.bind(null, b.id)} submitLabel={t("billPay")}>
             <p className="text-sm text-muted">{t("billMarkNote")}</p>
+            {b.invoices[0] && <p className="rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700" data-testid="pay-for-period">{t("billPayingFor", { from: fmtDate(b.invoices[0].periodStart, lang), to: fmtDate(b.invoices[0].periodEnd, lang) })}</p>}
             <Field label={t("billAmount")}>
-              <input className="input" name="amount" inputMode="numeric" required defaultValue={b.amount || ""} data-testid="pay-amount" />
+              <input className="input" name="amount" inputMode="numeric" required defaultValue={b.invoices[0]?.amount || b.amount || ""} data-testid="pay-amount" />
             </Field>
             <Field label={t("billPaidOn")}>
               <input className="input" type="date" name="paidOn" defaultValue={toDateInput(asOf)} max={toDateInput(addDays(asOf, 0))} />

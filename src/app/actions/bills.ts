@@ -47,6 +47,21 @@ async function billFields(ownerId: string, fd: FormData, t: Awaited<ReturnType<t
   return { data: { name, category, everyMonths: every, amount, nextDue, remindDays, propertyId: propertyId ?? null, note: optStr(fd, "note")?.slice(0, 300) ?? null, periodStart: ps ?? null, periodEnd: pe ?? null } };
 }
 
+/**
+ * Write down the bill received for a billing period (so it counts in the months of that period, paid or not). One per bill and period: the same period saved
+ * again only updates the amount while it is unpaid. Needs both dates and an amount.
+ */
+async function ensureInvoice(o: { ownerId: string; billId: string; start: Date | null; end: Date | null; amount: number; docId?: string | null }) {
+  if (!o.start || !o.end || o.amount <= 0) return null;
+  const key = { billId: o.billId, periodStart: o.start, periodEnd: o.end };
+  const found = await db.billInvoice.findUnique({ where: { billId_periodStart_periodEnd: key } });
+  if (found) {
+    if (found.expenseId) return found;
+    return db.billInvoice.update({ where: { id: found.id }, data: { amount: o.amount, ...(o.docId ? { docId: o.docId } : {}) } });
+  }
+  return db.billInvoice.create({ data: { ownerId: o.ownerId, ...key, amount: o.amount, docId: o.docId ?? null } });
+}
+
 /** Add a bill (id null) or change one. */
 export async function saveBill(id: string | null, _: FormState, fd: FormData): Promise<FormState> {
   const { owner } = await requireCapActor(CAP);
@@ -54,13 +69,16 @@ export async function saveBill(id: string | null, _: FormState, fd: FormData): P
   const f = await billFields(owner.id, fd, t);
   if ("error" in f) return { error: f.error };
   const data = f.data;
+  let billId = id;
   if (id) {
     const b = await ownedBill(owner.id, id);
     if (!b) return { error: t("billErrNotFound") };
     await db.bill.update({ where: { id }, data: { ...data, status: b.status === "DONE" ? "ACTIVE" : b.status } });
   } else {
-    await db.bill.create({ data: { ownerId: owner.id, ...data } });
+    billId = (await db.bill.create({ data: { ownerId: owner.id, ...data }, select: { id: true } })).id;
   }
+  // A bill typed in with its billing period counts in that period too.
+  await ensureInvoice({ ownerId: owner.id, billId: billId!, start: data.periodStart, end: data.periodEnd, amount: data.amount });
   revalidatePath("/", "layout");
   return { ok: t("billSaved"), at: Date.now() };
 }
@@ -78,7 +96,9 @@ export async function payBill(id: string, _: FormState, fd: FormData): Promise<F
   if (!amount || amount <= 0 || amount > 10_000_000) return { error: t("errAmount") };
   const paidOn = parseDateInput(str(fd, "paidOn")) ?? today();
   const paidBy = str(fd, "paidBy") === "OTHER" ? "OTHER" : "CASH";
-  const next = await recordBillPayment({ ownerId: owner.id, staff, bill, amount, paidOn, paidBy, t });
+  // If a bill for a billing period is waiting to be paid, this payment is for it: it counts in that period.
+  const invoice = await db.billInvoice.findFirst({ where: { billId: bill.id, expenseId: null }, orderBy: { periodStart: "asc" }, select: { id: true, periodStart: true, periodEnd: true } });
+  const next = await recordBillPayment({ ownerId: owner.id, staff, bill, amount, paidOn, paidBy, t, invoice });
   revalidatePath("/", "layout");
   return { ok: next ? t("billPaidOk", { date: fmtDate(next, lang) }) : t("billPaidOnce"), at: Date.now() };
 }
@@ -86,11 +106,14 @@ export async function payBill(id: string, _: FormState, fd: FormData): Promise<F
 type Bill = NonNullable<Awaited<ReturnType<typeof ownedBill>>>;
 
 /** One payment of a bill: the expense, the months it covers (the bill's own cycle, or the period printed on the bill), and the bill's next due date. Returns that date (null for a one time bill). */
-async function recordBillPayment(o: { ownerId: string; staff: { id: string; name: string } | null; bill: Bill; amount: number; paidOn: Date; paidBy: "CASH" | "OTHER"; t: Awaited<ReturnType<typeof getT>>["t"]; period?: { from: Date; to: Date } | null }): Promise<Date | null> {
+async function recordBillPayment(o: { ownerId: string; staff: { id: string; name: string } | null; bill: Bill; amount: number; paidOn: Date; paidBy: "CASH" | "OTHER"; t: Awaited<ReturnType<typeof getT>>["t"]; invoice?: { id: string; periodStart: Date; periodEnd: Date } | null }): Promise<Date | null> {
   const { bill, amount, paidOn, paidBy, staff, t } = o;
   const cycle = afterPayment(bill.nextDue, bill.everyMonths);
-  const coverFrom = o.period && bill.everyMonths > 0 ? o.period.from : cycle.coverFrom;
-  const coverTo = o.period && bill.everyMonths > 0 ? o.period.to : cycle.coverTo;
+  // A bill with a printed billing period counts in that period; otherwise in the months of the bill's own cycle.
+  const inv = o.invoice ?? null;
+  const coverFrom = inv ? inv.periodStart : cycle.coverFrom;
+  const coverTo = inv ? addDays(inv.periodEnd, 1) : cycle.coverTo;
+  const covers = !!inv || bill.everyMonths > 0;
   const next = cycle.next;
   await db.$transaction(async (tx) => {
     // Claim it first: the same bill paid twice at once (a double tap) becomes one expense.
@@ -113,10 +136,11 @@ async function recordBillPayment(o: { ownerId: string; staff: { id: string; name
         addedByName: staff?.name ?? null,
         addedByStaffId: staff?.id ?? null,
         billId: bill.id,
-        coverFrom: bill.everyMonths > 0 ? coverFrom : null,
-        coverTo: bill.everyMonths > 0 ? coverTo : null,
+        coverFrom: covers ? coverFrom : null,
+        coverTo: covers ? coverTo : null,
       },
     });
+    if (inv) await tx.billInvoice.update({ where: { id: inv.id }, data: { expenseId: expense.id } });
     // The bill picture received since the last payment goes with this expense, so it shows in the expense list too (pictures only; a PDF stays with the bill).
     const doc = await tx.billDoc.findFirst({
       where: { billId: bill.id, mime: { startsWith: "image/" }, ...(bill.lastPaidOn ? { createdAt: { gt: bill.lastPaidOn } } : {}) },
@@ -248,15 +272,14 @@ export async function saveBillFromDoc(docId: string, _: FormState, fd: FormData)
   }
   await db.billDoc.update({ where: { id: doc.id }, data: { billId: bill.id } });
 
+  // The bill received for its billing period is written down, so it counts in the months it is for (paid or not).
+  const invoice = await ensureInvoice({ ownerId: owner.id, billId: bill.id, start: f.data.periodStart, end: f.data.periodEnd, amount: f.data.amount, docId: doc.id });
   let message = t("billSaved");
   if (str(fd, "paid") === "1") {
     const paidOn = parseDateInput(str(fd, "paidOn")) ?? today();
-    const ps = parseDateInput(str(fd, "periodStart"));
-    const pe = parseDateInput(str(fd, "periodEnd"));
-    const period = ps && pe && pe >= ps ? { from: ps, to: addDays(pe, 1) } : null;
     const amount = f.data.amount;
     if (amount > 0) {
-      const next = await recordBillPayment({ ownerId: owner.id, staff, bill, amount, paidOn: paidOn > today() ? today() : paidOn, paidBy: str(fd, "paidBy") === "CASH" ? "CASH" : "OTHER", t, period });
+      const next = await recordBillPayment({ ownerId: owner.id, staff, bill, amount, paidOn: paidOn > today() ? today() : paidOn, paidBy: str(fd, "paidBy") === "CASH" ? "CASH" : "OTHER", t, invoice: invoice && !invoice.expenseId ? invoice : null });
       message = next ? t("billPaidOk", { date: fmtDate(next, lang) }) : t("billPaidOnce");
     }
   }
