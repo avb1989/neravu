@@ -57,7 +57,7 @@ Read it and call record_receipt. Rules:
 // Model names to try, in order, when ANTHROPIC_MODEL is not set. The first one that Anthropic accepts is remembered.
 const MODEL_CANDIDATES = ["claude-sonnet-5-5", "claude-sonnet-5", "claude-sonnet-4-5", "claude-haiku-4-5"];
 let workingModel: string | null = null;
-const modelsToTry = () => (process.env.ANTHROPIC_MODEL ? [process.env.ANTHROPIC_MODEL] : workingModel ? [workingModel] : MODEL_CANDIDATES);
+const modelsToTry = () => (process.env.ANTHROPIC_MODEL ? [process.env.ANTHROPIC_MODEL] : workingModel ? [workingModel, ...MODEL_CANDIDATES.filter((m) => m !== workingModel)] : MODEL_CANDIDATES);
 const apiBase = () => process.env.ANTHROPIC_API_BASE ?? "https://api.anthropic.com";
 
 /** Anthropic's own error text, e.g. "Your credit balance is too low". Never contains our key. */
@@ -125,7 +125,7 @@ export async function askTool(o: { content: unknown[]; tool: { name: string }; m
           model,
           max_tokens: o.maxTokens,
           tools: [o.tool],
-          tool_choice: { type: "tool", name: o.tool.name },
+          tool_choice: { type: "auto" },
           messages: [{ role: "user", content: o.content }],
         }),
       });
