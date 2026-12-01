@@ -159,30 +159,9 @@ async function onPhoto(m: Inbound, sender: Sender, t: ReturnType<typeof makeT>) 
   if (!media || !media.mime.startsWith("image/")) return void (await sendText(m.from, media ? t("waBillPhotoOnly") : t("waBillFailed")));
   const img = await normalizeBill(media.bytes);
   await step(m.id, img ? "resized" : "RESIZE FAILED");
-  const bytes = img ? new Uint8Array(img.data) : null;
   if (!img) return void (await sendText(m.from, t("waBillFailed")));
 
-  // More than one PG: ask which one first, before anything is read, then carry on with this same photo.
-  const { list, last } = await propertyChoices(sender.ownerId, sender.staffId);
-  const props = await db.property.count({ where: { ownerId: sender.ownerId } });
-  if (props > 1) {
-    const waiting = await db.pendingCare.create({
-      data: {
-        ownerId: sender.ownerId,
-        staffId: sender.staffId,
-        senderName: sender.name,
-        waFrom: m.from,
-        status: "PROP",
-        mime: img.mime,
-        image: bytes!,
-        at: m.ts && Math.abs(Date.now() - m.ts * 1000) < 2 * 86400_000 ? new Date(m.ts * 1000) : new Date(),
-        data: { kind: "photo-prop", caption: m.caption ?? null, sha256: img.sha256, phash: img.phash, propOptions: list.map((p) => p.id) } as unknown as Prisma.InputJsonValue,
-      },
-    });
-    await step(m.id, `asked which PG first (${props} PGs)`);
-    await askProperty(m.from, t, `phg_${waiting.id}`, list, last);
-    return;
-  }
+  // As before: read the photo at once and ask Yes / Change category / No. With more than one PG, "Which PG?" comes after Yes.
   return processPhoto(m, sender, t, img, null);
 }
 
